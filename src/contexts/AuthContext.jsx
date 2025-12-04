@@ -1,0 +1,175 @@
+import React, { createContext, useContext, useReducer, useEffect } from "react";
+import { authAPI, setAuthToken, removeAuthToken } from "../services/api";
+import { STORAGE_KEYS } from "../config/api.config";
+
+// Contexto de autenticación
+const AuthContext = createContext();
+
+// Estados iniciales
+const initialState = {
+  user: null,
+  isAuthenticated: false,
+  currentEnterprise: null,
+  currentApplication: null,
+  permissions: {
+    enterprises: [],
+    applications: {},
+  },
+  loading: true,
+};
+
+// Reducer para manejar el estado
+function authReducer(state, action) {
+  switch (action.type) {
+    case "LOGIN":
+      return {
+        ...state,
+        user: action.payload.user,
+        isAuthenticated: true,
+        permissions: action.payload.permissions,
+        loading: false,
+      };
+    case "LOGOUT":
+      return {
+        ...initialState,
+        loading: false,
+      };
+    case "SET_ENTERPRISE":
+      return {
+        ...state,
+        currentEnterprise: action.payload.enterprise,
+        currentApplication: null, // Reset application when changing enterprise
+      };
+    case "SET_APPLICATION":
+      return {
+        ...state,
+        currentApplication: action.payload.application,
+      };
+    case "SET_LOADING":
+      return {
+        ...state,
+        loading: action.payload,
+      };
+    default:
+      return state;
+  }
+}
+
+// Provider del contexto
+export function AuthProvider({ children }) {
+  const [state, dispatch] = useReducer(authReducer, initialState);
+
+  // Cargar usuario desde localStorage o API
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+        if (token) {
+          const response = await authAPI.me();
+          dispatch({
+            type: "LOGIN",
+            payload: {
+              user: response.user,
+              permissions: response.permissions || {
+                enterprises: [],
+                applications: {},
+              },
+            },
+          });
+        }
+      } catch (error) {
+        console.error("Error loading user:", error);
+        // Si el token no es válido, limpiarlo
+        removeAuthToken();
+      } finally {
+        dispatch({ type: "SET_LOADING", payload: false });
+      }
+    };
+
+    loadUser();
+  }, []);
+
+  // Funciones para el contexto
+  const login = async (email, password) => {
+    try {
+      const response = await authAPI.login(email, password);
+      const userData = {
+        user: response.user,
+        permissions: response.permissions || {
+          enterprises: [],
+          applications: {},
+        },
+      };
+
+      // Guardar también en localStorage para persistencia
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(userData));
+
+      dispatch({
+        type: "LOGIN",
+        payload: userData,
+      });
+
+      return response;
+    } catch (error) {
+      console.error("Login error:", error);
+      throw error;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authAPI.logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      removeAuthToken();
+      dispatch({ type: "LOGOUT" });
+    }
+  };
+
+  const setCurrentEnterprise = (enterprise) => {
+    dispatch({
+      type: "SET_ENTERPRISE",
+      payload: { enterprise },
+    });
+  };
+
+  const setCurrentApplication = (application) => {
+    dispatch({
+      type: "SET_APPLICATION",
+      payload: { application },
+    });
+  };
+
+  // Verificar si el usuario tiene acceso a una empresa
+  const hasEnterpriseAccess = (enterpriseId) => {
+    return state.permissions.enterprises.includes(enterpriseId);
+  };
+
+  // Verificar si el usuario tiene acceso a una aplicación de una empresa
+  const hasApplicationAccess = (enterpriseId, applicationId) => {
+    const enterpriseApps = state.permissions.applications[enterpriseId] || [];
+    return enterpriseApps.includes(applicationId);
+  };
+
+  const value = {
+    ...state,
+    login,
+    logout,
+    setCurrentEnterprise,
+    setCurrentApplication,
+    hasEnterpriseAccess,
+    hasApplicationAccess,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// Hook para usar el contexto
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
