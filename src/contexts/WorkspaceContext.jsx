@@ -47,25 +47,34 @@ export function WorkspaceProvider({ children }) {
   const [enterpriseHierarchy, setEnterpriseHierarchy] = useState(null);
   const [hierarchyLoading, setHierarchyLoading] = useState(false);
 
-  // Cargar permisos del usuario cuando se autentica
+  // Cargar permisos del usuario cuando se autentica o limpiar cuando cierra sesión
   useEffect(() => {
     if (isAuthenticated && user) {
       loadUserPermissions();
     } else {
+      // Limpiar todo cuando no hay usuario autenticado
       setUserPermissions(null);
       setEnterpriseHierarchy(null);
-      setPermissionsLoading(false); // No hay usuario, marcar como no cargando
+      setPermissionsLoading(false);
+      setWorkspace({
+        enterprise: null,
+        application: null,
+        module: null,
+        submodule: null,
+      });
+      // Limpiar TODO el localStorage para evitar datos residuales
+      localStorage.clear();
     }
   }, [isAuthenticated, user]);
 
-  // Cargar jerarquía cuando cambia la empresa
+  // Cargar jerarquía cuando cambia la empresa (solo si está autenticado)
   useEffect(() => {
-    if (workspace.enterprise?.id) {
+    if (isAuthenticated && workspace.enterprise?.id) {
       loadEnterpriseHierarchy(workspace.enterprise.id);
       // Guardar workspace en localStorage
       localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
     }
-  }, [workspace.enterprise?.id]); // Solo depender del ID, no del objeto completo
+  }, [isAuthenticated, workspace.enterprise?.id]);
 
   // Cargar permisos del usuario
   const loadUserPermissions = async () => {
