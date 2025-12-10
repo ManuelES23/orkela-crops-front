@@ -102,10 +102,18 @@ function SelectApplication() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.3 }}
           >
-            <span
-              className='w-3 h-3 rounded-full shadow-lg animate-pulse'
-              style={{ backgroundColor: currentEnterprise.color }}
-            ></span>
+            {currentEnterprise.logo ? (
+              <img
+                src={currentEnterprise.logo}
+                alt={currentEnterprise.name}
+                className='w-6 h-6 object-cover rounded-full border border-white/30'
+              />
+            ) : (
+              <span
+                className='w-3 h-3 rounded-full shadow-lg animate-pulse'
+                style={{ backgroundColor: currentEnterprise.color }}
+              ></span>
+            )}
             <p className='text-sm text-white font-semibold'>
               {currentEnterprise.name}
             </p>

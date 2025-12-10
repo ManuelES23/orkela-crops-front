@@ -1,0 +1,310 @@
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { useAuth } from "./AuthContext";
+import { hierarchicalPermissionsAPI } from "../services/api";
+import { STORAGE_KEYS } from "../config/api.config";
+
+/**
+ * Contexto del Workspace
+ * Maneja la empresa, aplicación y módulo seleccionado actualmente
+ * Así como los permisos jerárquicos del usuario
+ */
+const WorkspaceContext = createContext();
+
+const WORKSPACE_STORAGE_KEY = "sentinel_workspace";
+
+export function WorkspaceProvider({ children }) {
+  const { user, isAuthenticated } = useAuth();
+
+  // Estado del workspace actual
+  const [workspace, setWorkspace] = useState(() => {
+    // Intentar cargar desde localStorage
+    const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return {
+          enterprise: null,
+          application: null,
+          module: null,
+          submodule: null,
+        };
+      }
+    }
+    return {
+      enterprise: null,
+      application: null,
+      module: null,
+      submodule: null,
+    };
+  });
+
+  // Permisos jerárquicos del usuario
+  const [userPermissions, setUserPermissions] = useState(null);
+  const [permissionsLoading, setPermissionsLoading] = useState(true); // Iniciar en true para esperar carga
+
+  // Jerarquía de la empresa actual (aplicaciones, módulos, submódulos)
+  const [enterpriseHierarchy, setEnterpriseHierarchy] = useState(null);
+  const [hierarchyLoading, setHierarchyLoading] = useState(false);
+
+  // Cargar permisos del usuario cuando se autentica
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      loadUserPermissions();
+    } else {
+      setUserPermissions(null);
+      setEnterpriseHierarchy(null);
+      setPermissionsLoading(false); // No hay usuario, marcar como no cargando
+    }
+  }, [isAuthenticated, user]);
+
+  // Cargar jerarquía cuando cambia la empresa
+  useEffect(() => {
+    if (workspace.enterprise?.id) {
+      loadEnterpriseHierarchy(workspace.enterprise.id);
+      // Guardar workspace en localStorage
+      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
+    }
+  }, [workspace.enterprise?.id]); // Solo depender del ID, no del objeto completo
+
+  // Cargar permisos del usuario
+  const loadUserPermissions = async () => {
+    if (!user) return;
+
+    setPermissionsLoading(true);
+    try {
+      const response = await hierarchicalPermissionsAPI.getUserPermissions(
+        user.id
+      );
+      // La API devuelve { status, data: { enterprises, applications, ... } }
+      const permissions = response.data || response;
+      setUserPermissions(permissions);
+    } catch (error) {
+      console.error("Error loading user permissions:", error);
+    } finally {
+      setPermissionsLoading(false);
+    }
+  };
+
+  // Cargar jerarquía de la empresa
+  const loadEnterpriseHierarchy = async (enterpriseId) => {
+    setHierarchyLoading(true);
+    try {
+      const response = await hierarchicalPermissionsAPI.getEnterpriseHierarchy(
+        enterpriseId
+      );
+      setEnterpriseHierarchy(response.data || response);
+    } catch (error) {
+      console.error("Error loading enterprise hierarchy:", error);
+    } finally {
+      setHierarchyLoading(false);
+    }
+  };
+
+  // Establecer empresa actual
+  const setEnterprise = (enterprise) => {
+    setWorkspace({
+      enterprise,
+      application: null,
+      module: null,
+      submodule: null,
+    });
+  };
+
+  // Establecer aplicación actual
+  const setApplication = (application) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      application,
+      module: null,
+      submodule: null,
+    }));
+  };
+
+  // Establecer módulo actual
+  const setModule = (module) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      module,
+      submodule: null,
+    }));
+  };
+
+  // Establecer submódulo actual
+  const setSubmodule = (submodule) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      submodule,
+    }));
+  };
+
+  // Limpiar workspace
+  const clearWorkspace = () => {
+    setWorkspace({
+      enterprise: null,
+      application: null,
+      module: null,
+      submodule: null,
+    });
+    localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+  };
+
+  // Verificar si el usuario tiene acceso a una entidad
+  const hasAccess = (type, id) => {
+    if (!userPermissions) return false;
+
+    switch (type) {
+      case "enterprise":
+        return (
+          userPermissions.enterprises?.some(
+            (e) => e.id === id && e.is_active
+          ) || false
+        );
+      case "application":
+        return (
+          userPermissions.applications?.some(
+            (a) => a.id === id && a.is_active
+          ) || false
+        );
+      case "module":
+        return (
+          userPermissions.modules?.some((m) => m.id === id && m.is_active) ||
+          false
+        );
+      case "submodule":
+        return (
+          userPermissions.submodules?.some((s) => s.id === id && s.is_active) ||
+          false
+        );
+      default:
+        return false;
+    }
+  };
+
+  // Verificar si el usuario tiene un permiso específico de submódulo
+  const hasSubmodulePermission = (submoduleId, permissionSlug) => {
+    if (!userPermissions?.submodule_permissions) return false;
+
+    return userPermissions.submodule_permissions.some(
+      (p) =>
+        p.submodule_id === submoduleId &&
+        p.permission_type?.slug === permissionSlug &&
+        p.is_granted
+    );
+  };
+
+  // Obtener empresas disponibles para el usuario
+  const getAvailableEnterprises = () => {
+    if (!userPermissions?.enterprises) {
+      return [];
+    }
+    return userPermissions.enterprises.filter((e) => e.is_active);
+  };
+
+  // Obtener aplicaciones disponibles de la empresa actual
+  const getAvailableApplications = () => {
+    if (!userPermissions?.applications || !workspace.enterprise) return [];
+
+    // Filtrar aplicaciones que pertenecen a la empresa actual y el usuario tiene acceso
+    const userAppIds = userPermissions.applications
+      .filter((a) => a.is_active)
+      .map((a) => a.id);
+
+    if (!enterpriseHierarchy?.applications) return [];
+
+    return enterpriseHierarchy.applications.filter((app) =>
+      userAppIds.includes(app.id)
+    );
+  };
+
+  // Obtener módulos disponibles de la aplicación actual
+  const getAvailableModules = () => {
+    if (!userPermissions?.modules || !workspace.application) return [];
+
+    const userModuleIds = userPermissions.modules
+      .filter((m) => m.is_active)
+      .map((m) => m.id);
+
+    if (!workspace.application?.modules) return [];
+
+    return workspace.application.modules.filter((mod) =>
+      userModuleIds.includes(mod.id)
+    );
+  };
+
+  // Obtener submódulos disponibles del módulo actual
+  const getAvailableSubmodules = () => {
+    if (!userPermissions?.submodules || !workspace.module) return [];
+
+    const userSubmoduleIds = userPermissions.submodules
+      .filter((s) => s.is_active)
+      .map((s) => s.id);
+
+    if (!workspace.module?.submodules) return [];
+
+    return workspace.module.submodules.filter((sub) =>
+      userSubmoduleIds.includes(sub.id)
+    );
+  };
+
+  // Obtener submódulos disponibles para un módulo específico (usado en sidebar)
+  const getFilteredSubmodulesForModule = (module) => {
+    if (!userPermissions?.submodules || !module) return [];
+
+    const userSubmoduleIds = userPermissions.submodules
+      .filter((s) => s.is_active)
+      .map((s) => s.id);
+
+    if (!module?.submodules) return [];
+
+    return module.submodules.filter((sub) => userSubmoduleIds.includes(sub.id));
+  };
+
+  const value = {
+    // Estado del workspace
+    workspace,
+    enterprise: workspace.enterprise,
+    application: workspace.application,
+    module: workspace.module,
+    submodule: workspace.submodule,
+
+    // Setters
+    setEnterprise,
+    setApplication,
+    setModule,
+    setSubmodule,
+    clearWorkspace,
+
+    // Permisos
+    userPermissions,
+    permissionsLoading,
+    hasAccess,
+    hasSubmodulePermission,
+
+    // Jerarquía
+    enterpriseHierarchy,
+    hierarchyLoading,
+    loadEnterpriseHierarchy,
+
+    // Helpers
+    getAvailableEnterprises,
+    getAvailableApplications,
+    getAvailableModules,
+    getAvailableSubmodules,
+    getFilteredSubmodulesForModule,
+  };
+
+  return (
+    <WorkspaceContext.Provider value={value}>
+      {children}
+    </WorkspaceContext.Provider>
+  );
+}
+
+export function useWorkspace() {
+  const context = useContext(WorkspaceContext);
+  if (!context) {
+    throw new Error("useWorkspace must be used within a WorkspaceProvider");
+  }
+  return context;
+}

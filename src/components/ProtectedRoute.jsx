@@ -46,6 +46,31 @@ export function EnterpriseProtectedRoute({ enterpriseId, children }) {
   return children;
 }
 
+// Componente para rutas que requieren rol de administrador
+export function AdminProtectedRoute({ children }) {
+  const { isAuthenticated, user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className='min-h-screen flex items-center justify-center'>
+        <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600'></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to='/login' state={{ from: location }} replace />;
+  }
+
+  // Verificar si el usuario tiene rol de admin
+  if (user?.role !== "admin") {
+    return <Navigate to='/unauthorized' replace />;
+  }
+
+  return children;
+}
+
 // Componente para rutas que requieren acceso a aplicación específica
 export function ApplicationProtectedRoute({
   enterpriseId,

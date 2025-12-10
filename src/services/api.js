@@ -23,8 +23,10 @@ export const removeAuthToken = () => {
 const fetchAPI = async (endpoint, options = {}) => {
   const token = getAuthToken();
 
-  // Convertir el body a snake_case si existe
+  // Convertir el body a snake_case si existe y no es FormData
   let body = options.body;
+  const isFormData = body instanceof FormData;
+
   if (body && typeof body === "string") {
     try {
       const parsedBody = JSON.parse(body);
@@ -34,15 +36,22 @@ const fetchAPI = async (endpoint, options = {}) => {
     }
   }
 
+  // Preparar headers
+  const headers = {
+    Accept: "application/json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...options.headers,
+  };
+
+  // Solo agregar Content-Type si no es FormData (el navegador lo maneja automáticamente)
+  if (!isFormData && !options.headers?.hasOwnProperty("Content-Type")) {
+    headers["Content-Type"] = "application/json";
+  }
+
   const config = {
     ...options,
     ...(body && { body }),
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
-      ...options.headers,
-    },
+    headers,
   };
 
   try {
@@ -119,6 +128,28 @@ export const enterprisesAPI = {
   getApplications: async (enterpriseId) => {
     return fetchAPI(`/enterprises/${enterpriseId}/applications`);
   },
+
+  create: async (formData) => {
+    return fetchAPI("/enterprises", {
+      method: "POST",
+      headers: {}, // Let browser set Content-Type for FormData
+      body: formData,
+    });
+  },
+
+  update: async (id, formData) => {
+    return fetchAPI(`/enterprises/${id}`, {
+      method: "POST", // Laravel uses POST with _method=PUT for file uploads
+      headers: {}, // Let browser set Content-Type for FormData
+      body: formData,
+    });
+  },
+
+  delete: async (id) => {
+    return fetchAPI(`/enterprises/${id}`, {
+      method: "DELETE",
+    });
+  },
 };
 
 // ============= APPLICATIONS =============
@@ -133,6 +164,314 @@ export const applicationsAPI = {
 
   getBySlug: async (enterpriseSlug, appSlug) => {
     return fetchAPI(`/enterprises/${enterpriseSlug}/applications/${appSlug}`);
+  },
+
+  create: async (applicationData) => {
+    return fetchAPI("/applications", {
+      method: "POST",
+      body: JSON.stringify(applicationData),
+    });
+  },
+
+  update: async (id, applicationData) => {
+    return fetchAPI(`/applications/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(applicationData),
+    });
+  },
+
+  delete: async (id) => {
+    return fetchAPI(`/applications/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  getModules: async (applicationId) => {
+    return fetchAPI(`/applications/${applicationId}/modules`);
+  },
+};
+
+// ============= MODULES =============
+export const modulesAPI = {
+  getAll: async (applicationId = null) => {
+    const query = applicationId ? `?application_id=${applicationId}` : "";
+    return fetchAPI(`/modules${query}`);
+  },
+
+  getById: async (id) => {
+    return fetchAPI(`/modules/${id}`);
+  },
+
+  create: async (moduleData) => {
+    return fetchAPI("/modules", {
+      method: "POST",
+      body: JSON.stringify(moduleData),
+    });
+  },
+
+  update: async (id, moduleData) => {
+    return fetchAPI(`/modules/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(moduleData),
+    });
+  },
+
+  delete: async (id) => {
+    return fetchAPI(`/modules/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  reorder: async (modules) => {
+    return fetchAPI("/modules/reorder", {
+      method: "POST",
+      body: JSON.stringify({ modules }),
+    });
+  },
+
+  getSubmodules: async (moduleId) => {
+    return fetchAPI(`/modules/${moduleId}/submodules`);
+  },
+};
+
+// ============= SUBMODULES =============
+export const submodulesAPI = {
+  getAll: async (moduleId = null, applicationId = null) => {
+    const params = new URLSearchParams();
+    if (moduleId) params.append("module_id", moduleId);
+    if (applicationId) params.append("application_id", applicationId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return fetchAPI(`/submodules${query}`);
+  },
+
+  getById: async (id) => {
+    return fetchAPI(`/submodules/${id}`);
+  },
+
+  create: async (submoduleData) => {
+    return fetchAPI("/submodules", {
+      method: "POST",
+      body: JSON.stringify(submoduleData),
+    });
+  },
+
+  update: async (id, submoduleData) => {
+    return fetchAPI(`/submodules/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(submoduleData),
+    });
+  },
+
+  delete: async (id) => {
+    return fetchAPI(`/submodules/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  reorder: async (submodules) => {
+    return fetchAPI("/submodules/reorder", {
+      method: "POST",
+      body: JSON.stringify({ submodules }),
+    });
+  },
+};
+
+// ============= USER PERMISSIONS =============
+export const userPermissionsAPI = {
+  getAll: async (userId) => {
+    return fetchAPI(`/users/${userId}/permissions`);
+  },
+
+  getAvailable: async (userId) => {
+    return fetchAPI(`/users/${userId}/permissions/available`);
+  },
+
+  assignBulk: async (userId, permissions) => {
+    return fetchAPI(`/users/${userId}/permissions/bulk`, {
+      method: "POST",
+      body: JSON.stringify(permissions),
+    });
+  },
+
+  assignModule: async (
+    userId,
+    moduleId,
+    permissions,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/permissions/module`, {
+      method: "POST",
+      body: JSON.stringify({
+        module_id: moduleId,
+        permissions,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  assignSubmodule: async (
+    userId,
+    submoduleId,
+    permissions,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/permissions/submodule`, {
+      method: "POST",
+      body: JSON.stringify({
+        submodule_id: submoduleId,
+        permissions,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  revokeModule: async (userId, moduleId) => {
+    return fetchAPI(`/users/${userId}/permissions/module/${moduleId}`, {
+      method: "DELETE",
+    });
+  },
+
+  revokeSubmodule: async (userId, submoduleId) => {
+    return fetchAPI(`/users/${userId}/permissions/submodule/${submoduleId}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+// ============= HIERARCHICAL PERMISSIONS =============
+// Sistema de permisos: Usuario → Empresa → Aplicación → Módulo → Submódulo → Permisos
+export const hierarchicalPermissionsAPI = {
+  // Obtener todos los permisos jerárquicos de un usuario
+  getUserPermissions: async (userId) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions`);
+  },
+
+  // Obtener jerarquía completa de una empresa (aplicaciones → módulos → submódulos → tipos de permisos)
+  getEnterpriseHierarchy: async (enterpriseId) => {
+    return fetchAPI(`/enterprises/${enterpriseId}/hierarchy`);
+  },
+
+  // Asignar/revocar acceso a empresa
+  assignEnterpriseAccess: async (
+    userId,
+    enterpriseId,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions/enterprise`, {
+      method: "POST",
+      body: JSON.stringify({
+        enterprise_id: enterpriseId,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  // Asignar/revocar acceso a aplicación
+  assignApplicationAccess: async (
+    userId,
+    applicationId,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions/application`, {
+      method: "POST",
+      body: JSON.stringify({
+        application_id: applicationId,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  // Asignar/revocar acceso a módulo
+  assignModuleAccess: async (
+    userId,
+    moduleId,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions/module`, {
+      method: "POST",
+      body: JSON.stringify({
+        module_id: moduleId,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  // Asignar/revocar acceso a submódulo
+  assignSubmoduleAccess: async (
+    userId,
+    submoduleId,
+    isActive = true,
+    expiresAt = null
+  ) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions/submodule`, {
+      method: "POST",
+      body: JSON.stringify({
+        submodule_id: submoduleId,
+        is_active: isActive,
+        expires_at: expiresAt,
+      }),
+    });
+  },
+
+  // Asignar permiso específico de submódulo
+  assignSubmodulePermission: async (
+    userId,
+    submoduleId,
+    permissionTypeId,
+    isGranted = true
+  ) => {
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/submodule-permission`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          submodule_id: submoduleId,
+          permission_type_id: permissionTypeId,
+          is_granted: isGranted,
+        }),
+      }
+    );
+  },
+
+  // Asignación masiva de permisos
+  bulkAssignPermissions: async (userId, permissions) => {
+    return fetchAPI(`/users/${userId}/hierarchical-permissions/bulk`, {
+      method: "POST",
+      body: JSON.stringify(permissions),
+    });
+  },
+
+  // Obtener tipos de permisos de un submódulo
+  getSubmodulePermissionTypes: async (submoduleId) => {
+    return fetchAPI(`/submodules/${submoduleId}/permission-types`);
+  },
+
+  // Agregar tipo de permiso a un submódulo
+  addPermissionType: async (submoduleId, permissionData) => {
+    return fetchAPI(`/submodules/${submoduleId}/permission-types`, {
+      method: "POST",
+      body: JSON.stringify(permissionData),
+    });
+  },
+
+  // Eliminar tipo de permiso de un submódulo
+  removePermissionType: async (submoduleId, permissionTypeId) => {
+    return fetchAPI(
+      `/submodules/${submoduleId}/permission-types/${permissionTypeId}`,
+      {
+        method: "DELETE",
+      }
+    );
   },
 };
 
@@ -172,6 +511,23 @@ export const usersAPI = {
       body: JSON.stringify(passwords),
     });
   },
+
+  assignEnterprises: async (userId, enterpriseIds) => {
+    return fetchAPI(`/users/${userId}/enterprises`, {
+      method: "POST",
+      body: JSON.stringify({ enterpriseIds }),
+    });
+  },
+
+  assignApplications: async (userId, enterpriseId, applicationIds) => {
+    return fetchAPI(
+      `/users/${userId}/enterprises/${enterpriseId}/applications`,
+      {
+        method: "POST",
+        body: JSON.stringify({ applicationIds }),
+      }
+    );
+  },
 };
 
 // Exportar todo junto
@@ -179,5 +535,9 @@ export default {
   auth: authAPI,
   enterprises: enterprisesAPI,
   applications: applicationsAPI,
+  modules: modulesAPI,
+  submodules: submodulesAPI,
   users: usersAPI,
+  userPermissions: userPermissionsAPI,
+  hierarchicalPermissions: hierarchicalPermissionsAPI,
 };
