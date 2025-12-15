@@ -1,10 +1,16 @@
-// Exportar todos los hooks personalizados
-export { useAuth } from "./useAuth";
-export { useEnterprises, useEnterprise } from "./useEnterprises";
-export {
-  useApplications,
-  useEnterpriseApplications,
-  useApplication,
-} from "./useApplications";
-export { useUsers, useUser } from "./useUsers";
-export { useLocalStorage } from "./useLocalStorage";
+/**
+ * Índice central de hooks
+ * Re-exporta todos los hooks organizados por categoría
+ */
+
+// Hooks del sistema (globales)
+export * from "./sistema";
+
+// Hooks de administración
+export * from "./admin";
+
+// Hooks de workspace
+export * from "./workspace";
+
+// Hooks de autenticación
+export * from "./auth";

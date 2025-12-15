@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
-import ConfirmModal from "../components/modals/ConfirmModal";
+import { ConfirmModal } from "../components/sistema";
 
 const ConfirmContext = createContext(null);
 

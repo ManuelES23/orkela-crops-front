@@ -43,11 +43,11 @@ function Unauthorized() {
 
         <div className='space-y-3'>
           <Link
-            to='/dashboard'
+            to='/inicio'
             className='w-full flex items-center justify-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors'
           >
             <Home className='w-4 h-4' />
-            Volver al Dashboard
+            Volver al Inicio
           </Link>
 
           <button

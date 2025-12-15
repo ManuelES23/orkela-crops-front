@@ -1,0 +1,260 @@
+import React, { Suspense, lazy } from "react";
+import { useWorkspace } from "../../contexts/WorkspaceContext";
+import { useWorkspaceNavigation } from "../../hooks/workspace";
+import { LoadingScreen, DynamicIcon } from "../sistema";
+import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+
+/**
+ * ModuleLoader
+ *
+ * Componente que renderiza módulos y submódulos del backend.
+ * Los módulos pueden tener implementaciones personalizadas o usar vistas genéricas.
+ *
+ * Para crear implementaciones personalizadas, agrega el módulo al REGISTERED_MODULES.
+ */
+
+// Registro de dashboards de módulos y submódulos con implementaciones personalizadas
+const REGISTERED_MODULES = {
+  // Dashboards de Módulos - Splendid Farms / Agricultural
+  "splendidfarms/agricultural/agricola": lazy(() =>
+    import(
+      "../../views/splendidfarms/agricultural/dashboards/AgriculturalModuleDashboard"
+    )
+  ),
+
+  // Ejemplo de submódulos personalizados:
+  // 'splendidfarms/agricultural/agricola/siembras': lazy(() => import('../../views/splendidfarms/agricultural/siembras')),
+};
+
+const ModuleLoader = () => {
+  const {
+    enterprise,
+    application,
+    module,
+    submodule,
+    getFilteredSubmodulesForModule,
+    workspace,
+  } = useWorkspace();
+
+  // Si no hay módulo seleccionado, no renderizar nada
+  if (!module) {
+    return null;
+  }
+
+  // Construir la clave del módulo
+  const enterpriseSlug = enterprise?.slug;
+  const applicationSlug = application?.slug;
+  const moduleSlug = module?.slug;
+  const submoduleSlug = submodule?.slug;
+
+  // Si hay submódulo seleccionado
+  if (submodule) {
+    const submoduleKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}/${submoduleSlug}`;
+
+    // Verificar si hay implementación personalizada
+    if (REGISTERED_MODULES[submoduleKey]) {
+      const CustomComponent = REGISTERED_MODULES[submoduleKey];
+      return (
+        <Suspense
+          fallback={<LoadingScreen message={`Cargando ${submodule.name}...`} />}
+        >
+          <CustomComponent />
+        </Suspense>
+      );
+    }
+
+    // Vista genérica del submódulo
+    return <GenericSubmoduleView submodule={submodule} module={module} />;
+  }
+
+  // Si solo hay módulo seleccionado
+  if (module) {
+    const moduleKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}`;
+
+    // Verificar si hay implementación personalizada
+    if (REGISTERED_MODULES[moduleKey]) {
+      const CustomComponent = REGISTERED_MODULES[moduleKey];
+      return (
+        <Suspense
+          fallback={<LoadingScreen message={`Cargando ${module.name}...`} />}
+        >
+          <CustomComponent />
+        </Suspense>
+      );
+    }
+
+    // Vista genérica del módulo: mostrar submódulos disponibles
+    const submodules = getFilteredSubmodulesForModule(module);
+    return <GenericModuleView module={module} submodules={submodules} />;
+  }
+
+  return null;
+};
+
+/**
+ * Vista genérica para un módulo (muestra submódulos como tarjetas)
+ */
+const GenericModuleView = ({ module, submodules }) => {
+  const { navigateToWorkspace } = useWorkspaceNavigation();
+
+  const handleSelectSubmodule = (submodule) => {
+    navigateToWorkspace({ module, submodule });
+  };
+
+  return (
+    <div className='container mx-auto px-4 md:px-6 py-4 md:py-8'>
+      <div className='space-y-6'>
+        {/* Header del módulo */}
+        <div>
+          <div className='flex items-center gap-3 mb-2'>
+            <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25'>
+              <DynamicIcon
+                name={module.icon || "Folder"}
+                className='w-6 h-6 text-white'
+              />
+            </div>
+            <h1 className='text-3xl font-bold text-gray-900'>{module.name}</h1>
+          </div>
+          {module.description && (
+            <p className='text-gray-600 text-lg'>{module.description}</p>
+          )}
+        </div>
+
+        {/* Grid de submódulos */}
+        {submodules && submodules.length > 0 ? (
+          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
+            {submodules.map((submodule, index) => (
+              <motion.button
+                key={submodule.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{
+                  y: -4,
+                  transition: { duration: 0.2 },
+                }}
+                onClick={() => handleSelectSubmodule(submodule)}
+                className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md hover:border-blue-200 transition-all text-left group'
+              >
+                <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/25'>
+                  <DynamicIcon
+                    name={submodule.icon || "FileText"}
+                    className='w-6 h-6 text-white'
+                  />
+                </div>
+                <h3 className='text-lg font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors'>
+                  {submodule.name}
+                </h3>
+                {submodule.description && (
+                  <p className='text-sm text-gray-600 line-clamp-2'>
+                    {submodule.description}
+                  </p>
+                )}
+                <div className='flex items-center gap-1 mt-4 text-blue-600 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity'>
+                  <span>Acceder</span>
+                  <ArrowUpRight className='w-4 h-4' />
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        ) : (
+          <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center'>
+            <DynamicIcon
+              name={module.icon || "Folder"}
+              className='w-16 h-16 text-gray-300 mx-auto mb-4'
+            />
+            <h3 className='text-lg font-semibold text-gray-900 mb-2'>
+              No hay submódulos disponibles
+            </h3>
+            <p className='text-gray-600'>
+              Este módulo aún no tiene submódulos configurados o no tienes
+              permisos para verlos.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Vista genérica para un submódulo
+ */
+const GenericSubmoduleView = ({ submodule, module }) => {
+  return (
+    <div className='container mx-auto px-4 md:px-6 py-4 md:py-8'>
+      <div className='space-y-6'>
+        {/* Header del submódulo */}
+        <div>
+          <div className='flex items-center gap-3 mb-2'>
+            <div className='w-12 h-12 bg-linear-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25'>
+              <DynamicIcon
+                name={submodule.icon || "FileText"}
+                className='w-6 h-6 text-white'
+              />
+            </div>
+            <div>
+              <div className='text-sm text-gray-500'>{module.name}</div>
+              <h1 className='text-3xl font-bold text-gray-900'>
+                {submodule.name}
+              </h1>
+            </div>
+          </div>
+          {submodule.description && (
+            <p className='text-gray-600 text-lg'>{submodule.description}</p>
+          )}
+        </div>
+
+        {/* Contenido placeholder */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className='bg-white rounded-xl shadow-sm border border-gray-200 p-12'
+        >
+          <div className='text-center'>
+            <div className='w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6'>
+              <DynamicIcon
+                name={submodule.icon || "FileText"}
+                className='w-10 h-10 text-green-600'
+              />
+            </div>
+            <h3 className='text-xl font-semibold text-gray-900 mb-3'>
+              Vista Genérica del Submódulo
+            </h3>
+            <p className='text-gray-600 mb-6 max-w-md mx-auto'>
+              Este submódulo está usando una vista genérica. Para personalizar
+              esta vista, crea un componente en{" "}
+              <code className='bg-gray-100 px-2 py-1 rounded text-sm'>
+                modules/{module.slug}/{submodule.slug}/
+              </code>
+            </p>
+            <div className='bg-gray-50 rounded-lg p-4 text-left max-w-lg mx-auto'>
+              <p className='text-sm text-gray-700 font-semibold mb-2'>
+                Información del submódulo:
+              </p>
+              <ul className='text-sm text-gray-600 space-y-1'>
+                <li>
+                  <strong>ID:</strong> {submodule.id}
+                </li>
+                <li>
+                  <strong>Slug:</strong> {submodule.slug}
+                </li>
+                <li>
+                  <strong>Icono:</strong> {submodule.icon}
+                </li>
+                {submodule.route && (
+                  <li>
+                    <strong>Ruta:</strong> {submodule.route}
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+};
+
+export default ModuleLoader;

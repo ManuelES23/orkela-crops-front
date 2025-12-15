@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useUsers } from "../../hooks/useUsers";
-import { useEnterprises } from "../../hooks/useEnterprises";
+import { useUsers, useEnterprises } from "../../hooks/admin";
 import { hierarchicalPermissionsAPI } from "../../services/api";
 import { useAlert } from "../../contexts/AlertContext";
-import { DynamicIcon } from "../../components/DynamicIcon";
+import { DynamicIcon } from "../../components/sistema";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Shield,

@@ -1,13 +1,12 @@
 import React, { useState } from "react";
-import { useUsers } from "../../hooks/useUsers";
-import { useEnterprises } from "../../hooks/useEnterprises";
+import { useUsers, useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { motion } from "framer-motion";
 import {
-  UserFormModal,
+  // UserFormModal, // TODO: Crear este componente
   UserHierarchicalPermissionsModal,
-} from "../../components/modals";
+} from "../../components/admin";
 import {
   Users as UsersIcon,
   Plus,
@@ -264,6 +263,7 @@ const Users = () => {
       </div>
 
       {/* Modal Crear/Editar Usuario */}
+      {/* TODO: Crear UserFormModal component
       <UserFormModal
         isOpen={showModal}
         onClose={() => {
@@ -275,6 +275,7 @@ const Users = () => {
         setFormData={setFormData}
         onSubmit={selectedUser ? handleUpdateUser : handleCreateUser}
       />
+      */}
 
       {/* Modal Gestionar Permisos Jerárquicos */}
       <UserHierarchicalPermissionsModal

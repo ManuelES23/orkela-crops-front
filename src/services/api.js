@@ -194,7 +194,12 @@ export const applicationsAPI = {
 // ============= MODULES =============
 export const modulesAPI = {
   getAll: async (applicationId = null) => {
-    const query = applicationId ? `?application_id=${applicationId}` : "";
+    const params = new URLSearchParams();
+    if (applicationId) {
+      params.append('application_id', applicationId);
+    }
+    params.append('include', 'application.enterprise,submodules');
+    const query = params.toString() ? `?${params.toString()}` : '';
     return fetchAPI(`/modules${query}`);
   },
 
@@ -240,6 +245,7 @@ export const submodulesAPI = {
     const params = new URLSearchParams();
     if (moduleId) params.append("module_id", moduleId);
     if (applicationId) params.append("application_id", applicationId);
+    params.append('include', 'module.application.enterprise');
     const query = params.toString() ? `?${params.toString()}` : "";
     return fetchAPI(`/submodules${query}`);
   },

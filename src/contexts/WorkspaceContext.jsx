@@ -13,7 +13,7 @@ const WorkspaceContext = createContext();
 const WORKSPACE_STORAGE_KEY = "sentinel_workspace";
 
 export function WorkspaceProvider({ children }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   // Estado del workspace actual
   const [workspace, setWorkspace] = useState(() => {
@@ -21,8 +21,11 @@ export function WorkspaceProvider({ children }) {
     const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
     if (saved) {
       try {
-        return JSON.parse(saved);
-      } catch {
+        const parsed = JSON.parse(saved);
+        console.log("Workspace cargado desde localStorage:", parsed);
+        return parsed;
+      } catch (error) {
+        console.error("Error parsing workspace:", error);
         return {
           enterprise: null,
           application: null,
@@ -31,6 +34,7 @@ export function WorkspaceProvider({ children }) {
         };
       }
     }
+    console.log("No hay workspace en localStorage");
     return {
       enterprise: null,
       application: null,
@@ -49,10 +53,18 @@ export function WorkspaceProvider({ children }) {
 
   // Cargar permisos del usuario cuando se autentica o limpiar cuando cierra sesión
   useEffect(() => {
+    // No hacer nada mientras está cargando la autenticación
+    if (authLoading) {
+      console.log("Esperando a que termine de cargar auth...");
+      return;
+    }
+
     if (isAuthenticated && user) {
+      console.log("Usuario autenticado, cargando permisos...");
       loadUserPermissions();
     } else {
-      // Limpiar todo cuando no hay usuario autenticado
+      // Solo limpiar workspace cuando NO está cargando Y no hay usuario
+      console.log("Usuario NO autenticado, limpiando workspace...");
       setUserPermissions(null);
       setEnterpriseHierarchy(null);
       setPermissionsLoading(false);
@@ -62,19 +74,46 @@ export function WorkspaceProvider({ children }) {
         module: null,
         submodule: null,
       });
-      // Limpiar TODO el localStorage para evitar datos residuales
-      localStorage.clear();
+      // Solo limpiar el workspace, NO todo el localStorage
+      localStorage.removeItem(WORKSPACE_STORAGE_KEY);
     }
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user, authLoading]);
 
   // Cargar jerarquía cuando cambia la empresa (solo si está autenticado)
   useEffect(() => {
     if (isAuthenticated && workspace.enterprise?.id) {
+      console.log(
+        "Iniciando carga de jerarquía para empresa:",
+        workspace.enterprise
+      );
       loadEnterpriseHierarchy(workspace.enterprise.id);
-      // Guardar workspace en localStorage
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
+    } else {
+      console.log(
+        "No se carga jerarquía. isAuthenticated:",
+        isAuthenticated,
+        "enterprise:",
+        workspace.enterprise
+      );
     }
   }, [isAuthenticated, workspace.enterprise?.id]);
+
+  // Guardar workspace en localStorage cuando cambia
+  useEffect(() => {
+    if (isAuthenticated && (workspace.enterprise || workspace.application)) {
+      // Solo guardar empresa y aplicación, NO módulo ni submódulo
+      const workspaceToSave = {
+        enterprise: workspace.enterprise,
+        application: workspace.application,
+        module: null,
+        submodule: null,
+      };
+      console.log("Guardando workspace en localStorage:", workspaceToSave);
+      localStorage.setItem(
+        WORKSPACE_STORAGE_KEY,
+        JSON.stringify(workspaceToSave)
+      );
+    }
+  }, [isAuthenticated, workspace]);
 
   // Cargar permisos del usuario
   const loadUserPermissions = async () => {
@@ -97,12 +136,15 @@ export function WorkspaceProvider({ children }) {
 
   // Cargar jerarquía de la empresa
   const loadEnterpriseHierarchy = async (enterpriseId) => {
+    console.log("Cargando jerarquía de la empresa:", enterpriseId);
     setHierarchyLoading(true);
     try {
       const response = await hierarchicalPermissionsAPI.getEnterpriseHierarchy(
         enterpriseId
       );
-      setEnterpriseHierarchy(response.data || response);
+      const hierarchy = response.data || response;
+      console.log("Jerarquía cargada:", hierarchy);
+      setEnterpriseHierarchy(hierarchy);
     } catch (error) {
       console.error("Error loading enterprise hierarchy:", error);
     } finally {
@@ -228,17 +270,37 @@ export function WorkspaceProvider({ children }) {
 
   // Obtener módulos disponibles de la aplicación actual
   const getAvailableModules = () => {
-    if (!userPermissions?.modules || !workspace.application) return [];
+    console.log("getAvailableModules - userPermissions:", userPermissions);
+    console.log(
+      "getAvailableModules - workspace.application:",
+      workspace.application
+    );
+
+    if (!userPermissions?.modules || !workspace.application) {
+      console.log(
+        "getAvailableModules - retornando [] por falta de permisos o aplicación"
+      );
+      return [];
+    }
 
     const userModuleIds = userPermissions.modules
       .filter((m) => m.is_active)
       .map((m) => m.id);
 
-    if (!workspace.application?.modules) return [];
+    console.log("getAvailableModules - userModuleIds:", userModuleIds);
 
-    return workspace.application.modules.filter((mod) =>
+    if (!workspace.application?.modules) {
+      console.log("getAvailableModules - aplicación sin módulos");
+      return [];
+    }
+
+    const filteredModules = workspace.application.modules.filter((mod) =>
       userModuleIds.includes(mod.id)
     );
+
+    console.log("getAvailableModules - módulos filtrados:", filteredModules);
+
+    return filteredModules;
   };
 
   // Obtener submódulos disponibles del módulo actual

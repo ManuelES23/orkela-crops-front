@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useModules } from "../../hooks/useModules";
-import { useApplications } from "../../hooks/useApplications";
+import { useModules, useApplications } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
-import { ModuleFormModal } from "../../components/modals";
-import { DynamicIcon } from "../../components/DynamicIcon";
+import { ModuleFormModal } from "../../components/admin";
+import { DynamicIcon } from "../../components/sistema";
 import { motion } from "framer-motion";
 import {
   Layers,
@@ -15,6 +14,7 @@ import {
   FolderKanban,
   ChevronRight,
   LayoutGrid,
+  Folder,
 } from "lucide-react";
 
 const Modules = () => {
@@ -240,98 +240,134 @@ const Modules = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: index * 0.1 }}
-              className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden'
+              className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
             >
-              {/* Card Header */}
-              <div className='p-4 border-b border-gray-100 bg-linear-to-r from-blue-50 to-indigo-50'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-3'>
-                    <div className='p-2 bg-white rounded-lg shadow-sm'>
+              {/* Hierarchy Breadcrumb */}
+              <div className='px-4 py-3 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
+                <div className='flex items-center gap-1.5 text-xs'>
+                  {/* Enterprise */}
+                  {module.application?.enterprise && (
+                    <>
+                      <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-purple-200 shadow-sm'>
+                        <div className='w-1.5 h-1.5 bg-purple-500 rounded-full'></div>
+                        <span className='font-medium text-purple-700'>
+                          {module.application.enterprise.name}
+                        </span>
+                      </div>
+                      <ChevronRight className='w-3.5 h-3.5 text-gray-400' />
+                    </>
+                  )}
+
+                  {/* Application */}
+                  {module.application && (
+                    <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-blue-200 shadow-sm'>
+                      <FolderKanban className='w-3.5 h-3.5 text-blue-600' />
+                      <span className='font-medium text-blue-700'>
+                        {module.application.name}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card Header with Module Info */}
+              <div className='p-5 border-b border-gray-100'>
+                <div className='flex items-start justify-between mb-3'>
+                  <div className='flex items-start gap-3 flex-1'>
+                    <div className='p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm group-hover:shadow-md transition-shadow'>
                       <DynamicIcon
                         name={module.icon || "Package"}
-                        className='w-6 h-6 text-blue-600'
+                        className='w-7 h-7 text-blue-600'
                       />
                     </div>
-                    <div>
-                      <h3 className='font-semibold text-gray-800'>
+                    <div className='flex-1'>
+                      <h3 className='font-bold text-gray-800 text-lg mb-1'>
                         {module.name}
                       </h3>
-                      <p className='text-xs text-gray-500'>{module.slug}</p>
+                      <p className='text-xs text-gray-500 font-mono bg-gray-50 px-2 py-0.5 rounded inline-block'>
+                        {module.slug}
+                      </p>
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-full shrink-0 ${
                       module.is_active
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-600"
+                        ? "bg-green-100 text-green-700 border border-green-200"
+                        : "bg-gray-100 text-gray-600 border border-gray-200"
                     }`}
                   >
                     {module.is_active ? "Activo" : "Inactivo"}
                   </span>
                 </div>
-              </div>
-
-              {/* Card Body */}
-              <div className='p-4'>
-                {/* Application Badge */}
-                {module.application && (
-                  <div className='flex items-center gap-2 mb-3 text-sm text-gray-600'>
-                    <FolderKanban className='w-4 h-4 text-blue-500' />
-                    <span>{module.application.name}</span>
-                    {module.application.enterprise && (
-                      <>
-                        <ChevronRight className='w-3 h-3 text-gray-400' />
-                        <span className='text-gray-400'>
-                          {module.application.enterprise.name}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
 
                 {/* Description */}
                 {module.description && (
-                  <p className='text-sm text-gray-600 mb-3 line-clamp-2'>
+                  <p className='text-sm text-gray-600 leading-relaxed line-clamp-2 mb-3'>
                     {module.description}
                   </p>
                 )}
 
                 {/* Path */}
                 {module.path && (
-                  <div className='text-xs text-gray-500 bg-gray-50 px-2 py-1 rounded mb-3 font-mono'>
-                    {module.path}
+                  <div className='flex items-center gap-2 text-xs text-gray-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200'>
+                    <Folder className='w-4 h-4 text-slate-400' />
+                    <code className='font-mono text-slate-700'>
+                      {module.path}
+                    </code>
                   </div>
                 )}
+              </div>
 
-                {/* Submodules Count */}
-                <div className='flex items-center gap-2 text-sm text-gray-500'>
-                  <LayoutGrid className='w-4 h-4' />
-                  <span>
-                    {module.submodules_count || module.submodules?.length || 0}{" "}
-                    submódulos
-                  </span>
+              {/* Card Stats */}
+              <div className='px-5 py-3 bg-gradient-to-r from-gray-50 to-slate-50'>
+                <div className='flex items-center justify-between'>
+                  <div className='flex items-center gap-2 text-sm'>
+                    <div className='p-1.5 bg-white rounded-lg border border-gray-200'>
+                      <LayoutGrid className='w-4 h-4 text-indigo-600' />
+                    </div>
+                    <span className='text-gray-700 font-medium'>
+                      {module.submodules_count ||
+                        module.submodules?.length ||
+                        0}
+                    </span>
+                    <span className='text-gray-500'>
+                      {(module.submodules_count ||
+                        module.submodules?.length ||
+                        0) === 1
+                        ? "submódulo"
+                        : "submódulos"}
+                    </span>
+                  </div>
+                  <div className='flex items-center gap-1 text-xs text-gray-400'>
+                    <span>Orden:</span>
+                    <span className='font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200'>
+                      {module.order || 0}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {/* Card Footer */}
-              <div className='px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end gap-2'>
+              <div className='px-4 py-3 bg-white border-t border-gray-100 flex justify-end gap-2'>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => openEditModal(module)}
-                  className='p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors'
+                  className='flex items-center gap-1.5 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200'
                   title='Editar'
                 >
                   <Edit className='w-4 h-4' />
+                  <span className='text-sm font-medium'>Editar</span>
                 </motion.button>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleDeleteModule(module)}
-                  className='p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors'
+                  className='flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
                   title='Eliminar'
                 >
                   <Trash2 className='w-4 h-4' />
+                  <span className='text-sm font-medium'>Eliminar</span>
                 </motion.button>
               </div>
             </motion.div>

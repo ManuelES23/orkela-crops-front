@@ -3,8 +3,9 @@ import {
   ProtectedRoute,
   EnterpriseProtectedRoute,
   AdminProtectedRoute,
-} from "./components/ProtectedRoute";
-import { ErrorBoundary, NotFound } from "./components/ErrorBoundary";
+  ErrorBoundary,
+  NotFound,
+} from "./components/sistema";
 
 // Auth & Workspace Views
 import Home from "./views/Home.jsx";
@@ -63,7 +64,35 @@ const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
   },
   {
-    path: "/dashboard",
+    path: "/inicio",
+    element: (
+      <ProtectedRoute>
+        <Dashboard />
+      </ProtectedRoute>
+    ),
+    errorElement: <ErrorBoundary />,
+  },
+  // Rutas dinámicas jerárquicas: /:enterprise/:application/:module?/:submodule?
+  {
+    path: "/:enterpriseSlug/:applicationSlug",
+    element: (
+      <ProtectedRoute>
+        <Dashboard />
+      </ProtectedRoute>
+    ),
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: "/:enterpriseSlug/:applicationSlug/:moduleSlug",
+    element: (
+      <ProtectedRoute>
+        <Dashboard />
+      </ProtectedRoute>
+    ),
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: "/:enterpriseSlug/:applicationSlug/:moduleSlug/:submoduleSlug",
     element: (
       <ProtectedRoute>
         <Dashboard />
@@ -114,30 +143,6 @@ const router = createBrowserRouter([
         element: <AdminSettings />,
       },
     ],
-  },
-  {
-    path: "/splendidfarms",
-    element: (
-      <EnterpriseProtectedRoute enterpriseId='splendidfarms'>
-        <div className='p-8 text-center'>
-          <h1 className='text-2xl font-bold'>Splendid Farms</h1>
-          <p>Selecciona una aplicación desde el dashboard</p>
-        </div>
-      </EnterpriseProtectedRoute>
-    ),
-    errorElement: <ErrorBoundary />,
-  },
-  {
-    path: "/splendidbyporvenir",
-    element: (
-      <EnterpriseProtectedRoute enterpriseId='splendidbyporvenir'>
-        <div className='p-8 text-center'>
-          <h1 className='text-2xl font-bold'>Splendid by Porvenir</h1>
-          <p>Selecciona una aplicación desde el dashboard</p>
-        </div>
-      </EnterpriseProtectedRoute>
-    ),
-    errorElement: <ErrorBoundary />,
   },
   {
     path: "*",

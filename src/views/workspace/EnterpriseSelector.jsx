@@ -4,7 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { Building2 } from "lucide-react";
 import { enterprisesAPI } from "../../services/api";
-import { LoadingScreen, SearchBar, Badge } from "../../components/common";
+import { LoadingScreen, SearchBar, Badge } from "../../components/sistema";
 import { SelectorHeader, EnterpriseCard } from "../../components/workspace";
 
 /**

@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Building2, ArrowRight } from "lucide-react";
-import { DynamicIcon } from "../DynamicIcon";
+import { DynamicIcon } from "../sistema";
 
 /**
  * Card para selección de empresa
@@ -21,39 +21,20 @@ const EnterpriseCard = ({ enterprise, onSelect, isSelected, index }) => {
       }`}
     >
       {/* Barra lateral de acción - aparece en hover en toda la tarjeta */}
-      <div className='absolute right-0 top-0 bottom-0 w-20 bg-linear-to-br from-blue-500 via-blue-600 to-blue-700 flex items-center justify-center opacity-0 group-hover:opacity-100 z-30 rounded-r-2xl transition-all duration-500 translate-x-full group-hover:translate-x-0 shadow-2xl'>
-        {/* Línea decorativa vertical */}
-        <div className='absolute left-0 top-1/2 -translate-y-1/2 w-1 h-16 bg-linear-to-b from-transparent via-white/40 to-transparent rounded-full' />
-
-        {/* Contenedor de la flecha con efecto de pulso */}
+      <div className='absolute right-0 top-0 bottom-0 w-14 sm:w-16 bg-blue-900/30 backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 z-30 rounded-r-2xl transition-all duration-300 translate-x-full group-hover:translate-x-0 border-l border-blue-400/20'>
         <motion.div
-          className='relative'
-          animate={{ scale: [1, 1.1, 1] }}
+          animate={{ x: [0, 4, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
         >
-          {/* Círculo de fondo con animación */}
-          <motion.div
-            className='absolute inset-0 bg-white/10 rounded-full blur-md'
-            animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          <ArrowRight
+            className='w-5 h-5 sm:w-6 sm:h-6 text-white'
+            strokeWidth={2}
           />
-
-          {/* Flecha con movimiento */}
-          <motion.div
-            animate={{ x: [0, 4, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            className='relative z-10'
-          >
-            <ArrowRight
-              className='w-8 h-8 text-white drop-shadow-lg'
-              strokeWidth={2.5}
-            />
-          </motion.div>
         </motion.div>
       </div>
 
       {/* Sección azul - Header */}
-      <div className='bg-blue-600 p-8 pr-2 relative overflow-hidden rounded-t-2xl min-h-[120px] flex items-center'>
+      <div className='bg-blue-600 p-8 pr-2 relative overflow-hidden rounded-t-2xl h-[120px] flex items-center'>
         {/* Patrón decorativo sutil */}
         <div className='absolute inset-0 bg-blue-700 opacity-0 group-hover:opacity-10 transition-opacity duration-300' />
 
@@ -94,16 +75,18 @@ const EnterpriseCard = ({ enterprise, onSelect, isSelected, index }) => {
       </div>
 
       {/* Sección blanca - Body */}
-      <div className='bg-white p-6 pl-44 rounded-b-2xl min-h-[100px]'>
-        {enterprise.description && (
-          <p className='text-sm text-gray-600 line-clamp-3 leading-relaxed'>
-            {enterprise.description}
-          </p>
-        )}
+      <div className='bg-white p-6 pl-44 rounded-b-2xl h-[120px] flex flex-col justify-between'>
+        <div className='flex-1 overflow-hidden'>
+          {enterprise.description && (
+            <p className='text-sm text-gray-600 line-clamp-2 leading-relaxed'>
+              {enterprise.description}
+            </p>
+          )}
+        </div>
 
         {/* Footer */}
         {enterprise.is_active && (
-          <div className='flex items-center gap-2 mt-4 pt-4 border-t border-gray-100'>
+          <div className='flex items-center gap-2 pt-2 border-t border-gray-100 mt-2'>
             <div className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-50 text-green-700 rounded-lg border border-green-200'>
               <div className='w-2 h-2 bg-green-500 rounded-full' />
               Activo

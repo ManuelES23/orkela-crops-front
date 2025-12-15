@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { useEnterprises } from "../../hooks/useEnterprises";
+import { useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { motion } from "framer-motion";
-import { EnterpriseFormModal } from "../../components/modals";
+import { EnterpriseFormModal } from "../../components/admin";
 import {
   Building2,
   Plus,

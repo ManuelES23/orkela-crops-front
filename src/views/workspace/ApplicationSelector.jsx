@@ -2,13 +2,20 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { useAuth } from "../../contexts/AuthContext";
-import { ChevronLeft, FolderKanban, Building2 } from "lucide-react";
+import { useWorkspaceNavigation } from "../../hooks/workspace";
+import {
+  ChevronLeft,
+  FolderKanban,
+  Building2,
+  Shield,
+  LogOut,
+} from "lucide-react";
 import {
   LoadingScreen,
   SearchBar,
   Badge,
   Button,
-} from "../../components/common";
+} from "../../components/sistema";
 import { ApplicationCard } from "../../components/workspace";
 
 /**
@@ -18,6 +25,7 @@ import { ApplicationCard } from "../../components/workspace";
 const ApplicationSelector = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { navigateToWorkspace } = useWorkspaceNavigation();
   const {
     enterprise,
     setApplication,
@@ -50,13 +58,20 @@ const ApplicationSelector = () => {
     setSelectedApplication(application);
     setApplication(application);
     setTimeout(() => {
-      navigate("/dashboard");
+      navigateToWorkspace({ enterprise, application });
     }, 300);
   };
 
   // Volver al selector de empresas
   const handleGoBack = () => {
     navigate("/select-enterprise");
+  };
+
+  // Cerrar sesión
+  const handleLogout = async () => {
+    const { logout } = useAuth();
+    await logout();
+    navigate("/login");
   };
 
   // Filtrar aplicaciones por búsqueda
@@ -70,56 +85,95 @@ const ApplicationSelector = () => {
 
   return (
     <div className='min-h-screen bg-gray-50'>
-      {/* Header con breadcrumb */}
+      {/* Header unificado */}
       <div className='bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10'>
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4'>
           <div className='flex items-center justify-between'>
+            {/* Lado izquierdo: Logo SENTINEL + Breadcrumb empresa */}
             <div className='flex items-center gap-3'>
+              {/* Logo SENTINEL */}
+              <div className='flex items-center gap-3'>
+                <div className='relative'>
+                  <div className='w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg'>
+                    <Shield
+                      className='w-5 h-5 sm:w-6 sm:h-6 text-white'
+                      strokeWidth={2.5}
+                    />
+                  </div>
+                  <div className='absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white shadow-sm' />
+                </div>
+                <div className='hidden lg:block'>
+                  <h1 className='text-lg sm:text-xl font-bold text-gray-900 tracking-tight'>
+                    SENTINEL 3.0
+                  </h1>
+                  <p className='text-xs text-blue-600 font-medium'>
+                    Sistema de Gestión
+                  </p>
+                </div>
+              </div>
+
+              {/* Separador */}
+              <div className='h-8 w-px bg-gray-300' />
+
+              {/* Botón volver */}
               <button
                 onClick={handleGoBack}
-                className='flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors'
+                className='flex items-center gap-2 px-3 py-2 hover:bg-blue-50 rounded-lg transition-all border border-gray-200 hover:border-blue-200 shadow-sm'
               >
                 <ChevronLeft className='w-5 h-5 text-gray-600' />
-                <span className='hidden sm:inline text-sm font-medium text-gray-700'>
+                <span className='hidden sm:inline text-sm font-semibold text-gray-700'>
                   Volver
                 </span>
               </button>
 
+              {/* Separador */}
+              <div className='h-8 w-px bg-gray-300 hidden md:block' />
+
               {/* Breadcrumb de empresa */}
-              <div className='flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg'>
-                <div
-                  className='w-8 h-8 rounded-lg flex items-center justify-center shadow-sm'
-                  style={{
-                    background: enterprise?.primary_color
-                      ? `linear-gradient(135deg, ${
-                          enterprise.primary_color
-                        } 0%, ${
-                          enterprise.secondary_color || enterprise.primary_color
-                        } 100%)`
-                      : "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
-                  }}
-                >
+              <div className='hidden md:flex items-center gap-3 px-4 py-2 bg-blue-50 rounded-xl border border-blue-100'>
+                <div className='w-10 h-10 rounded-lg flex items-center justify-center bg-white shadow-md p-2'>
                   {enterprise?.logo ? (
                     <img
                       src={enterprise.logo}
                       alt={enterprise?.name}
-                      className='w-5 h-5 object-contain'
+                      className='w-full h-full object-contain'
                     />
                   ) : (
-                    <Building2 className='w-4 h-4 text-white' />
+                    <Building2 className='w-5 h-5 text-blue-600' />
                   )}
                 </div>
-                <div className='hidden sm:block'>
-                  <p className='text-xs text-gray-500'>Empresa</p>
-                  <p className='text-sm font-medium text-gray-900'>
+                <div>
+                  <p className='text-xs text-blue-600 font-semibold'>
+                    Empresa seleccionada
+                  </p>
+                  <p className='text-sm font-bold text-gray-900'>
                     {enterprise?.name}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className='w-8 h-8 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-semibold shadow-md'>
-              {user?.name?.charAt(0)?.toUpperCase()}
+            {/* Lado derecho: Usuario + Logout */}
+            <div className='flex items-center gap-3'>
+              <div className='flex items-center gap-3 px-4 py-2 bg-blue-50 rounded-xl border border-blue-100'>
+                <div className='w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white text-sm font-bold shadow-md'>
+                  {user?.name?.charAt(0)?.toUpperCase()}
+                </div>
+                <div className='hidden md:block'>
+                  <p className='text-sm font-semibold text-gray-900'>
+                    {user?.name}
+                  </p>
+                  <p className='text-xs text-blue-600'>{user?.email}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                className='p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all shadow-sm border border-gray-200 hover:border-red-200'
+                title='Cerrar sesión'
+              >
+                <LogOut className='w-5 h-5' />
+              </button>
             </div>
           </div>
         </div>

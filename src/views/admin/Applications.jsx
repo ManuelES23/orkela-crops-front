@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { useApplications } from "../../hooks/useApplications";
-import { useEnterprises } from "../../hooks/useEnterprises";
+import { useApplications, useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
-import { ApplicationFormModal } from "../../components/modals";
-import { DynamicIcon } from "../../components/DynamicIcon";
+import { ApplicationFormModal } from "../../components/admin";
+import { DynamicIcon } from "../../components/sistema";
 import { motion } from "framer-motion";
 import {
   FolderKanban,
