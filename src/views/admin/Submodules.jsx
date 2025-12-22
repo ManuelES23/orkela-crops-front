@@ -1,5 +1,10 @@
 import React, { useState } from "react";
-import { useSubmodules, useModules, useApplications } from "../../hooks/admin";
+import {
+  useSubmodules,
+  useModules,
+  useApplications,
+  useEnterprises,
+} from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { SubmoduleFormModal } from "../../components/admin";
@@ -28,12 +33,14 @@ const Submodules = () => {
   } = useSubmodules();
   const { modules } = useModules();
   const { applications } = useApplications();
+  const { enterprises } = useEnterprises();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterModule, setFilterModule] = useState("");
+  const [filterEnterprise, setFilterEnterprise] = useState("");
   const [filterApplication, setFilterApplication] = useState("");
+  const [filterModule, setFilterModule] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [selectedSubmodule, setSelectedSubmodule] = useState(null);
   const [formData, setFormData] = useState({
@@ -154,22 +161,60 @@ const Submodules = () => {
     setSelectedSubmodule(null);
   };
 
-  // Filtrar módulos por aplicación seleccionada
-  const filteredModulesForSelect = filterApplication
-    ? modules?.filter((m) => m.application?.id === parseInt(filterApplication))
-    : modules;
+  // Filtrar aplicaciones según empresa seleccionada
+  const filteredApplications = filterEnterprise
+    ? applications?.filter((app) => {
+        const enterpriseId = app.enterprise?.id || app.enterprise_id;
+        return enterpriseId == filterEnterprise;
+      })
+    : applications;
+
+  // Filtrar módulos según empresa y aplicación seleccionada
+  const filteredModulesForSelect =
+    modules?.filter((mod) => {
+      if (!mod.application) return false;
+
+      const enterpriseId =
+        mod.application.enterprise?.id || mod.application.enterprise_id;
+
+      const matchesEnterprise =
+        !filterEnterprise || enterpriseId == filterEnterprise;
+
+      const matchesApplication =
+        !filterApplication || mod.application.id == filterApplication;
+
+      return matchesEnterprise && matchesApplication;
+    }) || [];
 
   const filteredSubmodules =
     submodules?.filter((submodule) => {
       const matchesSearch =
         submodule.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         submodule.slug?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesModule =
-        !filterModule || submodule.module?.id === parseInt(filterModule);
+
+      // Si no hay módulo asociado, no mostrar
+      if (!submodule.module) return false;
+
+      const moduleApp = submodule.module.application;
+      if (!moduleApp) return false;
+
+      const enterpriseId = moduleApp.enterprise?.id || moduleApp.enterprise_id;
+
+      const matchesEnterprise =
+        !filterEnterprise || enterpriseId == filterEnterprise;
+
       const matchesApplication =
-        !filterApplication ||
-        submodule.module?.application?.id === parseInt(filterApplication);
-      return matchesSearch && matchesModule && matchesApplication;
+        !filterApplication || moduleApp.id == filterApplication;
+
+      const matchesModule =
+        !filterModule || submodule.module.id == filterModule;
+
+      return (
+        matchesSearch &&
+        matchesEnterprise &&
+        matchesApplication &&
+        matchesModule
+      );
     }) || [];
 
   if (loading) {
@@ -209,6 +254,23 @@ const Submodules = () => {
         </div>
 
         <select
+          value={filterEnterprise}
+          onChange={(e) => {
+            setFilterEnterprise(e.target.value);
+            setFilterApplication(""); // Reset application filter
+            setFilterModule(""); // Reset module filter
+          }}
+          className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+        >
+          <option value=''>Todas las empresas</option>
+          {enterprises?.map((ent) => (
+            <option key={ent.id} value={ent.id}>
+              {ent.name}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={filterApplication}
           onChange={(e) => {
             setFilterApplication(e.target.value);
@@ -217,7 +279,7 @@ const Submodules = () => {
           className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
         >
           <option value=''>Todas las aplicaciones</option>
-          {applications?.map((app) => (
+          {filteredApplications?.map((app) => (
             <option key={app.id} value={app.id}>
               {app.name}
             </option>
@@ -271,7 +333,7 @@ const Submodules = () => {
               className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
             >
               {/* Full Hierarchy Breadcrumb */}
-              <div className='px-4 py-3 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
+              <div className='px-4 py-3 bg-linear-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
                 <div className='flex items-center gap-1.5 text-xs flex-wrap'>
                   {/* Enterprise */}
                   {submodule.module?.application?.enterprise && (
@@ -315,7 +377,7 @@ const Submodules = () => {
               <div className='p-5 border-b border-gray-100'>
                 <div className='flex items-start justify-between mb-3'>
                   <div className='flex items-start gap-3 flex-1'>
-                    <div className='p-3 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100 shadow-sm group-hover:shadow-md transition-shadow'>
+                    <div className='p-3 bg-linear-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100 shadow-sm group-hover:shadow-md transition-shadow'>
                       <DynamicIcon
                         name={submodule.icon || "FileText"}
                         className='w-7 h-7 text-indigo-600'
@@ -360,7 +422,7 @@ const Submodules = () => {
               </div>
 
               {/* Card Stats */}
-              <div className='px-5 py-3 bg-gradient-to-r from-gray-50 to-slate-50'>
+              <div className='px-5 py-3 bg-linear-to-r from-gray-50 to-slate-50'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-3'>
                     <div className='flex items-center gap-1.5 text-xs'>

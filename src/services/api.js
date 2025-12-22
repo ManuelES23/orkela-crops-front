@@ -57,10 +57,13 @@ const fetchAPI = async (endpoint, options = {}) => {
   try {
     const response = await fetch(`${API_URL}${endpoint}`, config);
 
-    // Si el token es inválido, limpiar y redirigir al login
+    // Si el token es inválido
     if (response.status === 401) {
-      removeAuthToken();
-      window.location.href = "/login";
+      // No redirigir si es la petición /me (carga inicial)
+      if (!endpoint.includes('/me')) {
+        removeAuthToken();
+        window.location.href = "/login";
+      }
       throw new Error("No autorizado");
     }
 
@@ -155,7 +158,7 @@ export const enterprisesAPI = {
 // ============= APPLICATIONS =============
 export const applicationsAPI = {
   getAll: async () => {
-    return fetchAPI("/applications");
+    return fetchAPI("/applications?include=enterprise,modules");
   },
 
   getById: async (id) => {

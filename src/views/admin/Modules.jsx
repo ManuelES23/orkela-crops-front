@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useModules, useApplications } from "../../hooks/admin";
+import { useModules, useApplications, useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { ModuleFormModal } from "../../components/admin";
@@ -21,10 +21,12 @@ const Modules = () => {
   const { modules, loading, createModule, updateModule, deleteModule } =
     useModules();
   const { applications } = useApplications();
+  const { enterprises } = useEnterprises();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterEnterprise, setFilterEnterprise] = useState("");
   const [filterApplication, setFilterApplication] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [selectedModule, setSelectedModule] = useState(null);
@@ -144,21 +146,117 @@ const Modules = () => {
     setSelectedModule(null);
   };
 
-  const filteredModules =
-    modules?.filter((module) => {
-      const matchesSearch =
-        module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        module.slug?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesApplication =
-        !filterApplication ||
-        module.application?.id === parseInt(filterApplication);
-      return matchesSearch && matchesApplication;
-    }) || [];
+  // Función para obtener los datos de la aplicación con la empresa
+  const getApplicationData = (module) => {
+    // Primero intentar usar la aplicación que viene con el módulo
+    let application = module.application;
+
+    // Si no viene, buscar en el array de aplicaciones
+    if (!application) {
+      application = applications?.find((a) => a.id === module.application_id);
+    }
+
+    if (!application) return null;
+
+    // Asegurar que tenga enterprise_id (puede venir como app.enterprise.id)
+    if (!application.enterprise_id && application.enterprise?.id) {
+      application = {
+        ...application,
+        enterprise_id: application.enterprise.id,
+      };
+    }
+
+    // Si la aplicación tiene enterprise_id pero no el objeto enterprise, buscarlo
+    if (application.enterprise_id && !application.enterprise) {
+      const enterprise = enterprises?.find(
+        (e) => e.id === application.enterprise_id
+      );
+      return {
+        ...application,
+        enterprise: enterprise,
+      };
+    }
+
+    return application;
+  };
 
   const getApplicationName = (applicationId) => {
     const application = applications?.find((a) => a.id === applicationId);
     return application?.name || "Sin asignar";
   };
+
+  // Filtrar aplicaciones según empresa seleccionada
+  const filteredApplications = filterEnterprise
+    ? applications?.filter((app) => {
+        // Buscar enterprise_id en app.enterprise.id o app.enterprise_id
+        const enterpriseId = app.enterprise?.id || app.enterprise_id;
+        return enterpriseId == filterEnterprise;
+      })
+    : applications;
+
+  // Debug temporal
+  useEffect(() => {
+    console.log("=== DEBUG FILTROS ===");
+    console.log(
+      "1. filterEnterprise:",
+      filterEnterprise,
+      "tipo:",
+      typeof filterEnterprise
+    );
+    console.log("2. Total applications:", applications?.length);
+
+    if (applications?.length > 0) {
+      console.log("3. Todas las aplicaciones:");
+      applications.forEach((app) => {
+        const entId = app.enterprise?.id || app.enterprise_id;
+        console.log(
+          `   - ${app.name}: enterprise_id=${app.enterprise_id}, enterprise.id=${app.enterprise?.id}, usando=${entId}`
+        );
+      });
+    }
+
+    if (filterEnterprise) {
+      console.log("4. Filtrando aplicaciones para empresa:", filterEnterprise);
+      const filtered = applications?.filter((app) => {
+        const enterpriseId = app.enterprise?.id || app.enterprise_id;
+        const match = enterpriseId == filterEnterprise;
+        console.log(
+          `   ¿${app.name} coincide? ${enterpriseId} == ${filterEnterprise} = ${match}`
+        );
+        return match;
+      });
+      console.log("5. Aplicaciones filtradas:", filtered?.length);
+      filtered?.forEach((app) => console.log(`   - ${app.name}`));
+    }
+
+    console.log(
+      "6. filteredApplications tiene:",
+      filteredApplications?.length,
+      "aplicaciones"
+    );
+  }, [filterEnterprise, applications, filteredApplications]);
+
+  const filteredModules =
+    modules?.filter((module) => {
+      const matchesSearch =
+        module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        module.slug?.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const appData = getApplicationData(module);
+
+      // Si no hay appData, no mostrar el módulo
+      if (!appData) return false;
+
+      const enterpriseId = appData.enterprise?.id || appData.enterprise_id;
+
+      const matchesEnterprise =
+        !filterEnterprise || enterpriseId == filterEnterprise;
+
+      const matchesApplication =
+        !filterApplication || appData.id == filterApplication;
+
+      return matchesSearch && matchesEnterprise && matchesApplication;
+    }) || [];
 
   if (loading) {
     return (
@@ -197,12 +295,28 @@ const Modules = () => {
         </div>
 
         <select
+          value={filterEnterprise}
+          onChange={(e) => {
+            setFilterEnterprise(e.target.value);
+            setFilterApplication(""); // Reset application filter when enterprise changes
+          }}
+          className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+        >
+          <option value=''>Todas las empresas</option>
+          {enterprises?.map((ent) => (
+            <option key={ent.id} value={ent.id}>
+              {ent.name}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={filterApplication}
           onChange={(e) => setFilterApplication(e.target.value)}
           className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
         >
           <option value=''>Todas las aplicaciones</option>
-          {applications?.map((app) => (
+          {filteredApplications?.map((app) => (
             <option key={app.id} value={app.id}>
               {app.name}
             </option>
@@ -234,144 +348,147 @@ const Modules = () => {
         </div>
       ) : (
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
-          {filteredModules.map((module, index) => (
-            <motion.div
-              key={module.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
-              className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
-            >
-              {/* Hierarchy Breadcrumb */}
-              <div className='px-4 py-3 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
-                <div className='flex items-center gap-1.5 text-xs'>
-                  {/* Enterprise */}
-                  {module.application?.enterprise && (
-                    <>
-                      <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-purple-200 shadow-sm'>
-                        <div className='w-1.5 h-1.5 bg-purple-500 rounded-full'></div>
-                        <span className='font-medium text-purple-700'>
-                          {module.application.enterprise.name}
+          {filteredModules.map((module, index) => {
+            const appData = getApplicationData(module);
+            return (
+              <motion.div
+                key={module.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.1 }}
+                className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
+              >
+                {/* Hierarchy Breadcrumb */}
+                <div className='px-4 py-3 bg-linear-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
+                  <div className='flex items-center gap-1.5 text-xs'>
+                    {/* Enterprise */}
+                    {appData?.enterprise && (
+                      <>
+                        <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-purple-200 shadow-sm'>
+                          <div className='w-1.5 h-1.5 bg-purple-500 rounded-full'></div>
+                          <span className='font-medium text-purple-700'>
+                            {appData.enterprise.name}
+                          </span>
+                        </div>
+                        <ChevronRight className='w-3.5 h-3.5 text-gray-400' />
+                      </>
+                    )}
+
+                    {/* Application */}
+                    {appData && (
+                      <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-blue-200 shadow-sm'>
+                        <FolderKanban className='w-3.5 h-3.5 text-blue-600' />
+                        <span className='font-medium text-blue-700'>
+                          {appData.name}
                         </span>
                       </div>
-                      <ChevronRight className='w-3.5 h-3.5 text-gray-400' />
-                    </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Card Header with Module Info */}
+                <div className='p-5 border-b border-gray-100'>
+                  <div className='flex items-start justify-between mb-3'>
+                    <div className='flex items-start gap-3 flex-1'>
+                      <div className='p-3 bg-linear-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm group-hover:shadow-md transition-shadow'>
+                        <DynamicIcon
+                          name={module.icon || "Package"}
+                          className='w-7 h-7 text-blue-600'
+                        />
+                      </div>
+                      <div className='flex-1'>
+                        <h3 className='font-bold text-gray-800 text-lg mb-1'>
+                          {module.name}
+                        </h3>
+                        <p className='text-xs text-gray-500 font-mono bg-gray-50 px-2 py-0.5 rounded inline-block'>
+                          {module.slug}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                        module.is_active
+                          ? "bg-green-100 text-green-700 border border-green-200"
+                          : "bg-gray-100 text-gray-600 border border-gray-200"
+                      }`}
+                    >
+                      {module.is_active ? "Activo" : "Inactivo"}
+                    </span>
+                  </div>
+
+                  {/* Description */}
+                  {module.description && (
+                    <p className='text-sm text-gray-600 leading-relaxed line-clamp-2 mb-3'>
+                      {module.description}
+                    </p>
                   )}
 
-                  {/* Application */}
-                  {module.application && (
-                    <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-blue-200 shadow-sm'>
-                      <FolderKanban className='w-3.5 h-3.5 text-blue-600' />
-                      <span className='font-medium text-blue-700'>
-                        {module.application.name}
+                  {/* Path */}
+                  {module.path && (
+                    <div className='flex items-center gap-2 text-xs text-gray-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200'>
+                      <Folder className='w-4 h-4 text-slate-400' />
+                      <code className='font-mono text-slate-700'>
+                        {module.path}
+                      </code>
+                    </div>
+                  )}
+                </div>
+
+                {/* Card Stats */}
+                <div className='px-5 py-3 bg-linear-to-r from-gray-50 to-slate-50'>
+                  <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-2 text-sm'>
+                      <div className='p-1.5 bg-white rounded-lg border border-gray-200'>
+                        <LayoutGrid className='w-4 h-4 text-indigo-600' />
+                      </div>
+                      <span className='text-gray-700 font-medium'>
+                        {module.submodules_count ||
+                          module.submodules?.length ||
+                          0}
+                      </span>
+                      <span className='text-gray-500'>
+                        {(module.submodules_count ||
+                          module.submodules?.length ||
+                          0) === 1
+                          ? "submódulo"
+                          : "submódulos"}
                       </span>
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Card Header with Module Info */}
-              <div className='p-5 border-b border-gray-100'>
-                <div className='flex items-start justify-between mb-3'>
-                  <div className='flex items-start gap-3 flex-1'>
-                    <div className='p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm group-hover:shadow-md transition-shadow'>
-                      <DynamicIcon
-                        name={module.icon || "Package"}
-                        className='w-7 h-7 text-blue-600'
-                      />
-                    </div>
-                    <div className='flex-1'>
-                      <h3 className='font-bold text-gray-800 text-lg mb-1'>
-                        {module.name}
-                      </h3>
-                      <p className='text-xs text-gray-500 font-mono bg-gray-50 px-2 py-0.5 rounded inline-block'>
-                        {module.slug}
-                      </p>
+                    <div className='flex items-center gap-1 text-xs text-gray-400'>
+                      <span>Orden:</span>
+                      <span className='font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200'>
+                        {module.order || 0}
+                      </span>
                     </div>
                   </div>
-                  <span
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-full shrink-0 ${
-                      module.is_active
-                        ? "bg-green-100 text-green-700 border border-green-200"
-                        : "bg-gray-100 text-gray-600 border border-gray-200"
-                    }`}
+                </div>
+
+                {/* Card Footer */}
+                <div className='px-4 py-3 bg-white border-t border-gray-100 flex justify-end gap-2'>
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => openEditModal(module)}
+                    className='flex items-center gap-1.5 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200'
+                    title='Editar'
                   >
-                    {module.is_active ? "Activo" : "Inactivo"}
-                  </span>
+                    <Edit className='w-4 h-4' />
+                    <span className='text-sm font-medium'>Editar</span>
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handleDeleteModule(module)}
+                    className='flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    title='Eliminar'
+                  >
+                    <Trash2 className='w-4 h-4' />
+                    <span className='text-sm font-medium'>Eliminar</span>
+                  </motion.button>
                 </div>
-
-                {/* Description */}
-                {module.description && (
-                  <p className='text-sm text-gray-600 leading-relaxed line-clamp-2 mb-3'>
-                    {module.description}
-                  </p>
-                )}
-
-                {/* Path */}
-                {module.path && (
-                  <div className='flex items-center gap-2 text-xs text-gray-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200'>
-                    <Folder className='w-4 h-4 text-slate-400' />
-                    <code className='font-mono text-slate-700'>
-                      {module.path}
-                    </code>
-                  </div>
-                )}
-              </div>
-
-              {/* Card Stats */}
-              <div className='px-5 py-3 bg-gradient-to-r from-gray-50 to-slate-50'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-2 text-sm'>
-                    <div className='p-1.5 bg-white rounded-lg border border-gray-200'>
-                      <LayoutGrid className='w-4 h-4 text-indigo-600' />
-                    </div>
-                    <span className='text-gray-700 font-medium'>
-                      {module.submodules_count ||
-                        module.submodules?.length ||
-                        0}
-                    </span>
-                    <span className='text-gray-500'>
-                      {(module.submodules_count ||
-                        module.submodules?.length ||
-                        0) === 1
-                        ? "submódulo"
-                        : "submódulos"}
-                    </span>
-                  </div>
-                  <div className='flex items-center gap-1 text-xs text-gray-400'>
-                    <span>Orden:</span>
-                    <span className='font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200'>
-                      {module.order || 0}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Footer */}
-              <div className='px-4 py-3 bg-white border-t border-gray-100 flex justify-end gap-2'>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => openEditModal(module)}
-                  className='flex items-center gap-1.5 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200'
-                  title='Editar'
-                >
-                  <Edit className='w-4 h-4' />
-                  <span className='text-sm font-medium'>Editar</span>
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleDeleteModule(module)}
-                  className='flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
-                  title='Eliminar'
-                >
-                  <Trash2 className='w-4 h-4' />
-                  <span className='text-sm font-medium'>Eliminar</span>
-                </motion.button>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
         </div>
       )}
 

@@ -23,6 +23,30 @@ const REGISTERED_MODULES = {
     )
   ),
 
+  // Submódulos - Splendid Farms / Administration
+  "splendidfarms/administration/agricola/cultivos": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/cultivos").then(
+      (module) => ({ default: module.CultivoView })
+    )
+  ),
+  "splendidfarms/administration/agricola/ciclos-agricolas": lazy(() =>
+    import(
+      "../../views/splendidfarms/administration/agricola/ciclos-agricolas"
+    ).then((module) => ({ default: module.CicloAgricolaView }))
+  ),
+  "splendidfarms/administration/agricola/temporadas": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/temporadas").then(
+      (module) => ({ default: module.TemporadaView })
+    )
+  ),
+
+  // Panel de Administración - Logs
+  "admin/logs": lazy(() =>
+    import("../../views/admin/logs").then((module) => ({
+      default: module.LogsView,
+    }))
+  ),
+
   // Ejemplo de submódulos personalizados:
   // 'splendidfarms/agricultural/agricola/siembras': lazy(() => import('../../views/splendidfarms/agricultural/siembras')),
 };

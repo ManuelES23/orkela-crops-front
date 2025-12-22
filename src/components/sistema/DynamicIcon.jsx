@@ -1,11 +1,44 @@
 /**
- * Componente para renderizar iconos de Lucide React dinámicamente
+ * Componente para renderizar iconos de múltiples librerías dinámicamente
+ * Soporta: Lucide React, Font Awesome (FA), Material Design (MD), etc.
  */
 import * as LucideIcons from "lucide-react";
+import * as FontAwesome from "react-icons/fa";
+import * as MaterialDesign from "react-icons/md";
+import * as Heroicons from "react-icons/hi2";
+import * as Ionicons from "react-icons/io5";
 
 export const DynamicIcon = ({ name, className = "w-6 h-6", ...props }) => {
-  // Si no se proporciona nombre o el icono no existe, usar un icono por defecto
-  const IconComponent = LucideIcons[name] || LucideIcons.Package;
+  // Intentar buscar el icono en múltiples librerías
+  let IconComponent = null;
+
+  // 1. Primero intentar con Lucide (librería principal)
+  IconComponent = LucideIcons[name];
+
+  // 2. Luego intentar con Font Awesome (prefijo Fa)
+  if (!IconComponent && name.startsWith("Fa")) {
+    IconComponent = FontAwesome[name];
+  }
+
+  // 3. Luego Material Design (prefijo Md)
+  if (!IconComponent && name.startsWith("Md")) {
+    IconComponent = MaterialDesign[name];
+  }
+
+  // 4. Luego Heroicons (prefijo Hi)
+  if (!IconComponent && name.startsWith("Hi")) {
+    IconComponent = Heroicons[name];
+  }
+
+  // 5. Luego Ionicons (prefijo Io)
+  if (!IconComponent && name.startsWith("Io")) {
+    IconComponent = Ionicons[name];
+  }
+
+  // Si no se encuentra en ninguna librería, usar icono por defecto
+  if (!IconComponent) {
+    IconComponent = LucideIcons.Package;
+  }
 
   return <IconComponent className={className} {...props} />;
 };
@@ -66,17 +99,102 @@ export const commonAppIcons = [
   { name: "Inbox", label: "Bandeja de Entrada", category: "logistics" },
 
   // === AGRICULTURA ===
+  // Plantas y cultivos (Lucide + Font Awesome)
   { name: "Sprout", label: "Brote/Siembra", category: "agriculture" },
-  { name: "Leaf", label: "Hoja/Ecología", category: "agriculture" },
-  { name: "TreePine", label: "Árbol", category: "agriculture" },
-  { name: "Trees", label: "Árboles", category: "agriculture" },
+  { name: "Leaf", label: "Hoja/Planta", category: "agriculture" },
+  { name: "TreePine", label: "Árbol de Pino", category: "agriculture" },
+  {
+    name: "TreeDeciduous",
+    label: "Árbol Caducifolio",
+    category: "agriculture",
+  },
+  { name: "Trees", label: "Árboles/Bosque", category: "agriculture" },
   { name: "Flower", label: "Flor", category: "agriculture" },
-  { name: "Flower2", label: "Jardín", category: "agriculture" },
-  { name: "Apple", label: "Fruta", category: "agriculture" },
+  { name: "Flower2", label: "Jardín/Flores", category: "agriculture" },
+  { name: "Apple", label: "Manzana/Fruta", category: "agriculture" },
   { name: "Wheat", label: "Trigo/Cereal", category: "agriculture" },
   { name: "Carrot", label: "Zanahoria/Verdura", category: "agriculture" },
+  { name: "Cherry", label: "Cereza", category: "agriculture" },
+  { name: "Grape", label: "Uva", category: "agriculture" },
+  { name: "Citrus", label: "Cítrico", category: "agriculture" },
+  { name: "Banana", label: "Plátano", category: "agriculture" },
+  { name: "Berry", label: "Baya", category: "agriculture" },
+  { name: "FaSeedling", label: "Plántula", category: "agriculture" },
+  { name: "FaLeaf", label: "Hoja Verde", category: "agriculture" },
+  { name: "FaTree", label: "Árbol", category: "agriculture" },
+  { name: "FaCannabis", label: "Cannabis/Hemp", category: "agriculture" },
+  { name: "FaLemon", label: "Limón", category: "agriculture" },
+  { name: "FaPepperHot", label: "Chile/Pimiento", category: "agriculture" },
+  { name: "FaAppleAlt", label: "Manzana Alt", category: "agriculture" },
+
+  // Plagas y control
   { name: "Bug", label: "Insecto/Plaga", category: "agriculture" },
+  { name: "BugOff", label: "Control de Plagas", category: "agriculture" },
+  { name: "FaBug", label: "Bicho", category: "agriculture" },
+  { name: "FaSpider", label: "Araña", category: "agriculture" },
+
+  // Herramientas y maquinaria agrícola
   { name: "Tractor", label: "Tractor", category: "agriculture" },
+  { name: "Shovel", label: "Pala", category: "agriculture" },
+  { name: "Axe", label: "Hacha", category: "agriculture" },
+  { name: "FaTractor", label: "Tractor FA", category: "agriculture" },
+
+  // Riego y agua
+  { name: "Droplet", label: "Gota/Riego", category: "agriculture" },
+  { name: "Droplets", label: "Agua/Irrigación", category: "agriculture" },
+  { name: "CloudRain", label: "Lluvia", category: "agriculture" },
+  { name: "Waves", label: "Agua/Canales", category: "agriculture" },
+  { name: "FaTint", label: "Gota de Agua", category: "agriculture" },
+  { name: "FaWater", label: "Agua", category: "agriculture" },
+
+  // Clima agrícola
+  { name: "Sun", label: "Sol/Clima", category: "agriculture" },
+  { name: "CloudSun", label: "Parcialmente Nublado", category: "agriculture" },
+  { name: "Wind", label: "Viento", category: "agriculture" },
+  { name: "Thermometer", label: "Temperatura", category: "agriculture" },
+  {
+    name: "ThermometerSun",
+    label: "Temperatura Alta",
+    category: "agriculture",
+  },
+  { name: "ThermometerSnowflake", label: "Helada", category: "agriculture" },
+  { name: "FaSun", label: "Sol", category: "agriculture" },
+  { name: "FaCloudSun", label: "Nublado", category: "agriculture" },
+  { name: "FaCloudRain", label: "Lluvioso", category: "agriculture" },
+  { name: "FaSnowflake", label: "Nieve/Helada", category: "agriculture" },
+  { name: "FaWind", label: "Viento FA", category: "agriculture" },
+  { name: "FaTemperatureHigh", label: "Temp. Alta", category: "agriculture" },
+  { name: "FaTemperatureLow", label: "Temp. Baja", category: "agriculture" },
+
+  // Almacenamiento agrícola
+  { name: "Warehouse", label: "Almacén/Bodega", category: "agriculture" },
+  { name: "Boxes", label: "Cajas de Cosecha", category: "agriculture" },
+  { name: "FaWarehouse", label: "Bodega", category: "agriculture" },
+
+  // Terrenos y lotes
+  { name: "MapPin", label: "Ubicación de Lote", category: "agriculture" },
+  { name: "Map", label: "Mapa de Campos", category: "agriculture" },
+  { name: "FaMapMarkedAlt", label: "Mapa de Terreno", category: "agriculture" },
+  {
+    name: "FaMapMarkerAlt",
+    label: "Marcador de Lote",
+    category: "agriculture",
+  },
+
+  // Fertilización
+  { name: "Flask", label: "Fertilizante Líquido", category: "agriculture" },
+  { name: "FlaskConical", label: "Análisis de Suelo", category: "agriculture" },
+  { name: "Beaker", label: "Pruebas de Laboratorio", category: "agriculture" },
+  { name: "FaFlask", label: "Químicos", category: "agriculture" },
+  { name: "FaMicroscope", label: "Microscopio", category: "agriculture" },
+
+  // Ganado y animales
+  { name: "FaCow", label: "Vaca/Ganado", category: "agriculture" },
+  { name: "FaHorse", label: "Caballo", category: "agriculture" },
+  { name: "FaDog", label: "Perro", category: "agriculture" },
+  { name: "FaCat", label: "Gato", category: "agriculture" },
+  { name: "FaDove", label: "Ave", category: "agriculture" },
+  { name: "FaFish", label: "Pez/Acuicultura", category: "agriculture" },
 
   // === PERSONAS Y USUARIOS ===
   { name: "User", label: "Usuario", category: "people" },

@@ -64,24 +64,30 @@ export function AuthProvider({ children }) {
     const loadUser = async () => {
       try {
         const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-        if (token) {
-          const response = await authAPI.me();
-          dispatch({
-            type: "LOGIN",
-            payload: {
-              user: response.user,
-              permissions: response.permissions || {
-                enterprises: [],
-                applications: {},
-              },
-            },
-          });
+        if (!token) {
+          // No hay token, no está autenticado
+          dispatch({ type: "SET_LOADING", payload: false });
+          return;
         }
+
+        // Configurar el token antes de hacer la petición
+        setAuthToken(token);
+        
+        const response = await authAPI.me();
+        dispatch({
+          type: "LOGIN",
+          payload: {
+            user: response.user,
+            permissions: response.permissions || {
+              enterprises: [],
+              applications: {},
+            },
+          },
+        });
       } catch (error) {
         console.error("Error loading user:", error);
         // Si el token no es válido, limpiarlo
         removeAuthToken();
-      } finally {
         dispatch({ type: "SET_LOADING", payload: false });
       }
     };

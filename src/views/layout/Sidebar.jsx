@@ -16,6 +16,7 @@ import {
   Lock,
   Layers,
   FileText,
+  Activity,
 } from "lucide-react";
 
 const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
@@ -61,6 +62,12 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       path: "/admin/permissions",
       icon: Lock,
       description: "Asignación de permisos",
+    },
+    {
+      title: "Logs",
+      path: "/admin/logs",
+      icon: Activity,
+      description: "Registro de actividad",
     },
     {
       title: "Configuración",
