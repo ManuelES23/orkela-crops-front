@@ -84,7 +84,7 @@ export function WorkspaceProvider({ children }) {
     if (isAuthenticated && workspace.enterprise?.id) {
       console.log(
         "Iniciando carga de jerarquía para empresa:",
-        workspace.enterprise
+        workspace.enterprise,
       );
       loadEnterpriseHierarchy(workspace.enterprise.id);
     } else {
@@ -92,7 +92,7 @@ export function WorkspaceProvider({ children }) {
         "No se carga jerarquía. isAuthenticated:",
         isAuthenticated,
         "enterprise:",
-        workspace.enterprise
+        workspace.enterprise,
       );
     }
   }, [isAuthenticated, workspace.enterprise?.id]);
@@ -100,17 +100,17 @@ export function WorkspaceProvider({ children }) {
   // Guardar workspace en localStorage cuando cambia
   useEffect(() => {
     if (isAuthenticated && (workspace.enterprise || workspace.application)) {
-      // Solo guardar empresa y aplicación, NO módulo ni submódulo
+      // Guardar todo el workspace incluyendo módulo y submódulo
       const workspaceToSave = {
         enterprise: workspace.enterprise,
         application: workspace.application,
-        module: null,
-        submodule: null,
+        module: workspace.module,
+        submodule: workspace.submodule,
       };
       console.log("Guardando workspace en localStorage:", workspaceToSave);
       localStorage.setItem(
         WORKSPACE_STORAGE_KEY,
-        JSON.stringify(workspaceToSave)
+        JSON.stringify(workspaceToSave),
       );
     }
   }, [isAuthenticated, workspace]);
@@ -122,7 +122,7 @@ export function WorkspaceProvider({ children }) {
     setPermissionsLoading(true);
     try {
       const response = await hierarchicalPermissionsAPI.getUserPermissions(
-        user.id
+        user.id,
       );
       // La API devuelve { status, data: { enterprises, applications, ... } }
       const permissions = response.data || response;
@@ -139,9 +139,8 @@ export function WorkspaceProvider({ children }) {
     console.log("Cargando jerarquía de la empresa:", enterpriseId);
     setHierarchyLoading(true);
     try {
-      const response = await hierarchicalPermissionsAPI.getEnterpriseHierarchy(
-        enterpriseId
-      );
+      const response =
+        await hierarchicalPermissionsAPI.getEnterpriseHierarchy(enterpriseId);
       const hierarchy = response.data || response;
       console.log("Jerarquía cargada:", hierarchy);
       setEnterpriseHierarchy(hierarchy);
@@ -208,13 +207,13 @@ export function WorkspaceProvider({ children }) {
       case "enterprise":
         return (
           userPermissions.enterprises?.some(
-            (e) => e.id === id && e.is_active
+            (e) => e.id === id && e.is_active,
           ) || false
         );
       case "application":
         return (
           userPermissions.applications?.some(
-            (a) => a.id === id && a.is_active
+            (a) => a.id === id && a.is_active,
           ) || false
         );
       case "module":
@@ -240,7 +239,7 @@ export function WorkspaceProvider({ children }) {
       (p) =>
         p.submodule_id === submoduleId &&
         p.permission_type?.slug === permissionSlug &&
-        p.is_granted
+        p.is_granted,
     );
   };
 
@@ -264,7 +263,7 @@ export function WorkspaceProvider({ children }) {
     if (!enterpriseHierarchy?.applications) return [];
 
     return enterpriseHierarchy.applications.filter((app) =>
-      userAppIds.includes(app.id)
+      userAppIds.includes(app.id),
     );
   };
 
@@ -273,12 +272,12 @@ export function WorkspaceProvider({ children }) {
     console.log("getAvailableModules - userPermissions:", userPermissions);
     console.log(
       "getAvailableModules - workspace.application:",
-      workspace.application
+      workspace.application,
     );
 
     if (!userPermissions?.modules || !workspace.application) {
       console.log(
-        "getAvailableModules - retornando [] por falta de permisos o aplicación"
+        "getAvailableModules - retornando [] por falta de permisos o aplicación",
       );
       return [];
     }
@@ -295,7 +294,7 @@ export function WorkspaceProvider({ children }) {
     }
 
     const filteredModules = workspace.application.modules.filter((mod) =>
-      userModuleIds.includes(mod.id)
+      userModuleIds.includes(mod.id),
     );
 
     console.log("getAvailableModules - módulos filtrados:", filteredModules);
@@ -314,7 +313,7 @@ export function WorkspaceProvider({ children }) {
     if (!workspace.module?.submodules) return [];
 
     return workspace.module.submodules.filter((sub) =>
-      userSubmoduleIds.includes(sub.id)
+      userSubmoduleIds.includes(sub.id),
     );
   };
 

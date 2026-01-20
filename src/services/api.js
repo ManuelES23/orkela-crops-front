@@ -57,17 +57,23 @@ const fetchAPI = async (endpoint, options = {}) => {
   try {
     const response = await fetch(`${API_URL}${endpoint}`, config);
 
-    // Si el token es inválido
-    if (response.status === 401) {
-      // No redirigir si es la petición /me (carga inicial)
-      if (!endpoint.includes('/me')) {
-        removeAuthToken();
-        window.location.href = "/login";
-      }
-      throw new Error("No autorizado");
-    }
-
     const data = await response.json();
+
+    // Si el token es inválido o expiró
+    if (response.status === 401) {
+      // No redirigir si es la petición /me (carga inicial) o si es un error de permisos específico
+      if (!endpoint.includes("/me") && data.message !== "Unauthorized") {
+        // Solo desloguear si parece ser un problema de sesión expirada
+        if (
+          data.message?.includes("expired") ||
+          data.message?.includes("invalid token")
+        ) {
+          removeAuthToken();
+          window.location.href = "/login";
+        }
+      }
+      throw new Error(data.message || "No autorizado");
+    }
 
     if (!response.ok) {
       throw new Error(data.message || "Error en la petición");
@@ -481,6 +487,13 @@ export const hierarchicalPermissionsAPI = {
         method: "DELETE",
       }
     );
+  },
+
+  // Crear permisos CRUD por defecto para un submódulo
+  createDefaultPermissions: async (submoduleId) => {
+    return fetchAPI(`/submodules/${submoduleId}/permission-types/defaults`, {
+      method: "POST",
+    });
   },
 };
 

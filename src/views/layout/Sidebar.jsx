@@ -64,6 +64,12 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       description: "Asignación de permisos",
     },
     {
+      title: "Tipos de Permisos",
+      path: "/admin/permission-types",
+      icon: Shield,
+      description: "Gestión de tipos de permisos",
+    },
+    {
       title: "Logs",
       path: "/admin/logs",
       icon: Activity,
@@ -97,8 +103,13 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                   transition={{ duration: 0.2 }}
                   className='flex items-center gap-3'
                 >
-                  <div className='bg-blue-500 p-2 rounded-lg'>
-                    <Shield className='w-6 h-6' />
+                  <div className='bg-blue-500 p-2 rounded-lg overflow-visible'>
+                    <img
+                      src='/img/logos/icono-logo.blanco.png'
+                      alt='Sentinel'
+                      className='w-6 h-6 object-contain'
+                      style={{ transform: "scale(3.5)" }}
+                    />
                   </div>
                   <div>
                     <h1 className='font-bold text-lg'>SENTINEL</h1>

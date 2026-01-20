@@ -9,3 +9,4 @@ export { default as ModuleFormModal } from "./ModuleFormModal";
 export { default as SubmoduleFormModal } from "./SubmoduleFormModal";
 export { default as UserPermissionsModal } from "./UserPermissionsModal";
 export { default as UserHierarchicalPermissionsModal } from "./UserHierarchicalPermissionsModal";
+export { UserFormModal } from "./UserFormModal";

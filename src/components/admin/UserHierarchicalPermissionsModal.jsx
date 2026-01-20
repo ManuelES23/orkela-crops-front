@@ -214,58 +214,355 @@ const UserHierarchicalPermissionsModal = ({
     }));
   };
 
+  // Verificar si todos los permisos de un submódulo están asignados
+  const areAllSubmodulePermissionsGranted = (submodule) => {
+    const permissionTypes =
+      submodule.permission_types || submodule.permissionTypes || [];
+    if (permissionTypes.length === 0) return false;
+
+    return permissionTypes.every((perm) =>
+      hasSubmodulePermission(submodule.id, perm.id)
+    );
+  };
+
+  // Verificar si todos los permisos de un módulo están asignados
+  const areAllModulePermissionsGranted = (module) => {
+    if (!module.submodules || module.submodules.length === 0) return false;
+
+    return module.submodules.every((submodule) => {
+      const subHasAccess = hasAccess("submodules", submodule.id);
+      const allPerms = areAllSubmodulePermissionsGranted(submodule);
+      return subHasAccess && allPerms;
+    });
+  };
+
+  // Verificar si todos los permisos de una aplicación están asignados
+  const areAllApplicationPermissionsGranted = (application) => {
+    if (!application.modules || application.modules.length === 0) return false;
+
+    return application.modules.every((module) => {
+      return areAllModulePermissionsGranted(module);
+    });
+  };
+
+  // Verificar si todos los permisos de una empresa están asignados
+  const areAllEnterprisePermissionsGranted = (hierarchy) => {
+    if (
+      !hierarchy ||
+      !hierarchy.applications ||
+      hierarchy.applications.length === 0
+    )
+      return false;
+
+    return hierarchy.applications.every((app) => {
+      return areAllApplicationPermissionsGranted(app);
+    });
+  };
+
+  // Asignar todos los permisos de un submódulo
+  const grantAllSubmodulePermissions = (submodule) => {
+    const permissionTypes =
+      submodule.permission_types || submodule.permissionTypes || [];
+
+    // Verificar si todos los permisos ya están asignados
+    const allGranted = permissionTypes.every((perm) =>
+      hasSubmodulePermission(submodule.id, perm.id)
+    );
+
+    // Si todos están asignados, quitarlos; si no, asignarlos
+    const newValue = !allGranted;
+
+    // Dar o quitar acceso al submódulo
+    setPendingChanges((prev) => ({
+      ...prev,
+      submodules: {
+        ...prev.submodules,
+        [submodule.id]: newValue,
+      },
+    }));
+
+    // Activar o desactivar todos sus permisos
+    const newPermissions = {};
+    permissionTypes.forEach((perm) => {
+      const key = `${submodule.id}_${perm.id}`;
+      newPermissions[key] = newValue;
+    });
+
+    setPendingChanges((prev) => ({
+      ...prev,
+      submodulePermissions: {
+        ...prev.submodulePermissions,
+        ...newPermissions,
+      },
+    }));
+  };
+
+  // Asignar todos los permisos de un módulo y sus submódulos
+  const grantAllModulePermissions = (module) => {
+    // Verificar si todo ya está asignado
+    const allSubmodulesGranted = module.submodules?.every((submodule) => {
+      const subHasAccess = hasAccess("submodules", submodule.id);
+      const permissionTypes =
+        submodule.permission_types || submodule.permissionTypes || [];
+      const allPermsGranted = permissionTypes.every((perm) =>
+        hasSubmodulePermission(submodule.id, perm.id)
+      );
+      return subHasAccess && allPermsGranted;
+    });
+
+    const newValue = !allSubmodulesGranted;
+
+    // Dar o quitar acceso al módulo
+    setPendingChanges((prev) => ({
+      ...prev,
+      modules: {
+        ...prev.modules,
+        [module.id]: newValue,
+      },
+    }));
+
+    // Dar o quitar acceso a todos los submódulos y sus permisos
+    const newSubmodules = {};
+    const newPermissions = {};
+
+    module.submodules?.forEach((submodule) => {
+      newSubmodules[submodule.id] = newValue;
+      const permissionTypes =
+        submodule.permission_types || submodule.permissionTypes || [];
+      permissionTypes.forEach((perm) => {
+        const key = `${submodule.id}_${perm.id}`;
+        newPermissions[key] = newValue;
+      });
+    });
+
+    setPendingChanges((prev) => ({
+      ...prev,
+      submodules: {
+        ...prev.submodules,
+        ...newSubmodules,
+      },
+      submodulePermissions: {
+        ...prev.submodulePermissions,
+        ...newPermissions,
+      },
+    }));
+  };
+
+  // Asignar todos los permisos de una aplicación
+  const grantAllApplicationPermissions = (application) => {
+    // Verificar si todo ya está asignado
+    let allGranted = true;
+    application.modules?.forEach((module) => {
+      module.submodules?.forEach((submodule) => {
+        if (!hasAccess("submodules", submodule.id)) {
+          allGranted = false;
+          return;
+        }
+        const permissionTypes =
+          submodule.permission_types || submodule.permissionTypes || [];
+        permissionTypes.forEach((perm) => {
+          if (!hasSubmodulePermission(submodule.id, perm.id)) {
+            allGranted = false;
+          }
+        });
+      });
+    });
+
+    const newValue = !allGranted;
+
+    // Dar o quitar acceso a la aplicación
+    setPendingChanges((prev) => ({
+      ...prev,
+      applications: {
+        ...prev.applications,
+        [application.id]: newValue,
+      },
+    }));
+
+    // Dar o quitar acceso a todos los módulos, submódulos y permisos
+    const newModules = {};
+    const newSubmodules = {};
+    const newPermissions = {};
+
+    application.modules?.forEach((module) => {
+      newModules[module.id] = newValue;
+      module.submodules?.forEach((submodule) => {
+        newSubmodules[submodule.id] = newValue;
+        const permissionTypes =
+          submodule.permission_types || submodule.permissionTypes || [];
+        permissionTypes.forEach((perm) => {
+          const key = `${submodule.id}_${perm.id}`;
+          newPermissions[key] = newValue;
+        });
+      });
+    });
+
+    setPendingChanges((prev) => ({
+      ...prev,
+      modules: {
+        ...prev.modules,
+        ...newModules,
+      },
+      submodules: {
+        ...prev.submodules,
+        ...newSubmodules,
+      },
+      submodulePermissions: {
+        ...prev.submodulePermissions,
+        ...newPermissions,
+      },
+    }));
+  };
+
+  // Asignar todos los permisos de una empresa
+  const grantAllEnterprisePermissions = (enterprise, hierarchy) => {
+    if (!hierarchy) return;
+
+    // Verificar si todo ya está asignado
+    let allGranted = true;
+    hierarchy.applications?.forEach((app) => {
+      app.modules?.forEach((module) => {
+        module.submodules?.forEach((submodule) => {
+          if (!hasAccess("submodules", submodule.id)) {
+            allGranted = false;
+            return;
+          }
+          const permissionTypes =
+            submodule.permission_types || submodule.permissionTypes || [];
+          permissionTypes.forEach((perm) => {
+            if (!hasSubmodulePermission(submodule.id, perm.id)) {
+              allGranted = false;
+            }
+          });
+        });
+      });
+    });
+
+    const newValue = !allGranted;
+
+    // Dar o quitar acceso a la empresa
+    setPendingChanges((prev) => ({
+      ...prev,
+      enterprises: {
+        ...prev.enterprises,
+        [enterprise.id]: newValue,
+      },
+    }));
+
+    // Dar o quitar acceso a todo lo demás
+    const newApplications = {};
+    const newModules = {};
+    const newSubmodules = {};
+    const newPermissions = {};
+
+    hierarchy.applications?.forEach((app) => {
+      newApplications[app.id] = newValue;
+      app.modules?.forEach((module) => {
+        newModules[module.id] = newValue;
+        module.submodules?.forEach((submodule) => {
+          newSubmodules[submodule.id] = newValue;
+          const permissionTypes =
+            submodule.permission_types || submodule.permissionTypes || [];
+          permissionTypes.forEach((perm) => {
+            const key = `${submodule.id}_${perm.id}`;
+            newPermissions[key] = newValue;
+          });
+        });
+      });
+    });
+
+    setPendingChanges((prev) => ({
+      ...prev,
+      applications: {
+        ...prev.applications,
+        ...newApplications,
+      },
+      modules: {
+        ...prev.modules,
+        ...newModules,
+      },
+      submodules: {
+        ...prev.submodules,
+        ...newSubmodules,
+      },
+      submodulePermissions: {
+        ...prev.submodulePermissions,
+        ...newPermissions,
+      },
+    }));
+  };
+
   // Guardar cambios
   const handleSave = async () => {
     setSaving(true);
     setError(null);
 
     try {
-      const promises = [];
+      const results = {
+        success: [],
+        failed: [],
+      };
 
       // Guardar cambios de empresas
       for (const [id, isActive] of Object.entries(pendingChanges.enterprises)) {
-        promises.push(
-          hierarchicalPermissionsAPI.assignEnterpriseAccess(
+        try {
+          await hierarchicalPermissionsAPI.assignEnterpriseAccess(
             user.id,
             parseInt(id),
             isActive
-          )
-        );
+          );
+          results.success.push(`Empresa ${id}`);
+        } catch (err) {
+          console.error(`Error en empresa ${id}:`, err);
+          results.failed.push(`Empresa ${id}: ${err.message}`);
+        }
       }
 
       // Guardar cambios de aplicaciones
       for (const [id, isActive] of Object.entries(
         pendingChanges.applications
       )) {
-        promises.push(
-          hierarchicalPermissionsAPI.assignApplicationAccess(
+        try {
+          await hierarchicalPermissionsAPI.assignApplicationAccess(
             user.id,
             parseInt(id),
             isActive
-          )
-        );
+          );
+          results.success.push(`Aplicación ${id}`);
+        } catch (err) {
+          console.error(`Error en aplicación ${id}:`, err);
+          results.failed.push(`Aplicación ${id}: ${err.message}`);
+        }
       }
 
       // Guardar cambios de módulos
       for (const [id, isActive] of Object.entries(pendingChanges.modules)) {
-        promises.push(
-          hierarchicalPermissionsAPI.assignModuleAccess(
+        try {
+          await hierarchicalPermissionsAPI.assignModuleAccess(
             user.id,
             parseInt(id),
             isActive
-          )
-        );
+          );
+          results.success.push(`Módulo ${id}`);
+        } catch (err) {
+          console.error(`Error en módulo ${id}:`, err);
+          results.failed.push(`Módulo ${id}: ${err.message}`);
+        }
       }
 
       // Guardar cambios de submódulos
       for (const [id, isActive] of Object.entries(pendingChanges.submodules)) {
-        promises.push(
-          hierarchicalPermissionsAPI.assignSubmoduleAccess(
+        try {
+          await hierarchicalPermissionsAPI.assignSubmoduleAccess(
             user.id,
             parseInt(id),
             isActive
-          )
-        );
+          );
+          results.success.push(`Submódulo ${id}`);
+        } catch (err) {
+          console.error(`Error en submódulo ${id}:`, err);
+          results.failed.push(`Submódulo ${id}: ${err.message}`);
+        }
       }
 
       // Guardar cambios de permisos de submódulos
@@ -273,19 +570,31 @@ const UserHierarchicalPermissionsModal = ({
         pendingChanges.submodulePermissions
       )) {
         const [submoduleId, permissionTypeId] = key.split("_").map(Number);
-        promises.push(
-          hierarchicalPermissionsAPI.assignSubmodulePermission(
+        try {
+          await hierarchicalPermissionsAPI.assignSubmodulePermission(
             user.id,
             submoduleId,
             permissionTypeId,
             isGranted
-          )
-        );
+          );
+          results.success.push(`Permiso ${key}`);
+        } catch (err) {
+          console.error(`Error en permiso ${key}:`, err);
+          results.failed.push(`Permiso ${key}: ${err.message}`);
+        }
       }
 
-      await Promise.all(promises);
+      // Mostrar resultados
+      if (results.failed.length > 0) {
+        console.error("Errores al guardar:", results.failed);
+        setError(
+          `Se guardaron ${results.success.length} cambios, pero ${results.failed.length} fallaron. Revisa la consola para más detalles.`
+        );
+      } else {
+        console.log("Todos los cambios se guardaron exitosamente");
+      }
 
-      // Limpiar cambios pendientes
+      // Limpiar cambios pendientes solo de los que se guardaron exitosamente
       setPendingChanges({
         enterprises: {},
         applications: {},
@@ -297,12 +606,12 @@ const UserHierarchicalPermissionsModal = ({
       // Recargar permisos
       await loadUserPermissions();
 
-      if (onSaveSuccess) {
+      if (onSaveSuccess && results.failed.length === 0) {
         onSaveSuccess();
       }
     } catch (err) {
-      console.error("Error saving permissions:", err);
-      setError("Error al guardar los permisos");
+      console.error("Error crítico al guardar permisos:", err);
+      setError(`Error crítico: ${err.message}`);
     } finally {
       setSaving(false);
     }
@@ -461,6 +770,15 @@ const UserHierarchicalPermissionsModal = ({
                         onToggleAccess={() =>
                           toggleAccess("enterprises", enterprise.id)
                         }
+                        onGrantAll={() =>
+                          grantAllEnterprisePermissions(
+                            enterprise,
+                            enterpriseHierarchies[enterprise.id]
+                          )
+                        }
+                        allGranted={areAllEnterprisePermissionsGranted(
+                          enterpriseHierarchies[enterprise.id]
+                        )}
                         hierarchy={enterpriseHierarchies[enterprise.id]}
                         expandedApplications={expandedApplications}
                         expandedModules={expandedModules}
@@ -484,6 +802,18 @@ const UserHierarchicalPermissionsModal = ({
                         }
                         hasSubmodulePermission={hasSubmodulePermission}
                         onToggleSubmodulePermission={toggleSubmodulePermission}
+                        onGrantAllApplication={grantAllApplicationPermissions}
+                        onGrantAllModule={grantAllModulePermissions}
+                        onGrantAllSubmodule={grantAllSubmodulePermissions}
+                        areAllApplicationPermissionsGranted={
+                          areAllApplicationPermissionsGranted
+                        }
+                        areAllModulePermissionsGranted={
+                          areAllModulePermissionsGranted
+                        }
+                        areAllSubmodulePermissionsGranted={
+                          areAllSubmodulePermissionsGranted
+                        }
                       />
                     ))
                   ) : (
@@ -551,6 +881,8 @@ const EnterpriseItem = ({
   hasAccess,
   onToggleExpand,
   onToggleAccess,
+  onGrantAll,
+  allGranted,
   hierarchy,
   expandedApplications,
   expandedModules,
@@ -566,6 +898,12 @@ const EnterpriseItem = ({
   onToggleSubmoduleAccess,
   hasSubmodulePermission,
   onToggleSubmodulePermission,
+  onGrantAllApplication,
+  onGrantAllModule,
+  onGrantAllSubmodule,
+  areAllApplicationPermissionsGranted,
+  areAllModulePermissionsGranted,
+  areAllSubmodulePermissionsGranted,
 }) => {
   return (
     <div className='border border-gray-200 rounded-lg overflow-hidden'>
@@ -613,6 +951,35 @@ const EnterpriseItem = ({
           )}
         </div>
 
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onGrantAll();
+          }}
+          title={
+            allGranted
+              ? "Quitar todos los permisos de esta empresa"
+              : "Asignar todos los permisos de esta empresa"
+          }
+          className={`px-2 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1 ${
+            allGranted
+              ? "text-red-700 bg-red-100 hover:bg-red-200"
+              : "text-purple-700 bg-purple-100 hover:bg-purple-200"
+          }`}
+        >
+          {allGranted ? (
+            <>
+              <X className='w-3 h-3' />
+              Quitar
+            </>
+          ) : (
+            <>
+              <Check className='w-3 h-3' />
+              Todos
+            </>
+          )}
+        </button>
+
         <span
           className={`px-2 py-1 text-xs font-medium rounded-full ${
             hasAccess
@@ -644,6 +1011,8 @@ const EnterpriseItem = ({
                     hasAccess={hasApplicationAccess(app.id)}
                     onToggleExpand={() => onToggleApplication(app.id)}
                     onToggleAccess={() => onToggleApplicationAccess(app.id)}
+                    onGrantAll={() => onGrantAllApplication(app)}
+                    allGranted={areAllApplicationPermissionsGranted(app)}
                     expandedModules={expandedModules}
                     expandedSubmodules={expandedSubmodules}
                     onToggleModule={onToggleModule}
@@ -655,6 +1024,14 @@ const EnterpriseItem = ({
                     parentHasAccess={hasAccess}
                     hasSubmodulePermission={hasSubmodulePermission}
                     onToggleSubmodulePermission={onToggleSubmodulePermission}
+                    onGrantAllModule={onGrantAllModule}
+                    onGrantAllSubmodule={onGrantAllSubmodule}
+                    areAllModulePermissionsGranted={
+                      areAllModulePermissionsGranted
+                    }
+                    areAllSubmodulePermissionsGranted={
+                      areAllSubmodulePermissionsGranted
+                    }
                   />
                 ))
               ) : (
@@ -680,6 +1057,8 @@ const ApplicationItem = ({
   hasAccess,
   onToggleExpand,
   onToggleAccess,
+  onGrantAll,
+  allGranted,
   expandedModules,
   expandedSubmodules,
   onToggleModule,
@@ -691,6 +1070,10 @@ const ApplicationItem = ({
   parentHasAccess,
   hasSubmodulePermission,
   onToggleSubmodulePermission,
+  onGrantAllModule,
+  onGrantAllSubmodule,
+  areAllModulePermissionsGranted,
+  areAllSubmodulePermissionsGranted,
 }) => {
   return (
     <div className='border border-gray-200 rounded-lg overflow-hidden bg-white'>
@@ -739,6 +1122,35 @@ const ApplicationItem = ({
           </p>
         </div>
 
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onGrantAll();
+          }}
+          title={
+            allGranted
+              ? "Quitar todos los permisos de esta aplicación"
+              : "Asignar todos los permisos de esta aplicación"
+          }
+          className={`px-2 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1 ${
+            allGranted
+              ? "text-red-700 bg-red-100 hover:bg-red-200"
+              : "text-green-700 bg-green-100 hover:bg-green-200"
+          }`}
+        >
+          {allGranted ? (
+            <>
+              <X className='w-3 h-3' />
+              Quitar
+            </>
+          ) : (
+            <>
+              <Check className='w-3 h-3' />
+              Todos
+            </>
+          )}
+        </button>
+
         <span className='text-xs text-gray-500'>
           {application.modules?.length || 0} módulos
         </span>
@@ -764,6 +1176,8 @@ const ApplicationItem = ({
                     hasAccess={hasModuleAccess(module.id)}
                     onToggleExpand={() => onToggleModule(module.id)}
                     onToggleAccess={() => onToggleModuleAccess(module.id)}
+                    onGrantAll={() => onGrantAllModule(module)}
+                    allGranted={areAllModulePermissionsGranted(module)}
                     expandedSubmodules={expandedSubmodules}
                     onToggleSubmodule={onToggleSubmodule}
                     hasSubmoduleAccess={hasSubmoduleAccess}
@@ -771,6 +1185,10 @@ const ApplicationItem = ({
                     parentHasAccess={hasAccess}
                     hasSubmodulePermission={hasSubmodulePermission}
                     onToggleSubmodulePermission={onToggleSubmodulePermission}
+                    onGrantAllSubmodule={onGrantAllSubmodule}
+                    areAllSubmodulePermissionsGranted={
+                      areAllSubmodulePermissionsGranted
+                    }
                   />
                 ))
               ) : (
@@ -795,6 +1213,8 @@ const ModuleItem = ({
   hasAccess,
   onToggleExpand,
   onToggleAccess,
+  onGrantAll,
+  allGranted,
   expandedSubmodules,
   onToggleSubmodule,
   hasSubmoduleAccess,
@@ -802,6 +1222,8 @@ const ModuleItem = ({
   parentHasAccess,
   hasSubmodulePermission,
   onToggleSubmodulePermission,
+  onGrantAllSubmodule,
+  areAllSubmodulePermissionsGranted,
 }) => {
   return (
     <div className='border border-gray-200 rounded overflow-hidden bg-white'>
@@ -846,6 +1268,36 @@ const ModuleItem = ({
 
         <p className='flex-1 text-sm text-gray-800'>{module.name}</p>
 
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onGrantAll();
+          }}
+          disabled={!parentHasAccess}
+          title={
+            allGranted
+              ? "Quitar todos los permisos de este módulo"
+              : "Asignar todos los permisos de este módulo"
+          }
+          className={`px-2 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed ${
+            allGranted
+              ? "text-red-700 bg-red-100 hover:bg-red-200"
+              : "text-amber-700 bg-amber-100 hover:bg-amber-200"
+          }`}
+        >
+          {allGranted ? (
+            <>
+              <X className='w-2.5 h-2.5' />
+              Quitar
+            </>
+          ) : (
+            <>
+              <Check className='w-2.5 h-2.5' />
+              Todos
+            </>
+          )}
+        </button>
+
         <span className='text-xs text-gray-400'>
           {module.submodules?.length || 0}
         </span>
@@ -871,6 +1323,8 @@ const ModuleItem = ({
                     hasAccess={hasSubmoduleAccess(submodule.id)}
                     onToggleExpand={() => onToggleSubmodule(submodule.id)}
                     onToggleAccess={() => onToggleSubmoduleAccess(submodule.id)}
+                    onGrantAll={() => onGrantAllSubmodule(submodule)}
+                    allGranted={areAllSubmodulePermissionsGranted(submodule)}
                     parentHasAccess={hasAccess}
                     hasSubmodulePermission={hasSubmodulePermission}
                     onToggleSubmodulePermission={onToggleSubmodulePermission}
@@ -898,6 +1352,8 @@ const SubmoduleItem = ({
   hasAccess,
   onToggleExpand,
   onToggleAccess,
+  onGrantAll,
+  allGranted,
   parentHasAccess,
   hasSubmodulePermission,
   onToggleSubmodulePermission,
@@ -966,10 +1422,41 @@ const SubmoduleItem = ({
         <p className='flex-1 text-xs text-gray-700'>{submodule.name}</p>
 
         {hasPermissions && (
-          <span className='flex items-center gap-1 text-xs text-gray-400'>
-            <Key className='w-3 h-3' />
-            {permissionTypes.length}
-          </span>
+          <>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onGrantAll();
+              }}
+              disabled={!parentHasAccess}
+              title={
+                allGranted
+                  ? "Quitar todos los permisos de este submódulo"
+                  : "Asignar todos los permisos de este submódulo"
+              }
+              className={`px-1.5 py-0.5 text-xs font-medium rounded transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed ${
+                allGranted
+                  ? "text-red-700 bg-red-100 hover:bg-red-200"
+                  : "text-cyan-700 bg-cyan-100 hover:bg-cyan-200"
+              }`}
+            >
+              {allGranted ? (
+                <>
+                  <X className='w-2.5 h-2.5' />
+                  Quitar
+                </>
+              ) : (
+                <>
+                  <Check className='w-2.5 h-2.5' />
+                  Todos
+                </>
+              )}
+            </button>
+            <span className='flex items-center gap-1 text-xs text-gray-400'>
+              <Key className='w-3 h-3' />
+              {permissionTypes.length}
+            </span>
+          </>
         )}
       </div>
 

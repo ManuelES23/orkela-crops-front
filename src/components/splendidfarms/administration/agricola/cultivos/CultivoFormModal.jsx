@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Upload } from "lucide-react";
+import { X, Upload, Loader2 } from "lucide-react";
 
 /**
  * Modal de Formulario de Cultivo
@@ -13,6 +13,7 @@ export const CultivoFormModal = ({
   formulario,
   setFormulario,
   editando = false,
+  guardando = false,
 }) => {
   const [previewUrl, setPreviewUrl] = useState(null);
 
@@ -127,6 +128,7 @@ export const CultivoFormModal = ({
                       className='hidden'
                       accept='image/jpeg,image/jpg,image/png,image/gif,image/webp'
                       onChange={manejarArchivoImagen}
+                      disabled={guardando}
                     />
                   </label>
                 )}
@@ -139,15 +141,24 @@ export const CultivoFormModal = ({
             <button
               type='button'
               onClick={alCerrar}
-              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium'
+              disabled={guardando}
+              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
             >
               Cancelar
             </button>
             <button
               onClick={alEnviar}
-              className='px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium shadow-lg shadow-green-600/20'
+              disabled={guardando}
+              className='px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium shadow-lg shadow-green-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
             >
-              {editando ? "Actualizar" : "Crear"} Cultivo
+              {guardando ? (
+                <>
+                  <Loader2 className='w-4 h-4 animate-spin' />
+                  Guardando...
+                </>
+              ) : (
+                <>{editando ? "Actualizar" : "Crear"} Cultivo</>
+              )}
             </button>
           </div>
         </motion.div>

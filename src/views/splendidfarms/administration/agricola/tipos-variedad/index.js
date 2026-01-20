@@ -1,0 +1,1 @@
+export { TipoVariedadView } from "./TipoVariedadView";

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Edit, Trash2, Sprout } from "lucide-react";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { DynamicIcon } from "../../../../../components/sistema";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { CultivoFormModal } from "../../../../../components/splendidfarms/administration/agricola/cultivos/CultivoFormModal";
@@ -18,11 +20,13 @@ const CultivoView = () => {
     actualizarCultivo,
     eliminarCultivo,
   } = useCultivos();
+  const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
   const [mostrarModal, setMostrarModal] = useState(false);
   const [cultivoSeleccionado, setCultivoSeleccionado] = useState(null);
+  const [guardando, setGuardando] = useState(false);
   const [formulario, setFormulario] = useState({
     nombre: "",
     imagen_url: "",
@@ -31,6 +35,8 @@ const CultivoView = () => {
 
   const manejarCrear = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await crearCultivo(formulario);
       alert.success("Cultivo creado exitosamente");
@@ -38,13 +44,17 @@ const CultivoView = () => {
       reiniciarFormulario();
     } catch (err) {
       alert.error(
-        "Error al crear el cultivo: " + (err.message || "Error desconocido")
+        "Error al crear el cultivo: " + (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
   const manejarActualizar = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await actualizarCultivo(cultivoSeleccionado.id, formulario);
       alert.success("Cultivo actualizado exitosamente");
@@ -53,8 +63,10 @@ const CultivoView = () => {
     } catch (err) {
       alert.error(
         "Error al actualizar el cultivo: " +
-          (err.message || "Error desconocido")
+          (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -66,7 +78,7 @@ const CultivoView = () => {
       } catch (err) {
         alert.error(
           "Error al eliminar el cultivo: " +
-            (err.message || "Error desconocido")
+            (err.message || "Error desconocido"),
         );
         throw err;
       }
@@ -112,7 +124,10 @@ const CultivoView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
-            <Sprout className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "Sprout"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900'>
@@ -206,7 +221,10 @@ const CultivoView = () => {
       ) : (
         <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
           <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
-            <Sprout className='w-16 h-16 text-green-600' />
+            <DynamicIcon
+              name={submodule?.icon || "Sprout"}
+              className='w-16 h-16 text-green-600'
+            />
           </div>
           <h3 className='text-2xl font-bold text-gray-800 mb-3'>
             No hay cultivos registrados
@@ -235,6 +253,7 @@ const CultivoView = () => {
         formulario={formulario}
         setFormulario={setFormulario}
         editando={!!cultivoSeleccionado}
+        guardando={guardando}
       />
     </div>
   );

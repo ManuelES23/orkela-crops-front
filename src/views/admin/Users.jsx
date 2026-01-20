@@ -4,7 +4,7 @@ import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { motion } from "framer-motion";
 import {
-  // UserFormModal, // TODO: Crear este componente
+  UserFormModal,
   UserHierarchicalPermissionsModal,
 } from "../../components/admin";
 import {
@@ -263,7 +263,6 @@ const Users = () => {
       </div>
 
       {/* Modal Crear/Editar Usuario */}
-      {/* TODO: Crear UserFormModal component
       <UserFormModal
         isOpen={showModal}
         onClose={() => {
@@ -275,7 +274,6 @@ const Users = () => {
         setFormData={setFormData}
         onSubmit={selectedUser ? handleUpdateUser : handleCreateUser}
       />
-      */}
 
       {/* Modal Gestionar Permisos Jerárquicos */}
       <UserHierarchicalPermissionsModal

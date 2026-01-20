@@ -8,7 +8,6 @@ import {
   Home,
   Building2,
   Layers,
-  Shield,
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
 
@@ -49,8 +48,13 @@ const UserSidebar = ({
       <div className='p-5 border-b border-blue-700/50 relative'>
         <div className='flex items-center justify-between'>
           <div className='flex items-center gap-3'>
-            <div className='bg-blue-500 p-2.5 rounded-xl shadow-lg shrink-0'>
-              <Shield className='w-6 h-6 text-white' />
+            <div className='bg-blue-500 p-2.5 rounded-xl shadow-lg shrink-0 overflow-visible'>
+              <img
+                src='/img/logos/icono-logo.blanco.png'
+                alt='Sentinel'
+                className='w-6 h-6 object-contain'
+                style={{ transform: "scale(3.5)" }}
+              />
             </div>
             <AnimatePresence mode='wait'>
               {!sidebarCollapsed && (

@@ -46,10 +46,31 @@ const Dashboard = () => {
   const [notifications, setNotifications] = useState(3);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true); // Mostrar pantalla de bienvenida
 
   // Hook para manejar navegación con rutas dinámicas
   const { navigateToWorkspace, currentPath } = useWorkspaceNavigation();
+
+  // Verificar si ya se mostró el welcome screen en esta sesión
+  const getWelcomeKey = () => {
+    if (!enterprise?.id || !application?.id) return null;
+    return `sentinel_welcome_${enterprise.id}_${application.id}`;
+  };
+
+  const [showWelcome, setShowWelcome] = useState(() => {
+    const welcomeKey = getWelcomeKey();
+    if (!welcomeKey) return false;
+    // Solo mostrar si NO existe la clave en sessionStorage
+    return !sessionStorage.getItem(welcomeKey);
+  });
+
+  // Guardar en sessionStorage cuando se completa el welcome
+  const handleWelcomeComplete = () => {
+    const welcomeKey = getWelcomeKey();
+    if (welcomeKey) {
+      sessionStorage.setItem(welcomeKey, "shown");
+    }
+    setShowWelcome(false);
+  };
 
   // Redirigir si no hay empresa/aplicación seleccionada (solo después de cargar)
   useEffect(() => {
@@ -78,17 +99,30 @@ const Dashboard = () => {
       console.log("Módulos disponibles:", availableModules);
       setModules(availableModules);
 
-      // Limpiar selección de módulo/submódulo al cargar la aplicación
-      setModule(null);
-      setSubmodule(null);
-
-      // Sincronizar expandedModules con el módulo actual de la URL
+      // Sincronizar el módulo/submódulo desde la URL si existen
       if (moduleSlug && availableModules.length > 0) {
         const currentModule = availableModules.find(
-          (m) => m.slug === moduleSlug
+          (m) => m.slug === moduleSlug,
         );
         if (currentModule) {
+          // Si hay módulo en URL, establecerlo en el workspace
+          if (workspace.module?.slug !== moduleSlug) {
+            setModule(currentModule);
+          }
           setExpandedModules({ [currentModule.id]: true });
+
+          // Si también hay submódulo en URL, establecerlo
+          if (submoduleSlug && currentModule.submodules) {
+            const currentSubmodule = currentModule.submodules.find(
+              (s) => s.slug === submoduleSlug,
+            );
+            if (
+              currentSubmodule &&
+              workspace.submodule?.slug !== submoduleSlug
+            ) {
+              setSubmodule(currentSubmodule);
+            }
+          }
         } else {
           setExpandedModules({});
         }
@@ -104,7 +138,14 @@ const Dashboard = () => {
         userPermissions: !!userPermissions,
       });
     }
-  }, [application, enterpriseHierarchy, hierarchyLoading, userPermissions]);
+  }, [
+    application,
+    enterpriseHierarchy,
+    hierarchyLoading,
+    userPermissions,
+    moduleSlug,
+    submoduleSlug,
+  ]);
 
   // Toggle módulo
   const toggleModule = (moduleId) => {
@@ -197,7 +238,7 @@ const Dashboard = () => {
         /* Pantalla de bienvenida */
         <WelcomeScreen
           show={showWelcome}
-          onComplete={() => setShowWelcome(false)}
+          onComplete={handleWelcomeComplete}
           enterprise={enterprise}
           application={application}
           user={user}

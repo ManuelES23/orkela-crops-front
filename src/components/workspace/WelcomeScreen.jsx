@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 
 /**
  * Pantalla de bienvenida con animación
@@ -88,10 +88,16 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               className='flex justify-center mb-8'
             >
               <div className='relative'>
-                <div className='w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-3xl flex items-center justify-center shadow-2xl'>
-                  <Shield
-                    className='w-14 h-14 sm:w-16 sm:h-16 text-blue-600'
-                    strokeWidth={2.5}
+                <div className='w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-3xl flex items-center justify-center shadow-2xl overflow-visible'>
+                  <img
+                    src='/img/logos/icono-logo.blanco.png'
+                    alt='Sentinel'
+                    className='w-16 h-16 object-contain'
+                    style={{
+                      transform: "scale(4.2)",
+                      filter:
+                        "brightness(0) saturate(100%) invert(32%) sepia(93%) saturate(1754%) hue-rotate(213deg) brightness(95%) contrast(93%)",
+                    }}
                   />
                 </div>
                 <motion.div

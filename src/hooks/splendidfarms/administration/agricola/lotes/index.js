@@ -1,0 +1,1 @@
+export { useLotes } from "./useLotes";

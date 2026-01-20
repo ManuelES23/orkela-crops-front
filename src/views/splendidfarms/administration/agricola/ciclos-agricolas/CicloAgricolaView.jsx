@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Edit, Trash2, Calendar } from "lucide-react";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { DynamicIcon } from "../../../../../components/sistema";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { CicloAgricolaFormModal } from "../../../../../components/splendidfarms/administration/agricola/ciclos-agricolas/CicloAgricolaFormModal";
@@ -15,11 +17,13 @@ const CicloAgricolaView = () => {
   const { ciclos, cargando, crearCiclo, actualizarCiclo, eliminarCiclo } =
     useCiclosAgricolas();
   const { cultivos } = useCultivos();
+  const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
   const [mostrarModal, setMostrarModal] = useState(false);
   const [cicloSeleccionado, setCicloSeleccionado] = useState(null);
+  const [guardando, setGuardando] = useState(false);
   const [formulario, setFormulario] = useState({
     cultivo_id: "",
     periodo: "",
@@ -31,6 +35,8 @@ const CicloAgricolaView = () => {
 
   const manejarCrear = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await crearCiclo(formulario);
       alert.success("Ciclo agrícola creado exitosamente");
@@ -38,13 +44,17 @@ const CicloAgricolaView = () => {
       reiniciarFormulario();
     } catch (err) {
       alert.error(
-        "Error al crear el ciclo: " + (err.message || "Error desconocido")
+        "Error al crear el ciclo: " + (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
   const manejarActualizar = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await actualizarCiclo(cicloSeleccionado.id, formulario);
       alert.success("Ciclo agrícola actualizado exitosamente");
@@ -52,8 +62,10 @@ const CicloAgricolaView = () => {
       reiniciarFormulario();
     } catch (err) {
       alert.error(
-        "Error al actualizar el ciclo: " + (err.message || "Error desconocido")
+        "Error al actualizar el ciclo: " + (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -64,7 +76,7 @@ const CicloAgricolaView = () => {
         alert.success("Ciclo agrícola eliminado exitosamente");
       } catch (err) {
         alert.error(
-          "Error al eliminar el ciclo: " + (err.message || "Error desconocido")
+          "Error al eliminar el ciclo: " + (err.message || "Error desconocido"),
         );
         throw err;
       }
@@ -104,7 +116,12 @@ const CicloAgricolaView = () => {
 
   const formatearFecha = (fecha) => {
     if (!fecha) return "-";
-    return new Date(fecha).toLocaleDateString("es-ES", {
+    // Agregar 'Z' si la fecha no tiene información de zona horaria
+    const fechaConZona =
+      fecha.includes("T") && !fecha.includes("Z") && !fecha.includes("+")
+        ? `${fecha}Z`
+        : fecha;
+    return new Date(fechaConZona).toLocaleDateString("es-ES", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -135,7 +152,10 @@ const CicloAgricolaView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
-            <Calendar className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "Calendar"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900'>
@@ -230,7 +250,7 @@ const CicloAgricolaView = () => {
                     <p className='text-xs text-gray-500 mb-1'>Estado</p>
                     <span
                       className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${obtenerColorEstado(
-                        ciclo.estado
+                        ciclo.estado,
                       )}`}
                     >
                       {ciclo.estado.charAt(0).toUpperCase() +
@@ -273,7 +293,10 @@ const CicloAgricolaView = () => {
       ) : (
         <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
           <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
-            <Calendar className='w-16 h-16 text-green-600' />
+            <DynamicIcon
+              name={submodule?.icon || "Calendar"}
+              className='w-16 h-16 text-green-600'
+            />
           </div>
           <h3 className='text-2xl font-bold text-gray-800 mb-3'>
             No hay ciclos agrícolas registrados
@@ -304,6 +327,7 @@ const CicloAgricolaView = () => {
         setFormulario={setFormulario}
         cultivos={cultivos}
         editando={!!cicloSeleccionado}
+        guardando={guardando}
       />
     </div>
   );

@@ -29,6 +29,7 @@ import AdminSubmodules from "./views/admin/Submodules";
 import AdminPermissions from "./views/admin/Permissions";
 import AdminSettings from "./views/admin/Settings";
 import { LogsView } from "./views/admin/logs";
+import SubmodulePermissionTypes from "./views/admin/SubmodulePermissionTypes";
 
 const router = createBrowserRouter([
   {
@@ -138,6 +139,10 @@ const router = createBrowserRouter([
       {
         path: "permissions",
         element: <AdminPermissions />,
+      },
+      {
+        path: "permission-types",
+        element: <SubmodulePermissionTypes />,
       },
       {
         path: "logs",

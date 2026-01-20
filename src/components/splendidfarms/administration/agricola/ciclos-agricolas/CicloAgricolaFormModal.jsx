@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 /**
@@ -13,6 +13,7 @@ export const CicloAgricolaFormModal = ({
   setFormulario,
   cultivos = [],
   editando = false,
+  guardando = false,
 }) => {
   const actualizarCampo = (campo, valor) => {
     setFormulario((prev) => ({ ...prev, [campo]: valor }));
@@ -25,7 +26,7 @@ export const CicloAgricolaFormModal = ({
     }
 
     const cultivo = cultivos.find(
-      (c) => c.id === parseInt(formulario.cultivo_id)
+      (c) => c.id === parseInt(formulario.cultivo_id),
     );
     const periodoTexto =
       {
@@ -189,7 +190,8 @@ export const CicloAgricolaFormModal = ({
                     value={formulario.estado}
                     onChange={(e) => actualizarCampo("estado", e.target.value)}
                     required
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    disabled={guardando}
+                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     <option value='planificado'>Planificado</option>
                     <option value='activo'>Activo</option>
@@ -204,15 +206,24 @@ export const CicloAgricolaFormModal = ({
                 <button
                   type='button'
                   onClick={alCerrar}
-                  className='flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium'
+                  disabled={guardando}
+                  className='flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   Cancelar
                 </button>
                 <button
                   type='submit'
-                  className='flex-1 px-4 py-2.5 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-all shadow-lg shadow-green-600/20 hover:shadow-xl hover:shadow-green-600/30 font-medium'
+                  disabled={guardando}
+                  className='flex-1 px-4 py-2.5 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg transition-all shadow-lg shadow-green-600/20 hover:shadow-xl hover:shadow-green-600/30 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
                 >
-                  {editando ? "Actualizar" : "Crear"} Ciclo
+                  {guardando ? (
+                    <>
+                      <Loader2 className='w-4 h-4 animate-spin' />
+                      Guardando...
+                    </>
+                  ) : (
+                    <>{editando ? "Actualizar" : "Crear"} Ciclo</>
+                  )}
                 </button>
               </div>
             </form>

@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
 
         // Configurar el token antes de hacer la petición
         setAuthToken(token);
-        
+
         const response = await authAPI.me();
         dispatch({
           type: "LOGIN",
@@ -129,6 +129,8 @@ export function AuthProvider({ children }) {
       console.error("Logout error:", error);
     } finally {
       removeAuthToken();
+      // Limpiar sessionStorage para que la cortina de bienvenida se muestre de nuevo
+      sessionStorage.clear();
       dispatch({ type: "LOGOUT" });
     }
   };

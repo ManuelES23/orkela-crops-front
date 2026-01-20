@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Calendar, MapPin, FileText } from "lucide-react";
+import { X, Calendar, MapPin, FileText, Loader2 } from "lucide-react";
 
 /**
  * Modal de Formulario de Temporada
@@ -14,6 +14,7 @@ export const TemporadaFormModal = ({
   formulario,
   setFormulario,
   cultivos,
+  guardando = false,
 }) => {
   const [errores, setErrores] = useState({});
 
@@ -89,7 +90,7 @@ export const TemporadaFormModal = ({
     }
 
     const cultivo = cultivos.find(
-      (c) => c.id === parseInt(formulario.cultivo_id)
+      (c) => c.id === parseInt(formulario.cultivo_id),
     );
     const añoInicio = new Date(formulario.fecha_inicio).getFullYear();
     const añoFin = new Date(formulario.fecha_fin).getFullYear();
@@ -312,15 +313,24 @@ export const TemporadaFormModal = ({
             <button
               type='button'
               onClick={handleClose}
-              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium'
+              disabled={guardando}
+              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
             >
               Cancelar
             </button>
             <button
               onClick={handleSubmit}
-              className='px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium shadow-lg shadow-green-600/20'
+              disabled={guardando}
+              className='px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium shadow-lg shadow-green-600/20 disabled:opacity-50 flex items-center gap-2'
             >
-              {temporada ? "Actualizar" : "Crear"} Temporada
+              {guardando ? (
+                <>
+                  <Loader2 className='w-4 h-4 animate-spin' />
+                  Guardando...
+                </>
+              ) : (
+                <>{temporada ? "Actualizar" : "Crear"} Temporada</>
+              )}
             </button>
           </div>
         </motion.div>

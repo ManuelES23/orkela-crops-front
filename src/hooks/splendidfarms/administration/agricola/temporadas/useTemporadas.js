@@ -281,6 +281,335 @@ export const useTemporadas = () => {
     }
   }, []);
 
+  // =====================================================
+  // GESTIÓN TEMPORAL
+  // =====================================================
+
+  /**
+   * Obtener resumen de temporada
+   */
+  const obtenerResumen = useCallback(async (id) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}/resumen`,
+        {
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al obtener resumen");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al obtener el resumen";
+      setError(errorMsg);
+      console.error("Error al obtener resumen:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Obtener productores asignados
+   */
+  const obtenerProductores = useCallback(async (temporadaId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores`,
+        {
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al obtener productores");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al obtener productores";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Asignar productor a temporada
+   */
+  const asignarProductor = useCallback(async (temporadaId, data) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores`,
+        {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(data),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al asignar productor");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al asignar productor";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Desasignar productor
+   */
+  const desasignarProductor = useCallback(async (temporadaId, productorId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores/${productorId}`,
+        {
+          method: "DELETE",
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al desasignar productor");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al desasignar productor";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Obtener zonas de cultivo asignadas
+   */
+  const obtenerZonasCultivo = useCallback(async (temporadaId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
+        {
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.message || "Error al obtener zonas de cultivo"
+        );
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al obtener zonas de cultivo";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Asignar zona de cultivo a temporada
+   */
+  const asignarZonaCultivo = useCallback(async (temporadaId, data) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
+        {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(data),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.message || "Error al asignar zona de cultivo"
+        );
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al asignar zona de cultivo";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Desasignar zona de cultivo
+   */
+  const desasignarZonaCultivo = useCallback(async (temporadaId, zonaId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo/${zonaId}`,
+        {
+          method: "DELETE",
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.message || "Error al desasignar zona de cultivo"
+        );
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al desasignar zona de cultivo";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Obtener lotes asignados
+   */
+  const obtenerLotes = useCallback(async (temporadaId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes`,
+        {
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al obtener lotes");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al obtener lotes";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Asignar lote a temporada
+   */
+  const asignarLote = useCallback(async (temporadaId, data) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes`,
+        {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(data),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al asignar lote");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al asignar lote";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  /**
+   * Desasignar lote
+   */
+  const desasignarLote = useCallback(async (temporadaId, loteId) => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes/${loteId}`,
+        {
+          method: "DELETE",
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Error al desasignar lote");
+      }
+
+      return await response.json();
+    } catch (err) {
+      const errorMsg = err.message || "Error al desasignar lote";
+      setError(errorMsg);
+      console.error("Error:", err);
+      throw err;
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
   return {
     temporadas,
     cargando,
@@ -291,5 +620,16 @@ export const useTemporadas = () => {
     actualizarTemporada,
     eliminarTemporada,
     cerrarTemporada,
+    // Gestión temporal
+    obtenerResumen,
+    obtenerProductores,
+    asignarProductor,
+    desasignarProductor,
+    obtenerZonasCultivo,
+    asignarZonaCultivo,
+    desasignarZonaCultivo,
+    obtenerLotes,
+    asignarLote,
+    desasignarLote,
   };
 };

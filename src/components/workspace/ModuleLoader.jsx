@@ -39,6 +39,31 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.TemporadaView })
     )
   ),
+  "splendidfarms/administration/agricola/variedades-cultivo": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/variedades").then(
+      (module) => ({ default: module.VariedadView })
+    )
+  ),
+  "splendidfarms/administration/agricola/tipos-variedades": lazy(() =>
+    import(
+      "../../views/splendidfarms/administration/agricola/tipos-variedad"
+    ).then((module) => ({ default: module.TipoVariedadView }))
+  ),
+  "splendidfarms/administration/agricola/productores": lazy(() =>
+    import(
+      "../../views/splendidfarms/administration/agricola/productores"
+    ).then((module) => ({ default: module.ProductorView }))
+  ),
+  "splendidfarms/administration/agricola/zonas-cultivo": lazy(() =>
+    import(
+      "../../views/splendidfarms/administration/agricola/zonas-cultivo"
+    ).then((module) => ({ default: module.ZonaCultivoView }))
+  ),
+  "splendidfarms/administration/agricola/lotes": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/lotes").then(
+      (module) => ({ default: module.LoteView })
+    )
+  ),
 
   // Panel de Administración - Logs
   "admin/logs": lazy(() =>

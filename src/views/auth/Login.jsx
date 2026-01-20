@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAlert } from "../../contexts/AlertContext";
 import { motion } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, Loader2, Shield, LogIn } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 
 /**
  * Página de Login
@@ -138,11 +138,16 @@ const Login = () => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30'
+                className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible'
               >
-                <Shield className='w-10 h-10' />
+                <img
+                  src='/img/logos/icono-logo.blanco.png'
+                  alt='Logo Sentinel 3.0'
+                  className='w-40 h-40 object-contain'
+                  style={{ transform: "scale(2)" }}
+                />
               </motion.div>
-              <h1 className='text-3xl font-bold mb-2'>SENTINEL 3.0</h1>
+              <h1 className='text-3xl font-bold mb-2'>SENTINEL</h1>
               <p className='text-blue-100 text-center'>
                 Sistema de Gestión Empresarial
               </p>

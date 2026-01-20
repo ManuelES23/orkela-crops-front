@@ -28,3 +28,6 @@ export { default as UserSidebar } from "./layout/UserSidebar";
 
 // Modals
 export { default as ConfirmModal } from "./modals/ConfirmModal";
+
+// WebSocket
+export { default as WebSocketIndicator } from "./WebSocketIndicator";

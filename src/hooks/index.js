@@ -11,6 +11,3 @@ export * from "./admin";
 
 // Hooks de workspace
 export * from "./workspace";
-
-// Hooks de autenticación
-export * from "./auth";

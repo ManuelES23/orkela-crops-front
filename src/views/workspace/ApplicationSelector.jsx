@@ -3,13 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { useWorkspaceNavigation } from "../../hooks/workspace";
-import {
-  ChevronLeft,
-  FolderKanban,
-  Building2,
-  Shield,
-  LogOut,
-} from "lucide-react";
+import { ChevronLeft, FolderKanban, Building2, LogOut } from "lucide-react";
 import {
   LoadingScreen,
   SearchBar,
@@ -76,7 +70,7 @@ const ApplicationSelector = () => {
 
   // Filtrar aplicaciones por búsqueda
   const filteredApplications = applications.filter((app) =>
-    app.name.toLowerCase().includes(searchTerm.toLowerCase())
+    app.name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   if (hierarchyLoading) {
@@ -94,17 +88,19 @@ const ApplicationSelector = () => {
               {/* Logo SENTINEL */}
               <div className='flex items-center gap-3'>
                 <div className='relative'>
-                  <div className='w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg'>
-                    <Shield
-                      className='w-5 h-5 sm:w-6 sm:h-6 text-white'
-                      strokeWidth={2.5}
+                  <div className='w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg overflow-visible'>
+                    <img
+                      src='/img/logos/icono-logo.blanco.png'
+                      alt='Sentinel'
+                      className='w-8 h-8 object-contain'
+                      style={{ transform: "scale(2.6)" }}
                     />
                   </div>
                   <div className='absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white shadow-sm' />
                 </div>
                 <div className='hidden lg:block'>
                   <h1 className='text-lg sm:text-xl font-bold text-gray-900 tracking-tight'>
-                    SENTINEL 3.0
+                    SENTINEL
                   </h1>
                   <p className='text-xs text-blue-600 font-medium'>
                     Sistema de Gestión

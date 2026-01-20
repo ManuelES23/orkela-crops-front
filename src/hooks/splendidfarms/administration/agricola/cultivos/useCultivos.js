@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { STORAGE_KEYS } from "../../../../../config/api.config";
+import { useModuleChannel } from "../../../../sistema/useEcho";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
@@ -27,6 +28,49 @@ export const useCultivos = () => {
     return headers;
   };
 
+  // Handler para eventos en tiempo real
+  const handleRealtimeEvent = useCallback((event) => {
+    console.log("📡 Evento en tiempo real recibido:", event);
+
+    const { action, data } = event;
+
+    switch (action) {
+      case "created":
+        setCultivos((prev) => {
+          // Evitar duplicados
+          if (prev.find((c) => c.id === data.id)) return prev;
+          return [...prev, data].sort((a, b) =>
+            a.nombre.localeCompare(b.nombre)
+          );
+        });
+        break;
+
+      case "updated":
+        setCultivos((prev) =>
+          prev.map((c) => (c.id === data.id ? { ...c, ...data } : c))
+        );
+        break;
+
+      case "deleted":
+        setCultivos((prev) => prev.filter((c) => c.id !== data.id));
+        break;
+
+      default:
+        console.warn("Acción de cultivo desconocida:", action);
+    }
+  }, []);
+
+  // Suscribirse a eventos del módulo agrícola
+  useModuleChannel(
+    {
+      enterprise: "splendidfarms",
+      application: "administration",
+      module: "agricola",
+    },
+    "cultivo.updated",
+    handleRealtimeEvent
+  );
+
   useEffect(() => {
     cargarCultivos();
   }, []);
@@ -44,10 +88,13 @@ export const useCultivos = () => {
       if (!response.ok) throw new Error("Error al cargar cultivos");
 
       const data = await response.json();
-      setCultivos(data.data || []);
+      const cultivosData = data.data || [];
+      setCultivos(cultivosData);
+      return cultivosData;
     } catch (error) {
       console.error("Error al cargar cultivos:", error);
       setCultivos([]);
+      return [];
     } finally {
       setCargando(false);
     }
@@ -75,8 +122,10 @@ export const useCultivos = () => {
       throw new Error(error.message || "Error al crear cultivo");
     }
 
-    await cargarCultivos();
-    return (await response.json()).data;
+    const result = await response.json();
+    // NO actualizar estado local - esperar evento de broadcast para consistencia
+    // El evento llegará a todos los usuarios incluido este
+    return result.data;
   };
 
   const actualizarCultivo = async (id, cultivo) => {
@@ -102,8 +151,9 @@ export const useCultivos = () => {
       throw new Error(error.message || "Error al actualizar cultivo");
     }
 
-    await cargarCultivos();
-    return (await response.json()).data;
+    const result = await response.json();
+    // NO actualizar estado local - esperar evento de broadcast
+    return result.data;
   };
 
   const eliminarCultivo = async (id) => {
@@ -120,7 +170,7 @@ export const useCultivos = () => {
       throw new Error(error.message || "Error al eliminar cultivo");
     }
 
-    await cargarCultivos();
+    // NO actualizar estado local - esperar evento de broadcast
   };
 
   return {

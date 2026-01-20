@@ -11,9 +11,12 @@ import {
 } from "lucide-react";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { DynamicIcon } from "../../../../../components/sistema";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 import { useCultivos } from "../../../../../hooks/splendidfarms/administration/agricola/cultivos/useCultivos";
 import { TemporadaFormModal } from "../../../../../components/splendidfarms/administration/agricola/temporadas/TemporadaFormModal";
+import { TemporadaConfiguracion } from "../../../../../components/splendidfarms/administration/agricola/temporadas/TemporadaConfiguracion";
 
 /**
  * Vista de Temporadas
@@ -30,11 +33,15 @@ export const TemporadaView = () => {
     cerrarTemporada,
   } = useTemporadas();
   const { cultivos } = useCultivos();
+  const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
   const [mostrarModal, setMostrarModal] = useState(false);
   const [temporadaSeleccionada, setTemporadaSeleccionada] = useState(null);
+  const [mostrarConfiguracion, setMostrarConfiguracion] = useState(false);
+  const [temporadaConfiguracion, setTemporadaConfiguracion] = useState(null);
+  const [guardando, setGuardando] = useState(false);
   const [formulario, setFormulario] = useState({
     cultivo_id: "",
     locacion: "",
@@ -52,6 +59,8 @@ export const TemporadaView = () => {
 
   const manejarCrear = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await crearTemporada(formulario);
       alert.success("Temporada creada exitosamente");
@@ -59,13 +68,17 @@ export const TemporadaView = () => {
       reiniciarFormulario();
     } catch (err) {
       alert.error(
-        "Error al crear la temporada: " + (err.message || "Error desconocido")
+        "Error al crear la temporada: " + (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
   const manejarActualizar = async (e) => {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
       await actualizarTemporada(temporadaSeleccionada.id, formulario);
       alert.success("Temporada actualizada exitosamente");
@@ -74,8 +87,10 @@ export const TemporadaView = () => {
     } catch (err) {
       alert.error(
         "Error al actualizar la temporada: " +
-          (err.message || "Error desconocido")
+          (err.message || "Error desconocido"),
       );
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -87,7 +102,7 @@ export const TemporadaView = () => {
       } catch (err) {
         alert.error(
           "Error al eliminar la temporada: " +
-            (err.message || "Error desconocido")
+            (err.message || "Error desconocido"),
         );
         throw err;
       }
@@ -109,7 +124,7 @@ export const TemporadaView = () => {
         } catch (err) {
           alert.error(
             "Error al cerrar la temporada: " +
-              (err.message || "Error desconocido")
+              (err.message || "Error desconocido"),
           );
           throw err;
         }
@@ -119,7 +134,7 @@ export const TemporadaView = () => {
         confirmText: "Cerrar",
         description:
           "Esta acción registrará la fecha de cierre real. ¿Deseas continuar?",
-      }
+      },
     );
   };
 
@@ -150,9 +165,19 @@ export const TemporadaView = () => {
     setTemporadaSeleccionada(null);
   };
 
+  const abrirConfiguracion = (temporada) => {
+    setTemporadaConfiguracion(temporada);
+    setMostrarConfiguracion(true);
+  };
+
   const formatearFecha = (fecha) => {
     if (!fecha) return "-";
-    return new Date(fecha).toLocaleDateString("es-ES", {
+    // Agregar 'Z' si la fecha no tiene información de zona horaria
+    const fechaConZona =
+      fecha.includes("T") && !fecha.includes("Z") && !fecha.includes("+")
+        ? `${fecha}Z`
+        : fecha;
+    return new Date(fechaConZona).toLocaleDateString("es-ES", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -181,7 +206,10 @@ export const TemporadaView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
-            <Calendar className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "Calendar"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900'>Temporadas</h1>
@@ -251,7 +279,7 @@ export const TemporadaView = () => {
                     </span>
                     <span
                       className={`px-2.5 py-1 text-xs font-semibold rounded-lg border ${obtenerColorEstado(
-                        temporada.estado
+                        temporada.estado,
                       )}`}
                     >
                       {temporada.estado === "abierta" ? "Abierta" : "Cerrada"}
@@ -297,6 +325,14 @@ export const TemporadaView = () => {
 
                 {/* Acciones */}
                 <div className='flex-shrink-0 flex items-center gap-2'>
+                  <button
+                    onClick={() => abrirConfiguracion(temporada)}
+                    className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 font-medium text-sm'
+                    title='Configurar productores, zonas y lotes'
+                  >
+                    <MapPin className='w-4 h-4' />
+                    <span className='hidden sm:inline'>Configurar</span>
+                  </button>
                   {temporada.estado === "abierta" && (
                     <button
                       onClick={() => manejarCerrar(temporada)}
@@ -335,7 +371,10 @@ export const TemporadaView = () => {
       ) : (
         <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
           <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
-            <Calendar className='w-16 h-16 text-green-600' />
+            <DynamicIcon
+              name={submodule?.icon || "Calendar"}
+              className='w-16 h-16 text-green-600'
+            />
           </div>
           <h3 className='text-2xl font-bold text-gray-800 mb-3'>
             No hay temporadas registradas
@@ -365,7 +404,19 @@ export const TemporadaView = () => {
         formulario={formulario}
         setFormulario={setFormulario}
         cultivos={cultivos}
+        guardando={guardando}
       />
+
+      {/* Modal de configuración de productores/zonas/lotes */}
+      {mostrarConfiguracion && temporadaConfiguracion && (
+        <TemporadaConfiguracion
+          temporada={temporadaConfiguracion}
+          onClose={() => {
+            setMostrarConfiguracion(false);
+            setTemporadaConfiguracion(null);
+          }}
+        />
+      )}
     </div>
   );
 };
