@@ -13,6 +13,7 @@ import {
   List,
   Loader2,
   MapPin,
+  MapPinned,
 } from "lucide-react";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { DynamicIcon } from "../../../../../components/sistema";
@@ -21,6 +22,7 @@ import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { LoteFormModal } from "../../../../../components/splendidfarms/administration/agricola/lotes/LoteFormModal";
 import { useLotes } from "../../../../../hooks/splendidfarms/administration/agricola/lotes/useLotes";
 import { useProductores } from "../../../../../hooks/splendidfarms/administration/agricola/productores/useProductores";
+import { useZonasCultivo } from "../../../../../hooks/splendidfarms/administration/agricola/zonas-cultivo/useZonasCultivo";
 
 // Lazy load del mapa para mejor rendimiento
 const LotesMapView = lazy(() =>
@@ -39,6 +41,7 @@ const LoteView = () => {
   const { lotes, cargando, crearLote, actualizarLote, eliminarLote } =
     useLotes();
   const { productores } = useProductores();
+  const { zonas: zonasCultivo } = useZonasCultivo();
   const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -51,6 +54,7 @@ const LoteView = () => {
   const [vistaActiva, setVistaActiva] = useState("lista"); // "lista" | "mapa"
   const [formulario, setFormulario] = useState({
     productor_id: "",
+    zona_cultivo_id: "",
     nombre: "",
     codigo: "",
     superficie: "",
@@ -140,6 +144,7 @@ const LoteView = () => {
   const abrirModalEditar = (lote) => {
     setFormulario({
       productor_id: lote.productor_id || "",
+      zona_cultivo_id: lote.zona_cultivo_id || "",
       nombre: lote.nombre || "",
       codigo: lote.codigo || "",
       superficie: lote.superficie || "",
@@ -159,6 +164,7 @@ const LoteView = () => {
   const reiniciarFormulario = () => {
     setFormulario({
       productor_id: "",
+      zona_cultivo_id: "",
       nombre: "",
       codigo: "",
       superficie: "",
@@ -349,10 +355,25 @@ const LoteView = () => {
                         {lote.productor?.apellido || ""}
                       </span>
                     )}
-                    {lote.superficie && (
-                      <span className='flex items-center gap-1'>
+                    {lote.superficie_efectiva ? (
+                      <span
+                        className='flex items-center gap-1'
+                        title={
+                          lote.fuente_superficie === "mapa"
+                            ? "Calculada del mapa"
+                            : "Ingresada manualmente"
+                        }
+                      >
                         <Ruler className='w-3 h-3' />
-                        {lote.superficie} ha
+                        {Number(lote.superficie_efectiva).toFixed(2)} ha
+                        {lote.fuente_superficie === "mapa" && (
+                          <MapPin className='w-3 h-3 text-green-500' />
+                        )}
+                      </span>
+                    ) : (
+                      <span className='flex items-center gap-1 text-gray-400 italic'>
+                        <Ruler className='w-3 h-3' />
+                        Sin superficie
                       </span>
                     )}
                     {lote.tipo_suelo && (
@@ -365,6 +386,12 @@ const LoteView = () => {
                       <span className='flex items-center gap-1'>
                         <Droplets className='w-3 h-3' />
                         {lote.sistema_riego}
+                      </span>
+                    )}
+                    {lote.zona_cultivo && (
+                      <span className='flex items-center gap-1'>
+                        <MapPinned className='w-3 h-3' />
+                        {lote.zona_cultivo.nombre}
                       </span>
                     )}
                   </div>
@@ -426,6 +453,7 @@ const LoteView = () => {
         formulario={formulario}
         setFormulario={setFormulario}
         productores={productores}
+        zonasCultivo={zonasCultivo}
         editando={!!loteSeleccionado}
         guardando={guardando}
         numeroLote={loteSeleccionado?.numero_lote}

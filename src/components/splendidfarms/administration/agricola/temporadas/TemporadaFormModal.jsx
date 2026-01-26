@@ -281,9 +281,9 @@ export const TemporadaFormModal = ({
               </div>
 
               {/* Vista previa del nombre generado */}
-              <div className='bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-lg p-4'>
+              <div className='bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-lg p-4'>
                 <div className='flex items-start gap-3'>
-                  <FileText className='w-5 h-5 text-green-600 mt-0.5 flex-shrink-0' />
+                  <FileText className='w-5 h-5 text-green-600 mt-0.5 shrink-0' />
                   <div className='flex-1'>
                     <p className='text-sm font-semibold text-green-900 mb-1'>
                       Vista Previa del Nombre (generado automáticamente)

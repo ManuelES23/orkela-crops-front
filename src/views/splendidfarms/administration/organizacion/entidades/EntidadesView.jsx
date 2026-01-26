@@ -1,0 +1,686 @@
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+
+import { useAlert } from "../../../../../contexts/AlertContext";
+import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { useEntities } from "../../../../../hooks/splendidfarms/administration/organizacion/useEntities";
+import { useBranches } from "../../../../../hooks/splendidfarms/administration/organizacion/useBranches";
+import { useEntityTypes } from "../../../../../hooks/splendidfarms/administration/organizacion/useEntityTypes";
+import { Modal, DynamicIcon, Badge } from "../../../../../components/sistema";
+
+export const EntidadesView = () => {
+  const { entities, loading, createEntity, updateEntity, deleteEntity } =
+    useEntities();
+  const { branches } = useBranches();
+  const { entityTypes } = useEntityTypes();
+  const { submodule } = useWorkspace();
+  const alert = useAlert();
+  const { confirmDelete } = useConfirm();
+
+  const [showModal, setShowModal] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    branchId: "",
+    entityTypeId: "",
+    code: "",
+    name: "",
+    description: "",
+    location: "",
+    responsible: "",
+    areaM2: "",
+    isActive: true,
+    isExternal: false,
+    ownerCompany: "",
+    contactPerson: "",
+    contactPhone: "",
+    contactEmail: "",
+    contractNumber: "",
+    contractStartDate: "",
+    contractEndDate: "",
+    contractNotes: "",
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (selected) {
+        // Al editar, no enviar el código (es auto-generado)
+        const { code, ...dataToUpdate } = formData;
+        await updateEntity(selected.id, dataToUpdate);
+        alert.success("Entidad actualizada");
+      } else {
+        await createEntity(formData);
+        alert.success("Entidad creada");
+      }
+      setShowModal(false);
+      resetForm();
+    } catch (err) {
+      alert.error("Error: " + (err.message || "Error desconocido"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (entity) => {
+    await confirmDelete(entity.name, async () => {
+      try {
+        await deleteEntity(entity.id);
+        alert.success("Entidad eliminada");
+      } catch (err) {
+        alert.error(
+          "Error al eliminar: " + (err.message || "Error desconocido"),
+        );
+        throw err;
+      }
+    });
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setSelected(null);
+    setShowModal(true);
+  };
+
+  const openEditModal = (entity) => {
+    setFormData({
+      branchId: entity.branchId || entity.branch_id || "",
+      entityTypeId: entity.entityTypeId || entity.entity_type_id || "",
+      code: entity.code || "",
+      name: entity.name || "",
+      description: entity.description || "",
+      location: entity.location || "",
+      responsible: entity.responsible || "",
+      areaM2: entity.areaM2 || entity.area_m2 || "",
+      isActive: entity.isActive ?? entity.is_active ?? true,
+      isExternal: entity.isExternal ?? entity.is_external ?? false,
+      ownerCompany: entity.ownerCompany || entity.owner_company || "",
+      contactPerson: entity.contactPerson || entity.contact_person || "",
+      contactPhone: entity.contactPhone || entity.contact_phone || "",
+      contactEmail: entity.contactEmail || entity.contact_email || "",
+      contractNumber: entity.contractNumber || entity.contract_number || "",
+      contractStartDate:
+        entity.contractStartDate || entity.contract_start_date || "",
+      contractEndDate: entity.contractEndDate || entity.contract_end_date || "",
+      contractNotes: entity.contractNotes || entity.contract_notes || "",
+    });
+    setSelected(entity);
+    setShowModal(true);
+  };
+
+  const resetForm = () => {
+    setFormData({
+      branchId: "",
+      entityTypeId: "",
+      code: "",
+      name: "",
+      description: "",
+      location: "",
+      responsible: "",
+      areaM2: "",
+      isActive: true,
+      isExternal: false,
+      ownerCompany: "",
+      contactPerson: "",
+      contactPhone: "",
+      contactEmail: "",
+      contractNumber: "",
+      contractStartDate: "",
+      contractEndDate: "",
+      contractNotes: "",
+    });
+    setSelected(null);
+  };
+
+  if (loading) {
+    return (
+      <div className='flex items-center justify-center h-64'>
+        <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-green-600'></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className='container mx-auto px-4 md:px-6 py-6'>
+      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
+        <div className='flex items-center gap-4'>
+          <div className='p-3 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
+            <DynamicIcon
+              name={submodule?.icon || "Building"}
+              className='w-8 h-8 text-white'
+            />
+          </div>
+          <div>
+            <h1 className='text-3xl font-bold text-gray-900'>
+              {submodule?.name || "Entidades"}
+            </h1>
+            <p className='text-gray-600 mt-1'>
+              {entities?.length || 0} entidades registradas
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={openCreateModal}
+          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/20 transition-all'
+        >
+          <DynamicIcon name='Plus' className='w-5 h-5' />
+          Nueva Entidad
+        </button>
+      </div>
+
+      {/* Lista de Entidades */}
+      {entities && entities.length > 0 ? (
+        <div className='space-y-3'>
+          {entities.map((entity, index) => {
+            const entityType = entity.entityType || entity.entity_type;
+            const branch = entity.branch;
+
+            return (
+              <motion.div
+                key={entity.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.03 }}
+                className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
+              >
+                <div className='flex items-center gap-4 p-4'>
+                  {/* ID Badge */}
+                  <div className='flex-shrink-0'>
+                    <div className='w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-green-200 transition-colors'>
+                      <span className='text-sm font-bold text-gray-600 group-hover:text-green-600 transition-colors'>
+                        #{entity.id}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Icono del tipo de entidad */}
+                  {entityType && (
+                    <div className='flex-shrink-0'>
+                      <div
+                        className='w-16 h-16 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform'
+                        style={{ backgroundColor: entityType.color + "20" }}
+                      >
+                        <DynamicIcon
+                          name={entityType.icon || "Building"}
+                          className='w-8 h-8'
+                          style={{ color: entityType.color }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Contenido principal */}
+                  <div className='flex-1 min-w-0'>
+                    <div className='flex items-center gap-2 mb-1'>
+                      <h3 className='text-lg font-semibold text-gray-900 group-hover:text-green-600 transition-colors'>
+                        {entity.name}
+                      </h3>
+                      <span className='text-xs text-gray-500 font-medium'>
+                        {entity.code}
+                      </span>
+                      {branch && (
+                        <Badge variant='info'>
+                          <DynamicIcon name='MapPin' className='w-3 h-3' />{" "}
+                          {branch.name}
+                        </Badge>
+                      )}
+                      {entityType && (
+                        <Badge
+                          variant='default'
+                          style={{
+                            backgroundColor: entityType.color + "15",
+                            color: entityType.color,
+                          }}
+                        >
+                          {entityType.name}
+                        </Badge>
+                      )}
+                      {(entity.isExternal ?? entity.is_external) && (
+                        <Badge variant='warning'>
+                          <DynamicIcon name='Building2' className='w-3 h-3' />{" "}
+                          Externa
+                        </Badge>
+                      )}
+                      {(entity.isActive ?? entity.is_active) ? (
+                        <Badge variant='success'>Activa</Badge>
+                      ) : (
+                        <Badge variant='error'>Inactiva</Badge>
+                      )}
+                    </div>
+                    <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600'>
+                      {entity.description && (
+                        <span className='truncate'>{entity.description}</span>
+                      )}
+                      {(entity.isExternal ?? entity.is_external) &&
+                        (entity.ownerCompany || entity.owner_company) && (
+                          <>
+                            <span>•</span>
+                            <span className='flex items-center gap-1 font-medium text-orange-600'>
+                              <DynamicIcon
+                                name='Building2'
+                                className='w-3 h-3'
+                              />{" "}
+                              {entity.ownerCompany || entity.owner_company}
+                            </span>
+                          </>
+                        )}
+                      {entity.location && (
+                        <>
+                          <span>•</span>
+                          <span className='flex items-center gap-1'>
+                            <DynamicIcon name='MapPin' className='w-3 h-3' />{" "}
+                            {entity.location}
+                          </span>
+                        </>
+                      )}
+                      {(entity.areaM2 || entity.area_m2) && (
+                        <>
+                          <span>•</span>
+                          <span>{entity.areaM2 || entity.area_m2} m²</span>
+                        </>
+                      )}
+                      {entity.responsible && (
+                        <>
+                          <span>•</span>
+                          <span className='flex items-center gap-1'>
+                            <DynamicIcon name='User' className='w-3 h-3' />{" "}
+                            {entity.responsible}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Acciones */}
+                  <div className='flex-shrink-0 flex items-center gap-2'>
+                    <button
+                      onClick={() => openEditModal(entity)}
+                      className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 font-medium text-sm'
+                    >
+                      <DynamicIcon name='Edit' className='w-4 h-4' />
+                      <span className='hidden sm:inline'>Editar</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(entity)}
+                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    >
+                      <DynamicIcon name='Trash2' className='w-4 h-4' />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
+          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+            <DynamicIcon name='Building' className='w-16 h-16 text-green-600' />
+          </div>
+          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+            No hay entidades registradas
+          </h3>
+          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+            Comienza creando las entidades de tu organización
+          </p>
+          <button
+            onClick={openCreateModal}
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/30 transition-all hover:shadow-xl hover:shadow-green-600/40 font-semibold'
+          >
+            <DynamicIcon name='Plus' className='w-5 h-5' />
+            Crear Primera Entidad
+          </button>
+        </div>
+      )}
+
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={selected ? "Editar Entidad" : "Nueva Entidad"}
+      >
+        <form onSubmit={handleSubmit} className='space-y-4'>
+          <div className='grid grid-cols-2 gap-4'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Sucursal *
+              </label>
+              <select
+                value={formData.branchId}
+                onChange={(e) =>
+                  setFormData({ ...formData, branchId: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                required
+              >
+                <option value=''>Seleccionar...</option>
+                {branches
+                  .filter((b) => b.isActive ?? b.is_active)
+                  .map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Tipo *
+              </label>
+              <select
+                value={formData.entityTypeId}
+                onChange={(e) =>
+                  setFormData({ ...formData, entityTypeId: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                required
+              >
+                <option value=''>Seleccionar...</option>
+                {entityTypes
+                  .filter((et) => et.isActive ?? et.is_active)
+                  .map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+
+          <div className='grid grid-cols-2 gap-4'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Código{" "}
+                {!selected && (
+                  <span className='text-xs text-gray-500'>
+                    (generado automáticamente)
+                  </span>
+                )}
+              </label>
+              <input
+                type='text'
+                value={formData.code}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    code: e.target.value.toUpperCase(),
+                  })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
+                placeholder={
+                  selected ? formData.code : "Se generará automáticamente"
+                }
+                disabled
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Nombre *
+              </label>
+              <input
+                type='text'
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                placeholder='Invernadero 1'
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className='block text-sm font-medium text-gray-700 mb-1'>
+              Descripción
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
+              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+              placeholder='Descripción de la entidad...'
+              rows='2'
+            />
+          </div>
+
+          <div className='grid grid-cols-3 gap-4'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Ubicación
+              </label>
+              <input
+                type='text'
+                value={formData.location}
+                onChange={(e) =>
+                  setFormData({ ...formData, location: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                placeholder='Sector Norte'
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Área (m²)
+              </label>
+              <input
+                type='number'
+                step='0.01'
+                value={formData.areaM2}
+                onChange={(e) =>
+                  setFormData({ ...formData, areaM2: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                placeholder='1500.50'
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-1'>
+                Responsable
+              </label>
+              <input
+                type='text'
+                value={formData.responsible}
+                onChange={(e) =>
+                  setFormData({ ...formData, responsible: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                placeholder='María García'
+              />
+            </div>
+          </div>
+
+          <label className='flex items-center gap-2'>
+            <input
+              type='checkbox'
+              checked={formData.isActive}
+              onChange={(e) =>
+                setFormData({ ...formData, isActive: e.target.checked })
+              }
+              className='rounded border-gray-300 text-green-600 focus:ring-green-500'
+            />
+            <span className='text-sm text-gray-700'>Activa</span>
+          </label>
+
+          <label className='flex items-center gap-2'>
+            <input
+              type='checkbox'
+              checked={formData.isExternal}
+              onChange={(e) =>
+                setFormData({ ...formData, isExternal: e.target.checked })
+              }
+              className='rounded border-gray-300 text-orange-600 focus:ring-orange-500'
+            />
+            <span className='text-sm text-gray-700'>
+              Empaque/Bodega Externa
+            </span>
+          </label>
+
+          {formData.isExternal && (
+            <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200'>
+              <h4 className='font-semibold text-gray-900 flex items-center gap-2'>
+                <DynamicIcon
+                  name='Building2'
+                  className='w-4 h-4 text-green-600'
+                />
+                Información de Entidad Externa
+              </h4>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  Empresa Propietaria *
+                </label>
+                <input
+                  type='text'
+                  value={formData.ownerCompany}
+                  onChange={(e) =>
+                    setFormData({ ...formData, ownerCompany: e.target.value })
+                  }
+                  className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  placeholder='Empresa XYZ S.A.'
+                  required={formData.isExternal}
+                />
+              </div>
+
+              <div className='grid grid-cols-3 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Persona de Contacto
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.contactPerson}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contactPerson: e.target.value,
+                      })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='Juan Pérez'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Teléfono de Contacto
+                  </label>
+                  <input
+                    type='tel'
+                    value={formData.contactPhone}
+                    onChange={(e) =>
+                      setFormData({ ...formData, contactPhone: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='+57 300 123 4567'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Email de Contacto
+                  </label>
+                  <input
+                    type='email'
+                    value={formData.contactEmail}
+                    onChange={(e) =>
+                      setFormData({ ...formData, contactEmail: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='contacto@empresa.com'
+                  />
+                </div>
+              </div>
+
+              <div className='grid grid-cols-3 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Número de Contrato
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.contractNumber}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contractNumber: e.target.value,
+                      })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='CTR-2025-001'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Fecha Inicio Contrato
+                  </label>
+                  <input
+                    type='date'
+                    value={formData.contractStartDate}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contractStartDate: e.target.value,
+                      })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Fecha Fin Contrato
+                  </label>
+                  <input
+                    type='date'
+                    value={formData.contractEndDate}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contractEndDate: e.target.value,
+                      })
+                    }
+                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  Notas del Contrato
+                </label>
+                <textarea
+                  value={formData.contractNotes}
+                  onChange={(e) =>
+                    setFormData({ ...formData, contractNotes: e.target.value })
+                  }
+                  className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  placeholder='Información adicional sobre el contrato...'
+                  rows='3'
+                />
+              </div>
+            </div>
+          )}
+
+          <div className='flex justify-end gap-3 pt-4'>
+            <button
+              type='button'
+              onClick={() => setShowModal(false)}
+              className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={saving}
+              className='px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50'
+            >
+              {saving ? "Guardando..." : selected ? "Actualizar" : "Crear"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

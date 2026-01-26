@@ -10,6 +10,9 @@ import {
   ChevronDown,
   ChevronUp,
   Ruler,
+  MapPin,
+  Edit3,
+  MapPinned,
 } from "lucide-react";
 
 // Lazy load del componente de mapa para mejor rendimiento
@@ -27,6 +30,7 @@ export const LoteFormModal = ({
   formulario,
   setFormulario,
   productores = [],
+  zonasCultivo = [],
   editando = false,
   guardando = false,
   numeroLote = null,
@@ -68,7 +72,7 @@ export const LoteFormModal = ({
           }`}
         >
           {/* Header */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-linear-to-r from-amber-500 to-amber-600 flex-shrink-0'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-linear-to-r from-amber-500 to-amber-600 shrink-0'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <Grid3X3 className='w-5 h-5 text-white' />
@@ -123,7 +127,9 @@ export const LoteFormModal = ({
                 <div className='p-4 bg-blue-50 rounded-xl border border-blue-200'>
                   <p className='text-sm text-blue-700'>
                     <strong>Nota:</strong> El número de lote se asignará
-                    automáticamente al crear el lote.
+                    automáticamente. Solo el <strong>productor</strong> y{" "}
+                    <strong>nombre</strong> son obligatorios. Los demás datos
+                    (superficie, ubicación) pueden agregarse después.
                   </p>
                 </div>
               )}
@@ -157,51 +163,98 @@ export const LoteFormModal = ({
                 </p>
               </div>
 
-              {/* Nombre y Código */}
-              <div className='grid grid-cols-2 gap-4'>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
-                    Nombre del Lote <span className='text-red-500'>*</span>
-                  </label>
-                  <input
-                    type='text'
-                    value={formulario.nombre || ""}
-                    onChange={(e) => manejarCambio("nombre", e.target.value)}
-                    className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all'
-                    placeholder='Ej: Lote 1, Parcela A'
-                    required
-                  />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
-                    Código
-                  </label>
-                  <input
-                    type='text'
-                    value={formulario.codigo || ""}
-                    onChange={(e) =>
-                      manejarCambio("codigo", e.target.value.toUpperCase())
-                    }
-                    className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all'
-                    placeholder='Ej: L001'
-                  />
-                </div>
-              </div>
-
-              {/* Superficie */}
+              {/* Zona de Cultivo (opcional) */}
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-2'>
-                  Superficie (hectáreas)
+                  <span className='flex items-center gap-1'>
+                    <MapPinned className='w-4 h-4' />
+                    Zona de Cultivo
+                  </span>
+                </label>
+                <select
+                  value={formulario.zona_cultivo_id || ""}
+                  onChange={(e) =>
+                    manejarCambio("zona_cultivo_id", e.target.value || null)
+                  }
+                  className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all'
+                >
+                  <option value=''>Sin zona asignada</option>
+                  {zonasCultivo.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.nombre}
+                    </option>
+                  ))}
+                </select>
+                <p className='text-xs text-gray-500 mt-1'>
+                  Zona geográfica donde se ubica el lote (opcional)
+                </p>
+              </div>
+
+              {/* Nombre del Lote */}
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  Nombre del Lote <span className='text-red-500'>*</span>
                 </label>
                 <input
-                  type='number'
-                  step='0.01'
-                  min='0'
-                  value={formulario.superficie || ""}
-                  onChange={(e) => manejarCambio("superficie", e.target.value)}
+                  type='text'
+                  value={formulario.nombre || ""}
+                  onChange={(e) => manejarCambio("nombre", e.target.value)}
                   className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all'
-                  placeholder='0.00'
+                  placeholder='Ej: Lote 1, Parcela A, El Rancho'
+                  required
                 />
+              </div>
+
+              {/* Superficie - Solo para lotes sin ubicación de mapa */}
+              <div className='border border-gray-200 rounded-xl p-4'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <Ruler className='w-4 h-4 text-gray-600' />
+                  <span className='text-sm font-medium text-gray-700'>
+                    Superficie del Lote
+                  </span>
+                </div>
+
+                {tieneUbicacion ? (
+                  // Superficie calculada del mapa
+                  <div className='p-3 bg-green-50 rounded-lg border border-green-200'>
+                    <div className='flex items-center justify-between'>
+                      <div className='flex items-center gap-2 text-green-800'>
+                        <MapPin className='w-4 h-4' />
+                        <span className='font-medium'>Calculada del mapa:</span>
+                      </div>
+                      <span className='text-lg font-bold text-green-700'>
+                        {Number(formulario.superficie_calculada || 0).toFixed(
+                          4,
+                        )}{" "}
+                        ha
+                      </span>
+                    </div>
+                    <p className='text-xs text-green-600 mt-1'>
+                      La superficie se calcula automáticamente del polígono
+                      dibujado
+                    </p>
+                  </div>
+                ) : (
+                  // Superficie manual
+                  <div>
+                    <input
+                      type='number'
+                      step='0.01'
+                      min='0'
+                      value={formulario.superficie || ""}
+                      onChange={(e) =>
+                        manejarCambio("superficie", e.target.value)
+                      }
+                      className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all'
+                      placeholder='0.00'
+                    />
+                    <p className='text-xs text-gray-500 mt-2 flex items-center gap-1'>
+                      <Edit3 className='w-3 h-3' />
+                      Ingresa la superficie en hectáreas. Si dibujas el lote en
+                      el mapa, se calculará automáticamente.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Tipo de Suelo y Sistema de Riego */}
@@ -276,7 +329,7 @@ export const LoteFormModal = ({
                       </p>
                       <p className='text-sm text-gray-500'>
                         {tieneUbicacion
-                          ? `${formulario.coordenadas.length} puntos · ${(formulario.superficie_calculada || 0).toFixed(2)} ha`
+                          ? `${formulario.coordenadas.length} puntos · ${Number(formulario.superficie_calculada || 0).toFixed(2)} ha`
                           : "Dibuja el perímetro del lote en el mapa"}
                       </p>
                     </div>
@@ -312,30 +365,6 @@ export const LoteFormModal = ({
                             onChange={manejarCambioMapa}
                           />
                         </Suspense>
-
-                        {/* Info de superficie calculada */}
-                        {tieneUbicacion && (
-                          <div className='mt-3 p-3 bg-green-50 rounded-lg border border-green-200'>
-                            <div className='flex items-center justify-between'>
-                              <div className='flex items-center gap-2 text-green-800'>
-                                <Ruler className='w-4 h-4' />
-                                <span className='font-medium'>
-                                  Superficie calculada:
-                                </span>
-                              </div>
-                              <span className='text-lg font-bold text-green-700'>
-                                {(formulario.superficie_calculada || 0).toFixed(
-                                  4,
-                                )}{" "}
-                                ha
-                              </span>
-                            </div>
-                            <p className='text-xs text-green-600 mt-1'>
-                              Esta superficie se calcula automáticamente del
-                              polígono dibujado
-                            </p>
-                          </div>
-                        )}
                       </div>
                     </motion.div>
                   )}
@@ -362,7 +391,7 @@ export const LoteFormModal = ({
             </div>
 
             {/* Buttons - Fijos al final */}
-            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 flex-shrink-0'>
+            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 shrink-0'>
               <button
                 type='button'
                 onClick={alCerrar}

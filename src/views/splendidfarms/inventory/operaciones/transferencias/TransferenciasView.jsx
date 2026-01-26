@@ -1,0 +1,725 @@
+import { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  ArrowLeftRight,
+  CheckCircle,
+  XCircle,
+  Clock,
+  FileText,
+  MapPin,
+  X,
+} from "lucide-react";
+import {
+  useInventoryMovements,
+  useMovementTypes,
+} from "../../../../../hooks/splendidfarms/inventory/operaciones";
+import { useProducts } from "../../../../../hooks/splendidfarms/inventory/catalogos";
+import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import {
+  Card,
+  Button,
+  DynamicIcon,
+  Badge,
+  SearchBar,
+  LoadingScreen,
+} from "../../../../../components/sistema";
+
+const TransferenciaFormModal = ({
+  isOpen,
+  onClose,
+  movement,
+  products,
+  movementTypes,
+  onSave,
+}) => {
+  const [formData, setFormData] = useState({
+    movementTypeId: "",
+    sourceEntityType: "warehouse",
+    sourceEntityId: "",
+    destinationEntityType: "warehouse",
+    destinationEntityId: "",
+    referenceNumber: "",
+    movementDate: new Date().toISOString().split("T")[0],
+    description: "",
+    details: [],
+  });
+  const [newDetail, setNewDetail] = useState({
+    productId: "",
+    quantity: 1,
+    lotNumber: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  // Obtener tipos de transferencia (memoizado para evitar re-renders infinitos)
+  const transferTypes = useMemo(
+    () => movementTypes.filter((t) => t.code === "TRANSFERENCIA"),
+    [movementTypes],
+  );
+
+  useEffect(() => {
+    if (movement) {
+      setFormData({
+        movementTypeId: movement.movementTypeId || "",
+        sourceEntityType: movement.sourceEntityType || "warehouse",
+        sourceEntityId: movement.sourceEntityId || "",
+        destinationEntityType: movement.destinationEntityType || "warehouse",
+        destinationEntityId: movement.destinationEntityId || "",
+        referenceNumber: movement.referenceNumber || "",
+        movementDate:
+          movement.movementDate?.split("T")[0] ||
+          new Date().toISOString().split("T")[0],
+        description: movement.description || "",
+        details: movement.details || [],
+      });
+    } else {
+      const defaultType = transferTypes[0];
+      setFormData((prev) => ({
+        ...prev,
+        movementTypeId: defaultType?.id || "",
+        sourceEntityType: "warehouse",
+        sourceEntityId: "",
+        destinationEntityType: "warehouse",
+        destinationEntityId: "",
+        referenceNumber: "",
+        movementDate: new Date().toISOString().split("T")[0],
+        description: "",
+        details: [],
+      }));
+    }
+  }, [movement, transferTypes]);
+
+  const handleAddDetail = () => {
+    if (!newDetail.productId || newDetail.quantity <= 0) return;
+
+    const product = products.find((p) => p.id == newDetail.productId);
+    setFormData({
+      ...formData,
+      details: [
+        ...formData.details,
+        {
+          ...newDetail,
+          productName: product?.name,
+          productCode: product?.code,
+        },
+      ],
+    });
+    setNewDetail({
+      productId: "",
+      quantity: 1,
+      lotNumber: "",
+    });
+  };
+
+  const handleRemoveDetail = (index) => {
+    setFormData({
+      ...formData,
+      details: formData.details.filter((_, i) => i !== index),
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (formData.details.length === 0) {
+      alert("Debe agregar al menos un artículo");
+      return;
+    }
+    if (!formData.sourceEntityId || !formData.destinationEntityId) {
+      alert("Debe seleccionar origen y destino");
+      return;
+    }
+    if (formData.sourceEntityId === formData.destinationEntityId) {
+      alert("El origen y destino deben ser diferentes");
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave(formData);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Ubicaciones de ejemplo (en producción vendrían de un API)
+  const warehouses = [
+    { id: 1, name: "Almacén Principal" },
+    { id: 2, name: "Almacén Secundario" },
+    { id: 3, name: "Bodega Campo 1" },
+    { id: 4, name: "Bodega Campo 2" },
+    { id: 5, name: "Punto de Venta" },
+  ];
+
+  if (!isOpen) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className='bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
+      >
+        {/* Encabezado */}
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-purple-50 to-purple-100'>
+          <h2 className='text-2xl font-bold text-gray-800'>
+            {movement ? "Editar Transferencia" : "Nueva Transferencia"}
+          </h2>
+          <button
+            onClick={onClose}
+            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+          >
+            <X className='w-6 h-6' />
+          </button>
+        </div>
+
+        {/* Contenido con scroll */}
+        <div className='overflow-y-auto flex-1 p-6'>
+          <form onSubmit={handleSubmit} className='space-y-6'>
+            {/* Encabezado */}
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  Tipo *
+                </label>
+                <select
+                  value={formData.movementTypeId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, movementTypeId: e.target.value })
+                  }
+                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent'
+                  required
+                >
+                  <option value=''>-- Seleccionar --</option>
+                  {transferTypes.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  No. Referencia
+                </label>
+                <input
+                  type='text'
+                  value={formData.referenceNumber}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      referenceNumber: e.target.value,
+                    })
+                  }
+                  placeholder='Ej: TRF-001'
+                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent'
+                />
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  Fecha *
+                </label>
+                <input
+                  type='date'
+                  value={formData.movementDate}
+                  onChange={(e) =>
+                    setFormData({ ...formData, movementDate: e.target.value })
+                  }
+                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent'
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Origen y Destino */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+              <div className='p-4 border-2 border-dashed border-red-200 rounded-lg'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <MapPin className='w-4 h-4 text-red-500' />
+                  <h4 className='font-medium text-red-700'>Origen</h4>
+                </div>
+                <select
+                  value={formData.sourceEntityId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, sourceEntityId: e.target.value })
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900'
+                  required
+                >
+                  <option value=''>-- Seleccionar ubicación --</option>
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className='p-4 border-2 border-dashed border-green-200 rounded-lg'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <MapPin className='w-4 h-4 text-green-500' />
+                  <h4 className='font-medium text-green-700'>Destino</h4>
+                </div>
+                <select
+                  value={formData.destinationEntityId}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      destinationEntityId: e.target.value,
+                    })
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900'
+                  required
+                >
+                  <option value=''>-- Seleccionar ubicación --</option>
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Agregar detalle */}
+            <div className='p-4 bg-gray-50 rounded-lg'>
+              <h4 className='font-medium text-gray-900 mb-3'>
+                Agregar artículo
+              </h4>
+              <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
+                <div className='md:col-span-2'>
+                  <select
+                    value={newDetail.productId}
+                    onChange={(e) =>
+                      setNewDetail({ ...newDetail, productId: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+                  >
+                    <option value=''>Seleccionar artículo</option>
+                    {products
+                      .filter((p) => p.trackInventory)
+                      .map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.code} - {product.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <input
+                    type='number'
+                    min='0.01'
+                    step='0.01'
+                    value={newDetail.quantity}
+                    onChange={(e) =>
+                      setNewDetail({
+                        ...newDetail,
+                        quantity: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    placeholder='Cantidad'
+                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+                  />
+                </div>
+                <div>
+                  <button
+                    type='button'
+                    onClick={handleAddDetail}
+                    disabled={!newDetail.productId}
+                    className='w-full px-3 py-2 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed'
+                  >
+                    <Plus className='w-4 h-4 mx-auto' />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Lista de detalles */}
+            {formData.details.length > 0 && (
+              <div className='border rounded-lg overflow-hidden'>
+                <table className='w-full text-sm'>
+                  <thead className='bg-gray-100'>
+                    <tr>
+                      <th className='px-4 py-2 text-left'>Código</th>
+                      <th className='px-4 py-2 text-left'>Artículo</th>
+                      <th className='px-4 py-2 text-right'>Cantidad</th>
+                      <th className='px-4 py-2 text-center'>Lote</th>
+                      <th className='px-4 py-2 w-12'></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formData.details.map((detail, index) => (
+                      <tr key={index} className='border-t'>
+                        <td className='px-4 py-2 font-mono'>
+                          {detail.productCode}
+                        </td>
+                        <td className='px-4 py-2'>{detail.productName}</td>
+                        <td className='px-4 py-2 text-right'>
+                          {detail.quantity}
+                        </td>
+                        <td className='px-4 py-2 text-center'>
+                          {detail.lotNumber || "-"}
+                        </td>
+                        <td className='px-4 py-2'>
+                          <button
+                            type='button'
+                            onClick={() => handleRemoveDetail(index)}
+                            className='text-red-600 hover:text-red-800'
+                          >
+                            <Trash2 className='w-4 h-4' />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Descripción */}
+            <div>
+              <label className='block text-sm font-medium text-gray-700 mb-2'>
+                Descripción
+              </label>
+              <textarea
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                rows={2}
+                className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent'
+              />
+            </div>
+          </form>
+        </div>
+
+        {/* Pie con botones */}
+        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={saving}
+            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={saving}
+            className='px-6 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-purple-600/20'
+          >
+            {saving
+              ? "Guardando..."
+              : movement
+                ? "Actualizar"
+                : "Crear Transferencia"}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+export function TransferenciasView() {
+  const {
+    movements,
+    loading,
+    fetchMovements,
+    createMovement,
+    updateMovement,
+    deleteMovement,
+    approveMovement,
+    cancelMovement,
+  } = useInventoryMovements();
+  const { movementTypes, loading: loadingTypes } = useMovementTypes();
+  const { products } = useProducts();
+  const { submodule } = useWorkspace();
+  const { confirmDelete } = useConfirm();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedMovement, setSelectedMovement] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({
+    status: "",
+  });
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
+
+  // Obtener tipo de transferencia (memoizado)
+  const transferTypes = useMemo(
+    () => movementTypes.filter((t) => t.code === "TRANSFERENCIA"),
+    [movementTypes],
+  );
+  const transferTypeIds = useMemo(
+    () => transferTypes.map((t) => t.id),
+    [transferTypes],
+  );
+
+  // Cargar movimientos cuando tengamos los tipos de transferencia
+  useEffect(() => {
+    if (transferTypeIds.length > 0) {
+      fetchMovements({ movementTypeIds: transferTypeIds }).finally(() => {
+        setInitialLoadDone(true);
+      });
+    } else if (!loadingTypes && movementTypes.length > 0) {
+      // Si ya cargaron los tipos pero no hay tipo transferencia, marcar como listo
+      setInitialLoadDone(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transferTypeIds.length, loadingTypes]);
+
+  const handleCreate = () => {
+    setSelectedMovement(null);
+    setModalOpen(true);
+  };
+
+  const handleEdit = (movement) => {
+    setSelectedMovement(movement);
+    setModalOpen(true);
+  };
+
+  const handleDelete = (movement) => {
+    confirmDelete(`transferencia ${movement.movementNumber}`, async () => {
+      await deleteMovement(movement.id);
+    });
+  };
+
+  const handleApprove = async (movement) => {
+    if (confirm("¿Aprobar esta transferencia? Se actualizará el stock.")) {
+      await approveMovement(movement.id);
+    }
+  };
+
+  const handleCancel = async (movement) => {
+    if (confirm("¿Cancelar esta transferencia?")) {
+      await cancelMovement(movement.id);
+    }
+  };
+
+  const handleSave = async (data) => {
+    if (selectedMovement) {
+      await updateMovement(selectedMovement.id, data);
+    } else {
+      await createMovement(data);
+    }
+    setModalOpen(false);
+    fetchMovements({ movementTypeIds: transferTypeIds });
+  };
+
+  // Filtrar solo transferencias
+  const filteredMovements = movements.filter((m) => {
+    const isTransfer = transferTypeIds.includes(m.movementTypeId);
+    if (!isTransfer) return false;
+
+    const matchesSearch =
+      m.movementNumber?.toLowerCase().includes(search.toLowerCase()) ||
+      m.referenceNumber?.toLowerCase().includes(search.toLowerCase());
+
+    const matchesStatus = !filters.status || m.status === filters.status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusBadge = (status) => {
+    const badges = {
+      draft: { color: "gray", icon: FileText, text: "Borrador" },
+      pending: { color: "yellow", icon: Clock, text: "Pendiente" },
+      approved: { color: "green", icon: CheckCircle, text: "Completado" },
+      cancelled: { color: "red", icon: XCircle, text: "Cancelado" },
+    };
+    const badge = badges[status] || badges.draft;
+    const Icon = badge.icon;
+    return (
+      <Badge color={badge.color} className='flex items-center gap-1'>
+        <Icon className='w-3 h-3' />
+        {badge.text}
+      </Badge>
+    );
+  };
+
+  if (!initialLoadDone || (loading && movements.length === 0)) {
+    return <LoadingScreen message='Cargando transferencias...' />;
+  }
+
+  return (
+    <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+      {/* Header */}
+      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
+        <div className='flex items-center gap-4'>
+          <div className='p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg shadow-purple-500/25'>
+            <DynamicIcon
+              name={submodule?.icon || "ArrowLeftRight"}
+              className='w-8 h-8 text-white'
+            />
+          </div>
+          <div>
+            <h1 className='text-3xl font-bold text-gray-900'>
+              {submodule?.name || "Transferencias"}
+            </h1>
+            <p className='text-gray-600 mt-1'>
+              Movimientos entre ubicaciones/almacenes
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={handleCreate}
+          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-xl shadow-lg shadow-purple-600/20 transition-all hover:shadow-xl hover:shadow-purple-600/30 hover:-translate-y-0.5'
+        >
+          <Plus className='w-5 h-5' />
+          Nueva Transferencia
+        </button>
+      </div>
+
+      {/* Toolbar */}
+      <Card className='p-4'>
+        <div className='flex flex-wrap items-center gap-4'>
+          <div className='flex-1 min-w-[200px]'>
+            <SearchBar
+              value={search}
+              onChange={setSearch}
+              placeholder='Buscar por número...'
+            />
+          </div>
+
+          <select
+            value={filters.status}
+            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+            className='px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+          >
+            <option value=''>Todos los estados</option>
+            <option value='draft'>Borrador</option>
+            <option value='pending'>Pendiente</option>
+            <option value='approved'>Completado</option>
+            <option value='cancelled'>Cancelado</option>
+          </select>
+        </div>
+      </Card>
+
+      {/* Table */}
+      <Card className='overflow-hidden'>
+        <div className='overflow-x-auto'>
+          <table className='w-full text-sm'>
+            <thead className='bg-gray-50'>
+              <tr>
+                <th className='px-4 py-3 text-left'>Número</th>
+                <th className='px-4 py-3 text-left'>Origen</th>
+                <th className='px-4 py-3 text-center'>→</th>
+                <th className='px-4 py-3 text-left'>Destino</th>
+                <th className='px-4 py-3 text-center'>Fecha</th>
+                <th className='px-4 py-3 text-center'>Artículos</th>
+                <th className='px-4 py-3 text-center'>Estado</th>
+                <th className='px-4 py-3 text-right'>Acciones</th>
+              </tr>
+            </thead>
+            <tbody className='divide-y divide-gray-200'>
+              {filteredMovements.map((movement) => (
+                <motion.tr
+                  key={movement.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className='hover:bg-gray-50'
+                >
+                  <td className='px-4 py-3 font-mono font-medium'>
+                    {movement.movementNumber}
+                  </td>
+                  <td className='px-4 py-3 text-red-600'>
+                    <div className='flex items-center gap-1'>
+                      <MapPin className='w-3 h-3' />
+                      Ubicación {movement.sourceEntityId}
+                    </div>
+                  </td>
+                  <td className='px-4 py-3 text-center text-gray-400'>
+                    <ArrowLeftRight className='w-4 h-4 inline' />
+                  </td>
+                  <td className='px-4 py-3 text-green-600'>
+                    <div className='flex items-center gap-1'>
+                      <MapPin className='w-3 h-3' />
+                      Ubicación {movement.destinationEntityId}
+                    </div>
+                  </td>
+                  <td className='px-4 py-3 text-center'>
+                    {movement.movementDate
+                      ? new Date(movement.movementDate).toLocaleDateString()
+                      : "-"}
+                  </td>
+                  <td className='px-4 py-3 text-center'>
+                    <Badge color='gray'>{movement.details?.length || 0}</Badge>
+                  </td>
+                  <td className='px-4 py-3 text-center'>
+                    {getStatusBadge(movement.status)}
+                  </td>
+                  <td className='px-4 py-3'>
+                    <div className='flex justify-end gap-2'>
+                      {movement.status === "draft" && (
+                        <>
+                          <button
+                            onClick={() => handleEdit(movement)}
+                            className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
+                            title='Editar'
+                          >
+                            <Edit className='w-4 h-4' />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(movement)}
+                            className='p-1.5 text-red-600 hover:bg-red-50 rounded'
+                            title='Eliminar'
+                          >
+                            <Trash2 className='w-4 h-4' />
+                          </button>
+                        </>
+                      )}
+                      {(movement.status === "draft" ||
+                        movement.status === "pending") && (
+                        <button
+                          onClick={() => handleApprove(movement)}
+                          className='p-1.5 text-green-600 hover:bg-green-50 rounded'
+                          title='Aprobar'
+                        >
+                          <CheckCircle className='w-4 h-4' />
+                        </button>
+                      )}
+                      {movement.status !== "cancelled" &&
+                        movement.status !== "approved" && (
+                          <button
+                            onClick={() => handleCancel(movement)}
+                            className='p-1.5 text-red-600 hover:bg-red-50 rounded'
+                            title='Cancelar'
+                          >
+                            <XCircle className='w-4 h-4' />
+                          </button>
+                        )}
+                    </div>
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {filteredMovements.length === 0 && (
+          <div className='p-12 text-center'>
+            <ArrowLeftRight className='w-16 h-16 mx-auto mb-4 text-gray-300' />
+            <p className='text-gray-500'>No hay transferencias registradas</p>
+          </div>
+        )}
+      </Card>
+
+      {/* Modal */}
+      <TransferenciaFormModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        movement={selectedMovement}
+        products={products}
+        movementTypes={movementTypes}
+        onSave={handleSave}
+      />
+    </div>
+  );
+}
+
+export default TransferenciasView;

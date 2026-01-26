@@ -9,7 +9,7 @@ import {
 } from "react-leaflet";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Map,
+  Map as MapIcon,
   Trash2,
   RotateCcw,
   Check,
@@ -113,10 +113,11 @@ export const LoteMapSelector = ({
   const [points, setPoints] = useState(coordenadas || []);
   const [isDrawing, setIsDrawing] = useState(false);
   const [showInstructions, setShowInstructions] = useState(true);
+  const [tipoMapa, setTipoMapa] = useState("satelital"); // "satelital" | "terreno" | "hibrido" | "calles"
   const mapRef = useRef(null);
 
-  // Centro por defecto (México - Sinaloa aproximadamente)
-  const defaultCenter = [24.8, -107.4];
+  // Centro por defecto (Los Mochis, Sinaloa)
+  const defaultCenter = [25.7922, -108.9939];
   const [mapCenter, setMapCenter] = useState(
     centroLat && centroLng ? [centroLat, centroLng] : defaultCenter,
   );
@@ -196,7 +197,7 @@ export const LoteMapSelector = ({
   return (
     <div className={`relative ${className}`}>
       {/* Controles superiores */}
-      <div className='absolute top-3 left-3 right-3 z-[1000] flex items-center justify-between gap-2 pointer-events-none'>
+      <div className='absolute top-3 left-3 right-3 z-1000 flex items-center justify-between gap-2 pointer-events-none'>
         <div className='flex items-center gap-2 pointer-events-auto'>
           {!readonly && (
             <>
@@ -281,7 +282,7 @@ export const LoteMapSelector = ({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className='absolute bottom-3 left-3 right-3 z-[1000] bg-blue-50/95 backdrop-blur-sm border border-blue-200 rounded-xl p-4 shadow-lg'
+            className='absolute bottom-3 left-3 right-3 z-1000 bg-blue-50/95 backdrop-blur-sm border border-blue-200 rounded-xl p-4 shadow-lg'
           >
             <div className='flex items-start gap-3'>
               <div className='p-2 bg-blue-100 rounded-lg'>
@@ -327,10 +328,101 @@ export const LoteMapSelector = ({
         }`}
         style={{ zIndex: 1 }}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-        />
+        {/* Toggle de tipo de mapa */}
+        <div className='absolute top-3 right-3 z-1000 bg-white rounded-lg shadow-lg overflow-hidden'>
+          <button
+            type='button'
+            onClick={() => setTipoMapa("satelital")}
+            className={`px-3 py-2 text-xs font-medium transition-colors ${
+              tipoMapa === "satelital"
+                ? "bg-green-600 text-white"
+                : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            Satélite
+          </button>
+          <button
+            type='button'
+            onClick={() => setTipoMapa("calles")}
+            className={`px-3 py-2 text-xs font-medium transition-colors ${
+              tipoMapa === "calles"
+                ? "bg-green-600 text-white"
+                : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            Calles
+          </button>
+          <button
+            type='button'
+            onClick={() => setTipoMapa("terreno")}
+            className={`px-3 py-2 text-xs font-medium transition-colors ${
+              tipoMapa === "terreno"
+                ? "bg-green-600 text-white"
+                : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            Terreno
+          </button>
+          <button
+            type='button'
+            onClick={() => setTipoMapa("hibrido")}
+            className={`px-3 py-2 text-xs font-medium transition-colors ${
+              tipoMapa === "hibrido"
+                ? "bg-green-600 text-white"
+                : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            Híbrido
+          </button>
+        </div>
+
+        {/* Capas de mapa según el tipo seleccionado */}
+        {tipoMapa === "satelital" && (
+          <>
+            <TileLayer
+              attribution='Tiles &copy; Esri'
+              url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            />
+            {/* Etiquetas de CartoDB con nombres de comunidades, ejidos y localidades */}
+            <TileLayer
+              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+              url='https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png'
+            />
+          </>
+        )}
+
+        {tipoMapa === "terreno" && (
+          <TileLayer
+            attribution='Map data: &copy; OpenStreetMap, SRTM | Map style: &copy; OpenTopoMap'
+            url='https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
+          />
+        )}
+
+        {tipoMapa === "hibrido" && (
+          <>
+            <TileLayer
+              attribution='Tiles &copy; Esri'
+              url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            />
+            <TileLayer
+              attribution=''
+              url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}'
+              opacity={0.3}
+            />
+            {/* Etiquetas detalladas con comunidades y ejidos */}
+            <TileLayer
+              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+              url='https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png'
+            />
+          </>
+        )}
+
+        {tipoMapa === "calles" && (
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+          />
+        )}
 
         <MapClickHandler onMapClick={handleMapClick} isDrawing={isDrawing} />
 

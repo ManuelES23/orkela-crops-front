@@ -1,0 +1,1 @@
+export { SucursalesView } from "./SucursalesView";

@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from "react";
+import { useParams } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { useWorkspaceNavigation } from "../../hooks/workspace";
 import { LoadingScreen, DynamicIcon } from "../sistema";
@@ -17,59 +18,137 @@ import { ArrowUpRight } from "lucide-react";
 // Registro de dashboards de módulos y submódulos con implementaciones personalizadas
 const REGISTERED_MODULES = {
   // Dashboards de Módulos - Splendid Farms / Agricultural
-  "splendidfarms/agricultural/agricola": lazy(() =>
-    import(
-      "../../views/splendidfarms/agricultural/dashboards/AgriculturalModuleDashboard"
-    )
+  "splendidfarms/agricultural/agricola": lazy(
+    () =>
+      import("../../views/splendidfarms/agricultural/dashboards/AgriculturalModuleDashboard"),
   ),
 
   // Submódulos - Splendid Farms / Administration
   "splendidfarms/administration/agricola/cultivos": lazy(() =>
     import("../../views/splendidfarms/administration/agricola/cultivos").then(
-      (module) => ({ default: module.CultivoView })
-    )
+      (module) => ({ default: module.CultivoView }),
+    ),
   ),
   "splendidfarms/administration/agricola/ciclos-agricolas": lazy(() =>
-    import(
-      "../../views/splendidfarms/administration/agricola/ciclos-agricolas"
-    ).then((module) => ({ default: module.CicloAgricolaView }))
+    import("../../views/splendidfarms/administration/agricola/ciclos-agricolas").then(
+      (module) => ({ default: module.CicloAgricolaView }),
+    ),
   ),
   "splendidfarms/administration/agricola/temporadas": lazy(() =>
     import("../../views/splendidfarms/administration/agricola/temporadas").then(
-      (module) => ({ default: module.TemporadaView })
-    )
+      (module) => ({ default: module.TemporadaView }),
+    ),
+  ),
+  // Detalle de temporada específica
+  "splendidfarms/administration/agricola/temporadas/:id": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/temporadas").then(
+      (module) => ({ default: module.TemporadaDetalle }),
+    ),
   ),
   "splendidfarms/administration/agricola/variedades-cultivo": lazy(() =>
     import("../../views/splendidfarms/administration/agricola/variedades").then(
-      (module) => ({ default: module.VariedadView })
-    )
+      (module) => ({ default: module.VariedadView }),
+    ),
   ),
   "splendidfarms/administration/agricola/tipos-variedades": lazy(() =>
-    import(
-      "../../views/splendidfarms/administration/agricola/tipos-variedad"
-    ).then((module) => ({ default: module.TipoVariedadView }))
+    import("../../views/splendidfarms/administration/agricola/tipos-variedad").then(
+      (module) => ({ default: module.TipoVariedadView }),
+    ),
   ),
   "splendidfarms/administration/agricola/productores": lazy(() =>
-    import(
-      "../../views/splendidfarms/administration/agricola/productores"
-    ).then((module) => ({ default: module.ProductorView }))
+    import("../../views/splendidfarms/administration/agricola/productores").then(
+      (module) => ({ default: module.ProductorView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Administration / Organización
+  "splendidfarms/administration/organizacion/sucursales": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/sucursales").then(
+      (module) => ({ default: module.SucursalesView }),
+    ),
+  ),
+  "splendidfarms/administration/organizacion/tipos-entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/tipos-entidades").then(
+      (module) => ({ default: module.TiposEntidadesView }),
+    ),
+  ),
+  "splendidfarms/administration/organizacion/entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/entidades").then(
+      (module) => ({ default: module.EntidadesView }),
+    ),
+  ),
+  "splendidfarms/administration/organizacion/areas": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/areas").then(
+      (module) => ({ default: module.AreasView }),
+    ),
   ),
   "splendidfarms/administration/agricola/zonas-cultivo": lazy(() =>
-    import(
-      "../../views/splendidfarms/administration/agricola/zonas-cultivo"
-    ).then((module) => ({ default: module.ZonaCultivoView }))
+    import("../../views/splendidfarms/administration/agricola/zonas-cultivo").then(
+      (module) => ({ default: module.ZonaCultivoView }),
+    ),
   ),
   "splendidfarms/administration/agricola/lotes": lazy(() =>
     import("../../views/splendidfarms/administration/agricola/lotes").then(
-      (module) => ({ default: module.LoteView })
-    )
+      (module) => ({ default: module.LoteView }),
+    ),
   ),
 
   // Panel de Administración - Logs
   "admin/logs": lazy(() =>
     import("../../views/admin/logs").then((module) => ({
       default: module.LogsView,
-    }))
+    })),
+  ),
+
+  // Submódulos - Splendid Farms / Inventario / Catálogos
+  "splendidfarms/inventario/catalogos/categorias": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/categorias").then(
+      (module) => ({ default: module.ProductCategoriesView }),
+    ),
+  ),
+  "splendidfarms/inventario/catalogos/articulos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/articulos").then(
+      (module) => ({ default: module.ProductsView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Inventario / Operaciones
+  "splendidfarms/inventario/operaciones/entradas": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/entradas").then(
+      (module) => ({ default: module.EntradasView }),
+    ),
+  ),
+  "splendidfarms/inventario/operaciones/salidas": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/salidas").then(
+      (module) => ({ default: module.SalidasView }),
+    ),
+  ),
+  "splendidfarms/inventario/operaciones/transferencias": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/transferencias").then(
+      (module) => ({ default: module.TransferenciasView }),
+    ),
+  ),
+  "splendidfarms/inventario/operaciones/ajustes": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/ajustes").then(
+      (module) => ({ default: module.AjustesView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Inventario / Reportes
+  "splendidfarms/inventario/reportes/stock": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/stock").then(
+      (module) => ({ default: module.StockView }),
+    ),
+  ),
+  "splendidfarms/inventario/reportes/movimientos": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/movimientos").then(
+      (module) => ({ default: module.MovimientosView }),
+    ),
+  ),
+  "splendidfarms/inventario/reportes/valorizado": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/valorizado").then(
+      (module) => ({ default: module.ValorizadoView }),
+    ),
   ),
 
   // Ejemplo de submódulos personalizados:
@@ -86,6 +165,9 @@ const ModuleLoader = () => {
     workspace,
   } = useWorkspace();
 
+  // Obtener parámetros de la URL para rutas con IDs específicos
+  const { temporadaId } = useParams();
+
   // Si no hay módulo seleccionado, no renderizar nada
   if (!module) {
     return null;
@@ -96,6 +178,19 @@ const ModuleLoader = () => {
   const applicationSlug = application?.slug;
   const moduleSlug = module?.slug;
   const submoduleSlug = submodule?.slug;
+
+  // Verificar si hay una ruta con ID específico (ej: temporadas/:id)
+  if (temporadaId) {
+    const detailKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}/temporadas/:id`;
+    if (REGISTERED_MODULES[detailKey]) {
+      const CustomComponent = REGISTERED_MODULES[detailKey];
+      return (
+        <Suspense fallback={<LoadingScreen message='Cargando detalle...' />}>
+          <CustomComponent />
+        </Suspense>
+      );
+    }
+  }
 
   // Si hay submódulo seleccionado
   if (submodule) {

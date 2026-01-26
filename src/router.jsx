@@ -17,7 +17,6 @@ import Unauthorized from "./views/Unauthorized";
 
 // Layouts
 import LayoutAdmin from "./layouts/LayoutAdmin";
-import LayoutUser from "./layouts/LayoutUser";
 
 // Admin Views
 import AdminDashboard from "./views/admin/Dashboard";
@@ -86,6 +85,16 @@ const router = createBrowserRouter([
   },
   {
     path: "/:enterpriseSlug/:applicationSlug/:moduleSlug",
+    element: (
+      <ProtectedRoute>
+        <Dashboard />
+      </ProtectedRoute>
+    ),
+    errorElement: <ErrorBoundary />,
+  },
+  // Ruta específica para detalle de temporada (usa Dashboard para mantener el contexto)
+  {
+    path: "/:enterpriseSlug/:applicationSlug/:moduleSlug/temporadas/:temporadaId",
     element: (
       <ProtectedRoute>
         <Dashboard />

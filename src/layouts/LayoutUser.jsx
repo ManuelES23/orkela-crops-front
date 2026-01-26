@@ -19,7 +19,7 @@ import {
  * Sidebar simplificado con opciones específicas de la aplicación seleccionada
  * Menos opciones administrativas, enfocado en funcionalidad del usuario
  */
-const LayoutUser = () => {
+const LayoutUser = ({ children }) => {
   const { user, currentApplication, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -182,9 +182,7 @@ const LayoutUser = () => {
         </header>
 
         {/* Área de contenido */}
-        <main className='flex-1 overflow-y-auto p-6'>
-          <Outlet />
-        </main>
+        <main className='flex-1 overflow-y-auto'>{children || <Outlet />}</main>
       </div>
     </div>
   );

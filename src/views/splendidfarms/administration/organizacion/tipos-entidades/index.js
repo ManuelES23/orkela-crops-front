@@ -1,0 +1,1 @@
+export { TiposEntidadesView } from "./TiposEntidadesView";

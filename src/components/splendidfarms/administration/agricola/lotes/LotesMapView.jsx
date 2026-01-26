@@ -9,7 +9,7 @@ import {
 } from "react-leaflet";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Map,
+  Map as MapIcon,
   Maximize2,
   Minimize2,
   Layers,
@@ -75,9 +75,10 @@ export const LotesMapView = ({
   const [showLabels, setShowLabels] = useState(true);
   const [filtroProductor, setFiltroProductor] = useState(null);
   const [hoveredLote, setHoveredLote] = useState(null);
+  const [tipoMapa, setTipoMapa] = useState("satelital"); // "satelital" | "terreno" | "hibrido" | "calles"
 
-  // Centro por defecto (México - Sinaloa)
-  const defaultCenter = [24.8, -107.4];
+  // Centro por defecto (Los Mochis, Sinaloa)
+  const defaultCenter = [25.7922, -108.9939];
 
   // Obtener lista de productores únicos
   const productores = useMemo(() => {
@@ -139,7 +140,7 @@ export const LotesMapView = ({
       <div className='bg-linear-to-r from-green-600 to-emerald-600 p-4 flex items-center justify-between'>
         <div className='flex items-center gap-3 text-white'>
           <div className='p-2 bg-white/20 rounded-lg'>
-            <Map className='w-5 h-5' />
+            <MapIcon className='w-5 h-5' />
           </div>
           <div>
             <h3 className='font-semibold'>Mapa de Lotes</h3>
@@ -228,132 +229,234 @@ export const LotesMapView = ({
       </div>
 
       {/* Mapa */}
-      <div className={isExpanded ? "h-[calc(100%-140px)]" : "h-[400px]"}>
-        {totalLotesConMapa === 0 ? (
-          <div className='h-full flex flex-col items-center justify-center bg-gray-50 text-gray-500'>
-            <Map className='w-16 h-16 text-gray-300 mb-4' />
-            <p className='font-medium'>No hay lotes con ubicación</p>
-            <p className='text-sm'>Edita un lote y dibuja su área en el mapa</p>
+      <div className={isExpanded ? "h-[calc(100%-140px)]" : "h-[500px]"}>
+        <MapContainer
+          center={mapCenter}
+          zoom={totalLotesConMapa > 0 ? 14 : 12}
+          className='w-full h-full'
+          style={{ zIndex: 1 }}
+        >
+          {/* Toggle de tipo de mapa */}
+          <div className='absolute top-3 right-3 z-1000 bg-white rounded-lg shadow-lg overflow-hidden'>
+            <button
+              onClick={() => setTipoMapa("satelital")}
+              className={`px-3 py-2 text-xs font-medium transition-colors ${
+                tipoMapa === "satelital"
+                  ? "bg-green-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              Satélite
+            </button>
+            <button
+              onClick={() => setTipoMapa("calles")}
+              className={`px-3 py-2 text-xs font-medium transition-colors ${
+                tipoMapa === "calles"
+                  ? "bg-green-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              Calles
+            </button>
+            <button
+              onClick={() => setTipoMapa("terreno")}
+              className={`px-3 py-2 text-xs font-medium transition-colors ${
+                tipoMapa === "terreno"
+                  ? "bg-green-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              Terreno
+            </button>
+            <button
+              onClick={() => setTipoMapa("hibrido")}
+              className={`px-3 py-2 text-xs font-medium transition-colors ${
+                tipoMapa === "hibrido"
+                  ? "bg-green-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              Híbrido
+            </button>
           </div>
-        ) : (
-          <MapContainer
-            center={mapCenter}
-            zoom={14}
-            className='w-full h-full'
-            style={{ zIndex: 1 }}
-          >
+
+          {/* Capas de mapa según el tipo seleccionado */}
+          {tipoMapa === "satelital" && (
+            <>
+              <TileLayer
+                attribution='Tiles &copy; Esri'
+                url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+              />
+              {/* Etiquetas de CartoDB con nombres de comunidades, ejidos y localidades */}
+              <TileLayer
+                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+                url='https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png'
+              />
+            </>
+          )}
+
+          {tipoMapa === "terreno" && (
+            <>
+              {/* Mapa topográfico con detalles de terreno */}
+              <TileLayer
+                attribution='Map data: &copy; OpenStreetMap, SRTM | Map style: &copy; OpenTopoMap'
+                url='https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
+              />
+            </>
+          )}
+
+          {tipoMapa === "hibrido" && (
+            <>
+              {/* Vista satélite con relieve y etiquetas */}
+              <TileLayer
+                attribution='Tiles &copy; Esri'
+                url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+              />
+              {/* Capa de topografía semitransparente */}
+              <TileLayer
+                attribution=''
+                url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}'
+                opacity={0.3}
+              />
+              {/* Etiquetas detalladas con comunidades y ejidos */}
+              <TileLayer
+                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+                url='https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png'
+              />
+            </>
+          )}
+
+          {tipoMapa === "calles" && (
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
             />
+          )}
 
-            {bounds && <FitBounds bounds={bounds} />}
+          {bounds && bounds.length > 0 && <FitBounds bounds={bounds} />}
 
-            {/* Renderizar polígonos de lotes */}
-            {lotesFiltrados.map((lote) => {
-              const color =
-                colorPorProductor.get(lote.productor_id) ||
-                COLORES_PRODUCTORES[0];
-              const isSelected = selectedLoteId === lote.id;
-              const isHovered = hoveredLote === lote.id;
+          {/* Mensaje si no hay lotes con ubicación */}
+          {totalLotesConMapa === 0 && (
+            <div className='absolute inset-0 z-500 flex items-center justify-center pointer-events-none'>
+              <div className='bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-6 text-center max-w-sm pointer-events-auto'>
+                <MapIcon className='w-12 h-12 text-gray-400 mx-auto mb-3' />
+                <p className='font-medium text-gray-900'>
+                  No hay lotes con ubicación
+                </p>
+                <p className='text-sm text-gray-500 mt-1'>
+                  Edita un lote y dibuja su área en el mapa para verlo aquí
+                </p>
+              </div>
+            </div>
+          )}
 
-              return (
-                <React.Fragment key={lote.id}>
-                  <Polygon
-                    positions={lote.coordenadas}
-                    pathOptions={{
-                      color: isSelected ? "#000" : color.stroke,
-                      fillColor: color.fill,
-                      fillOpacity: isSelected ? 0.5 : isHovered ? 0.4 : 0.25,
-                      weight: isSelected ? 4 : 2,
-                    }}
-                    eventHandlers={{
-                      click: () => onLoteClick?.(lote),
-                      mouseover: () => setHoveredLote(lote.id),
-                      mouseout: () => setHoveredLote(null),
-                    }}
-                  >
-                    <Popup>
-                      <div className='min-w-[200px]'>
-                        <div className='flex items-center gap-2 mb-2 pb-2 border-b border-gray-100'>
-                          <span className='px-2 py-0.5 bg-green-600 text-white text-xs rounded-full font-mono font-bold'>
-                            #{lote.numero_lote}
-                          </span>
-                          <span className='font-semibold text-gray-900'>
-                            {lote.nombre}
+          {/* Renderizar polígonos de lotes */}
+          {lotesFiltrados.map((lote) => {
+            const color =
+              colorPorProductor.get(lote.productor_id) ||
+              COLORES_PRODUCTORES[0];
+            const isSelected = selectedLoteId === lote.id;
+            const isHovered = hoveredLote === lote.id;
+
+            return (
+              <React.Fragment key={lote.id}>
+                <Polygon
+                  positions={lote.coordenadas}
+                  pathOptions={{
+                    color: isSelected ? "#000" : color.stroke,
+                    fillColor: color.fill,
+                    fillOpacity: isSelected ? 0.5 : isHovered ? 0.4 : 0.25,
+                    weight: isSelected ? 4 : 2,
+                  }}
+                  eventHandlers={{
+                    click: () => onLoteClick?.(lote),
+                    mouseover: () => setHoveredLote(lote.id),
+                    mouseout: () => setHoveredLote(null),
+                  }}
+                >
+                  <Popup>
+                    <div className='min-w-[200px]'>
+                      <div className='flex items-center gap-2 mb-2 pb-2 border-b border-gray-100'>
+                        <span className='px-2 py-0.5 bg-green-600 text-white text-xs rounded-full font-mono font-bold'>
+                          #{lote.numero_lote}
+                        </span>
+                        <span className='font-semibold text-gray-900'>
+                          {lote.nombre}
+                        </span>
+                      </div>
+
+                      {lote.productor && (
+                        <div className='flex items-center gap-2 text-sm text-gray-600 mb-2'>
+                          <User className='w-4 h-4' />
+                          <span>
+                            {lote.productor.nombre}{" "}
+                            {lote.productor.apellido || ""}
                           </span>
                         </div>
+                      )}
 
-                        {lote.productor && (
-                          <div className='flex items-center gap-2 text-sm text-gray-600 mb-2'>
-                            <User className='w-4 h-4' />
-                            <span>
-                              {lote.productor.nombre}{" "}
-                              {lote.productor.apellido || ""}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className='flex items-center gap-4 text-sm'>
-                          <div className='flex items-center gap-1 text-green-700'>
-                            <Ruler className='w-4 h-4' />
-                            <span className='font-medium'>
-                              {lote.superficie_calculada?.toFixed(2) ||
-                                lote.superficie ||
-                                "N/A"}{" "}
-                              ha
-                            </span>
-                          </div>
-                          {lote.tipo_suelo && (
-                            <span className='text-gray-500'>
-                              {lote.tipo_suelo}
-                            </span>
-                          )}
+                      <div className='flex items-center gap-4 text-sm'>
+                        <div className='flex items-center gap-1 text-green-700'>
+                          <Ruler className='w-4 h-4' />
+                          <span className='font-medium'>
+                            {lote.superficie_calculada
+                              ? Number(lote.superficie_calculada).toFixed(2)
+                              : lote.superficie || "N/A"}{" "}
+                            ha
+                          </span>
                         </div>
-
-                        {onLoteClick && (
-                          <button
-                            onClick={() => onLoteClick(lote)}
-                            className='mt-3 w-full py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors'
-                          >
-                            Ver detalles
-                          </button>
+                        {lote.tipo_suelo && (
+                          <span className='text-gray-500'>
+                            {lote.tipo_suelo}
+                          </span>
                         )}
                       </div>
-                    </Popup>
-                  </Polygon>
 
-                  {/* Etiqueta del lote */}
-                  {showLabels && lote.centro_lat && lote.centro_lng && (
-                    <Marker
-                      position={[lote.centro_lat, lote.centro_lng]}
-                      icon={L.divIcon({
-                        className: "lote-label",
-                        html: `
+                      {onLoteClick && (
+                        <button
+                          onClick={() => onLoteClick(lote)}
+                          className='mt-3 w-full py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors'
+                        >
+                          Ver detalles
+                        </button>
+                      )}
+                    </div>
+                  </Popup>
+                </Polygon>
+
+                {/* Etiqueta del lote con nombre */}
+                {showLabels && lote.centro_lat && lote.centro_lng && (
+                  <Marker
+                    position={[lote.centro_lat, lote.centro_lng]}
+                    icon={L.divIcon({
+                      className: "lote-label",
+                      html: `
                           <div style="
                             background: white;
-                            padding: 2px 6px;
-                            border-radius: 4px;
+                            padding: 4px 8px;
+                            border-radius: 6px;
                             font-size: 11px;
                             font-weight: 600;
                             color: ${color.stroke};
-                            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+                            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
                             white-space: nowrap;
                             border: 2px solid ${color.stroke};
+                            text-align: center;
+                            line-height: 1.3;
                           ">
-                            #${lote.numero_lote}
+                            <div style="font-weight: 700;">${lote.nombre}</div>
+                            <div style="font-size: 9px; opacity: 0.8;">#${lote.numero_lote}${lote.zona_cultivo ? " · " + lote.zona_cultivo.nombre : ""}</div>
                           </div>
                         `,
-                        iconSize: [60, 20],
-                        iconAnchor: [30, 10],
-                      })}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </MapContainer>
-        )}
+                      iconSize: [120, 40],
+                      iconAnchor: [60, 20],
+                    })}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </MapContainer>
       </div>
 
       {/* Leyenda */}

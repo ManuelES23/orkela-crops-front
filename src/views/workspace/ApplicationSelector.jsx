@@ -18,7 +18,7 @@ import { ApplicationCard } from "../../components/workspace";
  */
 const ApplicationSelector = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { navigateToWorkspace } = useWorkspaceNavigation();
   const {
     enterprise,
@@ -63,7 +63,6 @@ const ApplicationSelector = () => {
 
   // Cerrar sesión
   const handleLogout = async () => {
-    const { logout } = useAuth();
     await logout();
     navigate("/login");
   };

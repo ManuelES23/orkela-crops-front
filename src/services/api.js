@@ -19,9 +19,14 @@ export const removeAuthToken = () => {
   localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
 };
 
-// Función base para hacer peticiones
-const fetchAPI = async (endpoint, options = {}) => {
+// Función base para hacer peticiones (exportada para uso en hooks específicos)
+export const fetchAPI = async (endpoint, options = {}) => {
   const token = getAuthToken();
+
+  // Debug: verificar si hay token
+  if (!token) {
+    console.warn(`[API] No hay token para petición a: ${endpoint}`);
+  }
 
   // Convertir el body a snake_case si existe y no es FormData
   let body = options.body;
@@ -61,17 +66,11 @@ const fetchAPI = async (endpoint, options = {}) => {
 
     // Si el token es inválido o expiró
     if (response.status === 401) {
-      // No redirigir si es la petición /me (carga inicial) o si es un error de permisos específico
-      if (!endpoint.includes("/me") && data.message !== "Unauthorized") {
-        // Solo desloguear si parece ser un problema de sesión expirada
-        if (
-          data.message?.includes("expired") ||
-          data.message?.includes("invalid token")
-        ) {
-          removeAuthToken();
-          window.location.href = "/login";
-        }
-      }
+      console.warn(`[API] 401 en ${endpoint}:`, data.message);
+
+      // No redirigir automáticamente - solo loguear y lanzar error
+      // El componente que llama decide qué hacer con el error
+      // Esto evita cerrar sesión por errores de permisos puntuales
       throw new Error(data.message || "No autorizado");
     }
 
@@ -84,7 +83,7 @@ const fetchAPI = async (endpoint, options = {}) => {
     console.error("Error en API:", error);
     if (error.message === "Failed to fetch") {
       throw new Error(
-        "No se puede conectar con el servidor. Verifica que el backend esté corriendo."
+        "No se puede conectar con el servidor. Verifica que el backend esté corriendo.",
       );
     }
     throw error;
@@ -313,7 +312,7 @@ export const userPermissionsAPI = {
     moduleId,
     permissions,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/permissions/module`, {
       method: "POST",
@@ -331,7 +330,7 @@ export const userPermissionsAPI = {
     submoduleId,
     permissions,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/permissions/submodule`, {
       method: "POST",
@@ -375,7 +374,7 @@ export const hierarchicalPermissionsAPI = {
     userId,
     enterpriseId,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/hierarchical-permissions/enterprise`, {
       method: "POST",
@@ -392,7 +391,7 @@ export const hierarchicalPermissionsAPI = {
     userId,
     applicationId,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/hierarchical-permissions/application`, {
       method: "POST",
@@ -409,7 +408,7 @@ export const hierarchicalPermissionsAPI = {
     userId,
     moduleId,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/hierarchical-permissions/module`, {
       method: "POST",
@@ -426,7 +425,7 @@ export const hierarchicalPermissionsAPI = {
     userId,
     submoduleId,
     isActive = true,
-    expiresAt = null
+    expiresAt = null,
   ) => {
     return fetchAPI(`/users/${userId}/hierarchical-permissions/submodule`, {
       method: "POST",
@@ -443,7 +442,7 @@ export const hierarchicalPermissionsAPI = {
     userId,
     submoduleId,
     permissionTypeId,
-    isGranted = true
+    isGranted = true,
   ) => {
     return fetchAPI(
       `/users/${userId}/hierarchical-permissions/submodule-permission`,
@@ -454,7 +453,7 @@ export const hierarchicalPermissionsAPI = {
           permission_type_id: permissionTypeId,
           is_granted: isGranted,
         }),
-      }
+      },
     );
   },
 
@@ -485,7 +484,7 @@ export const hierarchicalPermissionsAPI = {
       `/submodules/${submoduleId}/permission-types/${permissionTypeId}`,
       {
         method: "DELETE",
-      }
+      },
     );
   },
 
@@ -547,8 +546,155 @@ export const usersAPI = {
       {
         method: "POST",
         body: JSON.stringify({ applicationIds }),
-      }
+      },
     );
+  },
+};
+
+// ============================================================
+// APIs específicas de Splendid Farms - Organización
+// ============================================================
+
+export const organizationAPI = {
+  // Sucursales
+  branches: {
+    getAll: () =>
+      fetchAPI("/splendidfarms/administration/organizacion/sucursales"),
+    getById: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`),
+    create: (data) =>
+      fetchAPI("/splendidfarms/administration/organizacion/sucursales", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (id, data) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    delete: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`, {
+        method: "DELETE",
+      }),
+  },
+
+  // Tipos de Entidades
+  entityTypes: {
+    getAll: () =>
+      fetchAPI("/splendidfarms/administration/organizacion/tipos-entidades"),
+    getById: (id) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
+      ),
+    create: (data) =>
+      fetchAPI("/splendidfarms/administration/organizacion/tipos-entidades", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (id, data) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
+        {
+          method: "PUT",
+          body: JSON.stringify(data),
+        },
+      ),
+    delete: (id) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
+        {
+          method: "DELETE",
+        },
+      ),
+  },
+
+  // Entidades
+  entities: {
+    getAll: (filters = {}) => {
+      const params = new URLSearchParams();
+      if (filters.branchId) params.append("branch_id", filters.branchId);
+      if (filters.entityTypeId)
+        params.append("entity_type_id", filters.entityTypeId);
+      if (filters.activeOnly) params.append("active_only", "true");
+
+      const query = params.toString() ? `?${params.toString()}` : "";
+      return fetchAPI(
+        `/splendidfarms/administration/organizacion/entidades${query}`,
+      );
+    },
+    getById: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`),
+    create: (data) =>
+      fetchAPI("/splendidfarms/administration/organizacion/entidades", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (id, data) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    delete: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`, {
+        method: "DELETE",
+      }),
+  },
+
+  // Áreas (catálogo)
+  areas: {
+    getAll: (filters = {}) => {
+      const params = new URLSearchParams();
+      if (filters.activeOnly) params.append("active_only", "true");
+
+      const query = params.toString() ? `?${params.toString()}` : "";
+      return fetchAPI(
+        `/splendidfarms/administration/organizacion/areas${query}`,
+      );
+    },
+    getById: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`),
+    create: (data) =>
+      fetchAPI("/splendidfarms/administration/organizacion/areas", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (id, data) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    delete: (id) =>
+      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`, {
+        method: "DELETE",
+      }),
+    // Asignación a entidades
+    assignToEntity: (areaId, data) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/areas/${areaId}/assign`,
+        {
+          method: "POST",
+          body: JSON.stringify(data),
+        },
+      ),
+    unassignFromEntity: (areaId, entityId) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/areas/${areaId}/unassign/${entityId}`,
+        {
+          method: "DELETE",
+        },
+      ),
+    updateAssignment: (areaId, entityId, data) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/areas/${areaId}/assignment/${entityId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify(data),
+        },
+      ),
+    getByEntity: (entityId) =>
+      fetchAPI(
+        `/splendidfarms/administration/organizacion/entidades/${entityId}/areas`,
+      ),
   },
 };
 
@@ -562,4 +708,5 @@ export default {
   users: usersAPI,
   userPermissions: userPermissionsAPI,
   hierarchicalPermissions: hierarchicalPermissionsAPI,
+  organization: organizationAPI,
 };

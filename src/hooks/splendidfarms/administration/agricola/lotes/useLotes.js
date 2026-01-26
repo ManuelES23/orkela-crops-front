@@ -159,8 +159,16 @@ export const useLotes = (productorId = null) => {
 
     if (!response.ok) {
       const error = await response.json();
+      // Si es 404, el lote ya no existe - eliminarlo de la lista local
+      if (response.status === 404) {
+        setLotes((prev) => prev.filter((l) => l.id !== id));
+        throw new Error("El lote ya no existe o fue eliminado anteriormente");
+      }
       throw new Error(error.message || "Error al eliminar lote");
     }
+
+    // Eliminar de la lista local después de éxito
+    setLotes((prev) => prev.filter((l) => l.id !== id));
   };
 
   return {

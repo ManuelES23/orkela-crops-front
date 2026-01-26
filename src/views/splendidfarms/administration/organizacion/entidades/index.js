@@ -1,0 +1,1 @@
+export { EntidadesView } from "./EntidadesView";

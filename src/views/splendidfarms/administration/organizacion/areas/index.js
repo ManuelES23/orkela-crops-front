@@ -1,0 +1,1 @@
+export { AreasView } from "./AreasView";

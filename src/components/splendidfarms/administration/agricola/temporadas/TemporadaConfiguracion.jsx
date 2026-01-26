@@ -204,11 +204,13 @@ export const TemporadaConfiguracion = ({
   // Función para recargar solo los datos asignados (después de asignar/desasignar)
   const recargarAsignados = async () => {
     try {
+      console.log("Recargando datos asignados...");
       const [prodsAsig, lotesAsig, resumenData] = await Promise.all([
         obtenerProductores(temporadaProp.id),
         obtenerLotes(temporadaProp.id),
         obtenerResumen(temporadaProp.id),
       ]);
+      console.log("Lotes asignados recargados:", lotesAsig);
       setProductoresAsignados(prodsAsig || []);
       setLotesAsignados(lotesAsig || []);
       setResumen(resumenData);
@@ -252,16 +254,18 @@ export const TemporadaConfiguracion = ({
         lote_id: data.loteId,
         cultivo_id: data.cultivoId,
         superficie_sembrada: data.superficieSembrada,
-        fecha_siembra: data.fechaSiembra,
-        fecha_cosecha_estimada: data.fechaCosechaEstimada,
-        notas: data.notas,
+        notas: data.notas || null,
       };
       await asignarLote(temporadaProp.id, payload);
-      alert.success("Lote asignado exitosamente");
-      await recargarAsignados();
+      // Cerrar modal primero
       setShowLoteModal(false);
+      // Mostrar mensaje de éxito
+      alert.success("Lote asignado exitosamente");
+      // Recargar datos
+      await recargarAsignados();
     } catch (error) {
-      alert.error(error.message);
+      alert.error(error.message || "Error al asignar lote");
+      throw error; // Re-throw para que el modal sepa que falló
     }
   };
 
@@ -626,18 +630,28 @@ export const TemporadaConfiguracion = ({
                       <div className='mt-1 space-y-0.5 text-sm text-gray-600'>
                         <div className='flex items-center gap-4'>
                           <span>
-                            📏 {lote.superficieSembrada} ha de{" "}
-                            {lote.superficieTotal} ha
+                            📏 {lote.superficieSembrada} ha
+                            {(lote.superficieEfectiva || lote.superficie) && (
+                              <span className='text-gray-400'>
+                                {" "}
+                                de {lote.superficieEfectiva ||
+                                  lote.superficie}{" "}
+                                ha
+                              </span>
+                            )}
                           </span>
-                          {lote.fechaSiembra && (
-                            <span>🌱 {lote.fechaSiembra}</span>
-                          )}
-                          {lote.fechaCosechaEstimada && (
-                            <span>🌾 {lote.fechaCosechaEstimada}</span>
-                          )}
                         </div>
+                        {lote.productor && (
+                          <p className='text-gray-500 flex items-center gap-1'>
+                            <User className='w-3 h-3' />
+                            {lote.productor.nombre}{" "}
+                            {lote.productor.apellido || ""}
+                          </p>
+                        )}
                         {lote.notas && (
-                          <p className='text-gray-500'>{lote.notas}</p>
+                          <p className='text-gray-500 italic'>
+                            📝 {lote.notas}
+                          </p>
                         )}
                       </div>
                     </div>

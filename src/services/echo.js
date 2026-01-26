@@ -9,47 +9,68 @@ window.Pusher = Pusher;
 const REVERB_CONFIG = {
   key: import.meta.env.VITE_REVERB_APP_KEY,
   host: import.meta.env.VITE_REVERB_HOST || "localhost",
-  port: import.meta.env.VITE_REVERB_PORT || 8080,
+  port: import.meta.env.VITE_REVERB_PORT || 6001,
   scheme: import.meta.env.VITE_REVERB_SCHEME || "http",
 };
 
 // Instancia de Echo (singleton)
 let echoInstance = null;
+let currentToken = null;
 
 /**
  * Obtener o crear la instancia de Laravel Echo
  * @returns {Echo|null}
  */
 export const getEcho = () => {
-  if (echoInstance) {
-    return echoInstance;
-  }
-
   const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
   if (!token) {
     console.warn("Echo: No hay token de autenticación");
+    // Desconectar si existía una conexión previa
+    if (echoInstance) {
+      disconnectEcho();
+    }
     return null;
   }
 
-  echoInstance = new Echo({
-    broadcaster: "reverb",
-    key: REVERB_CONFIG.key,
-    wsHost: REVERB_CONFIG.host,
-    wsPort: REVERB_CONFIG.port,
-    wssPort: REVERB_CONFIG.port,
-    forceTLS: REVERB_CONFIG.scheme === "https",
-    enabledTransports: ["ws", "wss"],
-    authEndpoint: `${
-      import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
-    }/broadcasting/auth`,
-    auth: {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
+  // Si el token cambió, reconectar
+  if (echoInstance && currentToken !== token) {
+    console.log("Echo: Token cambió, reconectando...");
+    disconnectEcho();
+  }
+
+  if (echoInstance) {
+    return echoInstance;
+  }
+
+  currentToken = token;
+
+  try {
+    echoInstance = new Echo({
+      broadcaster: "reverb",
+      key: REVERB_CONFIG.key,
+      wsHost: REVERB_CONFIG.host,
+      wsPort: REVERB_CONFIG.port,
+      wssPort: REVERB_CONFIG.port,
+      forceTLS: REVERB_CONFIG.scheme === "https",
+      enabledTransports: ["ws", "wss"],
+      authEndpoint: `${
+        import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
+      }/broadcasting/auth`,
+      auth: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
       },
-    },
-  });
+    });
+
+    console.log("Echo: Conectado exitosamente");
+  } catch (error) {
+    console.error("Echo: Error al conectar", error);
+    echoInstance = null;
+    currentToken = null;
+  }
 
   return echoInstance;
 };
@@ -59,8 +80,13 @@ export const getEcho = () => {
  */
 export const disconnectEcho = () => {
   if (echoInstance) {
-    echoInstance.disconnect();
+    try {
+      echoInstance.disconnect();
+    } catch (e) {
+      console.warn("Echo: Error al desconectar", e);
+    }
     echoInstance = null;
+    currentToken = null;
   }
 };
 
@@ -133,22 +159,37 @@ export const listenToModuleEvents = (
   application,
   module,
   eventName,
-  callback
+  callback,
 ) => {
   const channelName = `module.${enterprise}.${application}.${module}`;
   console.log(`🔌 Suscribiendo al canal: private-${channelName}`);
 
   const channel = subscribeToPrivateChannel(channelName);
-  if (channel) {
-    channel
-      .listen(`.${eventName}`, (event) => {
-        console.log(`📨 Evento recibido en ${channelName}:`, event);
-        callback(event);
-      })
-      .error((error) => {
-        console.error(`❌ Error en canal ${channelName}:`, error);
-      });
+  if (!channel) {
+    console.warn(
+      `⚠️ No se pudo suscribir al canal ${channelName} - Echo no disponible`,
+    );
+    return null;
   }
+
+  channel
+    .listen(`.${eventName}`, (event) => {
+      console.log(`📨 Evento recibido en ${channelName}:`, event);
+      callback(event);
+    })
+    .error((error) => {
+      // Solo mostrar error si no es un error de autenticación esperado (ej: token expirado)
+      if (error?.status !== 401) {
+        console.error(`❌ Error en canal ${channelName}:`, error);
+      } else {
+        console.warn(
+          `⚠️ Error de autenticación en canal ${channelName} - reconectando...`,
+        );
+        // Intentar reconectar
+        reconnectEcho();
+      }
+    });
+
   return channel;
 };
 

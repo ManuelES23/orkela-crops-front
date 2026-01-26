@@ -32,6 +32,9 @@ const SubmoduleFormModal = ({
     business: "Negocios",
     commerce: "Comercio",
     logistics: "Logística",
+    inventory: "Inventario",
+    actions: "Acciones",
+    arrows: "Flechas",
     agriculture: "Agricultura",
     people: "Personas",
     files: "Archivos",
@@ -65,7 +68,7 @@ const SubmoduleFormModal = ({
   // Filtrar módulos por aplicación seleccionada
   const filteredModules = selectedApplication
     ? modules?.filter(
-        (m) => m.application?.id === parseInt(selectedApplication)
+        (m) => m.application?.id === parseInt(selectedApplication),
       )
     : modules;
 
@@ -73,7 +76,7 @@ const SubmoduleFormModal = ({
   useEffect(() => {
     if (formData.moduleId && modules?.length > 0) {
       const currentModule = modules.find(
-        (m) => m.id === parseInt(formData.moduleId)
+        (m) => m.id === parseInt(formData.moduleId),
       );
       if (currentModule?.application?.id) {
         setSelectedApplication(String(currentModule.application.id));

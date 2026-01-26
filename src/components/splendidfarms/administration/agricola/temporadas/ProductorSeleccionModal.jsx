@@ -79,7 +79,7 @@ export const ProductorSeleccionModal = ({
           className='w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'
         >
           {/* Header */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-blue-500 to-blue-600 flex-shrink-0'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-linear-to-r from-blue-500 to-blue-600 shrink-0'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <User className='w-5 h-5 text-white' />
@@ -224,7 +224,7 @@ export const ProductorSeleccionModal = ({
             </div>
 
             {/* Botones - Fijos al final */}
-            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 flex-shrink-0'>
+            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 shrink-0'>
               <button
                 type='button'
                 onClick={alCerrar}
