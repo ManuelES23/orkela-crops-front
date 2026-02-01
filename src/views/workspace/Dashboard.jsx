@@ -32,6 +32,8 @@ const Dashboard = () => {
     getAvailableModules,
     getAvailableSubmodules,
     getFilteredSubmodulesForModule,
+    getAvailableApplications,
+    setApplication,
     workspace,
     permissionsLoading,
     enterpriseHierarchy,
@@ -198,10 +200,23 @@ const Dashboard = () => {
     navigate("/select-enterprise");
   };
 
-  // Cambiar aplicación
-  const handleChangeApplication = () => {
+  // Cambiar aplicación (navegar a selector)
+  const handleChangeApplicationPage = () => {
     navigate("/select-application");
   };
+
+  // Cambiar a una aplicación específica directamente
+  const handleSelectApplication = (app) => {
+    if (app.id !== application?.id) {
+      // Establecer la nueva aplicación en el contexto
+      setApplication(app);
+      // Navegar al dashboard de la nueva aplicación
+      navigate(`/${enterprise.slug}/${app.slug}`);
+    }
+  };
+
+  // Obtener aplicaciones disponibles
+  const availableApplications = getAvailableApplications();
 
   // Notificaciones simuladas
   const notificationsList = [
@@ -283,6 +298,8 @@ const Dashboard = () => {
               setSidebarOpen={setSidebarOpen}
               enterprise={enterprise}
               application={application}
+              availableApplications={availableApplications}
+              onChangeApplication={handleSelectApplication}
               user={user}
               notifications={notifications}
               notificationsList={notificationsList}

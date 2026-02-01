@@ -12,5 +12,8 @@ export * from "./admin";
 // Hooks de workspace
 export * from "./workspace";
 
+// Hooks de Grupo Espléndido (RH)
+export * from "./grupoesplendido";
+
 // Re-exportar useAlert desde el contexto para compatibilidad
 export { useAlert } from "../contexts/AlertContext";

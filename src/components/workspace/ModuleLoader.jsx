@@ -151,6 +151,67 @@ const REGISTERED_MODULES = {
     ),
   ),
 
+  // Submódulos - Splendid Farms / Inventario / Compras
+  "splendidfarms/inventario/compras/ordenes-compra": lazy(() =>
+    import("../../views/splendidfarms/inventory/compras/ordenes").then(
+      (module) => ({ default: module.OrdenesCompraView }),
+    ),
+  ),
+  "splendidfarms/inventario/compras/recepciones": lazy(() =>
+    import("../../views/splendidfarms/inventory/compras/recepciones").then(
+      (module) => ({ default: module.RecepcionesView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Administration / Catálogos / Proveedores
+  "splendidfarms/administration/catalogos/proveedores": lazy(() =>
+    import("../../views/splendidfarms/administration/catalogos/proveedores").then(
+      (module) => ({ default: module.ProveedoresView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Accounting / CxP / Documentos
+  "splendidfarms/accounting/cxp/documentos": lazy(() =>
+    import("../../views/splendidfarms/accounting/cuentasporpagar").then(
+      (module) => ({ default: module.CuentasPorPagarView }),
+    ),
+  ),
+
+  // ==========================================================================
+  // Submódulos - Grupo Espléndido / Recursos Humanos
+  // ==========================================================================
+
+  // RH - Catálogos
+  "grupoesplendido/rh/catalogos/departamentos": lazy(() =>
+    import("../../views/grupoesplendido/rh").then(
+      (module) => ({ default: module.DepartamentosView }),
+    ),
+  ),
+  "grupoesplendido/rh/catalogos/puestos": lazy(() =>
+    import("../../views/grupoesplendido/rh").then(
+      (module) => ({ default: module.PuestosView }),
+    ),
+  ),
+  "grupoesplendido/rh/catalogos/horarios": lazy(() =>
+    import("../../views/grupoesplendido/rh").then(
+      (module) => ({ default: module.HorariosView }),
+    ),
+  ),
+
+  // RH - Empleados
+  "grupoesplendido/rh/empleados/lista": lazy(() =>
+    import("../../views/grupoesplendido/rh").then(
+      (module) => ({ default: module.EmpleadosView }),
+    ),
+  ),
+
+  // RH - Asistencia
+  "grupoesplendido/rh/asistencia/registros": lazy(() =>
+    import("../../views/grupoesplendido/rh").then(
+      (module) => ({ default: module.AsistenciaView }),
+    ),
+  ),
+
   // Ejemplo de submódulos personalizados:
   // 'splendidfarms/agricultural/agricola/siembras': lazy(() => import('../../views/splendidfarms/agricultural/siembras')),
 };

@@ -12,6 +12,7 @@ import {
   Trash2,
   Users,
   FolderKanban,
+  Globe,
 } from "lucide-react";
 
 const Enterprises = () => {
@@ -47,7 +48,7 @@ const Enterprises = () => {
       resetForm();
     } catch (err) {
       alert.error(
-        "Error al crear la empresa: " + (err.message || "Error desconocido")
+        "Error al crear la empresa: " + (err.message || "Error desconocido"),
       );
       console.error("Error al crear empresa:", err);
     }
@@ -63,7 +64,7 @@ const Enterprises = () => {
     } catch (err) {
       alert.error(
         "Error al actualizar la empresa: " +
-          (err.message || "Error desconocido")
+          (err.message || "Error desconocido"),
       );
       console.error("Error al actualizar empresa:", err);
     }
@@ -77,7 +78,7 @@ const Enterprises = () => {
       } catch (err) {
         alert.error(
           "Error al eliminar la empresa: " +
-            (err.message || "Error desconocido")
+            (err.message || "Error desconocido"),
         );
         console.error("Error al eliminar empresa:", err);
         throw err;
@@ -112,7 +113,7 @@ const Enterprises = () => {
     enterprises?.filter(
       (enterprise) =>
         enterprise.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        enterprise.slug?.toLowerCase().includes(searchTerm.toLowerCase())
+        enterprise.slug?.toLowerCase().includes(searchTerm.toLowerCase()),
     ) || [];
 
   if (loading) {

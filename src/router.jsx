@@ -30,6 +30,9 @@ import AdminSettings from "./views/admin/Settings";
 import { LogsView } from "./views/admin/logs";
 import SubmodulePermissionTypes from "./views/admin/SubmodulePermissionTypes";
 
+// Checador (Público - sin autenticación)
+import { ChecadorView } from "./views/grupoesplendido/rh";
+
 const router = createBrowserRouter([
   {
     path: "/",
@@ -62,6 +65,12 @@ const router = createBrowserRouter([
   {
     path: "/unauthorized",
     element: <Unauthorized />,
+    errorElement: <ErrorBoundary />,
+  },
+  // Ruta pública del Checador - Terminal de asistencia (sin autenticación)
+  {
+    path: "/checador",
+    element: <ChecadorView />,
     errorElement: <ErrorBoundary />,
   },
   {
