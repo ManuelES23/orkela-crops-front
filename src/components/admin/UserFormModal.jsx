@@ -41,7 +41,13 @@ export const UserFormModal = ({
 
   // Cargar empleados cuando se cambia a modo empleado
   useEffect(() => {
-    if (createMode === "employee" && onLoadEmployees && !user && availableEmployees.length === 0 && !loadingEmployees) {
+    if (
+      createMode === "employee" &&
+      onLoadEmployees &&
+      !user &&
+      availableEmployees.length === 0 &&
+      !loadingEmployees
+    ) {
       onLoadEmployees();
     }
   }, [createMode, user]); // Solo depender de createMode y user para evitar loops
@@ -93,33 +99,33 @@ export const UserFormModal = ({
       >
         {/* Header - Fixed */}
         <div className='bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-5 border-b border-blue-200 flex-shrink-0 rounded-t-2xl'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center gap-3'>
-                <div className='p-2 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg'>
-                  <User className='w-6 h-6 text-white' />
-                </div>
-                <div>
-                  <h2 className='text-2xl font-bold text-gray-900'>
-                    {isEditing ? "Editar Usuario" : "Nuevo Usuario"}
-                  </h2>
-                  <p className='text-sm text-gray-600 mt-0.5'>
-                    {isEditing
-                      ? "Actualiza los datos del usuario"
-                      : "Crea un nuevo usuario en el sistema"}
-                  </p>
-                </div>
+          <div className='flex items-center justify-between'>
+            <div className='flex items-center gap-3'>
+              <div className='p-2 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg'>
+                <User className='w-6 h-6 text-white' />
               </div>
-              <button
-                onClick={onClose}
-                className='text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-white rounded-lg'
-              >
-                <X className='w-6 h-6' />
-              </button>
+              <div>
+                <h2 className='text-2xl font-bold text-gray-900'>
+                  {isEditing ? "Editar Usuario" : "Nuevo Usuario"}
+                </h2>
+                <p className='text-sm text-gray-600 mt-0.5'>
+                  {isEditing
+                    ? "Actualiza los datos del usuario"
+                    : "Crea un nuevo usuario en el sistema"}
+                </p>
+              </div>
             </div>
+            <button
+              onClick={onClose}
+              className='text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-white rounded-lg'
+            >
+              <X className='w-6 h-6' />
+            </button>
           </div>
+        </div>
 
-          {/* Scrollable Content */}
-          <div className='flex-1 overflow-y-auto'>
+        {/* Scrollable Content */}
+        <div className='flex-1 overflow-y-auto'>
           {/* Mode Selector (solo para nuevo usuario) */}
           {!isEditing && (
             <div className='px-6 pt-5'>
@@ -248,10 +254,7 @@ export const UserFormModal = ({
           )}
 
           {/* Form */}
-          <form
-            onSubmit={handleSubmit}
-            className='p-6'
-          >
+          <form onSubmit={handleSubmit} className='p-6'>
             <div className='space-y-5'>
               {/* Nombre */}
               <div>
@@ -268,10 +271,16 @@ export const UserFormModal = ({
                     value={formData.name}
                     onChange={handleChange}
                     required
-                    disabled={!isEditing && createMode === "employee" && selectedEmployee}
+                    disabled={
+                      !isEditing &&
+                      createMode === "employee" &&
+                      selectedEmployee
+                    }
                     placeholder='Ej: Juan Pérez'
                     className={`w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
-                      !isEditing && createMode === "employee" && selectedEmployee
+                      !isEditing &&
+                      createMode === "employee" &&
+                      selectedEmployee
                         ? "bg-gray-50 text-gray-600"
                         : ""
                     }`}
@@ -294,10 +303,16 @@ export const UserFormModal = ({
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    disabled={!isEditing && createMode === "employee" && selectedEmployee?.email}
+                    disabled={
+                      !isEditing &&
+                      createMode === "employee" &&
+                      selectedEmployee?.email
+                    }
                     placeholder='correo@ejemplo.com'
                     className={`w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
-                      !isEditing && createMode === "employee" && selectedEmployee?.email
+                      !isEditing &&
+                      createMode === "employee" &&
+                      selectedEmployee?.email
                         ? "bg-gray-50 text-gray-600"
                         : ""
                     }`}
@@ -396,7 +411,7 @@ export const UserFormModal = ({
                   <p className='text-xs text-blue-700'>
                     {createMode === "employee" && selectedEmployee
                       ? "El usuario se creará vinculado al empleado seleccionado. Podrás gestionar permisos después."
-                      : "Después de crear el usuario, podrás asignarle permisos específicos a empresas, aplicaciones y módulos desde el botón de \"Gestionar Permisos\"."}
+                      : 'Después de crear el usuario, podrás asignarle permisos específicos a empresas, aplicaciones y módulos desde el botón de "Gestionar Permisos".'}
                   </p>
                 </div>
               )}
@@ -405,27 +420,29 @@ export const UserFormModal = ({
               <button type='submit' className='hidden' id='user-form-submit' />
             </div>
           </form>
-          </div>
+        </div>
 
-          {/* Actions - Fixed at bottom */}
-          <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 flex-shrink-0 rounded-b-2xl'>
-            <button
-              type='button'
-              onClick={onClose}
-              className='px-6 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium'
-            >
-              Cancelar
-            </button>
-            <button
-              type='button'
-              onClick={() => document.getElementById('user-form-submit')?.click()}
-              disabled={!isEditing && createMode === "employee" && !selectedEmployee}
-              className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-600/20 font-medium disabled:opacity-50 disabled:cursor-not-allowed'
-            >
-              {isEditing ? "Actualizar Usuario" : "Crear Usuario"}
-            </button>
-          </div>
+        {/* Actions - Fixed at bottom */}
+        <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 flex-shrink-0 rounded-b-2xl'>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-6 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium'
+          >
+            Cancelar
+          </button>
+          <button
+            type='button'
+            onClick={() => document.getElementById("user-form-submit")?.click()}
+            disabled={
+              !isEditing && createMode === "employee" && !selectedEmployee
+            }
+            className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-600/20 font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            {isEditing ? "Actualizar Usuario" : "Crear Usuario"}
+          </button>
         </div>
       </div>
+    </div>
   );
 };

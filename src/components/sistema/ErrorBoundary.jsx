@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 import { Link, useRouteError } from "react-router-dom";
-import { Copy, Check, Bug, RefreshCw, Home, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Copy,
+  Check,
+  Bug,
+  RefreshCw,
+  Home,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 
 /**
  * Componente para mostrar detalles del error con opción de copiar
@@ -13,7 +21,7 @@ function ErrorDetails({ error, errorInfo }) {
     const timestamp = new Date().toISOString();
     const userAgent = navigator.userAgent;
     const url = window.location.href;
-    
+
     let errorText = `=== SENTINEL 3.0 - Reporte de Error ===
 Fecha: ${timestamp}
 URL: ${url}
@@ -47,19 +55,20 @@ Mensaje: ${error.message || error.statusText || String(error)}
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       // Fallback para navegadores sin soporte de clipboard
-      const textArea = document.createElement('textarea');
+      const textArea = document.createElement("textarea");
       textArea.value = getErrorText();
       document.body.appendChild(textArea);
       textArea.select();
-      document.execCommand('copy');
+      document.execCommand("copy");
       document.body.removeChild(textArea);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
-  const errorMessage = error?.message || error?.statusText || String(error || 'Error desconocido');
-  const errorStack = error?.stack || '';
+  const errorMessage =
+    error?.message || error?.statusText || String(error || "Error desconocido");
+  const errorStack = error?.stack || "";
 
   return (
     <div className='mt-6 w-full'>
@@ -71,21 +80,31 @@ Mensaje: ${error.message || error.statusText || String(error)}
           <Bug className='w-4 h-4' />
           Detalles técnicos del error
         </span>
-        {expanded ? <ChevronUp className='w-4 h-4' /> : <ChevronDown className='w-4 h-4' />}
+        {expanded ? (
+          <ChevronUp className='w-4 h-4' />
+        ) : (
+          <ChevronDown className='w-4 h-4' />
+        )}
       </button>
 
       {expanded && (
         <div className='mt-3 space-y-3'>
           {/* Error Message */}
           <div className='bg-red-50 border border-red-200 rounded-lg p-4'>
-            <p className='text-sm font-medium text-red-800 mb-1'>Mensaje de error:</p>
-            <p className='text-sm text-red-700 font-mono break-all'>{errorMessage}</p>
+            <p className='text-sm font-medium text-red-800 mb-1'>
+              Mensaje de error:
+            </p>
+            <p className='text-sm text-red-700 font-mono break-all'>
+              {errorMessage}
+            </p>
           </div>
 
           {/* Stack Trace */}
           {errorStack && (
             <div className='bg-gray-900 rounded-lg p-4 max-h-64 overflow-auto'>
-              <p className='text-xs font-medium text-gray-400 mb-2'>Stack Trace:</p>
+              <p className='text-xs font-medium text-gray-400 mb-2'>
+                Stack Trace:
+              </p>
               <pre className='text-xs text-green-400 font-mono whitespace-pre-wrap break-all'>
                 {errorStack}
               </pre>
@@ -95,7 +114,9 @@ Mensaje: ${error.message || error.statusText || String(error)}
           {/* Component Stack */}
           {errorInfo?.componentStack && (
             <div className='bg-gray-800 rounded-lg p-4 max-h-48 overflow-auto'>
-              <p className='text-xs font-medium text-gray-400 mb-2'>Component Stack:</p>
+              <p className='text-xs font-medium text-gray-400 mb-2'>
+                Component Stack:
+              </p>
               <pre className='text-xs text-blue-400 font-mono whitespace-pre-wrap break-all'>
                 {errorInfo.componentStack}
               </pre>
@@ -107,8 +128,8 @@ Mensaje: ${error.message || error.statusText || String(error)}
             onClick={handleCopy}
             className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-medium transition-all ${
               copied
-                ? 'bg-green-600 text-white'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                ? "bg-green-600 text-white"
+                : "bg-blue-600 hover:bg-blue-700 text-white"
             }`}
           >
             {copied ? (
@@ -125,7 +146,8 @@ Mensaje: ${error.message || error.statusText || String(error)}
           </button>
 
           <p className='text-xs text-gray-500 text-center'>
-            Copia este error y envíalo al equipo de desarrollo para ayudarnos a solucionar el problema.
+            Copia este error y envíalo al equipo de desarrollo para ayudarnos a
+            solucionar el problema.
           </p>
         </div>
       )}
@@ -196,7 +218,7 @@ export class GlobalErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     // Log del error en consola
-    console.error('GlobalErrorBoundary caught an error:', error, errorInfo);
+    console.error("GlobalErrorBoundary caught an error:", error, errorInfo);
     this.setState({ errorInfo });
   }
 
@@ -217,8 +239,8 @@ export class GlobalErrorBoundary extends React.Component {
                 Error en la aplicación
               </h2>
               <p className='mt-2 text-sm text-gray-600'>
-                Se produjo un error inesperado. Por favor, copia los detalles del error 
-                y contáctanos para ayudarte a resolverlo.
+                Se produjo un error inesperado. Por favor, copia los detalles
+                del error y contáctanos para ayudarte a resolverlo.
               </p>
             </div>
 
@@ -239,9 +261,9 @@ export class GlobalErrorBoundary extends React.Component {
               </button>
             </div>
 
-            <ErrorDetails 
-              error={this.state.error} 
-              errorInfo={this.state.errorInfo} 
+            <ErrorDetails
+              error={this.state.error}
+              errorInfo={this.state.errorInfo}
             />
           </div>
         </div>

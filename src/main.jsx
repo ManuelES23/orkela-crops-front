@@ -23,5 +23,5 @@ createRoot(document.getElementById("root")).render(
         </WorkspaceProvider>
       </AuthProvider>
     </GlobalErrorBoundary>
-  </StrictMode>
+  </StrictMode>,
 );

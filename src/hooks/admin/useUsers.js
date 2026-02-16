@@ -79,8 +79,8 @@ export const useUsers = () => {
 
       setUsers((prev) =>
         prev.map((user) =>
-          user.id === userId ? { ...user, ...formattedUser } : user
-        )
+          user.id === userId ? { ...user, ...formattedUser } : user,
+        ),
       );
       return formattedUser;
     } catch (err) {
@@ -113,10 +113,10 @@ export const useUsers = () => {
       setError(null);
       const updatedUser = await usersAPI.assignEnterprises(
         userId,
-        enterpriseIds
+        enterpriseIds,
       );
       setUsers((prev) =>
-        prev.map((user) => (user.id === userId ? updatedUser : user))
+        prev.map((user) => (user.id === userId ? updatedUser : user)),
       );
       return updatedUser;
     } catch (err) {
@@ -135,10 +135,10 @@ export const useUsers = () => {
       const updatedUser = await usersAPI.assignApplications(
         userId,
         enterpriseId,
-        applicationIds
+        applicationIds,
       );
       setUsers((prev) =>
-        prev.map((user) => (user.id === userId ? updatedUser : user))
+        prev.map((user) => (user.id === userId ? updatedUser : user)),
       );
       return updatedUser;
     } catch (err) {

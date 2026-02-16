@@ -55,6 +55,7 @@ src/components/{empresa}/{app}/{modulo}/{submodulo}/
 ```
 
 **Referencias**:
+
 - Splendid Farms: `src/views/splendidfarms/administration/agricola/cultivos/`
 - Grupo Espléndido RH: `src/views/grupoesplendido/rh/empleados/`
 
@@ -80,12 +81,12 @@ const getHeaders = () => ({
 import { useAdminSchedules } from "../../hooks/admin";
 
 const {
-  schedules,              // Todos los horarios globales
+  schedules, // Todos los horarios globales
   loading,
-  createSchedule,         // Crear horario global
+  createSchedule, // Crear horario global
   updateSchedule,
   deleteSchedule,
-  assignToEnterprise,     // Asignar horario a empresa
+  assignToEnterprise, // Asignar horario a empresa
   unassignFromEnterprise, // Desasignar de empresa
   getSchedulesByEnterprise, // Filtrar por empresa
 } = useAdminSchedules();
@@ -102,7 +103,14 @@ import { useConfirm } from "../../contexts/ConfirmContext";
 import { useAdminSchedules, useEnterprises } from "../../hooks/admin";
 
 // Componentes del sistema
-import { Modal, DynamicIcon, LoadingScreen, Button, Card, Badge } from "../components/sistema";
+import {
+  Modal,
+  DynamicIcon,
+  LoadingScreen,
+  Button,
+  Card,
+  Badge,
+} from "../components/sistema";
 
 // APIs por dominio
 import { authAPI, enterprisesAPI, applicationsAPI } from "../services/api";
@@ -117,9 +125,15 @@ import { useModuleChannel, useUserNotifications } from "../hooks";
 
 // Escuchar eventos del módulo - NO actualizar estado local en CRUD, esperar broadcast
 useModuleChannel(
-  { enterprise: "splendidfarms", application: "administration", module: "agricola" },
+  {
+    enterprise: "splendidfarms",
+    application: "administration",
+    module: "agricola",
+  },
   "cultivo.updated",
-  (event) => { /* action: created|updated|deleted, data: {...} */ }
+  (event) => {
+    /* action: created|updated|deleted, data: {...} */
+  },
 );
 ```
 
@@ -127,15 +141,16 @@ useModuleChannel(
 
 ## Rutas API
 
-| Prefijo | Uso |
-|---------|-----|
-| `/api/auth/*` | Login, logout, user |
-| `/api/admin/*` | Panel admin (empresas, horarios globales) |
-| `/api/admin/schedules` | CRUD horarios globales |
-| `/api/admin/schedules/{id}/assign` | Asignar horario a empresa |
-| `/api/{empresa}/{app}/{modulo}/{recurso}` | Rutas de negocio |
+| Prefijo                                   | Uso                                       |
+| ----------------------------------------- | ----------------------------------------- |
+| `/api/auth/*`                             | Login, logout, user                       |
+| `/api/admin/*`                            | Panel admin (empresas, horarios globales) |
+| `/api/admin/schedules`                    | CRUD horarios globales                    |
+| `/api/admin/schedules/{id}/assign`        | Asignar horario a empresa                 |
+| `/api/{empresa}/{app}/{modulo}/{recurso}` | Rutas de negocio                          |
 
 **Ejemplos**:
+
 - `/api/splendidfarms/administration/agricola/cultivos`
 - `/api/grupoesplendido/administration/rh/empleados`
 - `/api/grupoesplendido/administration/rh/departamentos`

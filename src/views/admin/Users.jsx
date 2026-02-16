@@ -19,8 +19,15 @@ import {
 } from "lucide-react";
 
 const Users = () => {
-  const { users, loading, error, createUser, updateUser, deleteUser, fetchAvailableEmployees } =
-    useUsers();
+  const {
+    users,
+    loading,
+    error,
+    createUser,
+    updateUser,
+    deleteUser,
+    fetchAvailableEmployees,
+  } = useUsers();
   const { enterprises } = useEnterprises();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -63,7 +70,7 @@ const Users = () => {
       resetForm();
     } catch (err) {
       alert.error(
-        "Error al crear el usuario: " + (err.message || "Error desconocido")
+        "Error al crear el usuario: " + (err.message || "Error desconocido"),
       );
     }
   };
@@ -78,7 +85,7 @@ const Users = () => {
     } catch (err) {
       alert.error(
         "Error al actualizar el usuario: " +
-          (err.message || "Error desconocido")
+          (err.message || "Error desconocido"),
       );
     }
   };
@@ -91,7 +98,7 @@ const Users = () => {
       } catch (err) {
         alert.error(
           "Error al eliminar el usuario: " +
-            (err.message || "Error desconocido")
+            (err.message || "Error desconocido"),
         );
         throw err;
       }
@@ -132,7 +139,7 @@ const Users = () => {
     users?.filter(
       (user) =>
         user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user?.email?.toLowerCase().includes(searchTerm.toLowerCase())
+        user?.email?.toLowerCase().includes(searchTerm.toLowerCase()),
     ) || [];
 
   if (loading) {
