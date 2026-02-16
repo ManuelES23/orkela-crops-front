@@ -1,5 +1,5 @@
 import { API_URL, STORAGE_KEYS } from "../config/api.config";
-import { toSnakeCase } from "../utils/caseConverter";
+import { toSnakeCase, toCamelCase } from "../utils/caseConverter";
 
 // Función para obtener el token del localStorage
 const getAuthToken = () => {
@@ -66,7 +66,10 @@ export const fetchAPI = async (endpoint, options = {}) => {
 
     // Si el token es inválido o expiró
     if (response.status === 401) {
-      console.warn(`[API] 401 en ${endpoint}:`, data.message);
+      // No loguear 401 en logout - es esperado si el token ya expiró
+      if (!endpoint.includes("/auth/logout")) {
+        console.warn(`[API] 401 en ${endpoint}:`, data.message);
+      }
 
       // No redirigir automáticamente - solo loguear y lanzar error
       // El componente que llama decide qué hacer con el error
@@ -78,9 +81,16 @@ export const fetchAPI = async (endpoint, options = {}) => {
       throw new Error(data.message || "Error en la petición");
     }
 
-    return data;
+    // Convertir respuesta de snake_case a camelCase
+    return toCamelCase(data);
   } catch (error) {
-    console.error("Error en API:", error);
+    // No loguear errores de logout con token expirado
+    if (
+      !endpoint.includes("/auth/logout") ||
+      !error.message?.includes("Unauthenticated")
+    ) {
+      console.error("Error en API:", error);
+    }
     if (error.message === "Failed to fetch") {
       throw new Error(
         "No se puede conectar con el servidor. Verifica que el backend esté corriendo.",
@@ -548,6 +558,11 @@ export const usersAPI = {
         body: JSON.stringify({ applicationIds }),
       },
     );
+  },
+
+  getAvailableEmployees: async (enterpriseId = null) => {
+    const params = enterpriseId ? `?enterpriseId=${enterpriseId}` : "";
+    return fetchAPI(`/users-employees-available${params}`);
   },
 };
 

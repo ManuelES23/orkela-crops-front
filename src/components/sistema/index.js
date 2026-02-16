@@ -13,7 +13,7 @@ export { default as SearchBar } from "./common/SearchBar";
 
 // Componentes principales
 export { DynamicIcon, commonAppIcons } from "./DynamicIcon";
-export { ErrorBoundary, NotFound } from "./ErrorBoundary";
+export { ErrorBoundary, GlobalErrorBoundary, NotFound } from "./ErrorBoundary";
 export { default as ImageUpload } from "./ImageUpload";
 export { default as Modal } from "./Modal";
 export {

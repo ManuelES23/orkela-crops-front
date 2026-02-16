@@ -1,9 +1,19 @@
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, User, Mail, Phone, Lock, Shield } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Shield,
+  Users,
+  Building2,
+  Search,
+} from "lucide-react";
 
 /**
  * Modal para crear y editar usuarios
+ * Permite crear usuarios manualmente o a partir de un empleado existente
  */
 export const UserFormModal = ({
   isOpen,
@@ -12,8 +22,29 @@ export const UserFormModal = ({
   formData,
   setFormData,
   onSubmit,
+  availableEmployees = [],
+  loadingEmployees = false,
+  onLoadEmployees,
 }) => {
-  if (!isOpen) return null;
+  const [createMode, setCreateMode] = useState("manual"); // 'manual' | 'employee'
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+  // Reset al abrir/cerrar modal
+  useEffect(() => {
+    if (isOpen) {
+      setCreateMode("manual");
+      setSearchTerm("");
+      setSelectedEmployee(null);
+    }
+  }, [isOpen]);
+
+  // Cargar empleados cuando se cambia a modo empleado
+  useEffect(() => {
+    if (createMode === "employee" && onLoadEmployees && !user && availableEmployees.length === 0 && !loadingEmployees) {
+      onLoadEmployees();
+    }
+  }, [createMode, user]); // Solo depender de createMode y user para evitar loops
 
   const isEditing = !!user;
 
@@ -25,23 +56,43 @@ export const UserFormModal = ({
     }));
   };
 
+  const handleEmployeeSelect = (employee) => {
+    setSelectedEmployee(employee);
+    // Auto-llenar datos del formulario desde el empleado
+    setFormData((prev) => ({
+      ...prev,
+      name: employee.fullName || `${employee.firstName} ${employee.lastName}`,
+      email: employee.email || "",
+      phone: employee.phone || "",
+      employeeId: employee.id,
+    }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit(e);
   };
 
+  const filteredEmployees = availableEmployees.filter((emp) => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      emp.fullName?.toLowerCase().includes(searchLower) ||
+      emp.email?.toLowerCase().includes(searchLower) ||
+      emp.employeeNumber?.toLowerCase().includes(searchLower) ||
+      emp.department?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  if (!isOpen) return null;
+
   return (
-    <AnimatePresence>
-      <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className='bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden'
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className='bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-5 border-b border-blue-200'>
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <div
+        className='bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header - Fixed */}
+        <div className='bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-5 border-b border-blue-200 flex-shrink-0 rounded-t-2xl'>
             <div className='flex items-center justify-between'>
               <div className='flex items-center gap-3'>
                 <div className='p-2 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg'>
@@ -67,10 +118,139 @@ export const UserFormModal = ({
             </div>
           </div>
 
+          {/* Scrollable Content */}
+          <div className='flex-1 overflow-y-auto'>
+          {/* Mode Selector (solo para nuevo usuario) */}
+          {!isEditing && (
+            <div className='px-6 pt-5'>
+              <div className='flex gap-2 p-1 bg-gray-100 rounded-xl'>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setCreateMode("manual");
+                    setSelectedEmployee(null);
+                    setFormData((prev) => ({
+                      ...prev,
+                      name: "",
+                      email: "",
+                      phone: "",
+                      employeeId: null,
+                    }));
+                  }}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
+                    createMode === "manual"
+                      ? "bg-white text-blue-600 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <User className='w-4 h-4' />
+                  Manual
+                </button>
+                <button
+                  type='button'
+                  onClick={() => setCreateMode("employee")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
+                    createMode === "employee"
+                      ? "bg-white text-blue-600 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <Users className='w-4 h-4' />
+                  Desde Empleado
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Employee Selector */}
+          {!isEditing && createMode === "employee" && (
+            <div className='px-6 pt-4'>
+              <div className='relative mb-3'>
+                <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+                <input
+                  type='text'
+                  placeholder='Buscar empleado por nombre, email o número...'
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
+                />
+              </div>
+
+              {loadingEmployees ? (
+                <div className='py-8 text-center text-gray-500'>
+                  <div className='animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2'></div>
+                  <span>Cargando empleados...</span>
+                </div>
+              ) : filteredEmployees.length === 0 ? (
+                <div className='py-8 text-center text-gray-500'>
+                  <Users className='w-8 h-8 mx-auto mb-2 text-gray-300' />
+                  <p className='text-sm'>No hay empleados disponibles</p>
+                  <p className='text-xs text-gray-400 mt-1'>
+                    Solo se muestran empleados activos sin cuenta de usuario
+                  </p>
+                </div>
+              ) : (
+                <div className='max-h-48 overflow-y-auto border border-gray-200 rounded-xl divide-y'>
+                  {filteredEmployees.map((employee) => (
+                    <button
+                      key={employee.id}
+                      type='button'
+                      onClick={() => handleEmployeeSelect(employee)}
+                      className={`w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors ${
+                        selectedEmployee?.id === employee.id
+                          ? "bg-blue-50 border-l-4 border-blue-500"
+                          : ""
+                      }`}
+                    >
+                      <div className='flex items-center gap-3'>
+                        <div className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-medium'>
+                          {employee.fullName?.charAt(0) ||
+                            employee.firstName?.charAt(0) ||
+                            "?"}
+                        </div>
+                        <div className='flex-1 min-w-0'>
+                          <p className='font-medium text-gray-900 truncate'>
+                            {employee.fullName ||
+                              `${employee.firstName} ${employee.lastName}`}
+                          </p>
+                          <p className='text-xs text-gray-500 truncate'>
+                            {employee.email || "Sin email"} •{" "}
+                            {employee.employeeNumber}
+                          </p>
+                          {employee.department && (
+                            <p className='text-xs text-gray-400 flex items-center gap-1 mt-0.5'>
+                              <Building2 className='w-3 h-3' />
+                              {employee.department}{" "}
+                              {employee.position && `- ${employee.position}`}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {selectedEmployee && (
+                <div className='mt-3 p-3 bg-green-50 border border-green-200 rounded-xl'>
+                  <p className='text-sm text-green-700 font-medium'>
+                    ✓ Empleado seleccionado:{" "}
+                    {selectedEmployee.fullName ||
+                      `${selectedEmployee.firstName} ${selectedEmployee.lastName}`}
+                  </p>
+                  <p className='text-xs text-green-600 mt-1'>
+                    Los datos se han pre-llenado. Solo necesitas definir la
+                    contraseña y rol.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Form */}
           <form
             onSubmit={handleSubmit}
-            className='p-6 overflow-y-auto max-h-[calc(90vh-200px)]'
+            className='p-6'
           >
             <div className='space-y-5'>
               {/* Nombre */}
@@ -88,8 +268,13 @@ export const UserFormModal = ({
                     value={formData.name}
                     onChange={handleChange}
                     required
+                    disabled={!isEditing && createMode === "employee" && selectedEmployee}
                     placeholder='Ej: Juan Pérez'
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                      !isEditing && createMode === "employee" && selectedEmployee
+                        ? "bg-gray-50 text-gray-600"
+                        : ""
+                    }`}
                   />
                 </div>
               </div>
@@ -109,8 +294,13 @@ export const UserFormModal = ({
                     value={formData.email}
                     onChange={handleChange}
                     required
+                    disabled={!isEditing && createMode === "employee" && selectedEmployee?.email}
                     placeholder='correo@ejemplo.com'
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                      !isEditing && createMode === "employee" && selectedEmployee?.email
+                        ? "bg-gray-50 text-gray-600"
+                        : ""
+                    }`}
                   />
                 </div>
               </div>
@@ -204,33 +394,38 @@ export const UserFormModal = ({
                     📌 Nota importante
                   </p>
                   <p className='text-xs text-blue-700'>
-                    Después de crear el usuario, podrás asignarle permisos
-                    específicos a empresas, aplicaciones y módulos desde el
-                    botón de "Gestionar Permisos".
+                    {createMode === "employee" && selectedEmployee
+                      ? "El usuario se creará vinculado al empleado seleccionado. Podrás gestionar permisos después."
+                      : "Después de crear el usuario, podrás asignarle permisos específicos a empresas, aplicaciones y módulos desde el botón de \"Gestionar Permisos\"."}
                   </p>
                 </div>
               )}
-            </div>
 
-            {/* Actions */}
-            <div className='flex items-center justify-end gap-3 mt-6 pt-6 border-t border-gray-200'>
-              <button
-                type='button'
-                onClick={onClose}
-                className='px-6 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium'
-              >
-                Cancelar
-              </button>
-              <button
-                type='submit'
-                className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-600/20 font-medium'
-              >
-                {isEditing ? "Actualizar Usuario" : "Crear Usuario"}
-              </button>
+              {/* Submit button inside form for form submission */}
+              <button type='submit' className='hidden' id='user-form-submit' />
             </div>
           </form>
-        </motion.div>
+          </div>
+
+          {/* Actions - Fixed at bottom */}
+          <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 flex-shrink-0 rounded-b-2xl'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-6 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium'
+            >
+              Cancelar
+            </button>
+            <button
+              type='button'
+              onClick={() => document.getElementById('user-form-submit')?.click()}
+              disabled={!isEditing && createMode === "employee" && !selectedEmployee}
+              className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-600/20 font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {isEditing ? "Actualizar Usuario" : "Crear Usuario"}
+            </button>
+          </div>
+        </div>
       </div>
-    </AnimatePresence>
   );
 };

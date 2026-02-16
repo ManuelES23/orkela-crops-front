@@ -9,12 +9,18 @@ import {
   ChevronDown,
   Users,
   FolderTree,
+  User,
+  Briefcase,
 } from "lucide-react";
 import Select from "react-select";
-import { useDepartments } from "../../../hooks/grupoesplendido/rh";
+import {
+  useDepartments,
+  useEmployees,
+} from "../../../hooks/grupoesplendido/rh";
 import { useAlert } from "../../../hooks";
 import { useConfirm } from "../../../contexts/ConfirmContext";
-import { Modal, Badge } from "../../../components/sistema";
+import { useWorkspace } from "../../../contexts/WorkspaceContext";
+import { Modal, Badge, DynamicIcon } from "../../../components/sistema";
 import { enterprisesAPI } from "../../../services/api";
 
 // Estilos personalizados para react-select
@@ -189,7 +195,7 @@ const DepartmentFormModal = ({
           </label>
         </div>
 
-        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-700'>
+        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-600'>
           <button
             type='button'
             onClick={onClose}
@@ -214,73 +220,281 @@ const DepartmentFormModal = ({
   );
 };
 
-const DepartmentTreeItem = ({ department, level = 0, onEdit, onDelete }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const hasChildren = department.children && department.children.length > 0;
+// ===== COMPONENTES DEL ÁRBOL ORGANIZACIONAL =====
+
+// Componente para mostrar un empleado en el árbol
+const EmployeeTreeItem = ({ employee }) => {
+  const photoUrl = employee.photo || employee.photoUrl;
+  const position =
+    employee.position?.name || employee.positionName || "Sin puesto";
 
   return (
-    <div>
-      <div
-        className={`flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors ${
-          level > 0 ? "ml-6" : ""
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      className='flex items-center gap-3 py-2 px-3 ml-12 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+    >
+      {/* Línea conectora */}
+      <div className='absolute left-[52px] w-4 h-0.5 bg-purple-300 dark:bg-purple-500/50' />
+
+      {/* Avatar del empleado */}
+      <div className='relative flex-shrink-0'>
+        {photoUrl ? (
+          <img
+            src={photoUrl}
+            alt={employee.fullName || employee.full_name}
+            className='w-8 h-8 rounded-full object-cover border-2 border-purple-200 dark:border-purple-600'
+          />
+        ) : (
+          <div className='w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center'>
+            <User size={14} className='text-white' />
+          </div>
+        )}
+      </div>
+
+      {/* Info del empleado */}
+      <div className='flex-grow min-w-0'>
+        <p className='text-sm font-medium text-gray-800 dark:text-gray-200 truncate'>
+          {employee.fullName ||
+            employee.full_name ||
+            `${employee.firstName || employee.first_name} ${employee.lastName || employee.last_name}`}
+        </p>
+        <p className='text-xs text-gray-500 dark:text-gray-400 truncate flex items-center gap-1'>
+          <Briefcase size={10} />
+          {position}
+        </p>
+      </div>
+    </motion.div>
+  );
+};
+
+// Componente para mostrar un departamento con sus empleados
+const DepartmentTreeItem = ({
+  department,
+  employees = [],
+  onEdit,
+  onDelete,
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const deptEmployees = employees.filter(
+    (emp) => (emp.departmentId || emp.department_id) === department.id,
+  );
+  const hasEmployees = deptEmployees.length > 0;
+  const isActive = department.isActive ?? department.is_active ?? true;
+
+  return (
+    <div className='relative ml-8'>
+      {/* Línea vertical conectora */}
+      <div className='absolute left-[19px] top-0 w-0.5 h-full bg-blue-300 dark:bg-blue-500/50' />
+
+      <motion.div
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+        className={`flex items-center gap-3 p-3 my-1 rounded-xl transition-all duration-200 hover:shadow-md relative ${
+          isActive
+            ? "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600"
+            : "bg-gray-100 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-600 opacity-60"
         }`}
       >
-        <div className='flex items-center gap-2'>
-          {hasChildren ? (
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded'
+        {/* Línea horizontal conectora */}
+        <div className='absolute -left-4 top-1/2 w-4 h-0.5 bg-teal-300 dark:bg-teal-500/50' />
+
+        {/* Botón expandir */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          disabled={!hasEmployees}
+          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+            hasEmployees
+              ? "bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 cursor-pointer"
+              : "bg-transparent cursor-default"
+          }`}
+        >
+          {hasEmployees && (
+            <motion.div
+              animate={{ rotate: isExpanded ? 90 : 0 }}
+              transition={{ duration: 0.2 }}
             >
-              {isExpanded ? (
-                <ChevronDown size={16} />
-              ) : (
-                <ChevronRight size={16} />
-              )}
-            </button>
-          ) : (
-            <span className='w-6' />
+              <ChevronRight
+                size={16}
+                className='text-blue-500 dark:text-blue-400'
+              />
+            </motion.div>
           )}
-          <Building2 size={18} className='text-blue-500' />
-          <span className='font-medium dark:text-white'>{department.name}</span>
-          {!department.isActive && !department.is_active && (
-            <Badge variant='secondary' size='sm'>
-              Inactivo
-            </Badge>
-          )}
-          {department.employeesCount > 0 && (
-            <Badge variant='info' size='sm'>
-              <Users size={12} className='mr-1' />
-              {department.employeesCount || department.employees_count}
-            </Badge>
+        </button>
+
+        {/* Ícono del departamento */}
+        <div className='flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg'>
+          <FolderTree size={20} className='text-white' />
+        </div>
+
+        {/* Información del departamento */}
+        <div className='flex-grow min-w-0'>
+          <div className='flex items-center gap-2'>
+            <h4 className='font-semibold text-gray-900 dark:text-white truncate'>
+              {department.name}
+            </h4>
+            {!isActive && (
+              <Badge variant='secondary' size='sm'>
+                Inactivo
+              </Badge>
+            )}
+          </div>
+          {department.description && (
+            <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
+              {department.description}
+            </p>
           )}
         </div>
-        <div className='flex gap-2'>
+
+        {/* Contador de empleados */}
+        <div className='flex items-center gap-1 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 rounded-lg'>
+          <Users size={14} className='text-purple-500 dark:text-purple-400' />
+          <span className='text-sm font-medium text-purple-700 dark:text-purple-300'>
+            {deptEmployees.length}
+          </span>
+        </div>
+
+        {/* Acciones */}
+        <div className='flex items-center gap-1'>
           <button
             onClick={() => onEdit(department)}
-            className='p-1 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded'
+            className='p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors'
+            title='Editar'
           >
             <Edit size={16} />
           </button>
           <button
             onClick={() => onDelete(department)}
-            className='p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30 rounded'
+            className='p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors'
+            title='Eliminar'
           >
             <Trash2 size={16} />
           </button>
         </div>
-      </div>
+      </motion.div>
+
+      {/* Lista de empleados */}
       <AnimatePresence>
-        {isExpanded && hasChildren && (
+        {isExpanded && hasEmployees && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className='relative ml-4'
           >
-            {department.children.map((child) => (
+            {deptEmployees.map((employee) => (
+              <EmployeeTreeItem key={employee.id} employee={employee} />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// Componente para mostrar una empresa con sus departamentos
+const EnterpriseTreeItem = ({
+  enterprise,
+  departments,
+  employees,
+  onEdit,
+  onDelete,
+}) => {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const enterpriseDepts = departments.filter(
+    (dept) => (dept.enterpriseId || dept.enterprise_id) === enterprise.id,
+  );
+  const hasDepartments = enterpriseDepts.length > 0;
+  const totalEmployees = employees.filter((emp) =>
+    enterpriseDepts.some(
+      (d) => d.id === (emp.departmentId || emp.department_id),
+    ),
+  ).length;
+
+  return (
+    <div className='relative mb-4'>
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className='flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 border border-teal-200 dark:border-teal-700/50 shadow-sm hover:shadow-md transition-all'
+      >
+        {/* Botón expandir */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          disabled={!hasDepartments}
+          className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+            hasDepartments
+              ? "bg-teal-100 dark:bg-teal-800/50 hover:bg-teal-200 dark:hover:bg-teal-800 cursor-pointer"
+              : "bg-transparent cursor-default"
+          }`}
+        >
+          {hasDepartments && (
+            <motion.div
+              animate={{ rotate: isExpanded ? 90 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronRight
+                size={20}
+                className='text-teal-600 dark:text-teal-400'
+              />
+            </motion.div>
+          )}
+        </button>
+
+        {/* Logo/Ícono de empresa */}
+        <div className='flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30'>
+          <Building2 size={24} className='text-white' />
+        </div>
+
+        {/* Información de empresa */}
+        <div className='flex-grow min-w-0'>
+          <h3 className='text-lg font-bold text-teal-800 dark:text-teal-200 truncate'>
+            {enterprise.name}
+          </h3>
+          <p className='text-sm text-teal-600 dark:text-teal-400'>
+            {enterpriseDepts.length} departamentos • {totalEmployees} empleados
+          </p>
+        </div>
+
+        {/* Badges informativos */}
+        <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-1 px-3 py-1.5 bg-blue-100 dark:bg-blue-900/40 rounded-lg'>
+            <FolderTree
+              size={14}
+              className='text-blue-600 dark:text-blue-400'
+            />
+            <span className='text-sm font-semibold text-blue-700 dark:text-blue-300'>
+              {enterpriseDepts.length}
+            </span>
+          </div>
+          <div className='flex items-center gap-1 px-3 py-1.5 bg-purple-100 dark:bg-purple-900/40 rounded-lg'>
+            <Users size={14} className='text-purple-600 dark:text-purple-400' />
+            <span className='text-sm font-semibold text-purple-700 dark:text-purple-300'>
+              {totalEmployees}
+            </span>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Departamentos de esta empresa */}
+      <AnimatePresence>
+        {isExpanded && hasDepartments && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3 }}
+            className='relative mt-2 ml-6'
+          >
+            {/* Línea vertical del árbol */}
+            <div className='absolute left-0 top-0 w-0.5 h-full bg-teal-300 dark:bg-teal-500/50' />
+
+            {enterpriseDepts.map((dept) => (
               <DepartmentTreeItem
-                key={child.id}
-                department={child}
-                level={level + 1}
+                key={dept.id}
+                department={dept}
+                employees={employees}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />
@@ -293,6 +507,7 @@ const DepartmentTreeItem = ({ department, level = 0, onEdit, onDelete }) => {
 };
 
 export const DepartamentosView = () => {
+  const { submodule } = useWorkspace();
   const {
     departments,
     loading,
@@ -300,8 +515,9 @@ export const DepartamentosView = () => {
     createDepartment,
     updateDepartment,
     deleteDepartment,
-    getDepartmentTree,
   } = useDepartments();
+
+  const { employees, loadEmployees } = useEmployees(false);
 
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -309,14 +525,27 @@ export const DepartamentosView = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState(null);
   const [enterprises, setEnterprises] = useState([]);
-  const [treeView, setTreeView] = useState([]);
+  const [allEmployees, setAllEmployees] = useState([]);
   const [viewMode, setViewMode] = useState("tree"); // tree | list
   const [saving, setSaving] = useState(false);
+  const [loadingTree, setLoadingTree] = useState(true);
 
   useEffect(() => {
-    loadEnterprises();
-    loadTree();
+    loadInitialData();
   }, []);
+
+  const loadInitialData = async () => {
+    setLoadingTree(true);
+    try {
+      await Promise.all([
+        loadEnterprises(),
+        loadDepartments(),
+        loadAllEmployees(),
+      ]);
+    } finally {
+      setLoadingTree(false);
+    }
+  };
 
   const loadEnterprises = async () => {
     try {
@@ -327,12 +556,12 @@ export const DepartamentosView = () => {
     }
   };
 
-  const loadTree = async () => {
+  const loadAllEmployees = async () => {
     try {
-      const tree = await getDepartmentTree();
-      setTreeView(tree);
+      const data = await loadEmployees({ per_page: 1000, is_active: true });
+      setAllEmployees(data || []);
     } catch (err) {
-      console.error("Error cargando árbol:", err);
+      console.error("Error cargando empleados:", err);
     }
   };
 
@@ -353,7 +582,7 @@ export const DepartamentosView = () => {
     if (confirmed) {
       try {
         await deleteDepartment(department.id);
-        await loadTree();
+        await loadDepartments();
         alert.success("Departamento eliminado");
       } catch (err) {
         alert.error(err.message);
@@ -371,7 +600,7 @@ export const DepartamentosView = () => {
         await createDepartment(data);
         alert.success("Departamento creado exitosamente");
       }
-      await loadTree();
+      await loadDepartments();
       setIsModalOpen(false);
     } catch (err) {
       alert.error(err.message);
@@ -380,7 +609,14 @@ export const DepartamentosView = () => {
     }
   };
 
-  if (loading && departments.length === 0) {
+  // Obtener empresas que tienen departamentos
+  const enterprisesWithDepts = enterprises.filter((ent) =>
+    departments.some(
+      (dept) => (dept.enterpriseId || dept.enterprise_id) === ent.id,
+    ),
+  );
+
+  if ((loading || loadingTree) && departments.length === 0) {
     return (
       <div className='flex items-center justify-center h-64'>
         <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600'></div>
@@ -394,11 +630,14 @@ export const DepartamentosView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl shadow-lg shadow-teal-500/25'>
-            <FolderTree className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "FolderTree"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-              Catálogo de Departamentos
+              {submodule?.name || "Catálogo de Departamentos"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {departments?.length || 0} departamentos registrados
@@ -444,14 +683,16 @@ export const DepartamentosView = () => {
       </div>
 
       {/* Contenido */}
-      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+      <div className='bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-200 dark:border-gray-600 overflow-hidden'>
         {viewMode === "tree" ? (
-          <div className='divide-y dark:divide-gray-700'>
-            {treeView.length > 0 ? (
-              treeView.map((dept) => (
-                <DepartmentTreeItem
-                  key={dept.id}
-                  department={dept}
+          <div className='p-4'>
+            {enterprisesWithDepts.length > 0 ? (
+              enterprisesWithDepts.map((enterprise) => (
+                <EnterpriseTreeItem
+                  key={enterprise.id}
+                  enterprise={enterprise}
+                  departments={departments}
+                  employees={allEmployees}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                 />
@@ -480,7 +721,7 @@ export const DepartamentosView = () => {
         ) : (
           <div className='overflow-x-auto'>
             {departments.length > 0 ? (
-              <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+              <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-600'>
                 <thead className='bg-gray-50 dark:bg-gray-800/50'>
                   <tr>
                     <th className='px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
@@ -500,7 +741,7 @@ export const DepartamentosView = () => {
                     </th>
                   </tr>
                 </thead>
-                <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                <tbody className='divide-y divide-gray-200 dark:divide-gray-600'>
                   {departments.map((dept, index) => (
                     <motion.tr
                       key={dept.id}

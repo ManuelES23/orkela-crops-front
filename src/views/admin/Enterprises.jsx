@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useEnterprises } from "../../hooks/admin";
+import React, { useState, useEffect } from "react";
+import { useEnterprises, useAdminSchedules } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { motion } from "framer-motion";
@@ -13,6 +13,7 @@ import {
   Users,
   FolderKanban,
   Globe,
+  Clock,
 } from "lucide-react";
 
 const Enterprises = () => {
@@ -24,6 +25,16 @@ const Enterprises = () => {
     updateEnterprise,
     deleteEnterprise,
   } = useEnterprises();
+
+  const {
+    schedules,
+    loadSchedules,
+    createSchedule,
+    deleteSchedule,
+    assignToEnterprise,
+    unassignFromEnterprise,
+    getSchedulesByEnterprise,
+  } = useAdminSchedules();
 
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -107,6 +118,47 @@ const Enterprises = () => {
     });
     setSelectedEnterprise(null);
     setLogoFile(null);
+  };
+
+  // Handlers para horarios
+  const handleCreateSchedule = async (scheduleData) => {
+    try {
+      const created = await createSchedule(scheduleData);
+      alert.success("Horario creado exitosamente");
+      return created;
+    } catch (err) {
+      alert.error(
+        "Error al crear horario: " + (err.message || "Error desconocido"),
+      );
+      return null;
+    }
+  };
+
+  const handleAssignSchedule = async (scheduleId, enterpriseId, isDefault) => {
+    try {
+      await assignToEnterprise(scheduleId, enterpriseId, isDefault);
+      alert.success("Horario asignado exitosamente");
+    } catch (err) {
+      alert.error(
+        "Error al asignar horario: " + (err.message || "Error desconocido"),
+      );
+    }
+  };
+
+  const handleUnassignSchedule = async (scheduleId, enterpriseId) => {
+    try {
+      await unassignFromEnterprise(scheduleId, enterpriseId);
+      alert.success("Horario desasignado");
+    } catch (err) {
+      alert.error(
+        "Error al desasignar horario: " + (err.message || "Error desconocido"),
+      );
+    }
+  };
+
+  // Contar horarios por empresa
+  const getScheduleCount = (enterpriseId) => {
+    return getSchedulesByEnterprise(enterpriseId).length;
   };
 
   const filteredEnterprises =
@@ -231,6 +283,10 @@ const Enterprises = () => {
                     <FolderKanban className='w-4 h-4' />
                     <span>{enterprise.applicationsCount || 0} apps</span>
                   </div>
+                  <div className='flex items-center gap-1'>
+                    <Clock className='w-4 h-4' />
+                    <span>{getScheduleCount(enterprise.id)} horarios</span>
+                  </div>
                 </div>
                 <span
                   className={`px-2 py-1 text-xs font-medium rounded-full ${
@@ -262,6 +318,10 @@ const Enterprises = () => {
         onSubmit={
           selectedEnterprise ? handleUpdateEnterprise : handleCreateEnterprise
         }
+        schedules={schedules}
+        onCreateSchedule={handleCreateSchedule}
+        onAssignSchedule={handleAssignSchedule}
+        onUnassignSchedule={handleUnassignSchedule}
       />
     </div>
   );

@@ -20,11 +20,24 @@ Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → S
 Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](src/components/workspace/ModuleLoader.jsx). Si no existe registro, se usa vista genérica automática:
 
 ```javascript
+// Splendid Farms
 'splendidfarms/administration/agricola/cultivos': lazy(() =>
   import('../../views/splendidfarms/administration/agricola/cultivos').then(
     (module) => ({ default: module.CultivoView })
   )
-)
+),
+
+// Grupo Espléndido - RH
+'grupoesplendido/administration/rh/empleados': lazy(() =>
+  import('../../views/grupoesplendido/rh/empleados').then(
+    (module) => ({ default: module.EmpleadosView })
+  )
+),
+'grupoesplendido/administration/rh/departamentos': lazy(() =>
+  import('../../views/grupoesplendido/rh/departamentos').then(
+    (module) => ({ default: module.DepartamentosView })
+  )
+),
 ```
 
 ### 3. Estructura de Módulos Personalizados
@@ -41,7 +54,9 @@ src/components/{empresa}/{app}/{modulo}/{submodulo}/
 └── EntidadFormModal.jsx
 ```
 
-**Referencia**: [CultivoView.jsx](src/views/splendidfarms/administration/agricola/cultivos/CultivoView.jsx) + [useCultivos.js](src/hooks/splendidfarms/administration/agricola/cultivos/useCultivos.js)
+**Referencias**:
+- Splendid Farms: `src/views/splendidfarms/administration/agricola/cultivos/`
+- Grupo Espléndido RH: `src/views/grupoesplendido/rh/empleados/`
 
 ### 4. Headers de Contexto (Obligatorios para auditoría)
 
@@ -50,11 +65,30 @@ Los hooks específicos DEBEN incluir headers X- para logging en backend:
 ```javascript
 const getHeaders = () => ({
   Authorization: `Bearer ${token}`,
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": "grupoesplendido",
   "X-Application-Slug": "administration",
-  "X-Module-Slug": "agricola",
-  "X-Submodule-Slug": "cultivos",
+  "X-Module-Slug": "rh",
+  "X-Submodule-Slug": "empleados",
 });
+```
+
+## Hooks Administrativos
+
+### useAdminSchedules - Horarios Globales
+
+```javascript
+import { useAdminSchedules } from "../../hooks/admin";
+
+const {
+  schedules,              // Todos los horarios globales
+  loading,
+  createSchedule,         // Crear horario global
+  updateSchedule,
+  deleteSchedule,
+  assignToEnterprise,     // Asignar horario a empresa
+  unassignFromEnterprise, // Desasignar de empresa
+  getSchedulesByEnterprise, // Filtrar por empresa
+} = useAdminSchedules();
 ```
 
 ## Imports y Componentes
@@ -63,6 +97,9 @@ const getHeaders = () => ({
 // Hooks globales - siempre desde índice central
 import { useAuth, useWorkspace, useAlert } from "../../hooks";
 import { useConfirm } from "../../contexts/ConfirmContext";
+
+// Hooks admin
+import { useAdminSchedules, useEnterprises } from "../../hooks/admin";
 
 // Componentes del sistema
 import { Modal, DynamicIcon, LoadingScreen, Button, Card, Badge } from "../components/sistema";
@@ -93,10 +130,15 @@ useModuleChannel(
 | Prefijo | Uso |
 |---------|-----|
 | `/api/auth/*` | Login, logout, user |
-| `/api/admin/*` | Panel admin |
+| `/api/admin/*` | Panel admin (empresas, horarios globales) |
+| `/api/admin/schedules` | CRUD horarios globales |
+| `/api/admin/schedules/{id}/assign` | Asignar horario a empresa |
 | `/api/{empresa}/{app}/{modulo}/{recurso}` | Rutas de negocio |
 
-**Ejemplo**: `/api/splendidfarms/administration/agricola/cultivos`
+**Ejemplos**:
+- `/api/splendidfarms/administration/agricola/cultivos`
+- `/api/grupoesplendido/administration/rh/empleados`
+- `/api/grupoesplendido/administration/rh/departamentos`
 
 ## Comandos
 

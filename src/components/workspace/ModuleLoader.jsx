@@ -183,33 +183,50 @@ const REGISTERED_MODULES = {
 
   // RH - Catálogos
   "grupoesplendido/rh/catalogos/departamentos": lazy(() =>
-    import("../../views/grupoesplendido/rh").then(
-      (module) => ({ default: module.DepartamentosView }),
-    ),
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.DepartamentosView,
+    })),
   ),
   "grupoesplendido/rh/catalogos/puestos": lazy(() =>
-    import("../../views/grupoesplendido/rh").then(
-      (module) => ({ default: module.PuestosView }),
-    ),
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.PuestosView,
+    })),
   ),
   "grupoesplendido/rh/catalogos/horarios": lazy(() =>
-    import("../../views/grupoesplendido/rh").then(
-      (module) => ({ default: module.HorariosView }),
-    ),
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.HorariosView,
+    })),
   ),
 
   // RH - Empleados
   "grupoesplendido/rh/empleados/lista": lazy(() =>
-    import("../../views/grupoesplendido/rh").then(
-      (module) => ({ default: module.EmpleadosView }),
-    ),
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.EmpleadosView,
+    })),
   ),
 
   // RH - Asistencia
   "grupoesplendido/rh/asistencia/registros": lazy(() =>
-    import("../../views/grupoesplendido/rh").then(
-      (module) => ({ default: module.AsistenciaView }),
-    ),
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.AsistenciaView,
+    })),
+  ),
+  "grupoesplendido/rh/asistencia/checador": lazy(() =>
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.ChecadorView,
+    })),
+  ),
+
+  // RH - Gestión
+  "grupoesplendido/rh/gestion/vacaciones": lazy(() =>
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.VacacionesView,
+    })),
+  ),
+  "grupoesplendido/rh/gestion/incidencias": lazy(() =>
+    import("../../views/grupoesplendido/rh").then((module) => ({
+      default: module.IncidenciasView,
+    })),
   ),
 
   // Ejemplo de submódulos personalizados:

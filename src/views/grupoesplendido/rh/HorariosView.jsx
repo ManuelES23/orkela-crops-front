@@ -4,7 +4,8 @@ import { Clock, Plus, Edit, Trash2, Calendar, Sun, Moon } from "lucide-react";
 import { useWorkSchedules } from "../../../hooks/grupoesplendido/rh";
 import { useAlert } from "../../../hooks";
 import { useConfirm } from "../../../contexts/ConfirmContext";
-import { Modal, Badge } from "../../../components/sistema";
+import { useWorkspace } from "../../../contexts/WorkspaceContext";
+import { Modal, Badge, DynamicIcon } from "../../../components/sistema";
 
 const DAYS_OF_WEEK = [
   { key: "monday", label: "Lunes" },
@@ -206,7 +207,7 @@ const ScheduleFormModal = ({ isOpen, onClose, schedule, onSave }) => {
               className={`flex items-center gap-4 p-3 rounded-lg border ${
                 formData.days[key]?.active
                   ? "bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600"
-                  : "bg-gray-50 dark:bg-gray-800 border-gray-100 dark:border-gray-700"
+                  : "bg-gray-50 dark:bg-gray-800 border-gray-100 dark:border-gray-600"
               }`}
             >
               <div className='w-28'>
@@ -284,7 +285,7 @@ const ScheduleFormModal = ({ isOpen, onClose, schedule, onSave }) => {
           </label>
         </div>
 
-        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-700'>
+        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-600'>
           <button
             type='button'
             onClick={onClose}
@@ -305,6 +306,7 @@ const ScheduleFormModal = ({ isOpen, onClose, schedule, onSave }) => {
 };
 
 export const HorariosView = () => {
+  const { submodule } = useWorkspace();
   const { schedules, loading, createSchedule, updateSchedule, deleteSchedule } =
     useWorkSchedules();
 
@@ -340,11 +342,14 @@ export const HorariosView = () => {
 
   const handleSave = async (data) => {
     try {
+      // Agregar enterprise_id para Grupo Espléndido
+      const payload = { ...data, enterprise_id: 4 };
+
       if (selectedSchedule) {
-        await updateSchedule(selectedSchedule.id, data);
+        await updateSchedule(selectedSchedule.id, payload);
         alert.success("Horario actualizado");
       } else {
-        await createSchedule(data);
+        await createSchedule(payload);
         alert.success("Horario creado");
       }
       setIsModalOpen(false);
@@ -383,11 +388,14 @@ export const HorariosView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
-            <Clock className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "Clock"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-              Horarios de Trabajo
+              {submodule?.name || "Horarios de Trabajo"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {schedules?.length || 0} horarios configurados
@@ -413,7 +421,7 @@ export const HorariosView = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-500 transition-all p-5 group'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-600 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-500 transition-all p-5 group'
             >
               <div className='flex justify-between items-start mb-4'>
                 <div className='flex items-center gap-3'>
@@ -480,7 +488,7 @@ export const HorariosView = () => {
                 })}
               </div>
 
-              <div className='flex justify-end gap-2 pt-3 border-t dark:border-gray-700'>
+              <div className='flex justify-end gap-2 pt-3 border-t dark:border-gray-600'>
                 <button
                   onClick={() => handleEdit(schedule)}
                   className='flex items-center gap-2 px-3 py-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors text-sm font-medium'

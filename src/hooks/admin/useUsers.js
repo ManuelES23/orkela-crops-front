@@ -150,6 +150,16 @@ export const useUsers = () => {
     }
   };
 
+  const fetchAvailableEmployees = async (enterpriseId = null) => {
+    try {
+      const data = await usersAPI.getAvailableEmployees(enterpriseId);
+      return data;
+    } catch (err) {
+      console.error("Error fetching available employees:", err);
+      throw err;
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
   }, []);
@@ -163,6 +173,7 @@ export const useUsers = () => {
     deleteUser,
     assignEnterprises,
     assignApplications,
+    fetchAvailableEmployees,
     refetch: fetchUsers,
   };
 };

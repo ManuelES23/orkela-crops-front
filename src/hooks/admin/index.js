@@ -14,3 +14,4 @@ export { useSubmodules } from "./useSubmodules";
 export { useUsers, useUser } from "./useUsers";
 export { useUserPermissions } from "./useUserPermissions";
 export { useHierarchicalPermissions } from "./useHierarchicalPermissions";
+export { useAdminSchedules } from "./useAdminSchedules";

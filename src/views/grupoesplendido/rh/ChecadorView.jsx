@@ -174,14 +174,12 @@ export const ChecadorView = () => {
               {lastCheck.employee && (
                 <>
                   <h2 className='text-3xl font-bold text-white mb-2'>
-                    {lastCheck.employee.firstName ||
-                      lastCheck.employee.first_name}{" "}
-                    {lastCheck.employee.lastName ||
-                      lastCheck.employee.last_name}
+                    {lastCheck.employee.full_name ||
+                      `${lastCheck.employee.firstName || lastCheck.employee.first_name} ${lastCheck.employee.lastName || lastCheck.employee.last_name}`}
                   </h2>
                   <p className='text-blue-200 text-lg mb-4'>
-                    {lastCheck.employee.employeeNumber ||
-                      lastCheck.employee.employee_number}
+                    {lastCheck.employee.employee_number ||
+                      lastCheck.employee.employeeNumber}
                   </p>
                 </>
               )}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Briefcase,
   Plus,
@@ -10,6 +10,10 @@ import {
   Search,
   Building2,
   FolderTree,
+  LayoutGrid,
+  List,
+  TrendingUp,
+  Award,
 } from "lucide-react";
 import Select from "react-select";
 import {
@@ -18,7 +22,8 @@ import {
 } from "../../../hooks/grupoesplendido/rh";
 import { useAlert } from "../../../hooks";
 import { useConfirm } from "../../../contexts/ConfirmContext";
-import { Modal, Badge } from "../../../components/sistema";
+import { useWorkspace } from "../../../contexts/WorkspaceContext";
+import { Modal, Badge, DynamicIcon } from "../../../components/sistema";
 import { enterprisesAPI } from "../../../services/api";
 
 // Estilos personalizados para react-select
@@ -300,7 +305,7 @@ const PositionFormModal = ({
         </div>
 
         {/* Botones */}
-        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-700'>
+        <div className='flex justify-end gap-3 pt-4 border-t dark:border-gray-600'>
           <button
             type='button'
             onClick={onClose}
@@ -322,6 +327,7 @@ const PositionFormModal = ({
 };
 
 export const PuestosView = () => {
+  const { submodule } = useWorkspace();
   const { positions, loading, createPosition, updatePosition, deletePosition } =
     usePositions();
 
@@ -333,8 +339,10 @@ export const PuestosView = () => {
   const [selectedPosition, setSelectedPosition] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterDepartment, setFilterDepartment] = useState("");
+  const [filterEnterprise, setFilterEnterprise] = useState("");
   const [enterprises, setEnterprises] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [viewMode, setViewMode] = useState("grid"); // grid | list
 
   useEffect(() => {
     loadDepartments();
@@ -401,8 +409,20 @@ export const PuestosView = () => {
       !filterDepartment ||
       String(pos.departmentId || pos.department_id) ===
         String(filterDepartment);
-    return matchesSearch && matchesDepartment;
+    const matchesEnterprise =
+      !filterEnterprise ||
+      String(pos.enterpriseId || pos.enterprise_id) ===
+        String(filterEnterprise);
+    return matchesSearch && matchesDepartment && matchesEnterprise;
   });
+
+  // Filtrar departamentos por empresa seleccionada
+  const filteredDepartments = departments.filter(
+    (dept) =>
+      !filterEnterprise ||
+      String(dept.enterpriseId || dept.enterprise_id) ===
+        String(filterEnterprise),
+  );
 
   const formatCurrency = (value) => {
     if (!value) return "-";
@@ -426,11 +446,14 @@ export const PuestosView = () => {
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/25'>
-            <Briefcase className='w-8 h-8 text-white' />
+            <DynamicIcon
+              name={submodule?.icon || "Briefcase"}
+              className='w-8 h-8 text-white'
+            />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-              Catálogo de Puestos
+              {submodule?.name || "Catálogo de Puestos"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {positions?.length || 0} puestos registrados
@@ -438,17 +461,45 @@ export const PuestosView = () => {
           </div>
         </div>
 
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' />
-          Nuevo Puesto
-        </button>
+        <div className='flex items-center gap-3'>
+          {/* Toggle Vista */}
+          <div className='flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1'>
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
+                viewMode === "grid"
+                  ? "bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <LayoutGrid size={16} />
+              <span className='hidden sm:inline'>Tarjetas</span>
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
+                viewMode === "list"
+                  ? "bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <List size={16} />
+              <span className='hidden sm:inline'>Lista</span>
+            </button>
+          </div>
+
+          <button
+            onClick={handleCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' />
+            Nuevo Puesto
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
-      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-6'>
+      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-600 p-4 mb-6'>
         <div className='flex flex-col md:flex-row gap-4'>
           <div className='flex-1 relative'>
             <Search
@@ -464,14 +515,31 @@ export const PuestosView = () => {
             />
           </div>
           <select
+            value={filterEnterprise}
+            onChange={(e) => {
+              setFilterEnterprise(e.target.value);
+              setFilterDepartment(""); // Reset departamento
+            }}
+            className='px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white min-w-[180px]'
+          >
+            <option value=''>Todas las empresas</option>
+            {enterprises.map((ent) => (
+              <option key={ent.id} value={ent.id}>
+                {ent.name}
+              </option>
+            ))}
+          </select>
+          <select
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
             className='px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white min-w-[200px]'
           >
             <option value=''>Todos los departamentos</option>
-            {departments.map((dept) => (
+            {filteredDepartments.map((dept) => (
               <option key={dept.id} value={dept.id}>
-                {dept.enterprise?.name && `[${dept.enterprise.name}] `}
+                {!filterEnterprise &&
+                  dept.enterprise?.name &&
+                  `[${dept.enterprise.name}] `}
                 {dept.name}
               </option>
             ))}
@@ -481,108 +549,266 @@ export const PuestosView = () => {
 
       {/* Lista de puestos */}
       {filteredPositions && filteredPositions.length > 0 ? (
-        <div className='space-y-3'>
-          {filteredPositions.map((position, index) => (
+        <AnimatePresence mode='wait'>
+          {viewMode === "grid" ? (
+            /* Vista Grid - Tarjetas */
             <motion.div
-              key={position.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.03 }}
-              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-500 transition-all overflow-hidden group'
+              key='grid'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
             >
-              <div className='flex items-center gap-4 p-4'>
-                {/* Código/ID Badge */}
-                <div className='flex-shrink-0'>
-                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-600 group-hover:border-indigo-200 dark:group-hover:border-indigo-500 transition-colors'>
-                    <span className='text-xs font-bold text-gray-600 dark:text-gray-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors'>
-                      {position.code || `#${position.id}`}
-                    </span>
-                  </div>
-                </div>
+              {filteredPositions.map((position, index) => (
+                <motion.div
+                  key={position.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-600 hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-500 transition-all overflow-hidden group'
+                >
+                  {/* Header de la tarjeta con gradiente */}
+                  <div className='relative h-24 bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 p-4'>
+                    <div className='absolute top-3 right-3 flex gap-1'>
+                      <button
+                        onClick={() => handleEdit(position)}
+                        className='p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur-sm'
+                        title='Editar'
+                      >
+                        <Edit size={14} className='text-white' />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(position)}
+                        className='p-1.5 bg-white/20 hover:bg-red-500/80 rounded-lg transition-colors backdrop-blur-sm'
+                        title='Eliminar'
+                      >
+                        <Trash2 size={14} className='text-white' />
+                      </button>
+                    </div>
 
-                {/* Icono */}
-                <div className='flex-shrink-0'>
-                  <div className='w-14 h-14 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform'>
-                    <Briefcase className='w-7 h-7 text-white' />
-                  </div>
-                </div>
+                    {/* Badge de código */}
+                    <div className='absolute bottom-3 left-4'>
+                      <span className='px-2 py-1 bg-white/20 backdrop-blur-sm rounded-md text-xs font-bold text-white'>
+                        {position.code || `#${position.id}`}
+                      </span>
+                    </div>
 
-                {/* Info principal */}
-                <div className='flex-1 min-w-0'>
-                  <div className='flex items-center gap-2 mb-1'>
-                    <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate'>
-                      {position.name}
-                    </h3>
-                    <Badge
-                      variant={
-                        position.isActive || position.is_active
-                          ? "success"
-                          : "secondary"
-                      }
-                    >
-                      {position.isActive || position.is_active
-                        ? "Activo"
-                        : "Inactivo"}
-                    </Badge>
+                    {/* Ícono flotante */}
+                    <div className='absolute -bottom-6 right-4 w-14 h-14 bg-white dark:bg-gray-700 rounded-xl shadow-lg flex items-center justify-center border-2 border-white dark:border-gray-600 group-hover:scale-110 transition-transform'>
+                      <Briefcase className='w-7 h-7 text-indigo-600 dark:text-indigo-400' />
+                    </div>
                   </div>
-                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400'>
-                    {position.enterprise?.name && (
-                      <span className='flex items-center gap-1'>
-                        <Building2 size={14} />
-                        {position.enterprise.name}
-                      </span>
-                    )}
-                    {position.department?.name && (
-                      <span className='flex items-center gap-1'>
-                        <FolderTree size={14} />
-                        {position.department.name}
-                      </span>
-                    )}
-                    <span className='flex items-center gap-1'>
-                      <DollarSign size={14} />
-                      {formatCurrency(
-                        position.minSalary || position.min_salary,
-                      )}{" "}
-                      -{" "}
-                      {formatCurrency(
-                        position.maxSalary || position.max_salary,
+
+                  {/* Contenido */}
+                  <div className='p-4 pt-10'>
+                    <div className='mb-3'>
+                      <div className='flex items-center gap-2 mb-1'>
+                        <h3 className='font-bold text-gray-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors'>
+                          {position.name}
+                        </h3>
+                        {!(position.isActive ?? position.is_active ?? true) && (
+                          <span className='px-1.5 py-0.5 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs rounded font-medium'>
+                            Inactivo
+                          </span>
+                        )}
+                      </div>
+                      {position.description && (
+                        <p className='text-sm text-gray-500 dark:text-gray-400 line-clamp-2'>
+                          {position.description}
+                        </p>
                       )}
-                    </span>
-                    <span className='flex items-center gap-1'>
-                      <Users size={14} />
-                      {position.employeesCount ||
-                        position.employees_count ||
-                        0}{" "}
-                      empleados
-                    </span>
-                  </div>
-                  {position.description && (
-                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-1'>
-                      {position.description}
-                    </p>
-                  )}
-                </div>
+                    </div>
 
-                {/* Acciones */}
-                <div className='flex-shrink-0 flex items-center gap-2'>
-                  <button
-                    onClick={() => handleEdit(position)}
-                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:hover:border-blue-700 font-medium text-sm'
+                    {/* Info de empresa y departamento */}
+                    <div className='space-y-2 mb-4'>
+                      {position.enterprise?.name && (
+                        <div className='flex items-center gap-2 text-sm'>
+                          <Building2
+                            size={14}
+                            className='text-gray-400 shrink-0'
+                          />
+                          <span className='text-gray-600 dark:text-gray-400 truncate'>
+                            {position.enterprise.name}
+                          </span>
+                        </div>
+                      )}
+                      {position.department?.name && (
+                        <div className='flex items-center gap-2 text-sm'>
+                          <FolderTree
+                            size={14}
+                            className='text-gray-400 shrink-0'
+                          />
+                          <span className='text-gray-600 dark:text-gray-400 truncate'>
+                            {position.department.name}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Stats de salario y empleados */}
+                    <div className='flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700'>
+                      <div className='flex items-center gap-1.5'>
+                        <div className='p-1.5 bg-green-100 dark:bg-green-900/30 rounded-lg'>
+                          <TrendingUp
+                            size={14}
+                            className='text-green-600 dark:text-green-400'
+                          />
+                        </div>
+                        <div className='text-xs'>
+                          <p className='text-gray-500 dark:text-gray-400'>
+                            Salario
+                          </p>
+                          <p className='font-semibold text-gray-800 dark:text-gray-200'>
+                            {formatCurrency(
+                              position.minSalary || position.min_salary,
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <div className='flex items-center gap-1.5'>
+                        <div className='p-1.5 bg-purple-100 dark:bg-purple-900/30 rounded-lg'>
+                          <Users
+                            size={14}
+                            className='text-purple-600 dark:text-purple-400'
+                          />
+                        </div>
+                        <div className='text-xs text-right'>
+                          <p className='text-gray-500 dark:text-gray-400'>
+                            Empleados
+                          </p>
+                          <p className='font-semibold text-gray-800 dark:text-gray-200'>
+                            {position.employeesCount ||
+                              position.employees_count ||
+                              0}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            /* Vista Lista - Tabla */
+            <motion.div
+              key='list'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-600 overflow-hidden'
+            >
+              {/* Header de tabla */}
+              <div className='grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-600 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                <div className='col-span-3'>Puesto</div>
+                <div className='col-span-2'>Empresa</div>
+                <div className='col-span-2'>Departamento</div>
+                <div className='col-span-2'>Rango Salarial</div>
+                <div className='col-span-1 text-center'>Empleados</div>
+                <div className='col-span-1 text-center'>Estado</div>
+                <div className='col-span-1 text-right'>Acciones</div>
+              </div>
+
+              {/* Filas */}
+              <div className='divide-y divide-gray-100 dark:divide-gray-700'>
+                {filteredPositions.map((position, index) => (
+                  <motion.div
+                    key={position.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: index * 0.02 }}
+                    className='grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors group'
                   >
-                    <Edit className='w-4 h-4' />
-                    <span className='hidden sm:inline'>Editar</span>
-                  </button>
-                  <button
-                    onClick={() => handleDelete(position)}
-                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:hover:border-red-700'
-                  >
-                    <Trash2 className='w-4 h-4' />
-                  </button>
-                </div>
+                    {/* Puesto */}
+                    <div className='col-span-3 flex items-center gap-3 min-w-0'>
+                      <div className='shrink-0 w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center'>
+                        <Briefcase className='w-5 h-5 text-white' />
+                      </div>
+                      <div className='min-w-0'>
+                        <p className='font-medium text-gray-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors'>
+                          {position.name}
+                        </p>
+                        <p className='text-xs text-gray-500 dark:text-gray-400'>
+                          {position.code || `#${position.id}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Empresa */}
+                    <div className='col-span-2 min-w-0'>
+                      <p className='text-sm text-gray-700 dark:text-gray-300 truncate'>
+                        {position.enterprise?.name || "-"}
+                      </p>
+                    </div>
+
+                    {/* Departamento */}
+                    <div className='col-span-2 min-w-0'>
+                      <p className='text-sm text-gray-700 dark:text-gray-300 truncate'>
+                        {position.department?.name || "-"}
+                      </p>
+                    </div>
+
+                    {/* Salario */}
+                    <div className='col-span-2'>
+                      <p className='text-sm font-medium text-gray-800 dark:text-gray-200'>
+                        {formatCurrency(
+                          position.minSalary || position.min_salary,
+                        )}
+                      </p>
+                      <p className='text-xs text-gray-500 dark:text-gray-400'>
+                        hasta{" "}
+                        {formatCurrency(
+                          position.maxSalary || position.max_salary,
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Empleados */}
+                    <div className='col-span-1 text-center'>
+                      <span className='inline-flex items-center justify-center w-8 h-8 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-lg text-sm font-semibold'>
+                        {position.employeesCount ||
+                          position.employees_count ||
+                          0}
+                      </span>
+                    </div>
+
+                    {/* Estado */}
+                    <div className='col-span-1 text-center'>
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                          (position.isActive ?? position.is_active ?? true)
+                            ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400"
+                            : "bg-gray-100 dark:bg-gray-600 text-gray-600 dark:text-gray-300"
+                        }`}
+                      >
+                        {(position.isActive ?? position.is_active ?? true)
+                          ? "Activo"
+                          : "Inactivo"}
+                      </span>
+                    </div>
+
+                    {/* Acciones */}
+                    <div className='col-span-1 flex items-center justify-end gap-1'>
+                      <button
+                        onClick={() => handleEdit(position)}
+                        className='p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors'
+                        title='Editar'
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(position)}
+                        className='p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors'
+                        title='Eliminar'
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
               </div>
             </motion.div>
-          ))}
-        </div>
+          )}
+        </AnimatePresence>
       ) : (
         <div className='text-center py-20 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-700'>
           <div className='inline-block p-6 bg-white dark:bg-gray-800 rounded-full shadow-lg mb-6'>

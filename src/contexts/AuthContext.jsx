@@ -126,7 +126,13 @@ export function AuthProvider({ children }) {
     try {
       await authAPI.logout();
     } catch (error) {
-      console.error("Logout error:", error);
+      // 401 es esperado si el token ya expiró, no es un error real
+      if (
+        !error.message?.includes("Unauthenticated") &&
+        !error.message?.includes("401")
+      ) {
+        console.error("Logout error:", error);
+      }
     } finally {
       removeAuthToken();
       // Limpiar sessionStorage para que la cortina de bienvenida se muestre de nuevo

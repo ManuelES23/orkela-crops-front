@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
 
 /**
  * Hook para el checador de asistencia (kiosco/terminal)
@@ -48,9 +49,20 @@ export const useTimeClock = () => {
         }),
       });
 
-      setLastCheck(response);
+      // Normalizar respuesta para el frontend
+      const normalizedResponse = {
+        success: response.success,
+        type: response.type,
+        message: response.message,
+        employee: response.data?.employee,
+        time: response.data?.check_time || response.data?.check_out_time,
+        lateMinutes: response.data?.late_minutes || 0,
+        hoursWorked: response.data?.hours_worked,
+      };
+
+      setLastCheck(normalizedResponse);
       await loadTodayChecks();
-      return response;
+      return normalizedResponse;
     } catch (err) {
       setError(err.message);
       throw err;
@@ -75,9 +87,20 @@ export const useTimeClock = () => {
           }),
         });
 
-        setLastCheck(response);
+        // Normalizar respuesta para el frontend
+        const normalizedResponse = {
+          success: response.success,
+          type: response.type,
+          message: response.message,
+          employee: response.data?.employee,
+          time: response.data?.check_time || response.data?.check_out_time,
+          lateMinutes: response.data?.late_minutes || 0,
+          hoursWorked: response.data?.hours_worked,
+        };
+
+        setLastCheck(normalizedResponse);
         await loadTodayChecks();
-        return response;
+        return normalizedResponse;
       } catch (err) {
         setError(err.message);
         throw err;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchAPI } from "../../../services/api";
 
 /**
@@ -14,6 +14,7 @@ export const useEmployees = (autoLoad = true, initialFilters = {}) => {
     perPage: 15,
     total: 0,
   });
+  const hasFetched = useRef(false);
 
   const getContextHeaders = () => ({
     "X-Enterprise-Slug": "grupoesplendido",
@@ -27,11 +28,20 @@ export const useEmployees = (autoLoad = true, initialFilters = {}) => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams({
-        page: params.page || 1,
-        per_page: params.perPage || 15,
-        ...params,
-      }).toString();
+      // Filtrar parámetros undefined/null/vacíos
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(
+          ([, v]) => v !== undefined && v !== null && v !== "",
+        ),
+      );
+
+      const queryParams = {
+        page: cleanParams.page || 1,
+        per_page: cleanParams.perPage || cleanParams.per_page || 15,
+        ...cleanParams,
+      };
+
+      const queryString = new URLSearchParams(queryParams).toString();
 
       const endpoint = `/grupoesplendido/rh/empleados?${queryString}`;
 
@@ -196,9 +206,11 @@ export const useEmployees = (autoLoad = true, initialFilters = {}) => {
   );
 
   useEffect(() => {
-    if (autoLoad) {
+    if (autoLoad && !hasFetched.current) {
+      hasFetched.current = true;
       loadEmployees(initialFilters);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLoad]);
 
   return {

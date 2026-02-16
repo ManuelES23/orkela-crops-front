@@ -4,3 +4,6 @@ export { useEmployees } from "./useEmployees";
 export { useWorkSchedules } from "./useWorkSchedules";
 export { useAttendance } from "./useAttendance";
 export { useTimeClock } from "./useTimeClock";
+export { useVacations } from "./useVacations";
+export { useIncidents } from "./useIncidents";
+export { useIncidentTypes } from "./useIncidentTypes";

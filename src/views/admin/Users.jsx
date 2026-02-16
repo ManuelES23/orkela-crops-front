@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useUsers, useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 const Users = () => {
-  const { users, loading, error, createUser, updateUser, deleteUser } =
+  const { users, loading, error, createUser, updateUser, deleteUser, fetchAvailableEmployees } =
     useUsers();
   const { enterprises } = useEnterprises();
   const alert = useAlert();
@@ -29,13 +29,30 @@ const Users = () => {
   const [showModal, setShowModal] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [availableEmployees, setAvailableEmployees] = useState([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     phone: "",
     role: "user",
+    employeeId: null,
   });
+
+  const loadAvailableEmployees = useCallback(async () => {
+    try {
+      setLoadingEmployees(true);
+      const employees = await fetchAvailableEmployees();
+      setAvailableEmployees(employees || []);
+    } catch (err) {
+      console.error("Error loading employees:", err);
+      alert.error("Error al cargar empleados disponibles");
+    } finally {
+      setLoadingEmployees(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
@@ -105,8 +122,10 @@ const Users = () => {
       password: "",
       phone: "",
       role: "user",
+      employeeId: null,
     });
     setSelectedUser(null);
+    setAvailableEmployees([]);
   };
 
   const filteredUsers =
@@ -273,6 +292,9 @@ const Users = () => {
         formData={formData}
         setFormData={setFormData}
         onSubmit={selectedUser ? handleUpdateUser : handleCreateUser}
+        availableEmployees={availableEmployees}
+        loadingEmployees={loadingEmployees}
+        onLoadEmployees={loadAvailableEmployees}
       />
 
       {/* Modal Gestionar Permisos Jerárquicos */}

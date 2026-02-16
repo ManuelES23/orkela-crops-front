@@ -22,8 +22,15 @@ export const useAttendance = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/grupoesplendido/rh/asistencia?${queryString}`;
+      // Limpiar parámetros undefined o vacíos
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(
+          ([_, v]) => v !== undefined && v !== "" && v !== null,
+        ),
+      );
+
+      const queryString = new URLSearchParams(cleanParams).toString();
+      const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
 
       const response = await fetchAPI(endpoint, {
         headers: getContextHeaders(),
@@ -98,6 +105,30 @@ export const useAttendance = () => {
     return response.data;
   }, []);
 
+  // Función para obtener registros sin afectar el estado (para exportación)
+  const fetchRecordsForExport = useCallback(async (params = {}) => {
+    try {
+      // Limpiar parámetros undefined o vacíos
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(
+          ([_, v]) => v !== undefined && v !== "" && v !== null,
+        ),
+      );
+
+      const queryString = new URLSearchParams(cleanParams).toString();
+      const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
+
+      const response = await fetchAPI(endpoint, {
+        headers: getContextHeaders(),
+      });
+
+      return response.data?.data || response.data || [];
+    } catch (err) {
+      console.error("Error al obtener registros para exportar:", err);
+      throw err;
+    }
+  }, []);
+
   return {
     records,
     loading,
@@ -109,6 +140,7 @@ export const useAttendance = () => {
     updateRecord,
     deleteRecord,
     getReport,
+    fetchRecordsForExport,
   };
 };
 
