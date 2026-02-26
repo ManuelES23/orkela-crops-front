@@ -15,6 +15,9 @@ import ApplicationSelector from "./views/workspace/ApplicationSelector";
 import Dashboard from "./views/workspace/Dashboard";
 import Unauthorized from "./views/Unauthorized";
 
+// Sistema Views
+import { ProfileView } from "./views/sistema";
+
 // Layouts
 import LayoutAdmin from "./layouts/LayoutAdmin";
 
@@ -27,6 +30,7 @@ import AdminModules from "./views/admin/Modules";
 import AdminSubmodules from "./views/admin/Submodules";
 import AdminPermissions from "./views/admin/Permissions";
 import AdminSettings from "./views/admin/Settings";
+import AdminApprovalConfig from "./views/admin/ApprovalConfig";
 import { LogsView } from "./views/admin/logs";
 import SubmodulePermissionTypes from "./views/admin/SubmodulePermissionTypes";
 
@@ -71,6 +75,16 @@ const router = createBrowserRouter([
   {
     path: "/checador",
     element: <ChecadorView />,
+    errorElement: <ErrorBoundary />,
+  },
+  // Ruta de Perfil del usuario
+  {
+    path: "/profile",
+    element: (
+      <ProtectedRoute>
+        <ProfileView />
+      </ProtectedRoute>
+    ),
     errorElement: <ErrorBoundary />,
   },
   {
@@ -169,6 +183,10 @@ const router = createBrowserRouter([
       {
         path: "settings",
         element: <AdminSettings />,
+      },
+      {
+        path: "approval-config",
+        element: <AdminApprovalConfig />,
       },
     ],
   },

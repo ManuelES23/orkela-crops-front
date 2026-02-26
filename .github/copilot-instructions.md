@@ -28,14 +28,14 @@ Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](
 ),
 
 // Grupo Espléndido - RH
-'grupoesplendido/administration/rh/empleados': lazy(() =>
+'grupoesplendido/rh/empleados': lazy(() =>
   import('../../views/grupoesplendido/rh/empleados').then(
     (module) => ({ default: module.EmpleadosView })
   )
 ),
-'grupoesplendido/administration/rh/departamentos': lazy(() =>
-  import('../../views/grupoesplendido/rh/departamentos').then(
-    (module) => ({ default: module.DepartamentosView })
+'grupoesplendido/rh/vacaciones': lazy(() =>
+  import('../../views/grupoesplendido/rh/vacaciones').then(
+    (module) => ({ default: module.VacacionesView })
   )
 ),
 ```
@@ -43,21 +43,16 @@ Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](
 ### 3. Estructura de Módulos Personalizados
 
 ```
-src/views/{empresa}/{app}/{modulo}/{submodulo}/
-├── index.js        # export { default as EntidadView } from "./EntidadView"
+src/views/{empresa}/{modulo}/{submodulo}/
+├── index.js           # export { default as EntidadView } from "./EntidadView"
 └── EntidadView.jsx
 
-src/hooks/{empresa}/{app}/{modulo}/{submodulo}/
-└── useEntidad.js   # Hook CRUD con tiempo real
+src/hooks/{empresa}/{modulo}/{submodulo}/
+└── useEntidad.js      # Hook CRUD con tiempo real
 
-src/components/{empresa}/{app}/{modulo}/{submodulo}/
+src/components/{empresa}/{modulo}/{submodulo}/
 └── EntidadFormModal.jsx
 ```
-
-**Referencias**:
-
-- Splendid Farms: `src/views/splendidfarms/administration/agricola/cultivos/`
-- Grupo Espléndido RH: `src/views/grupoesplendido/rh/empleados/`
 
 ### 4. Headers de Contexto (Obligatorios para auditoría)
 
@@ -67,13 +62,63 @@ Los hooks específicos DEBEN incluir headers X- para logging en backend:
 const getHeaders = () => ({
   Authorization: `Bearer ${token}`,
   "X-Enterprise-Slug": "grupoesplendido",
-  "X-Application-Slug": "administration",
-  "X-Module-Slug": "rh",
-  "X-Submodule-Slug": "empleados",
+  "X-Application-Slug": "rh",
+  "X-Module-Slug": "gestion",
+  "X-Submodule-Slug": "vacaciones",
 });
 ```
 
-## Hooks Administrativos
+## Hooks del Sistema
+
+### useNotifications - Notificaciones
+
+```javascript
+import { useNotifications } from "../../hooks/sistema";
+
+const {
+  notifications,        // Lista de notificaciones activas
+  unreadCount,          // Contador de no leídas
+  loading,
+  markAsRead,           // (id) => void
+  markAllAsRead,        // () => void
+  dismiss,              // (id) => void
+  dismissAllRead,       // () => void
+  refresh,              // () => void
+} = useNotifications();
+
+// Las notificaciones se actualizan en tiempo real via WebSocket
+```
+
+### useProfile - Perfil de Usuario
+
+```javascript
+import { useProfile } from "../../hooks/sistema";
+
+const {
+  profile,              // Datos del perfil
+  loading,
+  updateProfile,        // (data) => Promise
+  updatePhoto,          // (file) => Promise
+  changePassword,       // (current, new, confirm) => Promise
+} = useProfile();
+```
+
+### useProfileVacations - Vacaciones desde Perfil
+
+```javascript
+import { useProfileVacations } from "../../hooks/sistema";
+
+const {
+  vacationInfo,         // { balance, history, blockedDates }
+  loading,
+  requestVacation,      // (startDate, endDate, notes) => Promise
+  cancelRequest,        // (id) => Promise
+  refresh,              // () => void
+} = useProfileVacations();
+
+// vacationInfo.balance = { totalDays, usedDays, pendingDays, availableDays, yearsWorked }
+// vacationInfo.blockedDates = ['2025-12-25', '2025-12-31', ...] // Días ya solicitados/aprobados
+```
 
 ### useAdminSchedules - Horarios Globales
 
@@ -81,59 +126,85 @@ const getHeaders = () => ({
 import { useAdminSchedules } from "../../hooks/admin";
 
 const {
-  schedules, // Todos los horarios globales
+  schedules,
   loading,
-  createSchedule, // Crear horario global
+  createSchedule,
   updateSchedule,
   deleteSchedule,
-  assignToEnterprise, // Asignar horario a empresa
-  unassignFromEnterprise, // Desasignar de empresa
-  getSchedulesByEnterprise, // Filtrar por empresa
+  assignToEnterprise,
+  unassignFromEnterprise,
+  getSchedulesByEnterprise,
 } = useAdminSchedules();
 ```
 
-## Imports y Componentes
+## Contextos Disponibles
 
 ```javascript
-// Hooks globales - siempre desde índice central
-import { useAuth, useWorkspace, useAlert } from "../../hooks";
-import { useConfirm } from "../../contexts/ConfirmContext";
+// Autenticación
+import { useAuth } from "../contexts/AuthContext";
+const { user, token, login, logout, isAuthenticated } = useAuth();
 
-// Hooks admin
-import { useAdminSchedules, useEnterprises } from "../../hooks/admin";
+// Workspace (empresa, app actual)
+import { useWorkspace } from "../contexts/WorkspaceContext";
+const { currentEnterprise, currentApplication, permissions } = useWorkspace();
 
-// Componentes del sistema
-import {
-  Modal,
-  DynamicIcon,
-  LoadingScreen,
-  Button,
-  Card,
-  Badge,
-} from "../components/sistema";
+// Alertas toast
+import { useAlert } from "../contexts/AlertContext";
+const alert = useAlert();
+alert.success("Guardado correctamente");
+alert.error("Error al guardar");
+alert.warning("Advertencia");
+alert.info("Información");
 
-// APIs por dominio
-import { authAPI, enterprisesAPI, applicationsAPI } from "../services/api";
+// Confirmaciones modales
+import { useConfirm } from "../contexts/ConfirmContext";
+const { confirmDelete, confirmAction } = useConfirm();
+await confirmDelete("¿Eliminar este registro?");
+await confirmAction({
+  title: "Confirmar acción",
+  message: "¿Estás seguro?",
+  confirmText: "Sí, continuar",
+  cancelText: "Cancelar"
+});
 ```
 
-**Contextos disponibles**: `useAuth()` (usuario, login/logout), `useWorkspace()` (empresa, app, permisos), `useAlert()` (.success/.error/.warning/.info), `useConfirm()` (confirmDelete)
+## Componentes del Sistema
+
+```javascript
+import {
+  Modal,              // Modal genérico
+  DynamicIcon,        // Renderiza iconos por nombre
+  LoadingScreen,      // Pantalla de carga
+  Button,             // Botón estilizado
+  Card,               // Tarjeta contenedora
+  Badge,              // Etiqueta de estado
+  NotificationsPanel, // Panel de notificaciones (topbar)
+} from "../components/sistema";
+```
 
 ## Tiempo Real (Laravel Reverb)
 
-```javascript
-import { useModuleChannel, useUserNotifications } from "../hooks";
+### Hooks de Echo
 
-// Escuchar eventos del módulo - NO actualizar estado local en CRUD, esperar broadcast
+```javascript
+import { useModuleChannel, useUserNotifications, useVacationChannel } from "../hooks";
+
+// Escuchar eventos del módulo
 useModuleChannel(
-  {
-    enterprise: "splendidfarms",
-    application: "administration",
-    module: "agricola",
-  },
+  { enterprise: "splendidfarms", application: "administration", module: "agricola" },
   "cultivo.updated",
-  (event) => {
-    /* action: created|updated|deleted, data: {...} */
-  },
+  (event) => { /* action: created|updated|deleted, data: {...} */ }
+);
+
+// Notificaciones personales del usuario (automático en NotificationsPanel)
+useUserNotifications((notification) => {
+  console.log("Nueva notificación:", notification);
+});
+
+// Cambios en vacaciones (para vista de RH)
+useVacationChannel(
+  "grupoesplendido",
+  (event) => { /* action: created|approved|rejected|cancelled, data: {...} */ }
 );
 ```
 
@@ -144,21 +215,50 @@ useModuleChannel(
 | Prefijo                                   | Uso                                       |
 | ----------------------------------------- | ----------------------------------------- |
 | `/api/auth/*`                             | Login, logout, user                       |
+| `/api/profile/*`                          | Perfil, foto, password, vacaciones        |
+| `/api/notifications/*`                    | Sistema de notificaciones                 |
 | `/api/admin/*`                            | Panel admin (empresas, horarios globales) |
-| `/api/admin/schedules`                    | CRUD horarios globales                    |
-| `/api/admin/schedules/{id}/assign`        | Asignar horario a empresa                 |
-| `/api/{empresa}/{app}/{modulo}/{recurso}` | Rutas de negocio                          |
+| `/api/{empresa}/{modulo}/{recurso}`       | Rutas de negocio                          |
 
 **Ejemplos**:
 
+- `/api/profile` - GET/PUT perfil del usuario
+- `/api/profile/vacation-request` - POST solicitar vacaciones
+- `/api/notifications` - GET lista de notificaciones
+- `/api/notifications/count` - GET contador no leídas
+- `/api/grupoesplendido/rh/empleados`
+- `/api/grupoesplendido/rh/vacaciones`
 - `/api/splendidfarms/administration/agricola/cultivos`
-- `/api/grupoesplendido/administration/rh/empleados`
-- `/api/grupoesplendido/administration/rh/departamentos`
+
+## Vistas Implementadas
+
+### ProfileView - Perfil de Usuario
+
+Ubicación: `src/views/sistema/ProfileView.jsx`
+
+Tabs:
+1. **Información Personal** - Ver/editar datos y foto
+2. **Seguridad** - Cambiar contraseña
+3. **Vacaciones** - Balance, solicitar, historial (solo si tiene empleado vinculado)
+
+```javascript
+// El usuario ve sus vacaciones solo si su `user.employee_id` existe
+// Balance se calcula según LFT México (días acumulados por antigüedad)
+```
+
+### NotificationsPanel - Panel de Notificaciones
+
+Ubicación: `src/components/sistema/NotificationsPanel.jsx`
+
+- Dropdown en topbar con badge de contador
+- Actualización en tiempo real
+- Acciones: marcar leída, descartar, navegar a URL
+- Tipos: info, success, warning, error
 
 ## Comandos
 
 ```bash
-npm run dev          # :5173
+npm run dev          # Servidor Vite :5173
 npm run build        # Producción
 npm run lint         # ESLint
 ```
@@ -166,16 +266,67 @@ npm run lint         # ESLint
 ## Checklist Nuevos Módulos
 
 1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](src/components/workspace/ModuleLoader.jsx))
-2. Crear vista en `src/views/{empresa}/{app}/{modulo}/{submodulo}/`
-3. Crear hook CRUD en `src/hooks/{empresa}/{app}/{modulo}/{submodulo}/`
+2. Crear vista en `src/views/{empresa}/{modulo}/{submodulo}/`
+3. Crear hook CRUD en `src/hooks/{empresa}/{modulo}/{submodulo}/`
 4. Exportar con named export desde `index.js`
-5. Agregar `useModuleChannel()` si requiere tiempo real
+5. Agregar hook de canal si requiere tiempo real
 6. Incluir headers X- en todas las peticiones
+7. Usar `useConfirm()` en lugar de `window.confirm()`
+8. Usar `useAlert()` para notificaciones toast
 
 ## Notas Técnicas
 
-- **Iconos**: `lucide-react` + `DynamicIcon` para renderizado dinámico por nombre string
+- **Iconos**: `lucide-react` + `DynamicIcon` para renderizado dinámico
 - **Animaciones**: `framer-motion` para transiciones
-- **Uploads**: Usar `FormData` con `_method=PUT` para updates (Laravel convención)
+- **Uploads**: Usar `FormData` con `_method=PUT` para updates (Laravel)
 - **Estado**: Context API, no Redux
-- **Rutas**: react-router-dom v7, rutas dinámicas `/:enterpriseSlug/:applicationSlug/:moduleSlug`
+- **Rutas**: react-router-dom v7, rutas dinámicas
+- **Confirmaciones**: Usar `useConfirm()` del ConfirmContext, NO `window.confirm()`
+- **Alertas**: Usar `useAlert()` del AlertContext
+- **Fechas**: Usar `date-fns` para formateo, cuidado con timezone
+
+## Estructura de Directorios
+
+```
+src/
+├── components/
+│   ├── admin/                  # Componentes panel admin
+│   ├── sistema/                # Componentes reutilizables
+│   │   ├── Modal.jsx
+│   │   ├── Button.jsx
+│   │   ├── Card.jsx
+│   │   ├── Badge.jsx
+│   │   ├── DynamicIcon.jsx
+│   │   ├── LoadingScreen.jsx
+│   │   └── NotificationsPanel.jsx
+│   └── workspace/              # Layout workspace
+│       ├── ModuleLoader.jsx    # Carga dinámica de módulos
+│       └── UserTopbar.jsx      # Topbar con notificaciones
+├── contexts/
+│   ├── AuthContext.jsx
+│   ├── WorkspaceContext.jsx
+│   ├── AlertContext.jsx
+│   └── ConfirmContext.jsx
+├── hooks/
+│   ├── index.js                # Exporta todos los hooks
+│   ├── admin/                  # useAdminSchedules, useEnterprises
+│   ├── sistema/                # useNotifications, useProfile, useProfileVacations
+│   └── splendidfarms/          # Hooks por empresa
+├── services/
+│   ├── api.js                  # fetchAPI con conversión automática
+│   └── echo.js                 # Configuración Laravel Echo
+├── views/
+│   ├── sistema/
+│   │   └── ProfileView.jsx     # Perfil con tabs
+│   ├── grupoesplendido/
+│   │   └── rh/
+│   │       ├── empleados/
+│   │       ├── vacaciones/
+│   │       └── ...
+│   └── splendidfarms/
+│       └── administration/
+│           └── agricola/
+└── layouts/
+    ├── LayoutAdmin.jsx
+    └── LayoutUser.jsx
+```

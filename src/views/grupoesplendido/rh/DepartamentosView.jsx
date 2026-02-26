@@ -11,6 +11,7 @@ import {
   FolderTree,
   User,
   Briefcase,
+  MapPin,
 } from "lucide-react";
 import Select from "react-select";
 import {
@@ -220,6 +221,272 @@ const DepartmentFormModal = ({
   );
 };
 
+// ===== CONSTANTS PARA RELACIONES DE ÁREAS =====
+
+const RELATIONSHIP_LABELS = {
+  manages: "Administra",
+  operates_in: "Opera en",
+  supports: "Da soporte",
+};
+
+const RELATIONSHIP_COLORS = {
+  manages: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+  operates_in:
+    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
+  supports:
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+};
+
+// Modal para gestionar áreas vinculadas a un departamento
+const AreaManagementModal = ({
+  isOpen,
+  onClose,
+  department,
+  areaFunctions,
+}) => {
+  const [areas, setAreas] = useState([]);
+  const [available, setAvailable] = useState([]);
+  const [loadingAreas, setLoadingAreas] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [addForm, setAddForm] = useState({
+    area_id: "",
+    relationship_type: "operates_in",
+    is_primary: false,
+    notes: "",
+  });
+  const alert = useAlert();
+  const { confirmDelete } = useConfirm();
+
+  useEffect(() => {
+    if (isOpen && department) loadAreas();
+  }, [isOpen, department]);
+
+  const loadAreas = async () => {
+    setLoadingAreas(true);
+    try {
+      const [a, av] = await Promise.all([
+        areaFunctions.getDepartmentAreas(department.id),
+        areaFunctions.getAvailableAreas(department.id),
+      ]);
+      setAreas(a);
+      setAvailable(av);
+    } catch (err) {
+      console.error("Error loading areas:", err);
+    } finally {
+      setLoadingAreas(false);
+    }
+  };
+
+  const handleAssign = async () => {
+    if (!addForm.area_id) return;
+    try {
+      await areaFunctions.assignArea(department.id, addForm);
+      alert.success("Área vinculada al departamento");
+      setShowAdd(false);
+      setAddForm({
+        area_id: "",
+        relationship_type: "operates_in",
+        is_primary: false,
+        notes: "",
+      });
+      loadAreas();
+    } catch (err) {
+      alert.error(err.message);
+    }
+  };
+
+  const handleUnassign = async (areaId, areaName) => {
+    const confirmed = await confirmDelete(
+      `¿Desvincular el área "${areaName}"?`,
+    );
+    if (confirmed) {
+      try {
+        await areaFunctions.unassignArea(department.id, areaId);
+        alert.success("Área desvinculada");
+        loadAreas();
+      } catch (err) {
+        alert.error(err.message);
+      }
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Áreas - ${department?.name || ""}`}
+    >
+      <div className='space-y-4'>
+        {loadingAreas ? (
+          <div className='flex justify-center py-8'>
+            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600' />
+          </div>
+        ) : (
+          <>
+            {/* Áreas asignadas */}
+            {areas.length > 0 ? (
+              <div className='space-y-2'>
+                {areas.map((area) => {
+                  const relType =
+                    area.pivot?.relationshipType ||
+                    area.pivot?.relationship_type ||
+                    "operates_in";
+                  return (
+                    <div
+                      key={area.id}
+                      className='flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg'
+                    >
+                      <div className='flex items-center gap-3 min-w-0'>
+                        <MapPin
+                          size={16}
+                          className='shrink-0 text-teal-600 dark:text-teal-400'
+                        />
+                        <div className='min-w-0'>
+                          <p className='font-medium text-gray-900 dark:text-white truncate'>
+                            {area.name}
+                          </p>
+                          <div className='flex items-center gap-2 mt-0.5'>
+                            <span
+                              className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${
+                                RELATIONSHIP_COLORS[relType] ||
+                                RELATIONSHIP_COLORS.operates_in
+                              }`}
+                            >
+                              {RELATIONSHIP_LABELS[relType] || "Opera en"}
+                            </span>
+                            {(area.pivot?.isPrimary ??
+                              area.pivot?.is_primary) && (
+                              <span className='px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-xs rounded-full font-medium'>
+                                Principal
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleUnassign(area.id, area.name)}
+                        className='p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors shrink-0'
+                        title='Desvincular'
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className='text-center py-6 text-gray-500 dark:text-gray-400'>
+                <MapPin size={32} className='mx-auto mb-2 opacity-50' />
+                <p className='text-sm'>No hay áreas vinculadas</p>
+              </div>
+            )}
+
+            {/* Formulario para agregar */}
+            {showAdd ? (
+              <div className='p-3 bg-teal-50 dark:bg-teal-900/20 rounded-lg space-y-3 border border-teal-200 dark:border-teal-700'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Área *
+                  </label>
+                  <select
+                    value={addForm.area_id}
+                    onChange={(e) =>
+                      setAddForm({ ...addForm, area_id: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                  >
+                    <option value=''>Seleccionar área...</option>
+                    {available.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Tipo de relación
+                  </label>
+                  <select
+                    value={addForm.relationship_type}
+                    onChange={(e) =>
+                      setAddForm({
+                        ...addForm,
+                        relationship_type: e.target.value,
+                      })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                  >
+                    <option value='operates_in'>Opera en</option>
+                    <option value='manages'>Administra</option>
+                    <option value='supports'>Da soporte</option>
+                  </select>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <input
+                    type='checkbox'
+                    id='is_primary_area'
+                    checked={addForm.is_primary}
+                    onChange={(e) =>
+                      setAddForm({ ...addForm, is_primary: e.target.checked })
+                    }
+                    className='w-4 h-4 text-teal-600 border-gray-300 rounded'
+                  />
+                  <label
+                    htmlFor='is_primary_area'
+                    className='text-sm text-gray-700 dark:text-gray-300'
+                  >
+                    Área principal
+                  </label>
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Notas
+                  </label>
+                  <input
+                    type='text'
+                    value={addForm.notes}
+                    onChange={(e) =>
+                      setAddForm({ ...addForm, notes: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                    placeholder='Notas opcionales...'
+                  />
+                </div>
+                <div className='flex gap-2'>
+                  <button
+                    onClick={handleAssign}
+                    disabled={!addForm.area_id}
+                    className='px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm disabled:opacity-50'
+                  >
+                    Vincular
+                  </button>
+                  <button
+                    onClick={() => setShowAdd(false)}
+                    className='px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-lg text-sm'
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              available.length > 0 && (
+                <button
+                  onClick={() => setShowAdd(true)}
+                  className='flex items-center gap-2 px-4 py-2 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg transition-colors text-sm font-medium w-full justify-center border border-dashed border-teal-300 dark:border-teal-600'
+                >
+                  <Plus size={16} />
+                  Vincular Área
+                </button>
+              )
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
 // ===== COMPONENTES DEL ÁRBOL ORGANIZACIONAL =====
 
 // Componente para mostrar un empleado en el árbol
@@ -274,6 +541,7 @@ const DepartmentTreeItem = ({
   employees = [],
   onEdit,
   onDelete,
+  onManageAreas,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const deptEmployees = employees.filter(
@@ -346,16 +614,43 @@ const DepartmentTreeItem = ({
           )}
         </div>
 
-        {/* Contador de empleados */}
-        <div className='flex items-center gap-1 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 rounded-lg'>
-          <Users size={14} className='text-purple-500 dark:text-purple-400' />
-          <span className='text-sm font-medium text-purple-700 dark:text-purple-300'>
-            {deptEmployees.length}
-          </span>
+        {/* Contadores */}
+        <div className='flex items-center gap-2'>
+          {department.areas && department.areas.length > 0 && (
+            <button
+              onClick={() => onManageAreas(department)}
+              className='flex items-center gap-1 px-3 py-1.5 bg-teal-50 dark:bg-teal-900/30 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors'
+              title='Gestionar áreas'
+            >
+              <MapPin
+                size={14}
+                className='text-teal-500 dark:text-teal-400'
+              />
+              <span className='text-sm font-medium text-teal-700 dark:text-teal-300'>
+                {department.areas.length}
+              </span>
+            </button>
+          )}
+          <div className='flex items-center gap-1 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 rounded-lg'>
+            <Users
+              size={14}
+              className='text-purple-500 dark:text-purple-400'
+            />
+            <span className='text-sm font-medium text-purple-700 dark:text-purple-300'>
+              {deptEmployees.length}
+            </span>
+          </div>
         </div>
 
         {/* Acciones */}
         <div className='flex items-center gap-1'>
+          <button
+            onClick={() => onManageAreas(department)}
+            className='p-2 text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/30 rounded-lg transition-colors'
+            title='Áreas'
+          >
+            <MapPin size={16} />
+          </button>
           <button
             onClick={() => onEdit(department)}
             className='p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors'
@@ -400,6 +695,7 @@ const EnterpriseTreeItem = ({
   employees,
   onEdit,
   onDelete,
+  onManageAreas,
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const enterpriseDepts = departments.filter(
@@ -497,6 +793,7 @@ const EnterpriseTreeItem = ({
                 employees={employees}
                 onEdit={onEdit}
                 onDelete={onDelete}
+                onManageAreas={onManageAreas}
               />
             ))}
           </motion.div>
@@ -515,6 +812,11 @@ export const DepartamentosView = () => {
     createDepartment,
     updateDepartment,
     deleteDepartment,
+    getDepartmentAreas,
+    getAvailableAreas,
+    assignArea,
+    updateAreaRelation,
+    unassignArea,
   } = useDepartments();
 
   const { employees, loadEmployees } = useEmployees(false);
@@ -529,6 +831,7 @@ export const DepartamentosView = () => {
   const [viewMode, setViewMode] = useState("tree"); // tree | list
   const [saving, setSaving] = useState(false);
   const [loadingTree, setLoadingTree] = useState(true);
+  const [areaModalDept, setAreaModalDept] = useState(null);
 
   useEffect(() => {
     loadInitialData();
@@ -695,6 +998,7 @@ export const DepartamentosView = () => {
                   employees={allEmployees}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  onManageAreas={(dept) => setAreaModalDept(dept)}
                 />
               ))
             ) : (
@@ -734,6 +1038,9 @@ export const DepartamentosView = () => {
                       Empleados
                     </th>
                     <th className='px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                      Áreas
+                    </th>
+                    <th className='px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                       Estado
                     </th>
                     <th className='px-6 py-4 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
@@ -771,6 +1078,15 @@ export const DepartamentosView = () => {
                           <Users size={14} />
                           {dept.employeesCount || dept.employees_count || 0}
                         </span>
+                      </td>
+                      <td className='px-6 py-4 whitespace-nowrap'>
+                        <button
+                          onClick={() => setAreaModalDept(dept)}
+                          className='flex items-center gap-2 text-teal-600 dark:text-teal-400 hover:underline text-sm'
+                        >
+                          <MapPin size={14} />
+                          {dept.areas?.length || 0} áreas
+                        </button>
                       </td>
                       <td className='px-6 py-4 whitespace-nowrap'>
                         <Badge
@@ -824,6 +1140,19 @@ export const DepartamentosView = () => {
         enterprises={enterprises}
         onSave={handleSave}
         saving={saving}
+      />
+
+      <AreaManagementModal
+        isOpen={!!areaModalDept}
+        onClose={() => setAreaModalDept(null)}
+        department={areaModalDept}
+        areaFunctions={{
+          getDepartmentAreas,
+          getAvailableAreas,
+          assignArea,
+          updateAreaRelation,
+          unassignArea,
+        }}
       />
     </div>
   );

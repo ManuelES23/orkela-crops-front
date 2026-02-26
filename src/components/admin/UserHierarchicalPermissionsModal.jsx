@@ -18,7 +18,6 @@ import {
   Plus,
   Key,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { DynamicIcon } from "../sistema";
 import { hierarchicalPermissionsAPI } from "../../services/api";
 import "../sistema/Modal.css";
@@ -72,7 +71,7 @@ const UserHierarchicalPermissionsModal = ({
     setError(null);
     try {
       const response = await hierarchicalPermissionsAPI.getUserPermissions(
-        user.id
+        user.id,
       );
       setUserPermissions(response.data || response);
     } catch (err) {
@@ -88,9 +87,8 @@ const UserHierarchicalPermissionsModal = ({
     if (enterpriseHierarchies[enterpriseId]) return;
 
     try {
-      const response = await hierarchicalPermissionsAPI.getEnterpriseHierarchy(
-        enterpriseId
-      );
+      const response =
+        await hierarchicalPermissionsAPI.getEnterpriseHierarchy(enterpriseId);
       setEnterpriseHierarchies((prev) => ({
         ...prev,
         [enterpriseId]: response.data || response,
@@ -113,17 +111,17 @@ const UserHierarchicalPermissionsModal = ({
     switch (type) {
       case "enterprises":
         return userPermissions.enterprises?.some(
-          (e) => e.id === id && e.is_active
+          (e) => e.id === id && e.isActive,
         );
       case "applications":
         return userPermissions.applications?.some(
-          (a) => a.id === id && a.is_active
+          (a) => a.id === id && a.isActive,
         );
       case "modules":
-        return userPermissions.modules?.some((m) => m.id === id && m.is_active);
+        return userPermissions.modules?.some((m) => m.id === id && m.isActive);
       case "submodules":
         return userPermissions.submodules?.some(
-          (s) => s.id === id && s.is_active
+          (s) => s.id === id && s.isActive,
         );
       default:
         return false;
@@ -139,13 +137,13 @@ const UserHierarchicalPermissionsModal = ({
     }
 
     // Luego verificar permisos actuales
-    if (!userPermissions?.submodule_permissions) return false;
+    if (!userPermissions?.submodulePermissions) return false;
 
-    return userPermissions.submodule_permissions.some(
+    return userPermissions.submodulePermissions.some(
       (p) =>
-        p.submodule_id === submoduleId &&
-        p.permission_type_id === permissionTypeId &&
-        p.is_granted
+        p.submoduleId === submoduleId &&
+        p.permissionTypeId === permissionTypeId &&
+        p.isGranted,
     );
   };
 
@@ -166,7 +164,7 @@ const UserHierarchicalPermissionsModal = ({
     const pendingKey = `${submoduleId}_${permissionTypeId}`;
     const currentPermission = hasSubmodulePermission(
       submoduleId,
-      permissionTypeId
+      permissionTypeId,
     );
     setPendingChanges((prev) => ({
       ...prev,
@@ -221,7 +219,7 @@ const UserHierarchicalPermissionsModal = ({
     if (permissionTypes.length === 0) return false;
 
     return permissionTypes.every((perm) =>
-      hasSubmodulePermission(submodule.id, perm.id)
+      hasSubmodulePermission(submodule.id, perm.id),
     );
   };
 
@@ -266,7 +264,7 @@ const UserHierarchicalPermissionsModal = ({
 
     // Verificar si todos los permisos ya están asignados
     const allGranted = permissionTypes.every((perm) =>
-      hasSubmodulePermission(submodule.id, perm.id)
+      hasSubmodulePermission(submodule.id, perm.id),
     );
 
     // Si todos están asignados, quitarlos; si no, asignarlos
@@ -305,7 +303,7 @@ const UserHierarchicalPermissionsModal = ({
       const permissionTypes =
         submodule.permission_types || submodule.permissionTypes || [];
       const allPermsGranted = permissionTypes.every((perm) =>
-        hasSubmodulePermission(submodule.id, perm.id)
+        hasSubmodulePermission(submodule.id, perm.id),
       );
       return subHasAccess && allPermsGranted;
     });
@@ -509,7 +507,7 @@ const UserHierarchicalPermissionsModal = ({
           await hierarchicalPermissionsAPI.assignEnterpriseAccess(
             user.id,
             parseInt(id),
-            isActive
+            isActive,
           );
           results.success.push(`Empresa ${id}`);
         } catch (err) {
@@ -520,13 +518,13 @@ const UserHierarchicalPermissionsModal = ({
 
       // Guardar cambios de aplicaciones
       for (const [id, isActive] of Object.entries(
-        pendingChanges.applications
+        pendingChanges.applications,
       )) {
         try {
           await hierarchicalPermissionsAPI.assignApplicationAccess(
             user.id,
             parseInt(id),
-            isActive
+            isActive,
           );
           results.success.push(`Aplicación ${id}`);
         } catch (err) {
@@ -541,7 +539,7 @@ const UserHierarchicalPermissionsModal = ({
           await hierarchicalPermissionsAPI.assignModuleAccess(
             user.id,
             parseInt(id),
-            isActive
+            isActive,
           );
           results.success.push(`Módulo ${id}`);
         } catch (err) {
@@ -556,7 +554,7 @@ const UserHierarchicalPermissionsModal = ({
           await hierarchicalPermissionsAPI.assignSubmoduleAccess(
             user.id,
             parseInt(id),
-            isActive
+            isActive,
           );
           results.success.push(`Submódulo ${id}`);
         } catch (err) {
@@ -567,7 +565,7 @@ const UserHierarchicalPermissionsModal = ({
 
       // Guardar cambios de permisos de submódulos
       for (const [key, isGranted] of Object.entries(
-        pendingChanges.submodulePermissions
+        pendingChanges.submodulePermissions,
       )) {
         const [submoduleId, permissionTypeId] = key.split("_").map(Number);
         try {
@@ -575,7 +573,7 @@ const UserHierarchicalPermissionsModal = ({
             user.id,
             submoduleId,
             permissionTypeId,
-            isGranted
+            isGranted,
           );
           results.success.push(`Permiso ${key}`);
         } catch (err) {
@@ -588,7 +586,7 @@ const UserHierarchicalPermissionsModal = ({
       if (results.failed.length > 0) {
         console.error("Errores al guardar:", results.failed);
         setError(
-          `Se guardaron ${results.success.length} cambios, pero ${results.failed.length} fallaron. Revisa la consola para más detalles.`
+          `Se guardaron ${results.success.length} cambios, pero ${results.failed.length} fallaron. Revisa la consola para más detalles.`,
         );
       } else {
         console.log("Todos los cambios se guardaron exitosamente");
@@ -666,208 +664,194 @@ const UserHierarchicalPermissionsModal = ({
       overlayClassName='modal-overlay'
       closeTimeoutMS={200}
     >
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
-            className='bg-white rounded-xl shadow-2xl w-full max-w-5xl mx-auto overflow-hidden max-h-[90vh] flex flex-col'
-          >
-            {/* Header */}
-            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-indigo-50 shrink-0'>
-              <div className='flex items-center gap-3'>
-                <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg'>
-                  {user.name?.charAt(0)?.toUpperCase() || "U"}
-                </div>
-                <div>
-                  <h2 className='text-xl font-bold text-gray-900'>
-                    Permisos de {user.name}
-                  </h2>
-                  <p className='text-sm text-gray-500'>{user.email}</p>
-                </div>
+      {isOpen && (
+        <div className='bg-white rounded-xl shadow-2xl w-full max-w-5xl mx-auto overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'>
+          {/* Header */}
+          <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-indigo-50 shrink-0'>
+            <div className='flex items-center gap-3'>
+              <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg'>
+                {user.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
-              <button
-                onClick={handleClose}
-                className='p-2 hover:bg-white/60 rounded-lg transition-all'
-              >
-                <X className='w-5 h-5 text-gray-600' />
-              </button>
+              <div>
+                <h2 className='text-xl font-bold text-gray-900'>
+                  Permisos de {user.name}
+                </h2>
+                <p className='text-sm text-gray-500'>{user.email}</p>
+              </div>
+            </div>
+            <button
+              onClick={handleClose}
+              className='p-2 hover:bg-white/60 rounded-lg transition-all'
+            >
+              <X className='w-5 h-5 text-gray-600' />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className='flex-1 overflow-y-auto p-6'>
+            {/* Error Alert */}
+            {error && (
+              <div className='mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3'>
+                <AlertCircle className='w-5 h-5 text-red-500' />
+                <p className='text-red-700'>{error}</p>
+              </div>
+            )}
+
+            {/* Leyenda */}
+            <div className='mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200'>
+              <p className='text-xs text-gray-600 mb-2 font-medium'>
+                Leyenda de colores:
+              </p>
+              <div className='flex flex-wrap gap-3 text-xs'>
+                <span className='flex items-center gap-1'>
+                  <span className='w-3 h-3 rounded bg-purple-500'></span>{" "}
+                  Empresa
+                </span>
+                <span className='flex items-center gap-1'>
+                  <span className='w-3 h-3 rounded bg-green-500'></span>{" "}
+                  Aplicación
+                </span>
+                <span className='flex items-center gap-1'>
+                  <span className='w-3 h-3 rounded bg-amber-500'></span> Módulo
+                </span>
+                <span className='flex items-center gap-1'>
+                  <span className='w-3 h-3 rounded bg-cyan-500'></span>{" "}
+                  Submódulo
+                </span>
+                <span className='flex items-center gap-1'>
+                  <span className='w-3 h-3 rounded bg-pink-500'></span> Permisos
+                </span>
+              </div>
             </div>
 
-            {/* Content */}
-            <div className='flex-1 overflow-y-auto p-6'>
-              {/* Error Alert */}
-              {error && (
-                <div className='mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3'>
-                  <AlertCircle className='w-5 h-5 text-red-500' />
-                  <p className='text-red-700'>{error}</p>
-                </div>
-              )}
-
-              {/* Leyenda */}
-              <div className='mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200'>
-                <p className='text-xs text-gray-600 mb-2 font-medium'>
-                  Leyenda de colores:
-                </p>
-                <div className='flex flex-wrap gap-3 text-xs'>
-                  <span className='flex items-center gap-1'>
-                    <span className='w-3 h-3 rounded bg-purple-500'></span>{" "}
-                    Empresa
-                  </span>
-                  <span className='flex items-center gap-1'>
-                    <span className='w-3 h-3 rounded bg-green-500'></span>{" "}
-                    Aplicación
-                  </span>
-                  <span className='flex items-center gap-1'>
-                    <span className='w-3 h-3 rounded bg-amber-500'></span>{" "}
-                    Módulo
-                  </span>
-                  <span className='flex items-center gap-1'>
-                    <span className='w-3 h-3 rounded bg-cyan-500'></span>{" "}
-                    Submódulo
-                  </span>
-                  <span className='flex items-center gap-1'>
-                    <span className='w-3 h-3 rounded bg-pink-500'></span>{" "}
-                    Permisos
-                  </span>
-                </div>
+            {/* Loading State */}
+            {loading ? (
+              <div className='flex flex-col items-center justify-center py-12'>
+                <Loader2 className='w-10 h-10 text-blue-600 animate-spin mb-4' />
+                <p className='text-gray-600'>Cargando permisos...</p>
               </div>
-
-              {/* Loading State */}
-              {loading ? (
-                <div className='flex flex-col items-center justify-center py-12'>
-                  <Loader2 className='w-10 h-10 text-blue-600 animate-spin mb-4' />
-                  <p className='text-gray-600'>Cargando permisos...</p>
+            ) : (
+              <div className='space-y-3'>
+                {/* Header de sección */}
+                <div className='flex items-center justify-between mb-4'>
+                  <h3 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
+                    <Shield className='w-5 h-5 text-blue-600' />
+                    Jerarquía de Accesos
+                  </h3>
+                  <button
+                    onClick={loadUserPermissions}
+                    className='flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 transition-colors'
+                  >
+                    <RefreshCw className='w-4 h-4' />
+                    Recargar
+                  </button>
                 </div>
-              ) : (
-                <div className='space-y-3'>
-                  {/* Header de sección */}
-                  <div className='flex items-center justify-between mb-4'>
-                    <h3 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-                      <Shield className='w-5 h-5 text-blue-600' />
-                      Jerarquía de Accesos
-                    </h3>
-                    <button
-                      onClick={loadUserPermissions}
-                      className='flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 transition-colors'
-                    >
-                      <RefreshCw className='w-4 h-4' />
-                      Recargar
-                    </button>
+
+                {/* Lista de empresas */}
+                {enterprises && enterprises.length > 0 ? (
+                  enterprises.map((enterprise) => (
+                    <EnterpriseItem
+                      key={enterprise.id}
+                      enterprise={enterprise}
+                      isExpanded={expandedEnterprises[enterprise.id]}
+                      hasAccess={hasAccess("enterprises", enterprise.id)}
+                      onToggleExpand={() => toggleEnterprise(enterprise.id)}
+                      onToggleAccess={() =>
+                        toggleAccess("enterprises", enterprise.id)
+                      }
+                      onGrantAll={() =>
+                        grantAllEnterprisePermissions(
+                          enterprise,
+                          enterpriseHierarchies[enterprise.id],
+                        )
+                      }
+                      allGranted={areAllEnterprisePermissionsGranted(
+                        enterpriseHierarchies[enterprise.id],
+                      )}
+                      hierarchy={enterpriseHierarchies[enterprise.id]}
+                      expandedApplications={expandedApplications}
+                      expandedModules={expandedModules}
+                      expandedSubmodules={expandedSubmodules}
+                      onToggleApplication={toggleApplication}
+                      onToggleModule={toggleModule}
+                      onToggleSubmodule={toggleSubmodule}
+                      hasApplicationAccess={(id) =>
+                        hasAccess("applications", id)
+                      }
+                      hasModuleAccess={(id) => hasAccess("modules", id)}
+                      hasSubmoduleAccess={(id) => hasAccess("submodules", id)}
+                      onToggleApplicationAccess={(id) =>
+                        toggleAccess("applications", id)
+                      }
+                      onToggleModuleAccess={(id) => toggleAccess("modules", id)}
+                      onToggleSubmoduleAccess={(id) =>
+                        toggleAccess("submodules", id)
+                      }
+                      hasSubmodulePermission={hasSubmodulePermission}
+                      onToggleSubmodulePermission={toggleSubmodulePermission}
+                      onGrantAllApplication={grantAllApplicationPermissions}
+                      onGrantAllModule={grantAllModulePermissions}
+                      onGrantAllSubmodule={grantAllSubmodulePermissions}
+                      areAllApplicationPermissionsGranted={
+                        areAllApplicationPermissionsGranted
+                      }
+                      areAllModulePermissionsGranted={
+                        areAllModulePermissionsGranted
+                      }
+                      areAllSubmodulePermissionsGranted={
+                        areAllSubmodulePermissionsGranted
+                      }
+                    />
+                  ))
+                ) : (
+                  <div className='text-center py-12 bg-gray-50 rounded-lg'>
+                    <Building2 className='w-12 h-12 text-gray-400 mx-auto mb-3' />
+                    <p className='text-gray-600'>No hay empresas disponibles</p>
                   </div>
+                )}
+              </div>
+            )}
+          </div>
 
-                  {/* Lista de empresas */}
-                  {enterprises && enterprises.length > 0 ? (
-                    enterprises.map((enterprise) => (
-                      <EnterpriseItem
-                        key={enterprise.id}
-                        enterprise={enterprise}
-                        isExpanded={expandedEnterprises[enterprise.id]}
-                        hasAccess={hasAccess("enterprises", enterprise.id)}
-                        onToggleExpand={() => toggleEnterprise(enterprise.id)}
-                        onToggleAccess={() =>
-                          toggleAccess("enterprises", enterprise.id)
-                        }
-                        onGrantAll={() =>
-                          grantAllEnterprisePermissions(
-                            enterprise,
-                            enterpriseHierarchies[enterprise.id]
-                          )
-                        }
-                        allGranted={areAllEnterprisePermissionsGranted(
-                          enterpriseHierarchies[enterprise.id]
-                        )}
-                        hierarchy={enterpriseHierarchies[enterprise.id]}
-                        expandedApplications={expandedApplications}
-                        expandedModules={expandedModules}
-                        expandedSubmodules={expandedSubmodules}
-                        onToggleApplication={toggleApplication}
-                        onToggleModule={toggleModule}
-                        onToggleSubmodule={toggleSubmodule}
-                        hasApplicationAccess={(id) =>
-                          hasAccess("applications", id)
-                        }
-                        hasModuleAccess={(id) => hasAccess("modules", id)}
-                        hasSubmoduleAccess={(id) => hasAccess("submodules", id)}
-                        onToggleApplicationAccess={(id) =>
-                          toggleAccess("applications", id)
-                        }
-                        onToggleModuleAccess={(id) =>
-                          toggleAccess("modules", id)
-                        }
-                        onToggleSubmoduleAccess={(id) =>
-                          toggleAccess("submodules", id)
-                        }
-                        hasSubmodulePermission={hasSubmodulePermission}
-                        onToggleSubmodulePermission={toggleSubmodulePermission}
-                        onGrantAllApplication={grantAllApplicationPermissions}
-                        onGrantAllModule={grantAllModulePermissions}
-                        onGrantAllSubmodule={grantAllSubmodulePermissions}
-                        areAllApplicationPermissionsGranted={
-                          areAllApplicationPermissionsGranted
-                        }
-                        areAllModulePermissionsGranted={
-                          areAllModulePermissionsGranted
-                        }
-                        areAllSubmodulePermissionsGranted={
-                          areAllSubmodulePermissionsGranted
-                        }
-                      />
-                    ))
+          {/* Footer */}
+          <div className='px-6 py-4 border-t border-gray-200 bg-gray-50 shrink-0'>
+            <div className='flex items-center justify-between'>
+              <div className='text-sm text-gray-500'>
+                {hasPendingChanges() && (
+                  <span className='text-amber-600 font-medium'>
+                    {countPendingChanges()} cambio(s) sin guardar
+                  </span>
+                )}
+              </div>
+              <div className='flex gap-3'>
+                <button
+                  onClick={handleClose}
+                  className='px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors font-medium'
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={saving || !hasPendingChanges()}
+                  className='flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className='w-4 h-4 animate-spin' />
+                      Guardando...
+                    </>
                   ) : (
-                    <div className='text-center py-12 bg-gray-50 rounded-lg'>
-                      <Building2 className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                      <p className='text-gray-600'>
-                        No hay empresas disponibles
-                      </p>
-                    </div>
+                    <>
+                      <Save className='w-4 h-4' />
+                      Guardar Cambios
+                    </>
                   )}
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className='px-6 py-4 border-t border-gray-200 bg-gray-50 shrink-0'>
-              <div className='flex items-center justify-between'>
-                <div className='text-sm text-gray-500'>
-                  {hasPendingChanges() && (
-                    <span className='text-amber-600 font-medium'>
-                      {countPendingChanges()} cambio(s) sin guardar
-                    </span>
-                  )}
-                </div>
-                <div className='flex gap-3'>
-                  <button
-                    onClick={handleClose}
-                    className='px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors font-medium'
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleSave}
-                    disabled={saving || !hasPendingChanges()}
-                    className='flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 className='w-4 h-4 animate-spin' />
-                        Guardando...
-                      </>
-                    ) : (
-                      <>
-                        <Save className='w-4 h-4' />
-                        Guardar Cambios
-                      </>
-                    )}
-                  </button>
-                </div>
+                </button>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </Modal>
   );
 };
@@ -992,58 +976,50 @@ const EnterpriseItem = ({
       </div>
 
       {/* Applications List */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className='border-t border-gray-200 bg-gray-50'
-          >
-            <div className='p-3 pl-12 space-y-2'>
-              {hierarchy?.applications?.length > 0 ? (
-                hierarchy.applications.map((app) => (
-                  <ApplicationItem
-                    key={app.id}
-                    application={app}
-                    isExpanded={expandedApplications[app.id]}
-                    hasAccess={hasApplicationAccess(app.id)}
-                    onToggleExpand={() => onToggleApplication(app.id)}
-                    onToggleAccess={() => onToggleApplicationAccess(app.id)}
-                    onGrantAll={() => onGrantAllApplication(app)}
-                    allGranted={areAllApplicationPermissionsGranted(app)}
-                    expandedModules={expandedModules}
-                    expandedSubmodules={expandedSubmodules}
-                    onToggleModule={onToggleModule}
-                    onToggleSubmodule={onToggleSubmodule}
-                    hasModuleAccess={hasModuleAccess}
-                    hasSubmoduleAccess={hasSubmoduleAccess}
-                    onToggleModuleAccess={onToggleModuleAccess}
-                    onToggleSubmoduleAccess={onToggleSubmoduleAccess}
-                    parentHasAccess={hasAccess}
-                    hasSubmodulePermission={hasSubmodulePermission}
-                    onToggleSubmodulePermission={onToggleSubmodulePermission}
-                    onGrantAllModule={onGrantAllModule}
-                    onGrantAllSubmodule={onGrantAllSubmodule}
-                    areAllModulePermissionsGranted={
-                      areAllModulePermissionsGranted
-                    }
-                    areAllSubmodulePermissionsGranted={
-                      areAllSubmodulePermissionsGranted
-                    }
-                  />
-                ))
-              ) : (
-                <div className='text-center py-4 text-gray-500 text-sm'>
-                  <Loader2 className='w-5 h-5 animate-spin mx-auto mb-2' />
-                  Cargando aplicaciones...
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isExpanded && (
+        <div className='border-t border-gray-200 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-200'>
+          <div className='p-3 pl-12 space-y-2'>
+            {hierarchy?.applications?.length > 0 ? (
+              hierarchy.applications.map((app) => (
+                <ApplicationItem
+                  key={app.id}
+                  application={app}
+                  isExpanded={expandedApplications[app.id]}
+                  hasAccess={hasApplicationAccess(app.id)}
+                  onToggleExpand={() => onToggleApplication(app.id)}
+                  onToggleAccess={() => onToggleApplicationAccess(app.id)}
+                  onGrantAll={() => onGrantAllApplication(app)}
+                  allGranted={areAllApplicationPermissionsGranted(app)}
+                  expandedModules={expandedModules}
+                  expandedSubmodules={expandedSubmodules}
+                  onToggleModule={onToggleModule}
+                  onToggleSubmodule={onToggleSubmodule}
+                  hasModuleAccess={hasModuleAccess}
+                  hasSubmoduleAccess={hasSubmoduleAccess}
+                  onToggleModuleAccess={onToggleModuleAccess}
+                  onToggleSubmoduleAccess={onToggleSubmoduleAccess}
+                  parentHasAccess={hasAccess}
+                  hasSubmodulePermission={hasSubmodulePermission}
+                  onToggleSubmodulePermission={onToggleSubmodulePermission}
+                  onGrantAllModule={onGrantAllModule}
+                  onGrantAllSubmodule={onGrantAllSubmodule}
+                  areAllModulePermissionsGranted={
+                    areAllModulePermissionsGranted
+                  }
+                  areAllSubmodulePermissionsGranted={
+                    areAllSubmodulePermissionsGranted
+                  }
+                />
+              ))
+            ) : (
+              <div className='text-center py-4 text-gray-500 text-sm'>
+                <Loader2 className='w-5 h-5 animate-spin mx-auto mb-2' />
+                Cargando aplicaciones...
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1094,8 +1070,8 @@ const ApplicationItem = ({
             hasAccess
               ? "bg-green-600 border-green-600 text-white"
               : parentHasAccess
-              ? "border-gray-300 hover:border-green-400"
-              : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 hover:border-green-400"
+                : "border-gray-200 bg-gray-100 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-3 h-3' />}
@@ -1157,49 +1133,41 @@ const ApplicationItem = ({
       </div>
 
       {/* Modules List */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className='border-t border-gray-100 bg-gray-50'
-          >
-            <div className='p-2 pl-10 space-y-1'>
-              {application.modules?.length > 0 ? (
-                application.modules.map((module) => (
-                  <ModuleItem
-                    key={module.id}
-                    module={module}
-                    isExpanded={expandedModules[module.id]}
-                    hasAccess={hasModuleAccess(module.id)}
-                    onToggleExpand={() => onToggleModule(module.id)}
-                    onToggleAccess={() => onToggleModuleAccess(module.id)}
-                    onGrantAll={() => onGrantAllModule(module)}
-                    allGranted={areAllModulePermissionsGranted(module)}
-                    expandedSubmodules={expandedSubmodules}
-                    onToggleSubmodule={onToggleSubmodule}
-                    hasSubmoduleAccess={hasSubmoduleAccess}
-                    onToggleSubmoduleAccess={onToggleSubmoduleAccess}
-                    parentHasAccess={hasAccess}
-                    hasSubmodulePermission={hasSubmodulePermission}
-                    onToggleSubmodulePermission={onToggleSubmodulePermission}
-                    onGrantAllSubmodule={onGrantAllSubmodule}
-                    areAllSubmodulePermissionsGranted={
-                      areAllSubmodulePermissionsGranted
-                    }
-                  />
-                ))
-              ) : (
-                <p className='text-center py-2 text-gray-400 text-xs'>
-                  Sin módulos
-                </p>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isExpanded && (
+        <div className='border-t border-gray-100 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-200'>
+          <div className='p-2 pl-10 space-y-1'>
+            {application.modules?.length > 0 ? (
+              application.modules.map((module) => (
+                <ModuleItem
+                  key={module.id}
+                  module={module}
+                  isExpanded={expandedModules[module.id]}
+                  hasAccess={hasModuleAccess(module.id)}
+                  onToggleExpand={() => onToggleModule(module.id)}
+                  onToggleAccess={() => onToggleModuleAccess(module.id)}
+                  onGrantAll={() => onGrantAllModule(module)}
+                  allGranted={areAllModulePermissionsGranted(module)}
+                  expandedSubmodules={expandedSubmodules}
+                  onToggleSubmodule={onToggleSubmodule}
+                  hasSubmoduleAccess={hasSubmoduleAccess}
+                  onToggleSubmoduleAccess={onToggleSubmoduleAccess}
+                  parentHasAccess={hasAccess}
+                  hasSubmodulePermission={hasSubmodulePermission}
+                  onToggleSubmodulePermission={onToggleSubmodulePermission}
+                  onGrantAllSubmodule={onGrantAllSubmodule}
+                  areAllSubmodulePermissionsGranted={
+                    areAllSubmodulePermissionsGranted
+                  }
+                />
+              ))
+            ) : (
+              <p className='text-center py-2 text-gray-400 text-xs'>
+                Sin módulos
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1244,8 +1212,8 @@ const ModuleItem = ({
             hasAccess
               ? "bg-amber-500 border-amber-500 text-white"
               : parentHasAccess
-              ? "border-gray-300 hover:border-amber-400"
-              : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 hover:border-amber-400"
+                : "border-gray-200 bg-gray-100 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-2.5 h-2.5' />}
@@ -1304,41 +1272,33 @@ const ModuleItem = ({
       </div>
 
       {/* Submodules List */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className='border-t border-gray-100 bg-gray-50'
-          >
-            <div className='p-2 pl-8 space-y-1'>
-              {module.submodules?.length > 0 ? (
-                module.submodules.map((submodule) => (
-                  <SubmoduleItem
-                    key={submodule.id}
-                    submodule={submodule}
-                    isExpanded={expandedSubmodules[submodule.id]}
-                    hasAccess={hasSubmoduleAccess(submodule.id)}
-                    onToggleExpand={() => onToggleSubmodule(submodule.id)}
-                    onToggleAccess={() => onToggleSubmoduleAccess(submodule.id)}
-                    onGrantAll={() => onGrantAllSubmodule(submodule)}
-                    allGranted={areAllSubmodulePermissionsGranted(submodule)}
-                    parentHasAccess={hasAccess}
-                    hasSubmodulePermission={hasSubmodulePermission}
-                    onToggleSubmodulePermission={onToggleSubmodulePermission}
-                  />
-                ))
-              ) : (
-                <p className='text-center py-1 text-gray-400 text-xs'>
-                  Sin submódulos
-                </p>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isExpanded && (
+        <div className='border-t border-gray-100 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-150'>
+          <div className='p-2 pl-8 space-y-1'>
+            {module.submodules?.length > 0 ? (
+              module.submodules.map((submodule) => (
+                <SubmoduleItem
+                  key={submodule.id}
+                  submodule={submodule}
+                  isExpanded={expandedSubmodules[submodule.id]}
+                  hasAccess={hasSubmoduleAccess(submodule.id)}
+                  onToggleExpand={() => onToggleSubmodule(submodule.id)}
+                  onToggleAccess={() => onToggleSubmoduleAccess(submodule.id)}
+                  onGrantAll={() => onGrantAllSubmodule(submodule)}
+                  allGranted={areAllSubmodulePermissionsGranted(submodule)}
+                  parentHasAccess={hasAccess}
+                  hasSubmodulePermission={hasSubmodulePermission}
+                  onToggleSubmodulePermission={onToggleSubmodulePermission}
+                />
+              ))
+            ) : (
+              <p className='text-center py-1 text-gray-400 text-xs'>
+                Sin submódulos
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1395,8 +1355,8 @@ const SubmoduleItem = ({
             hasAccess
               ? "bg-cyan-500 border-cyan-500 text-white"
               : parentHasAccess
-              ? "border-gray-300 hover:border-cyan-400"
-              : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 hover:border-cyan-400"
+                : "border-gray-200 bg-gray-100 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-2.5 h-2.5' />}
@@ -1461,65 +1421,57 @@ const SubmoduleItem = ({
       </div>
 
       {/* Permissions List */}
-      <AnimatePresence>
-        {isExpanded && hasPermissions && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className='border-t border-gray-100 bg-pink-50/50'
-          >
-            <div className='p-2 pl-6'>
-              <div className='flex items-center gap-1 mb-2'>
-                <Settings className='w-3 h-3 text-pink-500' />
-                <span className='text-xs font-medium text-pink-700'>
-                  Permisos específicos:
-                </span>
-              </div>
-              <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
-                {permissionTypes.map((permission) => {
-                  const PermIcon = getPermissionIcon(permission.slug);
-                  const isGranted = hasSubmodulePermission(
-                    submodule.id,
-                    permission.id
-                  );
-                  const isDisabled = !hasAccess;
+      {isExpanded && hasPermissions && (
+        <div className='border-t border-gray-100 bg-pink-50/50 animate-in fade-in slide-in-from-top-2 duration-150'>
+          <div className='p-2 pl-6'>
+            <div className='flex items-center gap-1 mb-2'>
+              <Settings className='w-3 h-3 text-pink-500' />
+              <span className='text-xs font-medium text-pink-700'>
+                Permisos específicos:
+              </span>
+            </div>
+            <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
+              {permissionTypes.map((permission) => {
+                const PermIcon = getPermissionIcon(permission.slug);
+                const isGranted = hasSubmodulePermission(
+                  submodule.id,
+                  permission.id,
+                );
+                const isDisabled = !hasAccess;
 
-                  return (
-                    <button
-                      key={permission.id}
-                      onClick={() =>
-                        onToggleSubmodulePermission(submodule.id, permission.id)
-                      }
-                      disabled={isDisabled}
-                      className={`flex items-center gap-2 p-2 rounded text-xs transition-all ${
-                        isGranted
-                          ? "bg-pink-100 text-pink-700 border border-pink-300"
-                          : isDisabled
+                return (
+                  <button
+                    key={permission.id}
+                    onClick={() =>
+                      onToggleSubmodulePermission(submodule.id, permission.id)
+                    }
+                    disabled={isDisabled}
+                    className={`flex items-center gap-2 p-2 rounded text-xs transition-all ${
+                      isGranted
+                        ? "bg-pink-100 text-pink-700 border border-pink-300"
+                        : isDisabled
                           ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
                           : "bg-white text-gray-600 border border-gray-200 hover:border-pink-300 hover:bg-pink-50"
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 rounded border flex items-center justify-center ${
+                        isGranted
+                          ? "bg-pink-500 border-pink-500 text-white"
+                          : "border-gray-300"
                       }`}
                     >
-                      <div
-                        className={`w-4 h-4 rounded border flex items-center justify-center ${
-                          isGranted
-                            ? "bg-pink-500 border-pink-500 text-white"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        {isGranted && <Check className='w-2.5 h-2.5' />}
-                      </div>
-                      <PermIcon className='w-3 h-3' />
-                      <span className='truncate'>{permission.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {isGranted && <Check className='w-2.5 h-2.5' />}
+                    </div>
+                    <PermIcon className='w-3 h-3' />
+                    <span className='truncate'>{permission.name}</span>
+                  </button>
+                );
+              })}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

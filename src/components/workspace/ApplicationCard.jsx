@@ -83,7 +83,7 @@ const ApplicationCard = ({ application, onSelect, isSelected, index }) => {
           <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-blue-50 text-blue-700 rounded-lg border border-blue-200'>
             {application.slug}
           </div>
-          {application.is_active ? (
+          {application.isActive !== false ? (
             <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-green-50 text-green-700 rounded-lg border border-green-200'>
               <div className='w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full' />
               Activa

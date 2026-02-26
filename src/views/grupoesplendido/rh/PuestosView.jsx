@@ -14,6 +14,8 @@ import {
   List,
   TrendingUp,
   Award,
+  Crown,
+  Shield,
 } from "lucide-react";
 import Select from "react-select";
 import {
@@ -69,12 +71,19 @@ const selectStyles = {
 };
 
 // Modal de formulario de puesto
+const APPROVAL_SCOPE_LABELS = {
+  own_department: "Solo su departamento",
+  child_departments: "Departamento e hijos",
+  enterprise: "Toda la empresa",
+};
+
 const PositionFormModal = ({
   isOpen,
   onClose,
   position,
   enterprises,
   departments,
+  hierarchyLevels = {},
   onSave,
   saving,
 }) => {
@@ -85,6 +94,9 @@ const PositionFormModal = ({
     department_id: "",
     min_salary: "",
     max_salary: "",
+    hierarchy_level: "7",
+    can_approve: false,
+    approval_scope: "own_department",
     is_active: true,
   });
 
@@ -116,6 +128,9 @@ const PositionFormModal = ({
         department_id: position.departmentId || position.department_id || "",
         min_salary: position.minSalary || position.min_salary || "",
         max_salary: position.maxSalary || position.max_salary || "",
+        hierarchy_level: String(position.hierarchyLevel ?? position.hierarchy_level ?? 7),
+        can_approve: position.canApprove ?? position.can_approve ?? false,
+        approval_scope: position.approvalScope || position.approval_scope || "own_department",
         is_active: position.isActive ?? position.is_active ?? true,
       });
     } else {
@@ -126,6 +141,9 @@ const PositionFormModal = ({
         department_id: "",
         min_salary: "",
         max_salary: "",
+        hierarchy_level: "7",
+        can_approve: false,
+        approval_scope: "own_department",
         is_active: true,
       });
     }
@@ -145,6 +163,7 @@ const PositionFormModal = ({
       ...formData,
       min_salary: formData.min_salary ? parseFloat(formData.min_salary) : null,
       max_salary: formData.max_salary ? parseFloat(formData.max_salary) : null,
+      hierarchy_level: parseInt(formData.hierarchy_level) || 7,
     });
   };
 
@@ -285,6 +304,75 @@ const PositionFormModal = ({
           </div>
         </div>
 
+        {/* Jerarquía Organizacional */}
+        <div className='p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg space-y-3'>
+          <h4 className='text-sm font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-2'>
+            <Crown size={14} />
+            Jerarquía Organizacional
+          </h4>
+
+          {/* Nivel Jerárquico */}
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Nivel Jerárquico
+            </label>
+            <select
+              value={formData.hierarchy_level}
+              onChange={(e) =>
+                setFormData({ ...formData, hierarchy_level: e.target.value })
+              }
+              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+            >
+              {Array.isArray(hierarchyLevels) &&
+                hierarchyLevels.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.value}. {item.label}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          {/* Puede Aprobar */}
+          <div className='flex items-center gap-2'>
+            <input
+              type='checkbox'
+              id='can_approve'
+              checked={formData.can_approve}
+              onChange={(e) =>
+                setFormData({ ...formData, can_approve: e.target.checked })
+              }
+              className='w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500'
+            />
+            <label
+              htmlFor='can_approve'
+              className='text-sm text-gray-700 dark:text-gray-300 flex items-center gap-1'
+            >
+              <Shield size={14} className='text-emerald-600' />
+              Puede aprobar solicitudes
+            </label>
+          </div>
+
+          {/* Alcance de Aprobación */}
+          {formData.can_approve && (
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Alcance de Aprobación
+              </label>
+              <select
+                value={formData.approval_scope}
+                onChange={(e) =>
+                  setFormData({ ...formData, approval_scope: e.target.value })
+                }
+                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+              >
+                <option value='own_department'>Solo su departamento</option>
+                <option value='child_departments'>Departamento e hijos</option>
+                <option value='enterprise'>Toda la empresa</option>
+              </select>
+            </div>
+          )}
+        </div>
+
         {/* Activo */}
         <div className='flex items-center gap-2'>
           <input
@@ -328,7 +416,7 @@ const PositionFormModal = ({
 
 export const PuestosView = () => {
   const { submodule } = useWorkspace();
-  const { positions, loading, createPosition, updatePosition, deletePosition } =
+  const { positions, loading, createPosition, updatePosition, deletePosition, getHierarchyLevels } =
     usePositions();
 
   const { departments, loadDepartments } = useDepartments(false);
@@ -343,10 +431,12 @@ export const PuestosView = () => {
   const [enterprises, setEnterprises] = useState([]);
   const [saving, setSaving] = useState(false);
   const [viewMode, setViewMode] = useState("grid"); // grid | list
+  const [hierarchyLevels, setHierarchyLevels] = useState([]);
 
   useEffect(() => {
     loadDepartments();
     loadEnterprises();
+    loadHierarchyLevels();
   }, [loadDepartments]);
 
   const loadEnterprises = async () => {
@@ -355,6 +445,15 @@ export const PuestosView = () => {
       setEnterprises(response.data || response || []);
     } catch (err) {
       console.error("Error cargando empresas:", err);
+    }
+  };
+
+  const loadHierarchyLevels = async () => {
+    try {
+      const levels = await getHierarchyLevels();
+      setHierarchyLevels(levels);
+    } catch (err) {
+      console.error("Error cargando niveles jerárquicos:", err);
     }
   };
 
@@ -612,6 +711,20 @@ export const PuestosView = () => {
                           </span>
                         )}
                       </div>
+                      {(position.hierarchyLabel || position.hierarchy_label) && (
+                        <div className='flex items-center gap-1.5 mb-1'>
+                          <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs rounded-full font-medium'>
+                            <Crown size={10} />
+                            {position.hierarchyLabel || position.hierarchy_label}
+                          </span>
+                          {(position.canApprove ?? position.can_approve) && (
+                            <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs rounded-full font-medium'>
+                              <Shield size={10} />
+                              Aprobador
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {position.description && (
                         <p className='text-sm text-gray-500 dark:text-gray-400 line-clamp-2'>
                           {position.description}
@@ -730,6 +843,17 @@ export const PuestosView = () => {
                         <p className='text-xs text-gray-500 dark:text-gray-400'>
                           {position.code || `#${position.id}`}
                         </p>
+                        {(position.hierarchyLabel || position.hierarchy_label) && (
+                          <p className='text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-0.5'>
+                            <Crown size={10} />
+                            {position.hierarchyLabel || position.hierarchy_label}
+                            {(position.canApprove ?? position.can_approve) && (
+                              <span className='ml-1 text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5'>
+                                <Shield size={10} /> Aprobador
+                              </span>
+                            )}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -837,6 +961,7 @@ export const PuestosView = () => {
         position={selectedPosition}
         enterprises={enterprises}
         departments={departments}
+        hierarchyLevels={hierarchyLevels}
         onSave={handleSave}
         saving={saving}
       />

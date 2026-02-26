@@ -29,7 +29,7 @@ import {
   Download,
 } from "lucide-react";
 import { useVacations, useEmployees } from "../../../hooks/grupoesplendido/rh";
-import { useAlert } from "../../../hooks";
+import { useAlert, useModuleChannel } from "../../../hooks";
 import { useConfirm } from "../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../contexts/WorkspaceContext";
 import { Modal, Badge, DynamicIcon } from "../../../components/sistema";
@@ -978,6 +978,28 @@ export const VacacionesView = () => {
   const [statusFilter, setStatusFilter] = useState("");
   const [enterprises, setEnterprises] = useState([]);
   const [enterpriseFilter, setEnterpriseFilter] = useState("");
+
+  // Escuchar eventos de tiempo real para solicitudes de vacaciones
+  useModuleChannel(
+    {
+      enterprise: "grupoesplendido",
+      application: "administration",
+      module: "rh",
+    },
+    "vacation-request.updated",
+    (event) => {
+      console.log("📬 Evento de vacaciones recibido:", event);
+      // Recargar las vacaciones cuando se crea/cancela una solicitud desde el perfil
+      if (event.action === "created" || event.action === "cancelled") {
+        fetchVacations();
+        alert.info(
+          event.action === "created"
+            ? "Nueva solicitud de vacaciones recibida"
+            : "Solicitud de vacaciones cancelada",
+        );
+      }
+    },
+  );
 
   useEffect(() => {
     loadEmployees();

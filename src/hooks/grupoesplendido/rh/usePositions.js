@@ -77,6 +77,14 @@ export const usePositions = (autoLoad = true) => {
     [loadPositions],
   );
 
+  const getHierarchyLevels = useCallback(async () => {
+    const response = await fetchAPI(
+      "/grupoesplendido/rh/puestos/hierarchy-levels",
+      { headers: getContextHeaders() },
+    );
+    return response.data || [];
+  }, []);
+
   useEffect(() => {
     if (autoLoad) {
       loadPositions();
@@ -91,6 +99,7 @@ export const usePositions = (autoLoad = true) => {
     createPosition,
     updatePosition,
     deletePosition,
+    getHierarchyLevels,
   };
 };
 

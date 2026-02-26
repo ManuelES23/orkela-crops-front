@@ -107,7 +107,7 @@ function SelectEnterprise() {
               </motion.div>
             ) : (
               enterprises.map((enterprise) => {
-                const hasAccess = hasEnterpriseAccess(enterprise.id);
+                const hasAccess = hasEnterpriseAccess(enterprise.slug);
 
                 return (
                   <motion.div

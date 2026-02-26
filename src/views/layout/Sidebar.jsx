@@ -17,6 +17,7 @@ import {
   Layers,
   FileText,
   Activity,
+  ClipboardCheck,
 } from "lucide-react";
 
 const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
@@ -74,6 +75,12 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       path: "/admin/logs",
       icon: Activity,
       description: "Registro de actividad",
+    },
+    {
+      title: "Aprobaciones",
+      path: "/admin/approval-config",
+      icon: ClipboardCheck,
+      description: "Flujos de aprobación",
     },
     {
       title: "Configuración",

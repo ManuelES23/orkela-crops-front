@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAlert } from "../../contexts/AlertContext";
-import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 
 /**
@@ -120,12 +119,7 @@ const Login = () => {
       </div>
 
       {/* Contenedor principal */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className='relative w-full max-w-md'
-      >
+      <div className='relative w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500'>
         {/* Card de Login */}
         <div className='bg-white rounded-2xl shadow-2xl overflow-hidden'>
           {/* Header */}
@@ -134,19 +128,14 @@ const Login = () => {
             <div className='absolute bottom-0 left-0 w-24 h-24 bg-white rounded-full translate-y-12 -translate-x-12 opacity-10' />
 
             <div className='relative z-10 flex flex-col items-center'>
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible'
-              >
+              <div className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible animate-in zoom-in duration-300 delay-200'>
                 <img
                   src='/img/logos/icono-logo.blanco.png'
                   alt='Logo Sentinel 3.0'
                   className='w-40 h-40 object-contain'
                   style={{ transform: "scale(2)" }}
                 />
-              </motion.div>
+              </div>
               <h1 className='text-3xl font-bold mb-2'>SENTINEL</h1>
               <p className='text-blue-100 text-center'>
                 Sistema de Gestión Empresarial
@@ -184,13 +173,9 @@ const Login = () => {
                   />
                 </div>
                 {errors.email && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className='mt-1 text-sm text-red-600'
-                  >
+                  <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
                     {errors.email}
-                  </motion.p>
+                  </p>
                 )}
               </div>
 
@@ -232,13 +217,9 @@ const Login = () => {
                   </button>
                 </div>
                 {errors.password && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className='mt-1 text-sm text-red-600'
-                  >
+                  <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
                     {errors.password}
-                  </motion.p>
+                  </p>
                 )}
               </div>
 
@@ -298,7 +279,7 @@ const Login = () => {
         <div className='text-center mt-6'>
           <p className='text-sm text-gray-500'>Versión 3.0.0</p>
         </div>
-      </motion.div>
+      </div>
 
       {/* Estilos adicionales para las animaciones */}
       <style>{`

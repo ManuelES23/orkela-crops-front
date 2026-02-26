@@ -91,6 +91,70 @@ export const useDepartments = (autoLoad = true) => {
     return response.data || [];
   }, []);
 
+  // ==================== ÁREAS ====================
+
+  const getDepartmentAreas = useCallback(async (departmentId) => {
+    const response = await fetchAPI(
+      `/grupoesplendido/rh/departamentos/${departmentId}/areas`,
+      { headers: getContextHeaders() },
+    );
+    return response.data || [];
+  }, []);
+
+  const getAvailableAreas = useCallback(async (departmentId) => {
+    const response = await fetchAPI(
+      `/grupoesplendido/rh/departamentos/${departmentId}/areas/available`,
+      { headers: getContextHeaders() },
+    );
+    return response.data || [];
+  }, []);
+
+  const assignArea = useCallback(
+    async (departmentId, data) => {
+      const response = await fetchAPI(
+        `/grupoesplendido/rh/departamentos/${departmentId}/areas`,
+        {
+          method: "POST",
+          headers: getContextHeaders(),
+          body: JSON.stringify(data),
+        },
+      );
+      await loadDepartments();
+      return response.data;
+    },
+    [loadDepartments],
+  );
+
+  const updateAreaRelation = useCallback(
+    async (departmentId, areaId, data) => {
+      const response = await fetchAPI(
+        `/grupoesplendido/rh/departamentos/${departmentId}/areas/${areaId}`,
+        {
+          method: "PUT",
+          headers: getContextHeaders(),
+          body: JSON.stringify(data),
+        },
+      );
+      await loadDepartments();
+      return response.data;
+    },
+    [loadDepartments],
+  );
+
+  const unassignArea = useCallback(
+    async (departmentId, areaId) => {
+      await fetchAPI(
+        `/grupoesplendido/rh/departamentos/${departmentId}/areas/${areaId}`,
+        {
+          method: "DELETE",
+          headers: getContextHeaders(),
+        },
+      );
+      await loadDepartments();
+    },
+    [loadDepartments],
+  );
+
   useEffect(() => {
     if (autoLoad) {
       loadDepartments();
@@ -106,6 +170,11 @@ export const useDepartments = (autoLoad = true) => {
     updateDepartment,
     deleteDepartment,
     getDepartmentTree,
+    getDepartmentAreas,
+    getAvailableAreas,
+    assignArea,
+    updateAreaRelation,
+    unassignArea,
   };
 };
 

@@ -16,6 +16,7 @@ export { DynamicIcon, commonAppIcons } from "./DynamicIcon";
 export { ErrorBoundary, GlobalErrorBoundary, NotFound } from "./ErrorBoundary";
 export { default as ImageUpload } from "./ImageUpload";
 export { default as Modal } from "./Modal";
+export { default as NotificationsPanel } from "./NotificationsPanel";
 export {
   ProtectedRoute,
   EnterpriseProtectedRoute,

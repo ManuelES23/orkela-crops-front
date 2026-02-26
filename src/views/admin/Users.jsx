@@ -2,7 +2,6 @@ import React, { useState, useCallback } from "react";
 import { useUsers, useEnterprises } from "../../hooks/admin";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
-import { motion } from "framer-motion";
 import {
   UserFormModal,
   UserHierarchicalPermissionsModal,
@@ -210,10 +209,8 @@ const Users = () => {
             </thead>
             <tbody className='divide-y divide-gray-200'>
               {filteredUsers.map((user) => (
-                <motion.tr
+                <tr
                   key={user.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
                   className='hover:bg-gray-50 transition-colors'
                 >
                   <td className='px-6 py-4 whitespace-nowrap'>
@@ -281,7 +278,7 @@ const Users = () => {
                       </button>
                     </div>
                   </td>
-                </motion.tr>
+                </tr>
               ))}
             </tbody>
           </table>

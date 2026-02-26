@@ -155,15 +155,23 @@ export function AuthProvider({ children }) {
     });
   };
 
-  // Verificar si el usuario tiene acceso a una empresa
-  const hasEnterpriseAccess = (enterpriseId) => {
-    return state.permissions.enterprises.includes(enterpriseId);
+  // Verificar si el usuario tiene acceso a una empresa (por ID o slug)
+  const hasEnterpriseAccess = (enterpriseIdOrSlug) => {
+    console.log("hasEnterpriseAccess called with:", enterpriseIdOrSlug);
+    console.log(
+      "Current permissions.enterprises:",
+      state.permissions.enterprises,
+    );
+    const hasAccess =
+      state.permissions.enterprises.includes(enterpriseIdOrSlug);
+    console.log("Result:", hasAccess);
+    return hasAccess;
   };
 
   // Verificar si el usuario tiene acceso a una aplicación de una empresa
-  const hasApplicationAccess = (enterpriseId, applicationId) => {
-    const enterpriseApps = state.permissions.applications[enterpriseId] || [];
-    return enterpriseApps.includes(applicationId);
+  const hasApplicationAccess = (enterpriseSlug, applicationSlug) => {
+    const enterpriseApps = state.permissions.applications[enterpriseSlug] || [];
+    return enterpriseApps.includes(applicationSlug);
   };
 
   const value = {

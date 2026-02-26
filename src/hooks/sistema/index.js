@@ -5,6 +5,8 @@
 
 export { useAuth } from "./useAuth";
 export { useLocalStorage } from "./useLocalStorage";
+export { useProfile } from "./useProfile";
+export { useNotifications } from "./useNotifications";
 
 // WebSockets / Tiempo Real
 export {

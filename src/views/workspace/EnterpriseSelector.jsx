@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { Building2 } from "lucide-react";
-import { enterprisesAPI } from "../../services/api";
 import { LoadingScreen, SearchBar, Badge } from "../../components/sistema";
 import { SelectorHeader, EnterpriseCard } from "../../components/workspace";
 
@@ -18,46 +17,17 @@ const EnterpriseSelector = () => {
     useWorkspace();
 
   const [enterprises, setEnterprises] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEnterprise, setSelectedEnterprise] = useState(null);
 
   // Cargar empresas disponibles cuando los permisos estén listos
   useEffect(() => {
     if (!permissionsLoading) {
-      loadEnterprises();
-    }
-  }, [permissionsLoading]);
-
-  const loadEnterprises = async () => {
-    setLoading(true);
-    try {
-      // Obtener IDs de empresas a las que el usuario tiene acceso
+      // Obtener empresas directamente de los permisos (ya cargados)
       const availableEnterprises = getAvailableEnterprises();
-      const enterpriseIds = availableEnterprises.map((e) => Number(e.id));
-
-      if (enterpriseIds.length === 0) {
-        setEnterprises([]);
-        setLoading(false);
-        return;
-      }
-
-      // Cargar información completa de las empresas
-      const response = await enterprisesAPI.getAll();
-      const allEnterprises = response.data || response;
-
-      // Filtrar solo las empresas a las que tiene acceso
-      const userEnterprises = allEnterprises.filter((e) =>
-        enterpriseIds.includes(Number(e.id))
-      );
-
-      setEnterprises(userEnterprises);
-    } catch (error) {
-      console.error("Error loading enterprises:", error);
-    } finally {
-      setLoading(false);
+      setEnterprises(availableEnterprises);
     }
-  };
+  }, [permissionsLoading, getAvailableEnterprises]);
 
   // Manejar selección de empresa
   const handleSelectEnterprise = (enterprise) => {
@@ -71,7 +41,7 @@ const EnterpriseSelector = () => {
 
   // Filtrar empresas por búsqueda
   const filteredEnterprises = enterprises.filter((enterprise) =>
-    enterprise.name.toLowerCase().includes(searchTerm.toLowerCase())
+    enterprise.name?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   // Cerrar sesión
@@ -80,7 +50,7 @@ const EnterpriseSelector = () => {
     navigate("/login");
   };
 
-  if (loading || permissionsLoading) {
+  if (permissionsLoading) {
     return <LoadingScreen message='Cargando empresas disponibles...' />;
   }
 

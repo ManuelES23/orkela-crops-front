@@ -713,6 +713,60 @@ export const organizationAPI = {
   },
 };
 
+// API de Perfil del usuario
+export const profileAPI = {
+  // Obtener perfil completo
+  get: () => fetchAPI("/profile"),
+
+  // Actualizar perfil (con FormData para foto)
+  update: (data) => {
+    if (data instanceof FormData) {
+      return fetchAPI("/profile", {
+        method: "POST",
+        body: data,
+      });
+    }
+    return fetchAPI("/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cambiar contraseña
+  changePassword: (data) =>
+    fetchAPI("/profile/password", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // Solicitar vacaciones
+  requestVacation: (data) =>
+    fetchAPI("/profile/vacation-request", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Cancelar solicitud de vacaciones
+  cancelVacationRequest: (requestId) =>
+    fetchAPI(`/profile/vacation-request/${requestId}`, {
+      method: "DELETE",
+    }),
+
+  // Historial de vacaciones
+  getVacationHistory: () => fetchAPI("/profile/vacation-history"),
+
+  // Notificaciones
+  getNotifications: () => fetchAPI("/profile/notifications"),
+  markNotificationRead: (notificationId) =>
+    fetchAPI(`/profile/notifications/${notificationId}/read`, {
+      method: "POST",
+    }),
+  markAllNotificationsRead: () =>
+    fetchAPI("/profile/notifications/read-all", {
+      method: "POST",
+    }),
+};
+
 // Exportar todo junto
 export default {
   auth: authAPI,
@@ -724,4 +778,5 @@ export default {
   userPermissions: userPermissionsAPI,
   hierarchicalPermissions: hierarchicalPermissionsAPI,
   organization: organizationAPI,
+  profile: profileAPI,
 };

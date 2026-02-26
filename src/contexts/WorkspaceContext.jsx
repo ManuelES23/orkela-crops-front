@@ -206,24 +206,23 @@ export function WorkspaceProvider({ children }) {
     switch (type) {
       case "enterprise":
         return (
-          userPermissions.enterprises?.some(
-            (e) => e.id === id && e.is_active,
-          ) || false
+          userPermissions.enterprises?.some((e) => e.id === id && e.isActive) ||
+          false
         );
       case "application":
         return (
           userPermissions.applications?.some(
-            (a) => a.id === id && a.is_active,
+            (a) => a.id === id && a.isActive,
           ) || false
         );
       case "module":
         return (
-          userPermissions.modules?.some((m) => m.id === id && m.is_active) ||
+          userPermissions.modules?.some((m) => m.id === id && m.isActive) ||
           false
         );
       case "submodule":
         return (
-          userPermissions.submodules?.some((s) => s.id === id && s.is_active) ||
+          userPermissions.submodules?.some((s) => s.id === id && s.isActive) ||
           false
         );
       default:
@@ -233,13 +232,13 @@ export function WorkspaceProvider({ children }) {
 
   // Verificar si el usuario tiene un permiso específico de submódulo
   const hasSubmodulePermission = (submoduleId, permissionSlug) => {
-    if (!userPermissions?.submodule_permissions) return false;
+    if (!userPermissions?.submodulePermissions) return false;
 
-    return userPermissions.submodule_permissions.some(
+    return userPermissions.submodulePermissions.some(
       (p) =>
-        p.submodule_id === submoduleId &&
-        p.permission_type?.slug === permissionSlug &&
-        p.is_granted,
+        p.submoduleId === submoduleId &&
+        p.permissionType?.slug === permissionSlug &&
+        p.isGranted,
     );
   };
 
@@ -248,7 +247,7 @@ export function WorkspaceProvider({ children }) {
     if (!userPermissions?.enterprises) {
       return [];
     }
-    return userPermissions.enterprises.filter((e) => e.is_active);
+    return userPermissions.enterprises.filter((e) => e.isActive);
   };
 
   // Obtener aplicaciones disponibles de la empresa actual
@@ -257,7 +256,7 @@ export function WorkspaceProvider({ children }) {
 
     // Filtrar aplicaciones que pertenecen a la empresa actual y el usuario tiene acceso
     const userAppIds = userPermissions.applications
-      .filter((a) => a.is_active)
+      .filter((a) => a.isActive)
       .map((a) => a.id);
 
     if (!enterpriseHierarchy?.applications) return [];
@@ -283,7 +282,7 @@ export function WorkspaceProvider({ children }) {
     }
 
     const userModuleIds = userPermissions.modules
-      .filter((m) => m.is_active)
+      .filter((m) => m.isActive)
       .map((m) => m.id);
 
     console.log("getAvailableModules - userModuleIds:", userModuleIds);
@@ -307,7 +306,7 @@ export function WorkspaceProvider({ children }) {
     if (!userPermissions?.submodules || !workspace.module) return [];
 
     const userSubmoduleIds = userPermissions.submodules
-      .filter((s) => s.is_active)
+      .filter((s) => s.isActive)
       .map((s) => s.id);
 
     if (!workspace.module?.submodules) return [];
@@ -322,7 +321,7 @@ export function WorkspaceProvider({ children }) {
     if (!userPermissions?.submodules || !module) return [];
 
     const userSubmoduleIds = userPermissions.submodules
-      .filter((s) => s.is_active)
+      .filter((s) => s.isActive)
       .map((s) => s.id);
 
     if (!module?.submodules) return [];

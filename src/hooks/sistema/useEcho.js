@@ -64,19 +64,32 @@ export const useEcho = () => {
 export const useUserNotifications = (onNotification) => {
   const { user } = useAuth();
   const channelRef = useRef(null);
+  const callbackRef = useRef(onNotification);
+
+  // Mantener el callback actualizado sin triggear re-suscripción
+  useEffect(() => {
+    callbackRef.current = onNotification;
+  }, [onNotification]);
 
   useEffect(() => {
-    if (user?.id && onNotification) {
-      channelRef.current = listenToUserNotifications(user.id, onNotification);
+    if (user?.id) {
+      // Usar wrapper que llama al callback actual
+      const handler = (data) => {
+        if (callbackRef.current) {
+          callbackRef.current(data);
+        }
+      };
+
+      channelRef.current = listenToUserNotifications(user.id, handler);
     }
 
     return () => {
-      if (channelRef.current) {
-        leaveChannel(`App.Models.User.${user?.id}`);
+      if (channelRef.current && user?.id) {
+        leaveChannel(`App.Models.User.${user.id}`);
         channelRef.current = null;
       }
     };
-  }, [user?.id, onNotification]);
+  }, [user?.id]);
 
   return channelRef.current;
 };
@@ -98,7 +111,7 @@ export const useModuleChannel = (options, eventName, onEvent) => {
         application,
         module,
         eventName,
-        onEvent
+        onEvent,
       );
     }
 

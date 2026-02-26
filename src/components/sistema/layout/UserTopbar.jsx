@@ -1,20 +1,20 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu,
   ChevronRight,
   ChevronDown,
-  Bell,
   HelpCircle,
-  Settings,
   LogOut,
   Building2,
   Layers,
   Check,
-  AppWindow,
+  User,
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
+import NotificationsPanel from "../NotificationsPanel";
 
 /**
  * Topbar para usuarios normales
@@ -27,14 +27,11 @@ const UserTopbar = ({
   availableApplications = [],
   onChangeApplication,
   user,
-  notifications,
-  notificationsList,
-  showNotifications,
-  setShowNotifications,
   showUserMenu,
   setShowUserMenu,
   handleLogout,
 }) => {
+  const navigate = useNavigate();
   const [showAppMenu, setShowAppMenu] = useState(false);
   const appButtonRef = useRef(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
@@ -210,76 +207,7 @@ const UserTopbar = ({
           {/* Acciones rápidas */}
           <div className='flex items-center gap-1.5 md:gap-3'>
             {/* Notificaciones */}
-            <div className='relative'>
-              <button
-                onClick={() => setShowNotifications(!showNotifications)}
-                className='relative p-2 md:p-2.5 hover:bg-gray-100 rounded-xl transition-colors'
-              >
-                <Bell className='w-4 h-4 md:w-5 md:h-5 text-gray-600' />
-                {notifications > 0 && (
-                  <span className='absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full animate-pulse' />
-                )}
-              </button>
-
-              <AnimatePresence>
-                {showNotifications && (
-                  <>
-                    <div
-                      className='fixed inset-0 z-10'
-                      onClick={() => setShowNotifications(false)}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className='absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 z-20'
-                    >
-                      <div className='p-4 border-b border-gray-100'>
-                        <div className='flex items-center justify-between'>
-                          <h3 className='font-semibold text-gray-900'>
-                            Notificaciones
-                          </h3>
-                          {notifications > 0 && (
-                            <span className='bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded-full font-medium'>
-                              {notifications} nuevas
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className='max-h-80 overflow-y-auto'>
-                        {notificationsList.map((notification) => (
-                          <div
-                            key={notification.id}
-                            className={`p-4 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${
-                              notification.unread ? "bg-blue-50/50" : ""
-                            }`}
-                          >
-                            <div className='flex items-start gap-3'>
-                              {notification.unread && (
-                                <div className='w-2 h-2 bg-blue-500 rounded-full mt-2 shrink-0' />
-                              )}
-                              <div className='flex-1'>
-                                <p className='text-sm font-medium text-gray-900'>
-                                  {notification.title}
-                                </p>
-                                <p className='text-xs text-gray-500 mt-1'>
-                                  {notification.time}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className='p-3 border-t border-gray-100'>
-                        <button className='text-sm text-blue-600 hover:text-blue-700 font-medium w-full text-center'>
-                          Ver todas las notificaciones
-                        </button>
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
+            <NotificationsPanel />
 
             {/* Ayuda */}
             <button className='hidden sm:flex p-2 md:p-2.5 hover:bg-gray-100 rounded-xl transition-colors'>
@@ -326,9 +254,15 @@ const UserTopbar = ({
                         <p className='text-xs text-gray-500'>{user?.email}</p>
                       </div>
                       <div className='py-2'>
-                        <button className='w-full flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors'>
-                          <Settings className='w-4 h-4' />
-                          <span className='text-sm'>Configuración</span>
+                        <button
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            navigate("/profile");
+                          }}
+                          className='w-full flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors'
+                        >
+                          <User className='w-4 h-4' />
+                          <span className='text-sm'>Mi Perfil</span>
                         </button>
                         <button
                           onClick={handleLogout}
