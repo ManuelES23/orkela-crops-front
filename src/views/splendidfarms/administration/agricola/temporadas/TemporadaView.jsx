@@ -188,8 +188,8 @@ export const TemporadaView = () => {
 
   const obtenerColorEstado = (estado) => {
     const colores = {
-      abierta: "bg-green-100 text-green-700 border-green-200",
-      cerrada: "bg-gray-100 text-gray-700 border-gray-200",
+      abierta: "bg-green-100 text-green-700 border-green-200 dark:border-gray-700",
+      cerrada: "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700",
     };
     return colores[estado] || colores.abierta;
   };
@@ -214,8 +214,8 @@ export const TemporadaView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>Temporadas</h1>
-            <p className='text-gray-600 mt-1'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>Temporadas</h1>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {temporadas?.length || 0} temporadas registradas
             </p>
           </div>
@@ -239,22 +239,22 @@ export const TemporadaView = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.03 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
             >
               <div className='flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4'>
                 {/* Header móvil: ID + Cultivo + Estado */}
                 <div className='flex items-center gap-3 w-full sm:w-auto'>
                   {/* ID Badge */}
-                  <div className='flex-shrink-0'>
-                    <div className='w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-green-200 transition-colors'>
-                      <span className='text-xs sm:text-sm font-bold text-gray-600 group-hover:text-green-600 transition-colors'>
+                  <div className='shrink-0'>
+                    <div className='w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 dark:border-gray-700 transition-colors'>
+                      <span className='text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-green-600 transition-colors'>
                         #{temporada.id}
                       </span>
                     </div>
                   </div>
 
                   {/* Imagen del cultivo */}
-                  <div className='flex-shrink-0'>
+                  <div className='shrink-0'>
                     <div className='w-12 h-12 sm:w-16 sm:h-16 bg-linear-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25 group-hover:scale-105 transition-transform'>
                       {temporada.cultivo?.imagen_url ? (
                         <img
@@ -287,10 +287,10 @@ export const TemporadaView = () => {
                 {/* Información principal */}
                 <div className='flex-1 min-w-0 w-full sm:w-auto'>
                   <div className='flex flex-wrap items-center gap-2 mb-1'>
-                    <h3 className='text-base sm:text-lg font-semibold text-gray-900 group-hover:text-green-600 transition-colors truncate'>
+                    <h3 className='text-base sm:text-lg font-semibold text-gray-900 dark:text-white group-hover:text-green-600 transition-colors truncate'>
                       {temporada.nombre}
                     </h3>
-                    <span className='px-2 py-0.5 sm:px-2.5 sm:py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-lg border border-green-200'>
+                    <span className='px-2 py-0.5 sm:px-2.5 sm:py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-lg border border-green-200 dark:border-gray-700'>
                       {temporada.folio_temporada}
                     </span>
                     <span
@@ -302,7 +302,7 @@ export const TemporadaView = () => {
                     </span>
                   </div>
 
-                  <div className='flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600'>
+                  <div className='flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 dark:text-gray-400'>
                     <div className='flex items-center gap-1'>
                       <MapPin className='w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400' />
                       <span className='font-medium'>{temporada.locacion}</span>
@@ -314,7 +314,7 @@ export const TemporadaView = () => {
                         {formatearFecha(temporada.fecha_inicio)} -{" "}
                         {formatearFecha(temporada.fecha_fin)}
                       </span>
-                      <span className='text-xs text-gray-500'>
+                      <span className='text-xs text-gray-500 dark:text-gray-400'>
                         (proyectado)
                       </span>
                     </div>
@@ -327,23 +327,23 @@ export const TemporadaView = () => {
                   </div>
 
                   {temporada.fecha_cierre_real && (
-                    <p className='text-xs text-gray-700 mt-1 font-medium'>
+                    <p className='text-xs text-gray-700 dark:text-gray-300 mt-1 font-medium'>
                       Cerrada el: {formatearFecha(temporada.fecha_cierre_real)}
                     </p>
                   )}
 
                   {temporada.usuario && (
-                    <p className='text-xs text-gray-500 mt-1'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       Registrado por: {temporada.usuario.name}
                     </p>
                   )}
                 </div>
 
                 {/* Acciones */}
-                <div className='flex items-center gap-1 sm:gap-2 mt-3 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100 w-full sm:w-auto justify-end sm:flex-shrink-0'>
+                <div className='flex items-center gap-1 sm:gap-2 mt-3 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-gray-700 w-full sm:w-auto justify-end sm:shrink-0'>
                   <button
                     onClick={() => abrirConfiguracion(temporada)}
-                    className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 font-medium text-xs sm:text-sm'
+                    className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 dark:border-gray-700 font-medium text-xs sm:text-sm'
                     title='Ver detalle y configurar temporada'
                   >
                     <Settings className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
@@ -360,14 +360,14 @@ export const TemporadaView = () => {
                     </button>
                   )}
                   {temporada.estado === "cerrada" && (
-                    <div className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-gray-500 text-xs sm:text-sm'>
+                    <div className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-gray-500 dark:text-gray-400 text-xs sm:text-sm'>
                       <CheckCircle className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
                       <span className='hidden sm:inline'>Cerrada</span>
                     </div>
                   )}
                   <button
                     onClick={() => abrirModalEditar(temporada)}
-                    className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 font-medium text-xs sm:text-sm'
+                    className='flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700 font-medium text-xs sm:text-sm'
                     disabled={temporada.estado === "cerrada"}
                   >
                     <Edit className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
@@ -375,7 +375,7 @@ export const TemporadaView = () => {
                   </button>
                   <button
                     onClick={() => manejarEliminar(temporada)}
-                    className='flex items-center justify-center p-1.5 sm:p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    className='flex items-center justify-center p-1.5 sm:p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                   >
                     <Trash2 className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
                   </button>
@@ -385,17 +385,17 @@ export const TemporadaView = () => {
           ))}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+        <div className='text-center py-20 bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon
               name={submodule?.icon || "Calendar"}
               className='w-16 h-16 text-green-600'
             />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay temporadas registradas
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Comienza agregando las temporadas de tus cultivos por locación y año
           </p>
           <button

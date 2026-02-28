@@ -153,17 +153,17 @@ export const SucursalesView = () => {
       {/* Encabezado */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Building2"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Sucursales"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {branches?.length || 0} sucursales registradas
             </p>
           </div>
@@ -171,7 +171,7 @@ export const SucursalesView = () => {
 
         <button
           onClick={openCreateModal}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
         >
           <DynamicIcon name='Plus' className='w-5 h-5' />
           Nueva Sucursal
@@ -187,13 +187,13 @@ export const SucursalesView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-blue-300 transition-all overflow-hidden group'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-blue-300 transition-all overflow-hidden group'
             >
               <div className='flex items-center gap-4 p-4'>
                 {/* ID Badge */}
-                <div className='flex-shrink-0'>
-                  <div className='w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-blue-200 transition-colors'>
-                    <span className='text-sm font-bold text-gray-600 group-hover:text-blue-600 transition-colors'>
+                <div className='shrink-0'>
+                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-blue-200 dark:border-gray-700 transition-colors'>
+                    <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-blue-600 transition-colors'>
                       #{branch.id}
                     </span>
                   </div>
@@ -202,7 +202,7 @@ export const SucursalesView = () => {
                 {/* Contenido principal */}
                 <div className='flex-1 min-w-0'>
                   <div className='flex items-center gap-2 mb-2'>
-                    <h3 className='text-lg font-semibold text-gray-900 group-hover:text-blue-600 transition-colors'>
+                    <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors'>
                       {branch.name}
                     </h3>
                     {(branch.isMain || branch.is_main) && (
@@ -215,8 +215,8 @@ export const SucursalesView = () => {
                     )}
                   </div>
 
-                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600'>
-                    <span className='font-medium text-gray-500'>
+                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400'>
+                    <span className='font-medium text-gray-500 dark:text-gray-400'>
                       Código: {branch.code}
                     </span>
                     {branch.address && (
@@ -261,17 +261,17 @@ export const SucursalesView = () => {
                 </div>
 
                 {/* Acciones */}
-                <div className='flex-shrink-0 flex items-center gap-2'>
+                <div className='shrink-0 flex items-center gap-2'>
                   <button
                     onClick={() => openEditModal(branch)}
-                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 font-medium text-sm'
+                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700 font-medium text-sm'
                   >
                     <DynamicIcon name='Edit' className='w-4 h-4' />
                     <span className='hidden sm:inline'>Editar</span>
                   </button>
                   <button
                     onClick={() => handleDelete(branch)}
-                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                   >
                     <DynamicIcon name='Trash2' className='w-4 h-4' />
                   </button>
@@ -281,19 +281,19 @@ export const SucursalesView = () => {
           ))}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-blue-50 to-sky-50 rounded-2xl border-2 border-dashed border-blue-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+        <div className='text-center py-20 bg-linear-to-br from-blue-50 to-sky-50 rounded-2xl border-2 border-dashed border-blue-300'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon name='Building2' className='w-16 h-16 text-blue-600' />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay sucursales registradas
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Comienza agregando las sucursales de tu empresa
           </p>
           <button
             onClick={openCreateModal}
-            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/30 transition-all hover:shadow-xl hover:shadow-blue-600/40 font-semibold'
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/30 transition-all hover:shadow-xl hover:shadow-blue-600/40 font-semibold'
           >
             <DynamicIcon name='Plus' className='w-5 h-5' />
             Crear Primera Sucursal
@@ -313,10 +313,10 @@ export const SucursalesView = () => {
         >
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Código{" "}
                 {!selectedBranch && (
-                  <span className='text-xs text-gray-500'>
+                  <span className='text-xs text-gray-500 dark:text-gray-400'>
                     (generado automáticamente)
                   </span>
                 )}
@@ -327,7 +327,7 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, code: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
                 placeholder={
                   selectedBranch ? formData.code : "Se generará automáticamente"
                 }
@@ -335,7 +335,7 @@ export const SucursalesView = () => {
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Nombre *
               </label>
               <input
@@ -344,7 +344,7 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='Sucursal Centro'
                 required
               />
@@ -352,7 +352,7 @@ export const SucursalesView = () => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Descripción
             </label>
             <textarea
@@ -360,14 +360,14 @@ export const SucursalesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
               placeholder='Descripción breve de la sucursal...'
               rows='2'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Dirección
             </label>
             <input
@@ -376,14 +376,14 @@ export const SucursalesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, address: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
               placeholder='Calle Principal #123'
             />
           </div>
 
           <div className='grid grid-cols-3 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Ciudad
               </label>
               <input
@@ -392,12 +392,12 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, city: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='Guadalajara'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Estado
               </label>
               <input
@@ -406,12 +406,12 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, state: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='Jalisco'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 CP
               </label>
               <input
@@ -420,7 +420,7 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, postalCode: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='44100'
               />
             </div>
@@ -428,7 +428,7 @@ export const SucursalesView = () => {
 
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Teléfono
               </label>
               <input
@@ -437,12 +437,12 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='33 1234 5678'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Email
               </label>
               <input
@@ -451,14 +451,14 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='sucursal@empresa.com'
               />
             </div>
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Responsable
             </label>
             <input
@@ -467,7 +467,7 @@ export const SucursalesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, manager: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
               placeholder='Juan Pérez'
             />
           </div>
@@ -480,9 +480,11 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, isActive: e.target.checked })
                 }
-                className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
               />
-              <span className='text-sm text-gray-700'>Activa</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>
+                Activa
+              </span>
             </label>
             <label className='flex items-center gap-2'>
               <input
@@ -491,9 +493,11 @@ export const SucursalesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, isMain: e.target.checked })
                 }
-                className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
               />
-              <span className='text-sm text-gray-700'>Sucursal Principal</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>
+                Sucursal Principal
+              </span>
             </label>
           </div>
 
@@ -501,7 +505,7 @@ export const SucursalesView = () => {
             <button
               type='button'
               onClick={() => setShowModal(false)}
-              className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'
+              className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
             >
               Cancelar
             </button>

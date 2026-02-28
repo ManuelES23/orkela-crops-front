@@ -183,7 +183,7 @@ export function MovimientosView() {
                 ? `Kardex: ${selectedProduct.name}`
                 : "Reporte de Movimientos"}
             </h1>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
               {selectedProduct
                 ? "Historial de entradas y salidas del artículo"
                 : "Historial de movimientos de inventario"}
@@ -211,7 +211,7 @@ export function MovimientosView() {
       <Card className='p-4'>
         <div className='flex flex-wrap items-end gap-4'>
           <div>
-            <label className='block text-xs font-medium text-gray-500 mb-1'>
+            <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
               Desde
             </label>
             <input
@@ -225,7 +225,7 @@ export function MovimientosView() {
             />
           </div>
           <div>
-            <label className='block text-xs font-medium text-gray-500 mb-1'>
+            <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
               Hasta
             </label>
             <input
@@ -240,7 +240,7 @@ export function MovimientosView() {
           </div>
 
           <div className='flex-1 min-w-[200px]'>
-            <label className='block text-xs font-medium text-gray-500 mb-1'>
+            <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
               Artículo (ver kardex individual)
             </label>
             <select
@@ -262,7 +262,7 @@ export function MovimientosView() {
 
           {!selectedProduct && (
             <div>
-              <label className='block text-xs font-medium text-gray-500 mb-1'>
+              <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
                 Tipo
               </label>
               <select
@@ -295,7 +295,7 @@ export function MovimientosView() {
                   <ArrowDownLeft className='w-5 h-5 text-green-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Total entradas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total entradas</p>
                   <p className='text-xl font-bold text-green-600'>
                     +{stats.totalEntries}
                   </p>
@@ -308,7 +308,7 @@ export function MovimientosView() {
                   <ArrowUpRight className='w-5 h-5 text-red-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Total salidas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total salidas</p>
                   <p className='text-xl font-bold text-red-600'>
                     -{stats.totalExits}
                   </p>
@@ -321,7 +321,7 @@ export function MovimientosView() {
                   <Package className='w-5 h-5 text-blue-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Saldo actual</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Saldo actual</p>
                   <p className='text-xl font-bold'>{stats.currentBalance}</p>
                 </div>
               </div>
@@ -332,7 +332,7 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-emerald-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Valor actual</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Valor actual</p>
                   <p className='text-xl font-bold text-emerald-600'>
                     ${Number(stats.currentValue).toFixed(2)}
                   </p>
@@ -348,7 +348,7 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-blue-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Total movimientos</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total movimientos</p>
                   <p className='text-xl font-bold'>{stats.totalMovements}</p>
                 </div>
               </div>
@@ -359,7 +359,7 @@ export function MovimientosView() {
                   <ArrowDownLeft className='w-5 h-5 text-green-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Entradas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Entradas</p>
                   <p className='text-xl font-bold text-green-600'>
                     {stats.entries}
                   </p>
@@ -372,7 +372,7 @@ export function MovimientosView() {
                   <ArrowUpRight className='w-5 h-5 text-red-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Salidas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Salidas</p>
                   <p className='text-xl font-bold text-red-600'>
                     {stats.exits}
                   </p>
@@ -385,7 +385,7 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-emerald-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500'>Valor total</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>Valor total</p>
                   <p className='text-xl font-bold text-emerald-600'>
                     ${Number(stats.totalValue).toFixed(2)}
                   </p>
@@ -439,7 +439,7 @@ export function MovimientosView() {
                         {item.transactionType}
                       </div>
                     </td>
-                    <td className='px-4 py-3 text-gray-500'>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
                       {item.referenceNumber || "-"}
                     </td>
                     <td className='px-4 py-3 text-right text-green-600 font-medium'>
@@ -501,7 +501,7 @@ export function MovimientosView() {
                         {movement.movementType?.name}
                       </div>
                     </td>
-                    <td className='px-4 py-3 text-gray-500'>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
                       {movement.referenceNumber || "-"}
                     </td>
                     <td className='px-4 py-3 text-center'>
@@ -536,7 +536,7 @@ export function MovimientosView() {
           (!selectedProduct && movements.length === 0)) && (
           <div className='p-12 text-center'>
             <ClipboardList className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500'>
+            <p className='text-gray-500 dark:text-gray-400'>
               No hay movimientos en el período seleccionado
             </p>
           </div>

@@ -165,16 +165,16 @@ const ProductFormModal = ({
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
       >
         {/* Encabezado */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-blue-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {product ? "Editar Artículo" : "Nuevo Artículo"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -187,7 +187,7 @@ const ProductFormModal = ({
               {/* Columna izquierda */}
               <div className='space-y-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Nombre <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -196,14 +196,14 @@ const ProductFormModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                     required
                     autoFocus
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Categoría
                   </label>
                   <select
@@ -211,7 +211,7 @@ const ProductFormModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, categoryId: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   >
                     <option value=''>-- Sin categoría --</option>
                     {categories.map((cat) => (
@@ -492,9 +492,9 @@ const ProductFormModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.checked })
                     }
-                    className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                    className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
                   />
-                  <label htmlFor='isActive' className='text-sm text-gray-700'>
+                  <label htmlFor='isActive' className='text-sm text-gray-700 dark:text-gray-300'>
                     Artículo activo
                   </label>
                 </div>
@@ -504,19 +504,19 @@ const ProductFormModal = ({
         </div>
 
         {/* Pie con botones */}
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
           >
             Cancelar
           </button>
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className='px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+            className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
           >
             {saving ? "Guardando..." : product ? "Actualizar" : "Crear"}
           </button>
@@ -604,17 +604,17 @@ export function ProductsView() {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Package"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Artículos"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {products.length} artículos registrados
             </p>
           </div>
@@ -622,7 +622,7 @@ export function ProductsView() {
 
         <button
           onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
         >
           <Plus className='w-5 h-5' />
           Nuevo Artículo
@@ -645,7 +645,7 @@ export function ProductsView() {
             onChange={(e) =>
               setFilters({ ...filters, categoryId: e.target.value })
             }
-            className='px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+            className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
           >
             <option value=''>Todas las categorías</option>
             {categories.map((cat) => (
@@ -660,7 +660,7 @@ export function ProductsView() {
             onChange={(e) =>
               setFilters({ ...filters, productType: e.target.value })
             }
-            className='px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+            className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
           >
             <option value=''>Todos los tipos</option>
             <option value='product'>Producto</option>
@@ -709,7 +709,7 @@ export function ProductsView() {
               <div className='p-4'>
                 <div className='flex items-start justify-between mb-2'>
                   <div>
-                    <p className='font-mono text-xs text-gray-500'>
+                    <p className='font-mono text-xs text-gray-500 dark:text-gray-400'>
                       {product.code}
                     </p>
                     <h3 className='font-semibold text-gray-900 dark:text-white line-clamp-1'>
@@ -722,13 +722,13 @@ export function ProductsView() {
                 </div>
 
                 {product.category && (
-                  <p className='text-xs text-gray-500 mb-2'>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mb-2'>
                     {product.category.name}
                   </p>
                 )}
 
                 <div className='flex items-center justify-between text-sm'>
-                  <span className='text-gray-500'>
+                  <span className='text-gray-500 dark:text-gray-400'>
                     {product.unit?.abbreviation || "-"}
                   </span>
                   <span className='font-medium text-emerald-600'>
@@ -763,7 +763,7 @@ export function ProductsView() {
       {filteredProducts.length === 0 && (
         <Card className='p-12 text-center'>
           <Package className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-          <p className='text-gray-500 mb-4'>No hay artículos que mostrar</p>
+          <p className='text-gray-500 dark:text-gray-400 mb-4'>No hay artículos que mostrar</p>
           <Button onClick={handleCreate} variant='secondary'>
             Crear primer artículo
           </Button>

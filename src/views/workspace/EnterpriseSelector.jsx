@@ -55,16 +55,16 @@ const EnterpriseSelector = () => {
   }
 
   return (
-    <div className='min-h-screen bg-gray-50'>
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
       <SelectorHeader user={user} onLogout={handleLogout} />
 
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8'>
         {/* Título de la página */}
         <div className='text-center mb-8'>
-          <h1 className='text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2'>
+          <h1 className='text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-2'>
             Selecciona tu Empresa
           </h1>
-          <p className='text-sm sm:text-base text-gray-600'>
+          <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
             Tienes acceso a {enterprises.length}{" "}
             {enterprises.length === 1 ? "empresa" : "empresas"}
           </p>
@@ -93,16 +93,16 @@ const EnterpriseSelector = () => {
         {/* Lista de empresas */}
         {filteredEnterprises.length === 0 ? (
           <div className='text-center py-20'>
-            <div className='bg-white rounded-2xl p-12 shadow-sm border border-gray-100 max-w-md mx-auto'>
-              <div className='w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6'>
+            <div className='bg-white dark:bg-gray-800 rounded-2xl p-12 shadow-sm border border-gray-100 dark:border-gray-700 max-w-md mx-auto'>
+              <div className='w-20 h-20 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-6'>
                 <Building2 className='w-10 h-10 text-gray-400' />
               </div>
-              <h3 className='text-xl font-semibold text-gray-900 mb-2'>
+              <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
                 {searchTerm
                   ? "No se encontraron resultados"
                   : "Sin acceso a empresas"}
               </h3>
-              <p className='text-gray-500 mb-6'>
+              <p className='text-gray-500 dark:text-gray-400 mb-6'>
                 {searchTerm
                   ? "Intenta con otro término de búsqueda"
                   : "Contacta al administrador para solicitar acceso"}

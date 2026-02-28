@@ -665,25 +665,25 @@ const UserHierarchicalPermissionsModal = ({
       closeTimeoutMS={200}
     >
       {isOpen && (
-        <div className='bg-white rounded-xl shadow-2xl w-full max-w-5xl mx-auto overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'>
+        <div className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl mx-auto overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'>
           {/* Header */}
-          <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-indigo-50 shrink-0'>
+          <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 shrink-0'>
             <div className='flex items-center gap-3'>
               <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg'>
                 {user.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
               <div>
-                <h2 className='text-xl font-bold text-gray-900'>
+                <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
                   Permisos de {user.name}
                 </h2>
-                <p className='text-sm text-gray-500'>{user.email}</p>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>{user.email}</p>
               </div>
             </div>
             <button
               onClick={handleClose}
               className='p-2 hover:bg-white/60 rounded-lg transition-all'
             >
-              <X className='w-5 h-5 text-gray-600' />
+              <X className='w-5 h-5 text-gray-600 dark:text-gray-400' />
             </button>
           </div>
 
@@ -691,15 +691,15 @@ const UserHierarchicalPermissionsModal = ({
           <div className='flex-1 overflow-y-auto p-6'>
             {/* Error Alert */}
             {error && (
-              <div className='mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3'>
+              <div className='mb-4 p-4 bg-red-50 border border-red-200 dark:border-gray-700 rounded-lg flex items-center gap-3'>
                 <AlertCircle className='w-5 h-5 text-red-500' />
                 <p className='text-red-700'>{error}</p>
               </div>
             )}
 
             {/* Leyenda */}
-            <div className='mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200'>
-              <p className='text-xs text-gray-600 mb-2 font-medium'>
+            <div className='mb-4 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700'>
+              <p className='text-xs text-gray-600 dark:text-gray-400 mb-2 font-medium'>
                 Leyenda de colores:
               </p>
               <div className='flex flex-wrap gap-3 text-xs'>
@@ -728,19 +728,19 @@ const UserHierarchicalPermissionsModal = ({
             {loading ? (
               <div className='flex flex-col items-center justify-center py-12'>
                 <Loader2 className='w-10 h-10 text-blue-600 animate-spin mb-4' />
-                <p className='text-gray-600'>Cargando permisos...</p>
+                <p className='text-gray-600 dark:text-gray-400'>Cargando permisos...</p>
               </div>
             ) : (
               <div className='space-y-3'>
                 {/* Header de sección */}
                 <div className='flex items-center justify-between mb-4'>
-                  <h3 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
+                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
                     <Shield className='w-5 h-5 text-blue-600' />
                     Jerarquía de Accesos
                   </h3>
                   <button
                     onClick={loadUserPermissions}
-                    className='flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 transition-colors'
+                    className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-colors'
                   >
                     <RefreshCw className='w-4 h-4' />
                     Recargar
@@ -804,9 +804,9 @@ const UserHierarchicalPermissionsModal = ({
                     />
                   ))
                 ) : (
-                  <div className='text-center py-12 bg-gray-50 rounded-lg'>
+                  <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                     <Building2 className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                    <p className='text-gray-600'>No hay empresas disponibles</p>
+                    <p className='text-gray-600 dark:text-gray-400'>No hay empresas disponibles</p>
                   </div>
                 )}
               </div>
@@ -814,9 +814,9 @@ const UserHierarchicalPermissionsModal = ({
           </div>
 
           {/* Footer */}
-          <div className='px-6 py-4 border-t border-gray-200 bg-gray-50 shrink-0'>
+          <div className='px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0'>
             <div className='flex items-center justify-between'>
-              <div className='text-sm text-gray-500'>
+              <div className='text-sm text-gray-500 dark:text-gray-400'>
                 {hasPendingChanges() && (
                   <span className='text-amber-600 font-medium'>
                     {countPendingChanges()} cambio(s) sin guardar
@@ -826,7 +826,7 @@ const UserHierarchicalPermissionsModal = ({
               <div className='flex gap-3'>
                 <button
                   onClick={handleClose}
-                  className='px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors font-medium'
+                  className='px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium'
                 >
                   Cancelar
                 </button>
@@ -890,13 +890,13 @@ const EnterpriseItem = ({
   areAllSubmodulePermissionsGranted,
 }) => {
   return (
-    <div className='border border-gray-200 rounded-lg overflow-hidden'>
+    <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'>
       {/* Enterprise Header */}
       <div
         className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${
           hasAccess
             ? "bg-purple-50 hover:bg-purple-100"
-            : "bg-white hover:bg-gray-50"
+            : "bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={onToggleExpand}
       >
@@ -908,13 +908,13 @@ const EnterpriseItem = ({
           className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
             hasAccess
               ? "bg-purple-600 border-purple-600 text-white"
-              : "border-gray-300 hover:border-purple-400"
+              : "border-gray-300 dark:border-gray-600 hover:border-purple-400"
           }`}
         >
           {hasAccess && <Check className='w-4 h-4' />}
         </button>
 
-        <div className='flex items-center gap-2 text-gray-500'>
+        <div className='flex items-center gap-2 text-gray-500 dark:text-gray-400'>
           {isExpanded ? (
             <ChevronDown className='w-5 h-5' />
           ) : (
@@ -927,9 +927,9 @@ const EnterpriseItem = ({
         </div>
 
         <div className='flex-1 min-w-0'>
-          <p className='font-semibold text-gray-900'>{enterprise.name}</p>
+          <p className='font-semibold text-gray-900 dark:text-white'>{enterprise.name}</p>
           {enterprise.description && (
-            <p className='text-sm text-gray-500 truncate'>
+            <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
               {enterprise.description}
             </p>
           )}
@@ -968,7 +968,7 @@ const EnterpriseItem = ({
           className={`px-2 py-1 text-xs font-medium rounded-full ${
             hasAccess
               ? "bg-purple-100 text-purple-700"
-              : "bg-gray-100 text-gray-600"
+              : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
           }`}
         >
           {hasAccess ? "Con acceso" : "Sin acceso"}
@@ -977,7 +977,7 @@ const EnterpriseItem = ({
 
       {/* Applications List */}
       {isExpanded && (
-        <div className='border-t border-gray-200 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-200'>
+        <div className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 animate-in fade-in slide-in-from-top-2 duration-200'>
           <div className='p-3 pl-12 space-y-2'>
             {hierarchy?.applications?.length > 0 ? (
               hierarchy.applications.map((app) => (
@@ -1012,7 +1012,7 @@ const EnterpriseItem = ({
                 />
               ))
             ) : (
-              <div className='text-center py-4 text-gray-500 text-sm'>
+              <div className='text-center py-4 text-gray-500 dark:text-gray-400 text-sm'>
                 <Loader2 className='w-5 h-5 animate-spin mx-auto mb-2' />
                 Cargando aplicaciones...
               </div>
@@ -1052,11 +1052,11 @@ const ApplicationItem = ({
   areAllSubmodulePermissionsGranted,
 }) => {
   return (
-    <div className='border border-gray-200 rounded-lg overflow-hidden bg-white'>
+    <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800'>
       {/* Application Header */}
       <div
         className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${
-          hasAccess ? "bg-green-50 hover:bg-green-100" : "hover:bg-gray-50"
+          hasAccess ? "bg-green-50 hover:bg-green-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={onToggleExpand}
       >
@@ -1070,8 +1070,8 @@ const ApplicationItem = ({
             hasAccess
               ? "bg-green-600 border-green-600 text-white"
               : parentHasAccess
-                ? "border-gray-300 hover:border-green-400"
-                : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 dark:border-gray-600 hover:border-green-400"
+                : "border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-3 h-3' />}
@@ -1093,7 +1093,7 @@ const ApplicationItem = ({
         </div>
 
         <div className='flex-1 min-w-0'>
-          <p className='font-medium text-gray-900 text-sm'>
+          <p className='font-medium text-gray-900 dark:text-white text-sm'>
             {application.name}
           </p>
         </div>
@@ -1127,14 +1127,14 @@ const ApplicationItem = ({
           )}
         </button>
 
-        <span className='text-xs text-gray-500'>
+        <span className='text-xs text-gray-500 dark:text-gray-400'>
           {application.modules?.length || 0} módulos
         </span>
       </div>
 
       {/* Modules List */}
       {isExpanded && (
-        <div className='border-t border-gray-100 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-200'>
+        <div className='border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 animate-in fade-in slide-in-from-top-2 duration-200'>
           <div className='p-2 pl-10 space-y-1'>
             {application.modules?.length > 0 ? (
               application.modules.map((module) => (
@@ -1194,11 +1194,11 @@ const ModuleItem = ({
   areAllSubmodulePermissionsGranted,
 }) => {
   return (
-    <div className='border border-gray-200 rounded overflow-hidden bg-white'>
+    <div className='border border-gray-200 dark:border-gray-700 rounded overflow-hidden bg-white dark:bg-gray-800'>
       {/* Module Header */}
       <div
         className={`flex items-center gap-2 p-2 cursor-pointer transition-colors ${
-          hasAccess ? "bg-amber-50 hover:bg-amber-100" : "hover:bg-gray-50"
+          hasAccess ? "bg-amber-50 hover:bg-amber-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={onToggleExpand}
       >
@@ -1212,8 +1212,8 @@ const ModuleItem = ({
             hasAccess
               ? "bg-amber-500 border-amber-500 text-white"
               : parentHasAccess
-                ? "border-gray-300 hover:border-amber-400"
-                : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 dark:border-gray-600 hover:border-amber-400"
+                : "border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-2.5 h-2.5' />}
@@ -1234,7 +1234,7 @@ const ModuleItem = ({
           />
         </div>
 
-        <p className='flex-1 text-sm text-gray-800'>{module.name}</p>
+        <p className='flex-1 text-sm text-gray-800 dark:text-white'>{module.name}</p>
 
         <button
           onClick={(e) => {
@@ -1273,7 +1273,7 @@ const ModuleItem = ({
 
       {/* Submodules List */}
       {isExpanded && (
-        <div className='border-t border-gray-100 bg-gray-50 animate-in fade-in slide-in-from-top-2 duration-150'>
+        <div className='border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 animate-in fade-in slide-in-from-top-2 duration-150'>
           <div className='p-2 pl-8 space-y-1'>
             {module.submodules?.length > 0 ? (
               module.submodules.map((submodule) => (
@@ -1337,11 +1337,11 @@ const SubmoduleItem = ({
   };
 
   return (
-    <div className='border border-gray-200 rounded overflow-hidden bg-white'>
+    <div className='border border-gray-200 dark:border-gray-700 rounded overflow-hidden bg-white dark:bg-gray-800'>
       {/* Submodule Header */}
       <div
         className={`flex items-center gap-2 p-2 cursor-pointer transition-colors ${
-          hasAccess ? "bg-cyan-50 hover:bg-cyan-100" : "hover:bg-gray-50"
+          hasAccess ? "bg-cyan-50 hover:bg-cyan-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={hasPermissions ? onToggleExpand : undefined}
       >
@@ -1355,8 +1355,8 @@ const SubmoduleItem = ({
             hasAccess
               ? "bg-cyan-500 border-cyan-500 text-white"
               : parentHasAccess
-                ? "border-gray-300 hover:border-cyan-400"
-                : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                ? "border-gray-300 dark:border-gray-600 hover:border-cyan-400"
+                : "border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700 cursor-not-allowed"
           }`}
         >
           {hasAccess && <Check className='w-2.5 h-2.5' />}
@@ -1379,7 +1379,7 @@ const SubmoduleItem = ({
           />
         </div>
 
-        <p className='flex-1 text-xs text-gray-700'>{submodule.name}</p>
+        <p className='flex-1 text-xs text-gray-700 dark:text-gray-300'>{submodule.name}</p>
 
         {hasPermissions && (
           <>
@@ -1422,7 +1422,7 @@ const SubmoduleItem = ({
 
       {/* Permissions List */}
       {isExpanded && hasPermissions && (
-        <div className='border-t border-gray-100 bg-pink-50/50 animate-in fade-in slide-in-from-top-2 duration-150'>
+        <div className='border-t border-gray-100 dark:border-gray-700 bg-pink-50/50 animate-in fade-in slide-in-from-top-2 duration-150'>
           <div className='p-2 pl-6'>
             <div className='flex items-center gap-1 mb-2'>
               <Settings className='w-3 h-3 text-pink-500' />
@@ -1450,15 +1450,15 @@ const SubmoduleItem = ({
                       isGranted
                         ? "bg-pink-100 text-pink-700 border border-pink-300"
                         : isDisabled
-                          ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                          : "bg-white text-gray-600 border border-gray-200 hover:border-pink-300 hover:bg-pink-50"
+                          ? "bg-gray-100 dark:bg-gray-700 text-gray-400 border border-gray-200 dark:border-gray-700 cursor-not-allowed"
+                          : "bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-pink-300 hover:bg-pink-50 dark:hover:bg-gray-600"
                     }`}
                   >
                     <div
                       className={`w-4 h-4 rounded border flex items-center justify-center ${
                         isGranted
                           ? "bg-pink-500 border-pink-500 text-white"
-                          : "border-gray-300"
+                          : "border-gray-300 dark:border-gray-600"
                       }`}
                     >
                       {isGranted && <Check className='w-2.5 h-2.5' />}

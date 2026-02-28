@@ -507,7 +507,7 @@ const IncidentFormModal = ({
             />
           </div>
         </div>
-        <p className='text-xs text-gray-500 -mt-2'>
+        <p className='text-xs text-gray-500 dark:text-gray-400 -mt-2'>
           * El horario es para permisos por horas (ej: cita médica de 10:00 a
           12:00)
         </p>
@@ -560,7 +560,7 @@ const IncidentFormModal = ({
               </button>
             )}
           </div>
-          <p className='text-xs text-gray-500 mt-1'>
+          <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
             Formatos aceptados: PDF, JPG, PNG (máx. 5MB)
           </p>
         </div>
@@ -811,7 +811,7 @@ export const IncidenciasView = () => {
       case "rejected":
         return <XCircle size={16} className='text-red-500' />;
       case "cancelled":
-        return <AlertCircle size={16} className='text-gray-500' />;
+        return <AlertCircle size={16} className='text-gray-500 dark:text-gray-400' />;
       default:
         return null;
     }
@@ -820,9 +820,9 @@ export const IncidenciasView = () => {
   const getStatusBadge = (status, label) => {
     const colors = {
       pending: "bg-yellow-100 text-yellow-800 border-yellow-200",
-      approved: "bg-green-100 text-green-800 border-green-200",
-      rejected: "bg-red-100 text-red-800 border-red-200",
-      cancelled: "bg-gray-100 text-gray-800 border-gray-200",
+      approved: "bg-green-100 text-green-800 border-green-200 dark:border-gray-700",
+      rejected: "bg-red-100 text-red-800 border-red-200 dark:border-gray-700",
+      cancelled: "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white border-gray-200 dark:border-gray-700",
     };
     return (
       <span
@@ -847,7 +847,7 @@ export const IncidenciasView = () => {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
+          <div className='p-3 bg-linear-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
             <DynamicIcon
               name={submodule?.icon || "AlertTriangle"}
               className='w-7 h-7 text-white'
@@ -969,7 +969,7 @@ export const IncidenciasView = () => {
                   <div className='flex items-start justify-between'>
                     <div className='flex items-start gap-4'>
                       <div
-                        className='w-3 h-3 rounded-full mt-2 flex-shrink-0 ring-4 ring-opacity-20'
+                        className='w-3 h-3 rounded-full mt-2 shrink-0 ring-4 ring-opacity-20'
                         style={{
                           backgroundColor:
                             incident.incidentType?.color ||
@@ -1004,7 +1004,7 @@ export const IncidenciasView = () => {
                             {incident.days === 1 ? "día" : "días"}
                           </span>
                           {(incident.startTime || incident.start_time) && (
-                            <span className='text-sm text-gray-500'>
+                            <span className='text-sm text-gray-500 dark:text-gray-400'>
                               {incident.startTime || incident.start_time} -{" "}
                               {incident.endTime || incident.end_time}
                             </span>
@@ -1058,7 +1058,7 @@ export const IncidenciasView = () => {
                             </button>
                             <button
                               onClick={() => handleDelete(incident)}
-                              className='p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors'
+                              className='p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors'
                               title='Eliminar'
                             >
                               <Trash2 size={18} />

@@ -82,16 +82,18 @@ const ConfirmModal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className='bg-white rounded-xl shadow-2xl w-full max-w-md mx-auto overflow-hidden'
+            className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md mx-auto overflow-hidden'
           >
             {/* Header con icono */}
-            <div className={`bg-linear-to-r ${config.headerBg} px-6 py-5`}>
+            <div
+              className={`bg-linear-to-r ${config.headerBg} dark:from-gray-800 dark:to-gray-800 px-6 py-5`}
+            >
               <div className='flex items-center gap-4'>
                 <div className={`p-3 rounded-full ${config.iconBg}`}>
                   <Icon className={`w-6 h-6 ${config.iconColor}`} />
                 </div>
                 <div className='flex-1'>
-                  <h3 className='text-lg font-semibold text-gray-900'>
+                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
                     {title}
                   </h3>
                 </div>
@@ -100,22 +102,24 @@ const ConfirmModal = ({
                   className='p-2 hover:bg-white/60 rounded-lg transition-all'
                   aria-label='Cerrar'
                 >
-                  <X className='w-5 h-5 text-gray-500' />
+                  <X className='w-5 h-5 text-gray-500 dark:text-gray-400' />
                 </button>
               </div>
             </div>
 
             {/* Content */}
             <div className='px-6 py-5'>
-              <p className='text-gray-600 text-sm leading-relaxed'>{message}</p>
+              <p className='text-gray-600 dark:text-gray-300 text-sm leading-relaxed'>
+                {message}
+              </p>
             </div>
 
             {/* Footer con botones */}
-            <div className='px-6 py-4 bg-gray-50 flex justify-end gap-3 border-t border-gray-200'>
+            <div className='px-6 py-4 bg-gray-50 dark:bg-gray-900 flex justify-end gap-3 border-t border-gray-200 dark:border-gray-700'>
               <button
                 onClick={onClose}
                 disabled={loading}
-                className='px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50'
+                className='px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors disabled:opacity-50'
               >
                 {cancelText}
               </button>

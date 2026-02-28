@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
 import NotificationsPanel from "../NotificationsPanel";
-
+import PendingApprovalsButton from "../PendingApprovalsButton";
+import ThemeToggle from "../ThemeToggle";
 /**
  * Topbar para usuarios normales
  * Breadcrumb, notificaciones y menú de usuario
@@ -54,7 +55,7 @@ const UserTopbar = ({
     return createPortal(
       <>
         <div
-          className='fixed inset-0 z-[100]'
+          className='fixed inset-0 z-100'
           onClick={() => setShowAppMenu(false)}
         />
         <motion.div
@@ -66,10 +67,10 @@ const UserTopbar = ({
             top: dropdownPosition.top,
             left: dropdownPosition.left,
           }}
-          className='w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-[101] py-2 max-h-80 overflow-hidden'
+          className='w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-101 py-2 max-h-80 overflow-hidden'
         >
-          <div className='px-3 py-2 border-b border-gray-100'>
-            <p className='text-xs font-medium text-gray-500 uppercase tracking-wide'>
+          <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700'>
+            <p className='text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide'>
               Cambiar aplicación
             </p>
           </div>
@@ -85,23 +86,23 @@ const UserTopbar = ({
                 }}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 transition-colors ${
                   app.id === application?.id
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-gray-700 hover:bg-gray-50"
+                    ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
+                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                 }`}
               >
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    app.id === application?.id ? "bg-blue-100" : "bg-gray-100"
+                    app.id === application?.id ? "bg-blue-100" : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   {app.icon ? (
                     <DynamicIcon
                       name={app.icon}
-                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600"}`}
+                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600 dark:text-gray-400"}`}
                     />
                   ) : (
                     <Layers
-                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600"}`}
+                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600 dark:text-gray-400"}`}
                     />
                   )}
                 </div>
@@ -121,22 +122,22 @@ const UserTopbar = ({
   };
 
   return (
-    <header className='bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm'>
+    <header className='bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-20 shadow-sm'>
       <div className='px-4 md:px-6 py-3'>
         <div className='flex items-center justify-between gap-4'>
           {/* Botón menú móvil */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className='lg:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors'
+            className='lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors'
           >
-            <Menu className='w-5 h-5 text-gray-600' />
+            <Menu className='w-5 h-5 text-gray-600 dark:text-gray-400' />
           </button>
 
           {/* Breadcrumb con empresa y aplicación */}
           <div className='flex items-center gap-2 md:gap-3 flex-1 min-w-0'>
             {/* Logo y nombre de empresa */}
-            <div className='flex items-center gap-2 px-2 py-1.5 bg-gray-50 rounded-lg border border-gray-200 shrink-0'>
-              <div className='w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center border border-gray-200'>
+            <div className='flex items-center gap-2 px-2 py-1.5 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 shrink-0'>
+              <div className='w-7 h-7 rounded-lg bg-white dark:bg-gray-600 shadow-sm flex items-center justify-center border border-gray-200 dark:border-gray-500'>
                 {enterprise?.logo ? (
                   <img
                     src={enterprise.logo}
@@ -153,10 +154,10 @@ const UserTopbar = ({
                 )}
               </div>
               <div className='hidden md:block'>
-                <p className='text-[10px] text-gray-500 leading-tight'>
+                <p className='text-[10px] text-gray-500 dark:text-gray-400 leading-tight'>
                   Empresa
                 </p>
-                <p className='text-xs font-semibold text-gray-900 truncate max-w-[100px] lg:max-w-[140px]'>
+                <p className='text-xs font-semibold text-gray-900 dark:text-white truncate max-w-[100px] lg:max-w-[140px]'>
                   {enterprise?.name || "Sin empresa"}
                 </p>
               </div>
@@ -171,9 +172,9 @@ const UserTopbar = ({
               onClick={() =>
                 availableApplications.length > 1 && setShowAppMenu(!showAppMenu)
               }
-              className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-2 bg-blue-50 rounded-xl border border-blue-200 shrink-0 transition-colors ${
+              className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-2 bg-blue-50 dark:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800 shrink-0 transition-colors ${
                 availableApplications.length > 1
-                  ? "hover:bg-blue-100 hover:border-blue-300 cursor-pointer"
+                  ? "hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:border-blue-300 dark:hover:border-blue-700 cursor-pointer"
                   : "cursor-default"
               }`}
             >
@@ -206,32 +207,38 @@ const UserTopbar = ({
 
           {/* Acciones rápidas */}
           <div className='flex items-center gap-1.5 md:gap-3'>
+            {/* Pendientes por aprobar */}
+            <PendingApprovalsButton />
+
             {/* Notificaciones */}
             <NotificationsPanel />
 
+            {/* Modo claro/oscuro */}
+            <ThemeToggle />
+
             {/* Ayuda */}
-            <button className='hidden sm:flex p-2 md:p-2.5 hover:bg-gray-100 rounded-xl transition-colors'>
-              <HelpCircle className='w-4 h-4 md:w-5 md:h-5 text-gray-600' />
+            <button className='hidden sm:flex p-2 md:p-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors'>
+              <HelpCircle className='w-4 h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400' />
             </button>
 
             {/* Menú de usuario */}
             <div className='relative'>
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className='flex items-center gap-2 md:gap-3 p-1.5 md:p-2 hover:bg-gray-100 rounded-xl transition-colors'
+                className='flex items-center gap-2 md:gap-3 p-1.5 md:p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors'
               >
                 <div className='w-8 h-8 md:w-9 md:h-9 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold shadow-md text-sm'>
                   {user?.name?.charAt(0)?.toUpperCase() || "U"}
                 </div>
                 <div className='text-left hidden lg:block'>
-                  <p className='text-sm font-medium text-gray-900'>
+                  <p className='text-sm font-medium text-gray-900 dark:text-white'>
                     {user?.name || "Usuario"}
                   </p>
-                  <p className='text-xs text-gray-500'>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
                     {user?.email || "usuario@email.com"}
                   </p>
                 </div>
-                <ChevronDown className='w-4 h-4 text-gray-600 hidden md:block' />
+                <ChevronDown className='w-4 h-4 text-gray-600 dark:text-gray-400 hidden md:block' />
               </button>
 
               <AnimatePresence>
@@ -245,13 +252,15 @@ const UserTopbar = ({
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className='absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-20 py-2'
+                      className='absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-20 py-2'
                     >
-                      <div className='px-4 py-3 border-b border-gray-100'>
-                        <p className='text-sm font-medium text-gray-900'>
+                      <div className='px-4 py-3 border-b border-gray-100 dark:border-gray-700'>
+                        <p className='text-sm font-medium text-gray-900 dark:text-white'>
                           {user?.name}
                         </p>
-                        <p className='text-xs text-gray-500'>{user?.email}</p>
+                        <p className='text-xs text-gray-500 dark:text-gray-400'>
+                          {user?.email}
+                        </p>
                       </div>
                       <div className='py-2'>
                         <button
@@ -259,14 +268,14 @@ const UserTopbar = ({
                             setShowUserMenu(false);
                             navigate("/profile");
                           }}
-                          className='w-full flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors'
+                          className='w-full flex items-center gap-3 px-4 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                         >
                           <User className='w-4 h-4' />
                           <span className='text-sm'>Mi Perfil</span>
                         </button>
                         <button
                           onClick={handleLogout}
-                          className='w-full flex items-center gap-3 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors'
+                          className='w-full flex items-center gap-3 px-4 py-2.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
                         >
                           <LogOut className='w-4 h-4' />
                           <span className='text-sm'>Cerrar sesión</span>

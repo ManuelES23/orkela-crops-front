@@ -157,7 +157,7 @@ const DepartmentFormModal = ({
             type='text'
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             placeholder='Nombre del departamento'
             required
           />
@@ -172,7 +172,7 @@ const DepartmentFormModal = ({
             onChange={(e) =>
               setFormData({ ...formData, description: e.target.value })
             }
-            className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             rows={3}
             placeholder='Descripción del departamento...'
           />
@@ -186,7 +186,7 @@ const DepartmentFormModal = ({
             onChange={(e) =>
               setFormData({ ...formData, is_active: e.target.checked })
             }
-            className='w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500'
+            className='w-4 h-4 text-teal-600 border-gray-300 dark:border-gray-600 rounded focus:ring-teal-500'
           />
           <label
             htmlFor='dept_is_active'
@@ -200,14 +200,14 @@ const DepartmentFormModal = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+            className='px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 rounded-lg transition-colors dark:hover:bg-gray-600'
           >
             Cancelar
           </button>
           <button
             type='submit'
             disabled={saving || !formData.enterprise_id}
-            className='px-6 py-2 bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-lg shadow-lg shadow-teal-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed'
+            className='px-6 py-2 bg-linear-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-lg shadow-lg shadow-teal-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed'
           >
             {saving
               ? "Guardando..."
@@ -393,7 +393,7 @@ const AreaManagementModal = ({
                     onChange={(e) =>
                       setAddForm({ ...addForm, area_id: e.target.value })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
                   >
                     <option value=''>Seleccionar área...</option>
                     {available.map((a) => (
@@ -415,7 +415,7 @@ const AreaManagementModal = ({
                         relationship_type: e.target.value,
                       })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
                   >
                     <option value='operates_in'>Opera en</option>
                     <option value='manages'>Administra</option>
@@ -430,7 +430,7 @@ const AreaManagementModal = ({
                     onChange={(e) =>
                       setAddForm({ ...addForm, is_primary: e.target.checked })
                     }
-                    className='w-4 h-4 text-teal-600 border-gray-300 rounded'
+                    className='w-4 h-4 text-teal-600 border-gray-300 dark:border-gray-600 rounded'
                   />
                   <label
                     htmlFor='is_primary_area'
@@ -449,7 +449,7 @@ const AreaManagementModal = ({
                     onChange={(e) =>
                       setAddForm({ ...addForm, notes: e.target.value })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
                     placeholder='Notas opcionales...'
                   />
                 </div>
@@ -463,7 +463,7 @@ const AreaManagementModal = ({
                   </button>
                   <button
                     onClick={() => setShowAdd(false)}
-                    className='px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-lg text-sm'
+                    className='px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-50 dark:hover:bg-gray-7000 rounded-lg text-sm'
                   >
                     Cancelar
                   </button>
@@ -505,7 +505,7 @@ const EmployeeTreeItem = ({ employee }) => {
       <div className='absolute left-[52px] w-4 h-0.5 bg-purple-300 dark:bg-purple-500/50' />
 
       {/* Avatar del empleado */}
-      <div className='relative flex-shrink-0'>
+      <div className='relative shrink-0'>
         {photoUrl ? (
           <img
             src={photoUrl}
@@ -513,14 +513,14 @@ const EmployeeTreeItem = ({ employee }) => {
             className='w-8 h-8 rounded-full object-cover border-2 border-purple-200 dark:border-purple-600'
           />
         ) : (
-          <div className='w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center'>
+          <div className='w-8 h-8 rounded-full bg-linear-to-br from-purple-400 to-purple-600 flex items-center justify-center'>
             <User size={14} className='text-white' />
           </div>
         )}
       </div>
 
       {/* Info del empleado */}
-      <div className='flex-grow min-w-0'>
+      <div className='grow min-w-0'>
         <p className='text-sm font-medium text-gray-800 dark:text-gray-200 truncate'>
           {employee.fullName ||
             employee.full_name ||
@@ -571,7 +571,7 @@ const DepartmentTreeItem = ({
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           disabled={!hasEmployees}
-          className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+          className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
             hasEmployees
               ? "bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 cursor-pointer"
               : "bg-transparent cursor-default"
@@ -591,12 +591,12 @@ const DepartmentTreeItem = ({
         </button>
 
         {/* Ícono del departamento */}
-        <div className='flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg'>
+        <div className='shrink-0 w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg'>
           <FolderTree size={20} className='text-white' />
         </div>
 
         {/* Información del departamento */}
-        <div className='flex-grow min-w-0'>
+        <div className='grow min-w-0'>
           <div className='flex items-center gap-2'>
             <h4 className='font-semibold text-gray-900 dark:text-white truncate'>
               {department.name}
@@ -622,20 +622,14 @@ const DepartmentTreeItem = ({
               className='flex items-center gap-1 px-3 py-1.5 bg-teal-50 dark:bg-teal-900/30 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors'
               title='Gestionar áreas'
             >
-              <MapPin
-                size={14}
-                className='text-teal-500 dark:text-teal-400'
-              />
+              <MapPin size={14} className='text-teal-500 dark:text-teal-400' />
               <span className='text-sm font-medium text-teal-700 dark:text-teal-300'>
                 {department.areas.length}
               </span>
             </button>
           )}
           <div className='flex items-center gap-1 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 rounded-lg'>
-            <Users
-              size={14}
-              className='text-purple-500 dark:text-purple-400'
-            />
+            <Users size={14} className='text-purple-500 dark:text-purple-400' />
             <span className='text-sm font-medium text-purple-700 dark:text-purple-300'>
               {deptEmployees.length}
             </span>
@@ -713,13 +707,13 @@ const EnterpriseTreeItem = ({
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className='flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 border border-teal-200 dark:border-teal-700/50 shadow-sm hover:shadow-md transition-all'
+        className='flex items-center gap-3 p-4 rounded-2xl bg-linear-to-r from-teal-50 to-emerald-50 dark:from-teal-900/20 dark:to-emerald-900/20 border border-teal-200 dark:border-teal-700/50 shadow-sm hover:shadow-md transition-all'
       >
         {/* Botón expandir */}
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           disabled={!hasDepartments}
-          className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+          className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
             hasDepartments
               ? "bg-teal-100 dark:bg-teal-800/50 hover:bg-teal-200 dark:hover:bg-teal-800 cursor-pointer"
               : "bg-transparent cursor-default"
@@ -739,12 +733,12 @@ const EnterpriseTreeItem = ({
         </button>
 
         {/* Logo/Ícono de empresa */}
-        <div className='flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30'>
+        <div className='shrink-0 w-12 h-12 rounded-xl bg-linear-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30'>
           <Building2 size={24} className='text-white' />
         </div>
 
         {/* Información de empresa */}
-        <div className='flex-grow min-w-0'>
+        <div className='grow min-w-0'>
           <h3 className='text-lg font-bold text-teal-800 dark:text-teal-200 truncate'>
             {enterprise.name}
           </h3>
@@ -932,7 +926,7 @@ export const DepartamentosView = () => {
       {/* Encabezado */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl shadow-lg shadow-teal-500/25'>
+          <div className='p-3 bg-linear-to-br from-teal-500 to-teal-600 rounded-xl shadow-lg shadow-teal-500/25'>
             <DynamicIcon
               name={submodule?.icon || "FolderTree"}
               className='w-8 h-8 text-white'
@@ -956,7 +950,7 @@ export const DepartamentosView = () => {
               className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
                 viewMode === "tree"
                   ? "bg-white dark:bg-gray-600 text-teal-600 dark:text-teal-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <FolderTree size={16} />
@@ -967,7 +961,7 @@ export const DepartamentosView = () => {
               className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
                 viewMode === "list"
                   ? "bg-white dark:bg-gray-600 text-teal-600 dark:text-teal-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <Building2 size={16} />
@@ -977,7 +971,7 @@ export const DepartamentosView = () => {
 
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-xl shadow-lg shadow-teal-600/20 transition-all hover:shadow-xl hover:shadow-teal-600/30 hover:-translate-y-0.5'
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-xl shadow-lg shadow-teal-600/20 transition-all hover:shadow-xl hover:shadow-teal-600/30 hover:-translate-y-0.5'
           >
             <Plus className='w-5 h-5' />
             Nuevo Departamento
@@ -1003,7 +997,7 @@ export const DepartamentosView = () => {
               ))
             ) : (
               <div className='text-center py-20'>
-                <div className='inline-block p-6 bg-gradient-to-br from-teal-50 to-emerald-50 dark:from-gray-700 dark:to-gray-600 rounded-full mb-6'>
+                <div className='inline-block p-6 bg-linear-to-br from-teal-50 to-emerald-50 dark:from-gray-700 dark:to-gray-600 rounded-full mb-6'>
                   <FolderTree className='w-16 h-16 text-teal-600 dark:text-teal-400' />
                 </div>
                 <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
@@ -1014,7 +1008,7 @@ export const DepartamentosView = () => {
                 </p>
                 <button
                   onClick={handleCreate}
-                  className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-xl shadow-lg shadow-teal-600/30 transition-all hover:shadow-xl hover:shadow-teal-600/40 font-semibold'
+                  className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-xl shadow-lg shadow-teal-600/30 transition-all hover:shadow-xl hover:shadow-teal-600/40 font-semibold'
                 >
                   <Plus className='w-5 h-5' />
                   Crear Primer Departamento
@@ -1059,7 +1053,7 @@ export const DepartamentosView = () => {
                     >
                       <td className='px-6 py-4 whitespace-nowrap'>
                         <div className='flex items-center gap-3'>
-                          <div className='w-10 h-10 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg flex items-center justify-center'>
+                          <div className='w-10 h-10 bg-linear-to-br from-teal-500 to-teal-600 rounded-lg flex items-center justify-center'>
                             <FolderTree className='w-5 h-5 text-white' />
                           </div>
                           <span className='font-medium text-gray-900 dark:text-white'>

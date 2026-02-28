@@ -21,7 +21,7 @@ const Card = ({
       transition={{ delay }}
       whileHover={hover ? { y: -4, transition: { duration: 0.2 } } : {}}
       onClick={onClick}
-      className={`bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-blue-200 transition-all ${
+      className={`bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-blue-200 dark:border-gray-700 dark:hover:border-blue-800 transition-all ${
         onClick ? "cursor-pointer text-left" : ""
       } ${className}`}
       {...props}

@@ -85,17 +85,17 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-lg'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-emerald-50 to-emerald-100'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-emerald-100 dark:from-gray-800 dark:to-gray-700'>
           <div>
-            <h2 className='text-xl font-bold text-gray-800'>Registrar Pago</h2>
-            <p className='text-sm text-gray-600'>{document.documentNumber}</p>
+            <h2 className='text-xl font-bold text-gray-800 dark:text-white'>Registrar Pago</h2>
+            <p className='text-sm text-gray-600 dark:text-gray-400'>{document.documentNumber}</p>
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -104,21 +104,21 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
         {/* Content */}
         <form onSubmit={handleSubmit} className='p-6 space-y-4'>
           {/* Resumen del documento */}
-          <div className='bg-gray-50 rounded-lg p-4 space-y-2'>
+          <div className='bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 space-y-2'>
             <div className='flex justify-between text-sm'>
-              <span className='text-gray-500'>Monto Total:</span>
+              <span className='text-gray-500 dark:text-gray-400'>Monto Total:</span>
               <span className='font-medium'>
                 ${document.totalAmount?.toFixed(2)}
               </span>
             </div>
             <div className='flex justify-between text-sm'>
-              <span className='text-gray-500'>Pagado:</span>
+              <span className='text-gray-500 dark:text-gray-400'>Pagado:</span>
               <span className='font-medium text-green-600'>
                 ${document.paidAmount?.toFixed(2)}
               </span>
             </div>
             <div className='flex justify-between text-sm font-bold border-t pt-2'>
-              <span className='text-gray-700'>Saldo Pendiente:</span>
+              <span className='text-gray-700 dark:text-gray-300'>Saldo Pendiente:</span>
               <span className='text-blue-600'>
                 ${document.balance?.toFixed(2)}
               </span>
@@ -127,7 +127,7 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
 
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Fecha de Pago <span className='text-red-500'>*</span>
               </label>
               <input
@@ -136,13 +136,13 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, paymentDate: e.target.value })
                 }
-                className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                 required
               />
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Monto <span className='text-red-500'>*</span>
               </label>
               <input
@@ -154,7 +154,7 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
                     amount: parseFloat(e.target.value) || 0,
                   })
                 }
-                className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                 min='0.01'
                 max={document.balance}
                 step='0.01'
@@ -165,7 +165,7 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Método de Pago <span className='text-red-500'>*</span>
             </label>
             <select
@@ -173,7 +173,7 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, paymentMethod: e.target.value })
               }
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
               required
             >
               <option value='transfer'>Transferencia Bancaria</option>
@@ -186,7 +186,7 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Número de Referencia
             </label>
             <input
@@ -195,13 +195,13 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, referenceNumber: e.target.value })
               }
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
               placeholder='Ej: TRF-123456, CHQ-001...'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Notas
             </label>
             <textarea
@@ -210,18 +210,18 @@ const PaymentFormModal = ({ isOpen, onClose, document, onSave }) => {
                 setFormData({ ...formData, notes: e.target.value })
               }
               rows={2}
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
               placeholder='Observaciones adicionales del pago...'
             />
           </div>
 
           {/* Footer */}
-          <div className='flex justify-end gap-3 pt-4 border-t border-gray-200'>
+          <div className='flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
             <button
               type='button'
               onClick={onClose}
               disabled={saving}
-              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+              className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
             >
               Cancelar
             </button>
@@ -373,10 +373,10 @@ export const CuentasPorPagarView = () => {
             <CreditCard className='w-8 h-8 text-white' />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Cuentas por Pagar
             </h1>
-            <p className='text-gray-600 mt-1'>Gestión de pagos a proveedores</p>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>Gestión de pagos a proveedores</p>
           </div>
         </div>
       </div>
@@ -389,8 +389,8 @@ export const CuentasPorPagarView = () => {
               <DollarSign className='w-6 h-6 text-blue-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Total por Pagar</p>
-              <p className='text-xl font-bold text-gray-900'>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Total por Pagar</p>
+              <p className='text-xl font-bold text-gray-900 dark:text-white'>
                 {formatCurrency(summary?.totalPending || 0)}
               </p>
             </div>
@@ -403,7 +403,7 @@ export const CuentasPorPagarView = () => {
               <AlertTriangle className='w-6 h-6 text-red-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Vencido</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Vencido</p>
               <p className='text-xl font-bold text-red-600'>
                 {formatCurrency(summary?.totalOverdue || 0)}
               </p>
@@ -417,7 +417,7 @@ export const CuentasPorPagarView = () => {
               <Clock className='w-6 h-6 text-amber-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Próximo a Vencer</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Próximo a Vencer</p>
               <p className='text-xl font-bold text-amber-600'>
                 {formatCurrency(summary?.totalDueSoon || 0)}
               </p>
@@ -431,7 +431,7 @@ export const CuentasPorPagarView = () => {
               <CheckCircle className='w-6 h-6 text-green-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Pagado este Mes</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Pagado este Mes</p>
               <p className='text-xl font-bold text-green-600'>
                 {formatCurrency(summary?.paidThisMonth || 0)}
               </p>
@@ -443,37 +443,37 @@ export const CuentasPorPagarView = () => {
       {/* Aging Report */}
       {agingReport && (
         <Card className='p-4'>
-          <h3 className='font-semibold text-gray-900 mb-4 flex items-center'>
+          <h3 className='font-semibold text-gray-900 dark:text-white mb-4 flex items-center'>
             <PieChart className='w-5 h-5 mr-2' />
             Antigüedad de Saldos
           </h3>
           <div className='grid grid-cols-2 md:grid-cols-5 gap-4'>
             <div className='text-center p-3 bg-green-50 rounded-lg'>
-              <p className='text-xs text-gray-500'>Corriente</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>Corriente</p>
               <p className='text-lg font-bold text-green-600'>
                 {formatCurrency(agingReport.current || 0)}
               </p>
             </div>
             <div className='text-center p-3 bg-yellow-50 rounded-lg'>
-              <p className='text-xs text-gray-500'>1-30 días</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>1-30 días</p>
               <p className='text-lg font-bold text-yellow-600'>
                 {formatCurrency(agingReport.days1to30 || 0)}
               </p>
             </div>
             <div className='text-center p-3 bg-orange-50 rounded-lg'>
-              <p className='text-xs text-gray-500'>31-60 días</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>31-60 días</p>
               <p className='text-lg font-bold text-orange-600'>
                 {formatCurrency(agingReport.days31to60 || 0)}
               </p>
             </div>
             <div className='text-center p-3 bg-red-50 rounded-lg'>
-              <p className='text-xs text-gray-500'>61-90 días</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>61-90 días</p>
               <p className='text-lg font-bold text-red-600'>
                 {formatCurrency(agingReport.days61to90 || 0)}
               </p>
             </div>
             <div className='text-center p-3 bg-red-100 rounded-lg'>
-              <p className='text-xs text-gray-500'>+90 días</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>+90 días</p>
               <p className='text-lg font-bold text-red-700'>
                 {formatCurrency(agingReport.over90 || 0)}
               </p>
@@ -495,7 +495,7 @@ export const CuentasPorPagarView = () => {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500'
+            className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
           >
             <option value='all'>Todos los estados</option>
             {Object.entries(STATUS_CONFIG).map(([key, config]) => (
@@ -507,7 +507,7 @@ export const CuentasPorPagarView = () => {
           <select
             value={filterSupplier}
             onChange={(e) => setFilterSupplier(e.target.value)}
-            className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500'
+            className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
           >
             <option value=''>Todos los proveedores</option>
             {suppliersList.map((s) => (
@@ -524,10 +524,10 @@ export const CuentasPorPagarView = () => {
         {filteredDocuments.length === 0 ? (
           <Card className='p-12 text-center'>
             <Receipt className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-            <h3 className='text-lg font-medium text-gray-900 mb-2'>
+            <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               No hay documentos
             </h3>
-            <p className='text-gray-500 mb-4'>
+            <p className='text-gray-500 dark:text-gray-400 mb-4'>
               {searchTerm || filterStatus !== "all" || filterSupplier
                 ? "No se encontraron documentos con los filtros aplicados"
                 : "No hay cuentas por pagar registradas"}
@@ -551,7 +551,7 @@ export const CuentasPorPagarView = () => {
                   className={`overflow-hidden ${effectiveStatus === "overdue" ? "border-l-4 border-l-red-500" : ""}`}
                 >
                   <div
-                    className='p-4 cursor-pointer hover:bg-gray-50 transition-colors'
+                    className='p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                     onClick={() =>
                       setExpandedId(expandedId === doc.id ? null : doc.id)
                     }
@@ -579,7 +579,7 @@ export const CuentasPorPagarView = () => {
                         </div>
                         <div>
                           <div className='flex items-center gap-2'>
-                            <h3 className='font-semibold text-gray-900'>
+                            <h3 className='font-semibold text-gray-900 dark:text-white'>
                               {doc.documentNumber}
                             </h3>
                             <Badge variant={statusConfig.color}>
@@ -592,7 +592,7 @@ export const CuentasPorPagarView = () => {
                               </Badge>
                             )}
                           </div>
-                          <p className='text-sm text-gray-500'>
+                          <p className='text-sm text-gray-500 dark:text-gray-400'>
                             {doc.supplier?.tradeName ||
                               doc.supplier?.businessName}
                             {" • "}
@@ -602,14 +602,14 @@ export const CuentasPorPagarView = () => {
                       </div>
                       <div className='flex items-center gap-4'>
                         <div className='text-right'>
-                          <p className='text-sm text-gray-500'>Saldo</p>
+                          <p className='text-sm text-gray-500 dark:text-gray-400'>Saldo</p>
                           <p
                             className={`text-xl font-bold ${
                               effectiveStatus === "overdue"
                                 ? "text-red-600"
                                 : effectiveStatus === "paid"
                                   ? "text-green-600"
-                                  : "text-gray-900"
+                                  : "text-gray-900 dark:text-white"
                             }`}
                           >
                             {formatCurrency(doc.balance, doc.currencyCode)}
@@ -634,7 +634,7 @@ export const CuentasPorPagarView = () => {
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      className='border-t border-gray-200 bg-gray-50 p-4'
+                      className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-4'
                     >
                       {/* Acciones */}
                       <div className='flex flex-wrap gap-2 mb-4'>
@@ -666,13 +666,13 @@ export const CuentasPorPagarView = () => {
                       {/* Info detallada */}
                       <div className='grid grid-cols-1 md:grid-cols-4 gap-4 text-sm mb-4'>
                         <div>
-                          <span className='text-gray-500'>Total:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Total:</span>
                           <span className='ml-2 font-medium'>
                             {formatCurrency(doc.totalAmount)}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>
+                          <span className='text-gray-500 dark:text-gray-400'>
                             Fecha Documento:
                           </span>
                           <span className='ml-2 font-medium'>
@@ -680,13 +680,13 @@ export const CuentasPorPagarView = () => {
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Origen:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Origen:</span>
                           <span className='ml-2 font-medium capitalize'>
                             {doc.sourceType || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Referencia:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Referencia:</span>
                           <span className='ml-2 font-medium'>
                             {doc.reference || "-"}
                           </span>
@@ -696,7 +696,7 @@ export const CuentasPorPagarView = () => {
                       {/* Historial de pagos */}
                       {doc.payments && doc.payments.length > 0 && (
                         <div className='border-t pt-4'>
-                          <h4 className='font-medium text-gray-700 mb-2 flex items-center'>
+                          <h4 className='font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center'>
                             <CreditCard className='w-4 h-4 mr-2' />
                             Historial de Pagos
                           </h4>
@@ -704,7 +704,7 @@ export const CuentasPorPagarView = () => {
                             {doc.payments.map((payment, i) => (
                               <div
                                 key={i}
-                                className='flex items-center justify-between bg-white p-2 rounded border'
+                                className='flex items-center justify-between bg-white dark:bg-gray-800 p-2 rounded border'
                               >
                                 <div className='flex items-center gap-3'>
                                   <CheckCircle className='w-4 h-4 text-green-500' />
@@ -712,7 +712,7 @@ export const CuentasPorPagarView = () => {
                                     <p className='text-sm font-medium'>
                                       {formatCurrency(payment.amount)}
                                     </p>
-                                    <p className='text-xs text-gray-500'>
+                                    <p className='text-xs text-gray-500 dark:text-gray-400'>
                                       {formatDate(payment.paymentDate)} •{" "}
                                       {payment.paymentMethod}
                                     </p>

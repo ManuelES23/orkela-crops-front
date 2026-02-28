@@ -150,10 +150,10 @@ export const TipoVariedadView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Tipos de Variedad
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {tiposFiltrados?.length || 0} tipos registrados
             </p>
           </div>
@@ -170,13 +170,13 @@ export const TipoVariedadView = () => {
 
       {/* Filtro por Variedad */}
       <div className='mb-6'>
-        <label className='block text-sm font-medium text-gray-700 mb-2'>
+        <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
           Filtrar por Variedad
         </label>
         <select
           value={filtroVariedad}
           onChange={manejarFiltroVariedad}
-          className='w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent'
+          className='w-full md:w-96 px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent'
         >
           <option value=''>Todas las variedades</option>
           {variedades?.map((variedad) => (
@@ -196,13 +196,13 @@ export const TipoVariedadView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
             >
               <div className='flex items-center gap-4 p-4'>
                 {/* ID Badge */}
                 <div className='shrink-0'>
-                  <div className='w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-green-200 transition-colors'>
-                    <span className='text-sm font-bold text-gray-600 group-hover:text-green-600 transition-colors'>
+                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 dark:border-gray-700 transition-colors'>
+                    <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-green-600 transition-colors'>
                       #{tipo.id}
                     </span>
                   </div>
@@ -230,12 +230,12 @@ export const TipoVariedadView = () => {
                 {/* Información principal */}
                 <div className='flex-1 min-w-0'>
                   <div className='flex items-center gap-2 mb-1 flex-wrap'>
-                    <h3 className='text-lg font-semibold text-gray-900 group-hover:text-green-600 transition-colors'>
+                    <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-green-600 transition-colors'>
                       {tipo.nombre}
                     </h3>
                   </div>
 
-                  <div className='flex items-center gap-4 text-sm text-gray-600'>
+                  <div className='flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400'>
                     <div className='flex items-center gap-1.5'>
                       <Sprout className='w-4 h-4 text-gray-400' />
                       <span className='font-medium'>
@@ -245,14 +245,14 @@ export const TipoVariedadView = () => {
                     </div>
 
                     {tipo.descripcion && (
-                      <span className='text-gray-500 truncate max-w-md'>
+                      <span className='text-gray-500 dark:text-gray-400 truncate max-w-md'>
                         {tipo.descripcion}
                       </span>
                     )}
                   </div>
 
                   {tipo.usuario && (
-                    <p className='text-xs text-gray-500 mt-1'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       Registrado por: {tipo.usuario.name}
                     </p>
                   )}
@@ -262,14 +262,14 @@ export const TipoVariedadView = () => {
                 <div className='shrink-0 flex items-center gap-2'>
                   <button
                     onClick={() => abrirModalEditar(tipo)}
-                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 font-medium text-sm'
+                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700 font-medium text-sm'
                   >
                     <Edit className='w-4 h-4' />
                     <span className='hidden sm:inline'>Editar</span>
                   </button>
                   <button
                     onClick={() => manejarEliminar(tipo)}
-                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                   >
                     <Trash2 className='w-4 h-4' />
                   </button>
@@ -280,16 +280,16 @@ export const TipoVariedadView = () => {
         </div>
       ) : (
         <div className='text-center py-20 bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon
               name={submodule?.icon || "Tag"}
               className='w-16 h-16 text-green-600'
             />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay tipos de variedad registrados
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Comienza agregando los diferentes tipos o subtipos para cada
             variedad de cultivo
           </p>

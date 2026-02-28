@@ -260,7 +260,7 @@ const Dashboard = () => {
         />
       ) : (
         /* Dashboard principal */
-        <div className='flex h-screen bg-gray-50'>
+        <div className='flex h-screen bg-gray-50 dark:bg-gray-900'>
           {/* Overlay para móviles */}
           <AnimatePresence>
             {sidebarOpen && (
@@ -311,7 +311,7 @@ const Dashboard = () => {
             />
 
             {/* Área de contenido */}
-            <main className='flex-1 overflow-y-auto bg-gray-50'>
+            <main className='flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900'>
               {workspace.submodule || workspace.module ? (
                 // Cargar dinámicamente el módulo o submódulo usando ModuleLoader
                 <ModuleLoader />
@@ -320,10 +320,10 @@ const Dashboard = () => {
                 <div className='container mx-auto px-4 md:px-6 py-4 md:py-8'>
                   <div className='space-y-6'>
                     <div>
-                      <h1 className='text-3xl font-bold text-gray-900'>
+                      <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
                         ¡Bienvenido, {user?.name}!
                       </h1>
-                      <p className='text-gray-600 mt-2'>
+                      <p className='text-gray-600 dark:text-gray-400 mt-2'>
                         Selecciona un módulo para comenzar a trabajar en{" "}
                         {application?.name}
                       </p>
@@ -345,7 +345,7 @@ const Dashboard = () => {
                               transition: { duration: 0.2 },
                             }}
                             onClick={() => handleSelectModule(module)}
-                            className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md hover:border-blue-200 transition-all text-left group'
+                            className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:border-gray-700 dark:hover:border-blue-700 transition-all text-left group'
                           >
                             <div className='flex items-start justify-between'>
                               <div className='flex-1'>
@@ -355,16 +355,16 @@ const Dashboard = () => {
                                     className='w-7 h-7 text-white'
                                   />
                                 </div>
-                                <h3 className='text-lg font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors'>
+                                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors'>
                                   {module.name}
                                 </h3>
                                 {module.description && (
-                                  <p className='text-sm text-gray-600 line-clamp-2 mb-4'>
+                                  <p className='text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mb-4'>
                                     {module.description}
                                   </p>
                                 )}
-                                <div className='flex items-center justify-between pt-4 border-t border-gray-100'>
-                                  <span className='text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full'>
+                                <div className='flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700'>
+                                  <span className='text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-full'>
                                     {filteredSubmodules.length}{" "}
                                     {filteredSubmodules.length === 1
                                       ? "submódulo"

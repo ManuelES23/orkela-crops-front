@@ -111,7 +111,7 @@ const ModuleFormModal = ({
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
-        className='max-w-2xl mx-auto mt-20 bg-white rounded-2xl shadow-2xl outline-none max-h-[85vh] flex flex-col overflow-hidden w-full'
+        className='max-w-2xl mx-auto mt-20 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl outline-none max-h-[85vh] flex flex-col overflow-hidden w-full'
       >
         {/* Header - Fixed */}
         <div className='bg-linear-to-r from-blue-600 to-indigo-600 text-white p-6 rounded-t-2xl shrink-0'>
@@ -145,7 +145,7 @@ const ModuleFormModal = ({
           <div className='flex-1 overflow-y-auto p-6 space-y-6'>
             {/* Application Select */}
             <div>
-              <label className='flex items-center gap-2 text-sm font-medium text-gray-700 mb-2'>
+              <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 <FolderKanban className='w-4 h-4 text-blue-500' />
                 Aplicación *
               </label>
@@ -155,7 +155,7 @@ const ModuleFormModal = ({
                 onChange={handleChange}
                 required
                 disabled={isEditing}
-                className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100'
               >
                 <option value=''>Seleccionar aplicación</option>
                 {applications?.map((app) => (
@@ -170,7 +170,7 @@ const ModuleFormModal = ({
             {/* Name & Slug */}
             <div className='grid grid-cols-2 gap-4'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Nombre *
                 </label>
                 <input
@@ -179,12 +179,12 @@ const ModuleFormModal = ({
                   value={formData.name}
                   onChange={handleNameChange}
                   required
-                  className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   placeholder='Nombre del módulo'
                 />
               </div>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Slug *
                 </label>
                 <input
@@ -193,7 +193,7 @@ const ModuleFormModal = ({
                   value={formData.slug}
                   onChange={handleChange}
                   required
-                  className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm'
                   placeholder='modulo-slug'
                 />
               </div>
@@ -201,14 +201,14 @@ const ModuleFormModal = ({
 
             {/* Icon Selector */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Icono
               </label>
               <div className='relative'>
                 <button
                   type='button'
                   onClick={() => setShowIconPicker(!showIconPicker)}
-                  className='w-full px-4 py-3 border border-gray-300 rounded-xl flex items-center gap-3 hover:bg-gray-50 transition-colors'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                 >
                   <div className='p-2 bg-blue-100 rounded-lg'>
                     <DynamicIcon
@@ -216,7 +216,7 @@ const ModuleFormModal = ({
                       className='w-5 h-5 text-blue-600'
                     />
                   </div>
-                  <span className='text-gray-700'>
+                  <span className='text-gray-700 dark:text-gray-300'>
                     {formData.icon || "Seleccionar icono"}
                   </span>
                 </button>
@@ -225,11 +225,11 @@ const ModuleFormModal = ({
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className='absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden'
+                    className='absolute z-10 mt-2 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg overflow-hidden'
                     style={{ maxHeight: "500px" }}
                   >
                     {/* Búsqueda */}
-                    <div className='p-4 border-b border-gray-200 bg-gray-50'>
+                    <div className='p-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'>
                       <div className='relative'>
                         <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
                         <input
@@ -237,13 +237,13 @@ const ModuleFormModal = ({
                           placeholder='Buscar icono...'
                           value={iconSearchTerm}
                           onChange={(e) => setIconSearchTerm(e.target.value)}
-                          className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
+                          className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
                         />
                       </div>
                     </div>
 
                     {/* Filtros por categoría */}
-                    <div className='p-3 border-b border-gray-200 bg-white'>
+                    <div className='p-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
                       <div className='flex gap-2 overflow-x-auto pb-2'>
                         {categories.map((cat) => (
                           <button
@@ -253,7 +253,7 @@ const ModuleFormModal = ({
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                               selectedCategory === cat
                                 ? "bg-blue-100 text-blue-700 ring-1 ring-blue-300"
-                                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200"
                             }`}
                           >
                             {categoryNames[cat] || cat}
@@ -283,13 +283,13 @@ const ModuleFormModal = ({
                             >
                               <DynamicIcon
                                 name={icon.name}
-                                className='w-5 h-5 text-gray-700'
+                                className='w-5 h-5 text-gray-700 dark:text-gray-300'
                               />
                             </button>
                           ))}
                         </div>
                       ) : (
-                        <div className='text-center py-8 text-gray-500'>
+                        <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
                           <p className='text-sm'>No se encontraron iconos</p>
                           <p className='text-xs mt-1'>
                             Intenta con otro término de búsqueda
@@ -299,8 +299,8 @@ const ModuleFormModal = ({
                     </div>
 
                     {/* Footer con contador */}
-                    <div className='p-3 border-t border-gray-200 bg-gray-50'>
-                      <p className='text-xs text-gray-600 text-center'>
+                    <div className='p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+                      <p className='text-xs text-gray-600 dark:text-gray-400 text-center'>
                         Mostrando {filteredIcons.length} de{" "}
                         {commonAppIcons.length} iconos
                       </p>
@@ -312,7 +312,7 @@ const ModuleFormModal = ({
 
             {/* Path */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Ruta (Path)
               </label>
               <input
@@ -320,14 +320,14 @@ const ModuleFormModal = ({
                 name='path'
                 value={formData.path}
                 onChange={handleChange}
-                className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm'
                 placeholder='/ruta/del/modulo'
               />
             </div>
 
             {/* Order */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Orden
               </label>
               <input
@@ -336,14 +336,14 @@ const ModuleFormModal = ({
                 value={formData.order}
                 onChange={handleChange}
                 min='0'
-                className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 placeholder='0'
               />
             </div>
 
             {/* Description */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Descripción
               </label>
               <textarea
@@ -351,13 +351,13 @@ const ModuleFormModal = ({
                 value={formData.description}
                 onChange={handleChange}
                 rows='3'
-                className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none'
                 placeholder='Descripción del módulo...'
               />
             </div>
 
             {/* Active Checkbox */}
-            <div className='flex items-center gap-3 p-4 bg-gray-50 rounded-xl'>
+            <div className='flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl'>
               <input
                 type='checkbox'
                 name='active'
@@ -366,18 +366,18 @@ const ModuleFormModal = ({
                 onChange={handleChange}
                 className='w-5 h-5 text-blue-600 rounded focus:ring-blue-500'
               />
-              <label htmlFor='active' className='text-gray-700'>
+              <label htmlFor='active' className='text-gray-700 dark:text-gray-300'>
                 Módulo activo
               </label>
             </div>
           </div>
 
           {/* Actions - Fixed Footer */}
-          <div className='flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 shrink-0'>
+          <div className='flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0'>
             <button
               type='button'
               onClick={onClose}
-              className='px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium'
+              className='px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium'
             >
               Cancelar
             </button>

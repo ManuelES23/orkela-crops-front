@@ -57,3 +57,16 @@
 .modal-content::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
+
+/* Dark mode scrollbar */
+:where(.dark, .dark *) .modal-content::-webkit-scrollbar-track {
+  background: #1f2937;
+}
+
+:where(.dark, .dark *) .modal-content::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+
+:where(.dark, .dark *) .modal-content::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}

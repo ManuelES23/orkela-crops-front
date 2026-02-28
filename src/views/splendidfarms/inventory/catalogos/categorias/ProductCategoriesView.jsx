@@ -73,16 +73,16 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
       >
         {/* Encabezado */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-emerald-50 to-emerald-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-emerald-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {category ? "Editar Categoría" : "Nueva Categoría"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -91,7 +91,7 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
         {/* Contenido */}
         <form onSubmit={handleSubmit} className='p-6 space-y-5'>
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Nombre <span className='text-red-500'>*</span>
             </label>
             <input
@@ -100,14 +100,14 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
               required
               autoFocus
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Descripción
             </label>
             <textarea
@@ -116,12 +116,12 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
                 setFormData({ ...formData, description: e.target.value })
               }
               rows={2}
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Categoría Padre
             </label>
             <select
@@ -129,7 +129,7 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, parentId: e.target.value })
               }
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
             >
               <option value=''>-- Sin categoría padre --</option>
               {availableParents.map((cat) => (
@@ -141,7 +141,7 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Ícono
             </label>
             <input
@@ -151,11 +151,13 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
                 setFormData({ ...formData, icon: e.target.value })
               }
               placeholder='Nombre del ícono (ej: Package, Box, Folder)'
-              className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
             />
             {formData.icon && (
               <div className='mt-2 flex items-center gap-2'>
-                <span className='text-sm text-gray-500'>Vista previa:</span>
+                <span className='text-sm text-gray-500 dark:text-gray-400'>
+                  Vista previa:
+                </span>
                 <DynamicIcon name={formData.icon} size={20} />
               </div>
             )}
@@ -169,28 +171,31 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, isActive: e.target.checked })
               }
-              className='rounded border-gray-300 text-emerald-600 focus:ring-emerald-500'
+              className='rounded border-gray-300 dark:border-gray-600 text-emerald-600 focus:ring-emerald-500'
             />
-            <label htmlFor='isActive' className='text-sm text-gray-700'>
+            <label
+              htmlFor='isActive'
+              className='text-sm text-gray-700 dark:text-gray-300'
+            >
               Categoría activa
             </label>
           </div>
         </form>
 
         {/* Pie con botones */}
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
           >
             Cancelar
           </button>
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className='px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-emerald-600/20'
+            className='px-6 py-2.5 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-emerald-600/20'
           >
             {saving ? "Guardando..." : category ? "Actualizar" : "Crear"}
           </button>
@@ -235,7 +240,9 @@ const CategoryTreeItem = ({ category, level = 0, onEdit, onDelete }) => {
           <span className='text-sm font-medium text-gray-900 dark:text-white'>
             {category.name}
           </span>
-          <span className='ml-2 text-xs text-gray-500'>{category.code}</span>
+          <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
+            {category.code}
+          </span>
         </div>
 
         <span className='text-xs text-gray-400'>
@@ -337,17 +344,17 @@ export function ProductCategoriesView() {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg shadow-emerald-500/25'>
+          <div className='p-3 bg-linear-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg shadow-emerald-500/25'>
             <DynamicIcon
               name={submodule?.icon || "FolderTree"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Categorías de Productos"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {categories.length} categorías registradas
             </p>
           </div>
@@ -355,7 +362,7 @@ export function ProductCategoriesView() {
 
         <button
           onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl hover:shadow-emerald-600/30 hover:-translate-y-0.5'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl hover:shadow-emerald-600/30 hover:-translate-y-0.5'
         >
           <Plus className='w-5 h-5' />
           Nueva Categoría
@@ -403,7 +410,7 @@ export function ProductCategoriesView() {
         {viewMode === "tree" ? (
           <div className='py-2'>
             {categoryTree.length === 0 ? (
-              <div className='text-center py-12 text-gray-500'>
+              <div className='text-center py-12 text-gray-500 dark:text-gray-400'>
                 <FolderTree className='w-12 h-12 mx-auto mb-4 opacity-50' />
                 <p>No hay categorías registradas</p>
                 <Button
@@ -470,7 +477,7 @@ export function ProductCategoriesView() {
                         <span>{category.name}</span>
                       </div>
                     </td>
-                    <td className='py-3 px-4 text-sm text-gray-500'>
+                    <td className='py-3 px-4 text-sm text-gray-500 dark:text-gray-400'>
                       {category.parent?.name || "-"}
                     </td>
                     <td className='py-3 px-4 text-sm'>
@@ -481,7 +488,7 @@ export function ProductCategoriesView() {
                         className={`px-2 py-1 rounded-full text-xs ${
                           category.isActive
                             ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                            : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                            : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
                         }`}
                       >
                         {category.isActive ? "Activa" : "Inactiva"}

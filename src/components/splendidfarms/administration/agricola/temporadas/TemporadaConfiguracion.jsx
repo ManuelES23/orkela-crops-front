@@ -292,7 +292,7 @@ export const TemporadaConfiguracion = ({
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className='bg-white rounded-3xl p-8 shadow-2xl max-w-md w-full mx-4'
+          className='bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-2xl max-w-md w-full mx-4'
         >
           <div className='flex flex-col items-center gap-4'>
             <div className='relative'>
@@ -300,10 +300,10 @@ export const TemporadaConfiguracion = ({
               <div className='absolute inset-0 w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin'></div>
             </div>
             <div className='text-center'>
-              <h3 className='text-lg font-semibold text-gray-900 mb-1'>
+              <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-1'>
                 Cargando configuración
               </h3>
-              <p className='text-sm text-gray-500'>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
                 Obteniendo datos de la temporada{" "}
                 <span className='font-medium text-green-600'>
                   {temporadaProp?.nombre}
@@ -327,22 +327,22 @@ export const TemporadaConfiguracion = ({
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className='bg-white rounded-3xl p-8 shadow-2xl max-w-md w-full mx-4'
+          className='bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-2xl max-w-md w-full mx-4'
         >
           <div className='flex flex-col items-center gap-4'>
             <div className='w-16 h-16 bg-red-100 rounded-full flex items-center justify-center'>
               <AlertCircle className='w-8 h-8 text-red-500' />
             </div>
             <div className='text-center'>
-              <h3 className='text-lg font-semibold text-gray-900 mb-1'>
+              <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-1'>
                 Error al cargar
               </h3>
-              <p className='text-sm text-gray-500 mb-4'>{errorCarga}</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400 mb-4'>{errorCarga}</p>
             </div>
             <div className='flex gap-3'>
               <button
                 onClick={onClose}
-                className='px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors'
+                className='px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 rounded-lg transition-colors'
               >
                 Cerrar
               </button>
@@ -404,16 +404,16 @@ export const TemporadaConfiguracion = ({
         </div>
 
         {/* Contenido scrolleable */}
-        <div className='flex-1 overflow-y-auto bg-gray-50'>
+        <div className='flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-700/50'>
           <div className='p-6 space-y-6'>
             {/* Información de la Temporada */}
-            <div className='bg-white rounded-lg shadow-sm p-6'>
+            <div className='bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6'>
               <div className='flex items-start justify-between'>
                 <div>
-                  <h1 className='text-2xl font-bold text-gray-900'>
+                  <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
                     {(temporada || temporadaProp)?.nombre}
                   </h1>
-                  <div className='flex items-center gap-4 mt-2 text-sm text-gray-600'>
+                  <div className='flex items-center gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400'>
                     <span className='flex items-center gap-1'>
                       <Calendar className='w-4 h-4' />
                       {(temporada || temporadaProp)?.fechaInicio} -{" "}
@@ -429,7 +429,7 @@ export const TemporadaConfiguracion = ({
                   className={`px-4 py-2 rounded-full text-sm font-semibold ${
                     (temporada || temporadaProp)?.estado === "abierta"
                       ? "bg-green-100 text-green-800 ring-2 ring-green-200"
-                      : "bg-gray-100 text-gray-800 ring-2 ring-gray-200"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white ring-2 ring-gray-200"
                   }`}
                 >
                   {(temporada || temporadaProp)?.estado}
@@ -444,7 +444,7 @@ export const TemporadaConfiguracion = ({
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
-                  className='bg-white rounded-xl p-5 border-2 border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group'
+                  className='bg-white dark:bg-gray-800 rounded-xl p-5 border-2 border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group'
                 >
                   <div className='flex items-center gap-3'>
                     <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25 group-hover:scale-110 transition-transform'>
@@ -454,7 +454,7 @@ export const TemporadaConfiguracion = ({
                       <p className='text-xs font-medium text-blue-600 uppercase tracking-wide'>
                         Productores
                       </p>
-                      <p className='text-3xl font-bold text-gray-900'>
+                      <p className='text-3xl font-bold text-gray-900 dark:text-white'>
                         {resumen.productoresActivos}
                       </p>
                     </div>
@@ -465,7 +465,7 @@ export const TemporadaConfiguracion = ({
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className='bg-white rounded-xl p-5 border-2 border-purple-100 hover:border-purple-300 transition-all hover:shadow-lg group'
+                  className='bg-white dark:bg-gray-800 rounded-xl p-5 border-2 border-purple-100 hover:border-purple-300 transition-all hover:shadow-lg group'
                 >
                   <div className='flex items-center gap-3'>
                     <div className='p-3 bg-linear-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg shadow-purple-500/25 group-hover:scale-110 transition-transform'>
@@ -475,7 +475,7 @@ export const TemporadaConfiguracion = ({
                       <p className='text-xs font-medium text-purple-600 uppercase tracking-wide'>
                         Lotes
                       </p>
-                      <p className='text-3xl font-bold text-gray-900'>
+                      <p className='text-3xl font-bold text-gray-900 dark:text-white'>
                         {resumen.lotesActivos}
                       </p>
                     </div>
@@ -486,7 +486,7 @@ export const TemporadaConfiguracion = ({
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3 }}
-                  className='bg-white rounded-xl p-5 border-2 border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group'
+                  className='bg-white dark:bg-gray-800 rounded-xl p-5 border-2 border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group'
                 >
                   <div className='flex items-center gap-3'>
                     <div className='p-3 bg-linear-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg shadow-orange-500/25 group-hover:scale-110 transition-transform'>
@@ -496,9 +496,9 @@ export const TemporadaConfiguracion = ({
                       <p className='text-xs font-medium text-orange-600 uppercase tracking-wide'>
                         Superficie
                       </p>
-                      <p className='text-3xl font-bold text-gray-900'>
+                      <p className='text-3xl font-bold text-gray-900 dark:text-white'>
                         {resumen.superficieTotalSembrada?.toFixed(1) || 0}
-                        <span className='text-sm font-normal text-gray-500 ml-1'>
+                        <span className='text-sm font-normal text-gray-500 dark:text-gray-400 ml-1'>
                           ha
                         </span>
                       </p>
@@ -509,8 +509,8 @@ export const TemporadaConfiguracion = ({
             )}
 
             {/* Productores */}
-            <div className='bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden'>
-              <div className='bg-linear-to-r from-blue-50 to-blue-100 border-b border-blue-200 p-5 flex items-center justify-between'>
+            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+              <div className='bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 border-b border-blue-200 dark:border-gray-700 p-5 flex items-center justify-between'>
                 <h2 className='text-lg font-bold text-blue-900 flex items-center gap-2'>
                   <div className='p-2 bg-blue-500 rounded-lg shadow-lg shadow-blue-500/25'>
                     <User className='w-5 h-5 text-white' />
@@ -533,27 +533,27 @@ export const TemporadaConfiguracion = ({
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className='flex items-center justify-between p-4 bg-linear-to-r from-gray-50 to-white rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all group'
+                    className='flex items-center justify-between p-4 bg-linear-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:shadow-md transition-all group'
                   >
                     <div className='flex-1'>
                       <div className='flex items-center gap-2 mb-1'>
                         <div className='w-2 h-2 bg-blue-500 rounded-full group-hover:scale-125 transition-transform'></div>
-                        <p className='font-semibold text-gray-900 group-hover:text-blue-600 transition-colors'>
+                        <p className='font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors'>
                           {prod.nombre}
                         </p>
                         {prod.tipo === "interno" && (
-                          <span className='px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full border border-green-200'>
+                          <span className='px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full border border-green-200 dark:border-gray-700'>
                             Interno
                           </span>
                         )}
                       </div>
                       {prod.notas && (
-                        <p className='text-sm text-gray-600 ml-4'>
+                        <p className='text-sm text-gray-600 dark:text-gray-400 ml-4'>
                           {prod.notas}
                         </p>
                       )}
                       {prod.ubicacion && (
-                        <p className='text-xs text-gray-500 ml-4 mt-1'>
+                        <p className='text-xs text-gray-500 dark:text-gray-400 ml-4 mt-1'>
                           <MapPin className='w-3 h-3 inline mr-1' />
                           {prod.ubicacion}
                         </p>
@@ -570,12 +570,12 @@ export const TemporadaConfiguracion = ({
                   </motion.div>
                 ))}
                 {productoresAsignados.length === 0 && (
-                  <div className='text-center py-12 bg-linear-to-br from-blue-50 to-blue-100/50 rounded-xl border-2 border-dashed border-blue-200'>
+                  <div className='text-center py-12 bg-linear-to-br from-blue-50 to-blue-100/50 rounded-xl border-2 border-dashed border-blue-200 dark:border-gray-700'>
                     <User className='w-12 h-12 text-blue-300 mx-auto mb-3' />
-                    <p className='text-gray-600 font-medium'>
+                    <p className='text-gray-600 dark:text-gray-400 font-medium'>
                       No hay productores asignados
                     </p>
-                    <p className='text-sm text-gray-500 mt-1'>
+                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
                       Haz clic en \"Asignar\" para comenzar
                     </p>
                   </div>
@@ -584,8 +584,8 @@ export const TemporadaConfiguracion = ({
             </div>
 
             {/* Lotes */}
-            <div className='bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden'>
-              <div className='bg-linear-to-r from-purple-50 to-purple-100 border-b border-purple-200 p-5 flex items-center justify-between'>
+            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+              <div className='bg-linear-to-r from-purple-50 to-purple-100 dark:from-gray-800 dark:to-gray-700 border-b border-purple-200 dark:border-gray-700 p-5 flex items-center justify-between'>
                 <h2 className='text-lg font-bold text-purple-900 flex items-center gap-2'>
                   <div className='p-2 bg-purple-500 rounded-lg shadow-lg shadow-purple-500/25'>
                     <Grid3x3 className='w-5 h-5 text-white' />
@@ -608,7 +608,7 @@ export const TemporadaConfiguracion = ({
                     key={lote.id}
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className='flex items-center justify-between p-3 bg-gray-50 rounded-lg'
+                    className='flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg'
                   >
                     <div className='flex-1'>
                       <div className='flex items-center gap-2'>
@@ -617,7 +617,7 @@ export const TemporadaConfiguracion = ({
                             #{lote.numeroLote}
                           </span>
                         )}
-                        <p className='font-medium text-gray-900'>
+                        <p className='font-medium text-gray-900 dark:text-white'>
                           {lote.nombre}
                         </p>
                         {lote.cultivo && (
@@ -627,7 +627,7 @@ export const TemporadaConfiguracion = ({
                           </span>
                         )}
                       </div>
-                      <div className='mt-1 space-y-0.5 text-sm text-gray-600'>
+                      <div className='mt-1 space-y-0.5 text-sm text-gray-600 dark:text-gray-400'>
                         <div className='flex items-center gap-4'>
                           <span>
                             📏 {lote.superficieSembrada} ha
@@ -642,14 +642,14 @@ export const TemporadaConfiguracion = ({
                           </span>
                         </div>
                         {lote.productor && (
-                          <p className='text-gray-500 flex items-center gap-1'>
+                          <p className='text-gray-500 dark:text-gray-400 flex items-center gap-1'>
                             <User className='w-3 h-3' />
                             {lote.productor.nombre}{" "}
                             {lote.productor.apellido || ""}
                           </p>
                         )}
                         {lote.notas && (
-                          <p className='text-gray-500 italic'>
+                          <p className='text-gray-500 dark:text-gray-400 italic'>
                             📝 {lote.notas}
                           </p>
                         )}
@@ -664,12 +664,12 @@ export const TemporadaConfiguracion = ({
                   </motion.div>
                 ))}
                 {lotesAsignados.length === 0 && (
-                  <div className='text-center py-12 bg-linear-to-br from-purple-50 to-purple-100/50 rounded-xl border-2 border-dashed border-purple-200'>
+                  <div className='text-center py-12 bg-linear-to-br from-purple-50 to-purple-100/50 rounded-xl border-2 border-dashed border-purple-200 dark:border-gray-700'>
                     <Grid3x3 className='w-12 h-12 text-purple-300 mx-auto mb-3' />
-                    <p className='text-gray-600 font-medium'>
+                    <p className='text-gray-600 dark:text-gray-400 font-medium'>
                       No hay lotes asignados
                     </p>
-                    <p className='text-sm text-gray-500 mt-1'>
+                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
                       Asigna productores primero para poder agregar lotes
                     </p>
                   </div>

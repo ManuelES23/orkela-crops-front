@@ -336,10 +336,14 @@ const GenericModuleView = ({ module, submodules }) => {
                 className='w-6 h-6 text-white'
               />
             </div>
-            <h1 className='text-3xl font-bold text-gray-900'>{module.name}</h1>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+              {module.name}
+            </h1>
           </div>
           {module.description && (
-            <p className='text-gray-600 text-lg'>{module.description}</p>
+            <p className='text-gray-600 dark:text-gray-400 text-lg'>
+              {module.description}
+            </p>
           )}
         </div>
 
@@ -357,7 +361,7 @@ const GenericModuleView = ({ module, submodules }) => {
                   transition: { duration: 0.2 },
                 }}
                 onClick={() => handleSelectSubmodule(submodule)}
-                className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md hover:border-blue-200 transition-all text-left group'
+                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:border-gray-700 dark:hover:border-blue-800 transition-all text-left group'
               >
                 <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/25'>
                   <DynamicIcon
@@ -365,11 +369,11 @@ const GenericModuleView = ({ module, submodules }) => {
                     className='w-6 h-6 text-white'
                   />
                 </div>
-                <h3 className='text-lg font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors'>
+                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 transition-colors'>
                   {submodule.name}
                 </h3>
                 {submodule.description && (
-                  <p className='text-sm text-gray-600 line-clamp-2'>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 line-clamp-2'>
                     {submodule.description}
                   </p>
                 )}
@@ -381,15 +385,15 @@ const GenericModuleView = ({ module, submodules }) => {
             ))}
           </div>
         ) : (
-          <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center'>
             <DynamicIcon
               name={module.icon || "Folder"}
-              className='w-16 h-16 text-gray-300 mx-auto mb-4'
+              className='w-16 h-16 text-gray-300 dark:text-gray-600 dark:text-gray-400 mx-auto mb-4'
             />
-            <h3 className='text-lg font-semibold text-gray-900 mb-2'>
+            <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
               No hay submódulos disponibles
             </h3>
-            <p className='text-gray-600'>
+            <p className='text-gray-600 dark:text-gray-400'>
               Este módulo aún no tiene submódulos configurados o no tienes
               permisos para verlos.
             </p>
@@ -417,14 +421,18 @@ const GenericSubmoduleView = ({ submodule, module }) => {
               />
             </div>
             <div>
-              <div className='text-sm text-gray-500'>{module.name}</div>
-              <h1 className='text-3xl font-bold text-gray-900'>
+              <div className='text-sm text-gray-500 dark:text-gray-400'>
+                {module.name}
+              </div>
+              <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
                 {submodule.name}
               </h1>
             </div>
           </div>
           {submodule.description && (
-            <p className='text-gray-600 text-lg'>{submodule.description}</p>
+            <p className='text-gray-600 dark:text-gray-400 text-lg'>
+              {submodule.description}
+            </p>
           )}
         </div>
 
@@ -432,30 +440,30 @@ const GenericSubmoduleView = ({ submodule, module }) => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className='bg-white rounded-xl shadow-sm border border-gray-200 p-12'
+          className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12'
         >
           <div className='text-center'>
-            <div className='w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6'>
+            <div className='w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-6'>
               <DynamicIcon
                 name={submodule.icon || "FileText"}
                 className='w-10 h-10 text-green-600'
               />
             </div>
-            <h3 className='text-xl font-semibold text-gray-900 mb-3'>
+            <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-3'>
               Vista Genérica del Submódulo
             </h3>
-            <p className='text-gray-600 mb-6 max-w-md mx-auto'>
+            <p className='text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto'>
               Este submódulo está usando una vista genérica. Para personalizar
               esta vista, crea un componente en{" "}
-              <code className='bg-gray-100 px-2 py-1 rounded text-sm'>
+              <code className='bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-sm'>
                 modules/{module.slug}/{submodule.slug}/
               </code>
             </p>
-            <div className='bg-gray-50 rounded-lg p-4 text-left max-w-lg mx-auto'>
-              <p className='text-sm text-gray-700 font-semibold mb-2'>
+            <div className='bg-gray-50 dark:bg-gray-700 rounded-lg p-4 text-left max-w-lg mx-auto'>
+              <p className='text-sm text-gray-700 dark:text-gray-300 font-semibold mb-2'>
                 Información del submódulo:
               </p>
-              <ul className='text-sm text-gray-600 space-y-1'>
+              <ul className='text-sm text-gray-600 dark:text-gray-400 space-y-1'>
                 <li>
                   <strong>ID:</strong> {submodule.id}
                 </li>

@@ -96,10 +96,10 @@ const Dashboard = () => {
     <div className='space-y-6'>
       {/* Header */}
       <div>
-        <h1 className='text-3xl font-bold text-gray-900'>
+        <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
           Panel de Administración
         </h1>
-        <p className='text-gray-600 mt-2'>
+        <p className='text-gray-600 dark:text-gray-400 mt-2'>
           Bienvenido al panel de control de SENTINEL 3.0
         </p>
       </div>
@@ -121,12 +121,12 @@ const Dashboard = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow'
             >
               <div className='flex items-start justify-between'>
                 <div className='flex-1'>
-                  <p className='text-sm text-gray-600 mb-1'>{stat.title}</p>
-                  <p className='text-3xl font-bold text-gray-900'>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 mb-1'>{stat.title}</p>
+                  <p className='text-3xl font-bold text-gray-900 dark:text-white'>
                     {stat.value}
                   </p>
                   <div className='flex items-center gap-1 mt-2'>
@@ -142,7 +142,7 @@ const Dashboard = () => {
                     >
                       {stat.change}
                     </span>
-                    <span className='text-sm text-gray-500'>
+                    <span className='text-sm text-gray-500 dark:text-gray-400'>
                       vs mes anterior
                     </span>
                   </div>
@@ -162,10 +162,10 @@ const Dashboard = () => {
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.4 }}
-          className='lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6'
+          className='lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6'
         >
           <div className='flex items-center justify-between mb-6'>
-            <h2 className='text-xl font-semibold text-gray-900'>
+            <h2 className='text-xl font-semibold text-gray-900 dark:text-white'>
               Actividad Reciente
             </h2>
             <button className='text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1'>
@@ -177,20 +177,20 @@ const Dashboard = () => {
             {recentActivity.map((activity, index) => (
               <div
                 key={index}
-                className='flex items-start gap-4 p-4 hover:bg-gray-50 rounded-lg transition-colors'
+                className='flex items-start gap-4 p-4 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors'
               >
                 <div className='w-10 h-10 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-medium shrink-0'>
                   {activity.user.charAt(0)}
                 </div>
                 <div className='flex-1 min-w-0'>
-                  <p className='text-sm text-gray-900'>
+                  <p className='text-sm text-gray-900 dark:text-white'>
                     <span className='font-medium'>{activity.user}</span>{" "}
                     {activity.action}{" "}
                     <span className='font-medium text-blue-600'>
                       {activity.target}
                     </span>
                   </p>
-                  <p className='text-xs text-gray-500 mt-1'>{activity.time}</p>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>{activity.time}</p>
                 </div>
               </div>
             ))}
@@ -202,18 +202,18 @@ const Dashboard = () => {
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.5 }}
-          className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'
+          className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6'
         >
           <div className='flex items-center gap-2 mb-6'>
             <AlertCircle className='w-5 h-5 text-orange-500' />
-            <h2 className='text-xl font-semibold text-gray-900'>Alertas</h2>
+            <h2 className='text-xl font-semibold text-gray-900 dark:text-white'>Alertas</h2>
           </div>
           <div className='space-y-3'>
             {systemAlerts.map((alert, index) => {
               const typeColors = {
                 warning: "bg-orange-100 text-orange-800 border-orange-200",
-                info: "bg-blue-100 text-blue-800 border-blue-200",
-                success: "bg-green-100 text-green-800 border-green-200",
+                info: "bg-blue-100 text-blue-800 border-blue-200 dark:border-gray-700",
+                success: "bg-green-100 text-green-800 border-green-200 dark:border-gray-700",
               };
 
               return (

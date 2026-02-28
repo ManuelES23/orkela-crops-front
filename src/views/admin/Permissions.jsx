@@ -379,7 +379,7 @@ const Permissions = () => {
         className={`${sizeClasses} rounded border-2 flex items-center justify-center transition-all ${
           checked
             ? "bg-green-500 border-green-500 text-white"
-            : "bg-white border-gray-300 hover:border-gray-400"
+            : "bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 hover:border-gray-400"
         }`}
       >
         {checked && <Check className={iconSize} />}
@@ -403,7 +403,7 @@ const Permissions = () => {
       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all ${
         checked
           ? colorClass
-          : "bg-gray-50 text-gray-400 border-gray-200 hover:bg-gray-100"
+          : "bg-gray-50 dark:bg-gray-800/50 text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-gray-100"
       }`}
     >
       <Icon className='w-4 h-4' />
@@ -428,11 +428,11 @@ const Permissions = () => {
           <div className='p-2 bg-blue-100 rounded-lg'>
             <Shield className='w-6 h-6 text-blue-600' />
           </div>
-          <h1 className='text-2xl font-bold text-gray-800'>
+          <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>
             Gestión de Permisos
           </h1>
         </div>
-        <p className='text-gray-600 ml-12'>
+        <p className='text-gray-600 dark:text-gray-400 ml-12'>
           Asigna acceso y permisos granulares a cada usuario
         </p>
       </div>
@@ -440,7 +440,7 @@ const Permissions = () => {
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
         {/* Panel de Usuarios */}
         <div className='lg:col-span-1'>
-          <div className='bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden'>
             <div className='bg-linear-to-r from-blue-600 to-indigo-600 text-white p-4'>
               <div className='flex items-center gap-2'>
                 <Users className='w-5 h-5' />
@@ -448,7 +448,7 @@ const Permissions = () => {
               </div>
             </div>
 
-            <div className='p-4 border-b border-gray-100'>
+            <div className='p-4 border-b border-gray-100 dark:border-gray-700'>
               <div className='relative'>
                 <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
                 <input
@@ -456,14 +456,14 @@ const Permissions = () => {
                   placeholder='Buscar usuario...'
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm'
+                  className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm'
                 />
               </div>
             </div>
 
             <div className='max-h-[500px] overflow-y-auto'>
               {filteredUsers.length === 0 ? (
-                <div className='p-8 text-center text-gray-500'>
+                <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
                   <User className='w-12 h-12 mx-auto mb-2 text-gray-300' />
                   <p>No se encontraron usuarios</p>
                 </div>
@@ -473,7 +473,7 @@ const Permissions = () => {
                     key={user.id}
                     whileHover={{ backgroundColor: "#f3f4f6" }}
                     onClick={() => setSelectedUser(user)}
-                    className={`w-full p-4 flex items-center gap-3 border-b border-gray-100 text-left transition-colors ${
+                    className={`w-full p-4 flex items-center gap-3 border-b border-gray-100 dark:border-gray-700 text-left transition-colors ${
                       selectedUser?.id === user.id
                         ? "bg-blue-50 border-l-4 border-l-blue-500"
                         : ""
@@ -483,10 +483,10 @@ const Permissions = () => {
                       {user.name?.charAt(0).toUpperCase()}
                     </div>
                     <div className='flex-1 min-w-0'>
-                      <p className='font-medium text-gray-800 truncate'>
+                      <p className='font-medium text-gray-800 dark:text-white truncate'>
                         {user.name}
                       </p>
-                      <p className='text-sm text-gray-500 truncate'>
+                      <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
                         {user.email}
                       </p>
                     </div>
@@ -500,17 +500,17 @@ const Permissions = () => {
         {/* Panel de Permisos */}
         <div className='lg:col-span-2'>
           {!selectedUser ? (
-            <div className='bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center'>
+            <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-12 text-center'>
               <Shield className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-              <h3 className='text-lg font-semibold text-gray-700 mb-2'>
+              <h3 className='text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                 Selecciona un usuario
               </h3>
-              <p className='text-gray-500'>
+              <p className='text-gray-500 dark:text-gray-400'>
                 Elige un usuario de la lista para gestionar sus permisos
               </p>
             </div>
           ) : (
-            <div className='bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden'>
+            <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden'>
               {/* Header del usuario */}
               <div className='bg-linear-to-r from-blue-600 to-indigo-600 text-white p-4'>
                 <div className='flex items-center justify-between'>
@@ -552,7 +552,7 @@ const Permissions = () => {
               </div>
 
               {/* Leyenda */}
-              <div className='px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between'>
+              <div className='px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between'>
                 <div className='flex items-center gap-4 text-xs'>
                   <span className='flex items-center gap-1'>
                     <div className='w-4 h-4 rounded bg-green-500 flex items-center justify-center'>
@@ -561,11 +561,11 @@ const Permissions = () => {
                     Con acceso
                   </span>
                   <span className='flex items-center gap-1'>
-                    <div className='w-4 h-4 rounded border-2 border-gray-300 bg-white'></div>
+                    <div className='w-4 h-4 rounded border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'></div>
                     Sin acceso
                   </span>
                 </div>
-                <span className='text-xs text-gray-500'>
+                <span className='text-xs text-gray-500 dark:text-gray-400'>
                   Expande los submódulos para ver permisos específicos
                 </span>
               </div>
@@ -575,7 +575,7 @@ const Permissions = () => {
                 {loadingPermissions ? (
                   <div className='p-12 text-center'>
                     <Loader2 className='w-8 h-8 animate-spin text-blue-600 mx-auto' />
-                    <p className='text-gray-500 mt-2'>Cargando permisos...</p>
+                    <p className='text-gray-500 dark:text-gray-400 mt-2'>Cargando permisos...</p>
                   </div>
                 ) : (
                   enterprises?.map((enterprise) => {
@@ -589,10 +589,10 @@ const Permissions = () => {
                     return (
                       <div
                         key={enterprise.id}
-                        className='border-b border-gray-200'
+                        className='border-b border-gray-200 dark:border-gray-700'
                       >
                         {/* Empresa */}
-                        <div className='flex items-center gap-2 p-4 hover:bg-gray-50'>
+                        <div className='flex items-center gap-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-700'>
                           <button
                             onClick={() => toggleEnterprise(enterprise.id)}
                             className='p-1 hover:bg-gray-200 rounded'
@@ -607,10 +607,10 @@ const Permissions = () => {
                             <Building2 className='w-5 h-5 text-green-600' />
                           </div>
                           <div className='flex-1'>
-                            <p className='font-semibold text-gray-800'>
+                            <p className='font-semibold text-gray-800 dark:text-white'>
                               {enterprise.name}
                             </p>
-                            <p className='text-xs text-gray-500'>
+                            <p className='text-xs text-gray-500 dark:text-gray-400'>
                               {enterprise.description || "Empresa"}
                             </p>
                           </div>
@@ -629,10 +629,10 @@ const Permissions = () => {
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: "auto", opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
-                              className='overflow-hidden bg-gray-50'
+                              className='overflow-hidden bg-gray-50 dark:bg-gray-800/50'
                             >
                               {!hierarchy ? (
-                                <div className='p-4 pl-12 text-gray-500 text-sm flex items-center gap-2'>
+                                <div className='p-4 pl-12 text-gray-500 dark:text-gray-400 text-sm flex items-center gap-2'>
                                   <Loader2 className='w-4 h-4 animate-spin' />
                                   Cargando aplicaciones...
                                 </div>
@@ -652,7 +652,7 @@ const Permissions = () => {
                                   return (
                                     <div key={app.id}>
                                       {/* Aplicación */}
-                                      <div className='flex items-center gap-2 p-3 pl-12 hover:bg-gray-100 border-t border-gray-200'>
+                                      <div className='flex items-center gap-2 p-3 pl-12 hover:bg-gray-100 border-t border-gray-200 dark:border-gray-700'>
                                         <button
                                           onClick={() =>
                                             toggleApplication(app.id)
@@ -676,10 +676,10 @@ const Permissions = () => {
                                           />
                                         </div>
                                         <div className='flex-1'>
-                                          <p className='font-medium text-gray-700'>
+                                          <p className='font-medium text-gray-700 dark:text-gray-300'>
                                             {app.name}
                                           </p>
-                                          <p className='text-xs text-gray-500'>
+                                          <p className='text-xs text-gray-500 dark:text-gray-400'>
                                             {app.modules?.length || 0} módulos
                                           </p>
                                         </div>
@@ -705,7 +705,7 @@ const Permissions = () => {
                                                 opacity: 1,
                                               }}
                                               exit={{ height: 0, opacity: 0 }}
-                                              className='overflow-hidden bg-white'
+                                              className='overflow-hidden bg-white dark:bg-gray-800'
                                             >
                                               {app.modules.map((module) => {
                                                 const isModExpanded =
@@ -719,7 +719,7 @@ const Permissions = () => {
                                                 return (
                                                   <div key={module.id}>
                                                     {/* Módulo */}
-                                                    <div className='flex items-center gap-2 p-3 pl-20 hover:bg-gray-50 border-t border-gray-100'>
+                                                    <div className='flex items-center gap-2 p-3 pl-20 hover:bg-gray-50 dark:hover:bg-gray-700 border-t border-gray-100 dark:border-gray-700'>
                                                       <button
                                                         onClick={() =>
                                                           toggleModule(
@@ -749,10 +749,10 @@ const Permissions = () => {
                                                         />
                                                       </div>
                                                       <div className='flex-1'>
-                                                        <p className='font-medium text-gray-700'>
+                                                        <p className='font-medium text-gray-700 dark:text-gray-300'>
                                                           {module.name}
                                                         </p>
-                                                        <p className='text-xs text-gray-500'>
+                                                        <p className='text-xs text-gray-500 dark:text-gray-400'>
                                                           {module.submodules
                                                             ?.length || 0}{" "}
                                                           submódulos
@@ -789,7 +789,7 @@ const Permissions = () => {
                                                               height: 0,
                                                               opacity: 0,
                                                             }}
-                                                            className='overflow-hidden bg-gray-50/50'
+                                                            className='overflow-hidden bg-gray-50 dark:bg-gray-800/50/50'
                                                           >
                                                             {module.submodules.map(
                                                               (submodule) => {
@@ -813,7 +813,7 @@ const Permissions = () => {
                                                                     }
                                                                   >
                                                                     {/* Submódulo */}
-                                                                    <div className='flex items-center gap-2 p-3 pl-28 hover:bg-gray-100 border-t border-gray-100'>
+                                                                    <div className='flex items-center gap-2 p-3 pl-28 hover:bg-gray-100 border-t border-gray-100 dark:border-gray-700'>
                                                                       <button
                                                                         onClick={() =>
                                                                           toggleSubmodule(
@@ -843,14 +843,14 @@ const Permissions = () => {
                                                                         />
                                                                       </div>
                                                                       <div className='flex-1'>
-                                                                        <p className='font-medium text-gray-700'>
+                                                                        <p className='font-medium text-gray-700 dark:text-gray-300'>
                                                                           {
                                                                             submodule.name
                                                                           }
                                                                         </p>
                                                                         {permissionTypes.length >
                                                                           0 && (
-                                                                          <p className='text-xs text-gray-500'>
+                                                                          <p className='text-xs text-gray-500 dark:text-gray-400'>
                                                                             {
                                                                               permissionTypes.length
                                                                             }{" "}
@@ -893,8 +893,8 @@ const Permissions = () => {
                                                                             }}
                                                                             className='overflow-hidden'
                                                                           >
-                                                                            <div className='p-3 pl-36 bg-white border-t border-gray-100'>
-                                                                              <p className='text-xs font-medium text-gray-500 mb-2'>
+                                                                            <div className='p-3 pl-36 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700'>
+                                                                              <p className='text-xs font-medium text-gray-500 dark:text-gray-400 mb-2'>
                                                                                 Permisos
                                                                                 específicos:
                                                                               </p>
@@ -976,8 +976,8 @@ const Permissions = () => {
               </div>
 
               {/* Footer con botón guardar */}
-              <div className='p-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between'>
-                <div className='text-sm text-gray-500'>
+              <div className='p-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between'>
+                <div className='text-sm text-gray-500 dark:text-gray-400'>
                   {hasPendingChanges() ? (
                     <span className='text-yellow-600 flex items-center gap-1'>
                       <AlertCircle className='w-4 h-4' />

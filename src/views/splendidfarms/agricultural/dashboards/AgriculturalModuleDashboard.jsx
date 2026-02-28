@@ -149,10 +149,10 @@ const AgriculturalModuleDashboard = () => {
             <Sprout className='w-8 h-8 text-white' />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {workspace.module?.name || "Gestión Agrícola"}
             </h1>
-            <p className='text-gray-600'>
+            <p className='text-gray-600 dark:text-gray-400'>
               Panel de control y métricas consolidadas
             </p>
           </div>
@@ -167,7 +167,7 @@ const AgriculturalModuleDashboard = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
-            className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow'
+            className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow'
           >
             <div className='flex items-start justify-between mb-4'>
               <div className={`p-3 bg-${metric.color}-100 rounded-lg`}>
@@ -187,13 +187,13 @@ const AgriculturalModuleDashboard = () => {
               </div>
             </div>
             <div>
-              <h3 className='text-2xl font-bold text-gray-900 mb-1'>
+              <h3 className='text-2xl font-bold text-gray-900 dark:text-white mb-1'>
                 {metric.value}
               </h3>
-              <p className='text-sm text-gray-600 font-medium'>
+              <p className='text-sm text-gray-600 dark:text-gray-400 font-medium'>
                 {metric.title}
               </p>
-              <p className='text-xs text-gray-500 mt-1'>{metric.subtitle}</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>{metric.subtitle}</p>
             </div>
           </motion.div>
         ))}
@@ -203,15 +203,15 @@ const AgriculturalModuleDashboard = () => {
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
         {/* Submódulos - 2 columnas */}
         <div className='lg:col-span-2'>
-          <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6'>
             <div className='flex items-center justify-between mb-6'>
               <div className='flex items-center gap-2'>
                 <BarChart3 className='w-5 h-5 text-blue-600' />
-                <h2 className='text-xl font-bold text-gray-900'>
+                <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
                   Accesos Rápidos
                 </h2>
               </div>
-              <span className='text-sm text-gray-500'>
+              <span className='text-sm text-gray-500 dark:text-gray-400'>
                 {submodules.length} submódulos
               </span>
             </div>
@@ -219,7 +219,7 @@ const AgriculturalModuleDashboard = () => {
             {submodules.length === 0 ? (
               <div className='text-center py-12'>
                 <Activity className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-                <p className='text-gray-500'>No hay submódulos disponibles</p>
+                <p className='text-gray-500 dark:text-gray-400'>No hay submódulos disponibles</p>
               </div>
             ) : (
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
@@ -230,20 +230,20 @@ const AgriculturalModuleDashboard = () => {
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.1 }}
                     onClick={() => handleSelectSubmodule(submodule)}
-                    className='flex items-center gap-4 p-4 bg-gray-50 hover:bg-blue-50 rounded-xl border border-gray-200 hover:border-blue-300 transition-all group text-left'
+                    className='flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 transition-all group text-left'
                   >
-                    <div className='p-2.5 bg-white rounded-lg shadow-sm group-hover:shadow-md transition-shadow'>
+                    <div className='p-2.5 bg-white dark:bg-gray-800 rounded-lg shadow-sm group-hover:shadow-md transition-shadow'>
                       <DynamicIcon
                         name={submodule.icon || "FileText"}
                         className='w-5 h-5 text-blue-600'
                       />
                     </div>
                     <div className='flex-1 min-w-0'>
-                      <h3 className='font-semibold text-gray-900 group-hover:text-blue-600 transition-colors truncate'>
+                      <h3 className='font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors truncate'>
                         {submodule.name}
                       </h3>
                       {submodule.description && (
-                        <p className='text-xs text-gray-500 truncate'>
+                        <p className='text-xs text-gray-500 dark:text-gray-400 truncate'>
                           {submodule.description}
                         </p>
                       )}
@@ -258,10 +258,10 @@ const AgriculturalModuleDashboard = () => {
 
         {/* Actividad Reciente - 1 columna */}
         <div className='lg:col-span-1'>
-          <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6'>
             <div className='flex items-center gap-2 mb-6'>
               <Clock className='w-5 h-5 text-purple-600' />
-              <h2 className='text-xl font-bold text-gray-900'>
+              <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
                 Actividad Reciente
               </h2>
             </div>
@@ -273,7 +273,7 @@ const AgriculturalModuleDashboard = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  className='flex items-start gap-3 pb-4 border-b border-gray-100 last:border-0 last:pb-0'
+                  className='flex items-start gap-3 pb-4 border-b border-gray-100 dark:border-gray-700 last:border-0 last:pb-0'
                 >
                   <div
                     className={`p-2 bg-${activity.color}-100 rounded-lg shrink-0`}
@@ -283,10 +283,10 @@ const AgriculturalModuleDashboard = () => {
                     />
                   </div>
                   <div className='flex-1 min-w-0'>
-                    <p className='text-sm font-medium text-gray-900'>
+                    <p className='text-sm font-medium text-gray-900 dark:text-white'>
                       {activity.action}
                     </p>
-                    <p className='text-xs text-gray-600 mt-0.5'>
+                    <p className='text-xs text-gray-600 dark:text-gray-400 mt-0.5'>
                       {activity.detail}
                     </p>
                     <p className='text-xs text-gray-400 mt-1'>
@@ -297,7 +297,7 @@ const AgriculturalModuleDashboard = () => {
               ))}
             </div>
 
-            <button className='w-full mt-6 py-2 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2'>
+            <button className='w-full mt-6 py-2 px-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2'>
               Ver toda la actividad
               <ArrowUpRight className='w-4 h-4' />
             </button>

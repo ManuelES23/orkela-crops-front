@@ -17,6 +17,8 @@ export { ErrorBoundary, GlobalErrorBoundary, NotFound } from "./ErrorBoundary";
 export { default as ImageUpload } from "./ImageUpload";
 export { default as Modal } from "./Modal";
 export { default as NotificationsPanel } from "./NotificationsPanel";
+export { default as PendingApprovalsButton } from "./PendingApprovalsButton";
+export { default as ThemeToggle } from "./ThemeToggle";
 export {
   ProtectedRoute,
   EnterpriseProtectedRoute,

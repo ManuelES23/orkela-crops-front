@@ -64,10 +64,10 @@ const Settings = () => {
     <div className='space-y-6'>
       {/* Header */}
       <div>
-        <h1 className='text-3xl font-bold text-gray-900'>
+        <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
           Configuración del Sistema
         </h1>
-        <p className='text-gray-600 mt-2'>
+        <p className='text-gray-600 dark:text-gray-400 mt-2'>
           Administra la configuración global de SENTINEL 3.0
         </p>
       </div>
@@ -89,16 +89,16 @@ const Settings = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'
             >
-              <div className='p-6 border-b border-gray-200'>
+              <div className='p-6 border-b border-gray-200 dark:border-gray-700'>
                 <div className='flex items-center gap-3'>
                   <div
                     className={`${colorClasses[section.color]} p-2 rounded-lg`}
                   >
                     <Icon className='w-5 h-5 text-white' />
                   </div>
-                  <h2 className='text-xl font-semibold text-gray-900'>
+                  <h2 className='text-xl font-semibold text-gray-900 dark:text-white'>
                     {section.title}
                   </h2>
                 </div>
@@ -108,9 +108,9 @@ const Settings = () => {
                 {section.settings.map((setting, settingIndex) => (
                   <div
                     key={settingIndex}
-                    className='flex items-center justify-between py-3 border-b border-gray-100 last:border-0'
+                    className='flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0'
                   >
-                    <label className='text-sm font-medium text-gray-700'>
+                    <label className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                       {setting.name}
                     </label>
                     {setting.type === "toggle" ? (
@@ -120,7 +120,7 @@ const Settings = () => {
                         }`}
                       >
                         <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white dark:bg-gray-800 transition-transform ${
                             setting.value ? "translate-x-6" : "translate-x-1"
                           }`}
                         />
@@ -129,7 +129,7 @@ const Settings = () => {
                       <input
                         type={setting.type}
                         defaultValue={setting.value}
-                        className='px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
+                        className='px-3 py-1 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
                         style={{ maxWidth: "200px" }}
                       />
                     )}
@@ -154,24 +154,24 @@ const Settings = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
-        className='bg-linear-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200'
+        className='bg-linear-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200 dark:border-gray-700'
       >
-        <h3 className='text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2'>
+        <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2'>
           <Server className='w-5 h-5 text-blue-600' />
           Información del Sistema
         </h3>
         <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
           <div>
-            <p className='text-sm text-gray-600'>Versión</p>
-            <p className='text-lg font-semibold text-gray-900'>3.0.0</p>
+            <p className='text-sm text-gray-600 dark:text-gray-400'>Versión</p>
+            <p className='text-lg font-semibold text-gray-900 dark:text-white'>3.0.0</p>
           </div>
           <div>
-            <p className='text-sm text-gray-600'>Entorno</p>
-            <p className='text-lg font-semibold text-gray-900'>Producción</p>
+            <p className='text-sm text-gray-600 dark:text-gray-400'>Entorno</p>
+            <p className='text-lg font-semibold text-gray-900 dark:text-white'>Producción</p>
           </div>
           <div>
-            <p className='text-sm text-gray-600'>Última actualización</p>
-            <p className='text-lg font-semibold text-gray-900'>4 Dic 2025</p>
+            <p className='text-sm text-gray-600 dark:text-gray-400'>Última actualización</p>
+            <p className='text-lg font-semibold text-gray-900 dark:text-white'>4 Dic 2025</p>
           </div>
         </div>
       </motion.div>

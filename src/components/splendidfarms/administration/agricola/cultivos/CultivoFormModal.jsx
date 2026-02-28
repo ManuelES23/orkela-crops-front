@@ -52,16 +52,16 @@ export const CultivoFormModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
+          className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
         >
           {/* Encabezado */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-green-50 to-green-100'>
-            <h2 className='text-2xl font-bold text-gray-800'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700'>
+            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
               {editando ? "Editar Cultivo" : "Nuevo Cultivo"}
             </h2>
             <button
               onClick={alCerrar}
-              className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+              className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
             >
               <X className='w-6 h-6' />
             </button>
@@ -72,7 +72,7 @@ export const CultivoFormModal = ({
             <form onSubmit={alEnviar} className='space-y-5'>
               {/* Nombre */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Nombre del Cultivo <span className='text-red-500'>*</span>
                 </label>
                 <input
@@ -80,7 +80,7 @@ export const CultivoFormModal = ({
                   required
                   value={formulario.nombre}
                   onChange={(e) => manejarCambio("nombre", e.target.value)}
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   placeholder='Ej: Maíz, Tomate, Café...'
                   autoFocus
                 />
@@ -88,7 +88,7 @@ export const CultivoFormModal = ({
 
               {/* Imagen Upload */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Imagen del Cultivo
                 </label>
 
@@ -101,7 +101,7 @@ export const CultivoFormModal = ({
                     <img
                       src={previewUrl || formulario.imagen_url}
                       alt='Vista previa'
-                      className='w-full h-48 object-cover rounded-lg border border-gray-200'
+                      className='w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-700'
                     />
                     <button
                       type='button'
@@ -112,10 +112,10 @@ export const CultivoFormModal = ({
                     </button>
                   </div>
                 ) : (
-                  <label className='flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-green-500 transition-colors bg-gray-50 hover:bg-gray-100'>
+                  <label className='flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-green-500 transition-colors bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100'>
                     <div className='flex flex-col items-center justify-center pt-5 pb-6'>
                       <Upload className='w-10 h-10 mb-3 text-gray-400' />
-                      <p className='mb-2 text-sm text-gray-500'>
+                      <p className='mb-2 text-sm text-gray-500 dark:text-gray-400'>
                         <span className='font-semibold'>Click para subir</span>{" "}
                         o arrastra aquí
                       </p>
@@ -137,12 +137,12 @@ export const CultivoFormModal = ({
           </div>
 
           {/* Pie con botones */}
-          <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+          <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
             <button
               type='button'
               onClick={alCerrar}
               disabled={guardando}
-              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+              className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
             >
               Cancelar
             </button>

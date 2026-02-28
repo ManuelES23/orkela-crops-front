@@ -21,9 +21,9 @@ const Button = ({
     secondary:
       "bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-500/20",
     outline:
-      "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-gray-500/20",
+      "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 focus:ring-gray-500/20",
     ghost:
-      "bg-transparent text-gray-700 hover:bg-gray-100 focus:ring-gray-500/20",
+      "bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:ring-gray-500/20",
     danger:
       "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500/20 shadow-lg shadow-red-500/25",
     success:

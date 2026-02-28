@@ -126,16 +126,16 @@ export const TemporadaFormModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]'
+          className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]'
         >
           {/* Encabezado */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-green-50 to-green-100'>
-            <h2 className='text-2xl font-bold text-gray-800'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700'>
+            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
               {temporada ? "Editar Temporada" : "Nueva Temporada"}
             </h2>
             <button
               onClick={handleClose}
-              className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+              className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
             >
               <X className='w-6 h-6' />
             </button>
@@ -146,7 +146,7 @@ export const TemporadaFormModal = ({
             <form onSubmit={handleSubmit} className='space-y-5'>
               {/* Cultivo */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Cultivo <span className='text-red-500'>*</span>
                 </label>
                 <select
@@ -154,7 +154,7 @@ export const TemporadaFormModal = ({
                   value={formulario.cultivo_id}
                   onChange={handleChange}
                   className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-                    errores.cultivo_id ? "border-red-500" : "border-gray-300"
+                    errores.cultivo_id ? "border-red-500" : "border-gray-300 dark:border-gray-600"
                   }`}
                 >
                   <option value=''>Selecciona un cultivo</option>
@@ -173,7 +173,7 @@ export const TemporadaFormModal = ({
 
               {/* Locación */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Locación <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -187,7 +187,7 @@ export const TemporadaFormModal = ({
                     onChange={handleChange}
                     placeholder='Ej: Valle Central'
                     className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-                      errores.locacion ? "border-red-500" : "border-gray-300"
+                      errores.locacion ? "border-red-500" : "border-gray-300 dark:border-gray-600"
                     }`}
                   />
                 </div>
@@ -201,7 +201,7 @@ export const TemporadaFormModal = ({
               {/* Fechas */}
               <div className='grid grid-cols-2 gap-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Fecha de Inicio <span className='text-red-500'>*</span>
                   </label>
                   <div className='relative'>
@@ -216,7 +216,7 @@ export const TemporadaFormModal = ({
                       className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
                         errores.fecha_inicio
                           ? "border-red-500"
-                          : "border-gray-300"
+                          : "border-gray-300 dark:border-gray-600"
                       }`}
                     />
                   </div>
@@ -228,7 +228,7 @@ export const TemporadaFormModal = ({
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Fecha de Fin <span className='text-red-500'>*</span>
                   </label>
                   <div className='relative'>
@@ -241,7 +241,7 @@ export const TemporadaFormModal = ({
                       value={formulario.fecha_fin}
                       onChange={handleChange}
                       className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-                        errores.fecha_fin ? "border-red-500" : "border-gray-300"
+                        errores.fecha_fin ? "border-red-500" : "border-gray-300 dark:border-gray-600"
                       }`}
                     />
                   </div>
@@ -256,32 +256,32 @@ export const TemporadaFormModal = ({
               {/* Años extraídos (solo lectura) */}
               <div className='grid grid-cols-2 gap-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Año de Inicio
                   </label>
                   <input
                     type='text'
                     value={añoInicio}
                     readOnly
-                    className='w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 cursor-not-allowed'
+                    className='w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 cursor-not-allowed'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Año de Fin
                   </label>
                   <input
                     type='text'
                     value={añoFin}
                     readOnly
-                    className='w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 cursor-not-allowed'
+                    className='w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 cursor-not-allowed'
                   />
                 </div>
               </div>
 
               {/* Vista previa del nombre generado */}
-              <div className='bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-lg p-4'>
+              <div className='bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 dark:border-gray-700 rounded-lg p-4'>
                 <div className='flex items-start gap-3'>
                   <FileText className='w-5 h-5 text-green-600 mt-0.5 shrink-0' />
                   <div className='flex-1'>
@@ -297,7 +297,7 @@ export const TemporadaFormModal = ({
 
               {/* Información sobre el folio */}
               {!temporada && (
-                <div className='bg-blue-50 border border-blue-200 rounded-lg p-4'>
+                <div className='bg-blue-50 border border-blue-200 dark:border-gray-700 rounded-lg p-4'>
                   <p className='text-sm text-blue-700'>
                     <strong className='font-semibold'>ℹ️ Nota:</strong> El folio
                     de la temporada se generará automáticamente al guardar,
@@ -309,12 +309,12 @@ export const TemporadaFormModal = ({
           </div>
 
           {/* Pie con botones */}
-          <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+          <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
             <button
               type='button'
               onClick={handleClose}
               disabled={guardando}
-              className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+              className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
             >
               Cancelar
             </button>

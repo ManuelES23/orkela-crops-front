@@ -96,29 +96,29 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
   if (!isOpen) return null;
 
   return (
-    <div className='fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-md'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-5 border-b border-gray-200 bg-linear-to-r from-green-50 to-green-100'>
+        <div className='flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700'>
           <div className='flex items-center gap-3'>
             <div className='w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center'>
               <UserPlus className='w-5 h-5 text-white' />
             </div>
             <div>
-              <h2 className='text-lg font-bold text-gray-800'>
+              <h2 className='text-lg font-bold text-gray-800 dark:text-white'>
                 Nuevo Proveedor
               </h2>
-              <p className='text-xs text-gray-500'>Pre-registro rápido</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>Pre-registro rápido</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-5 h-5' />
           </button>
@@ -126,7 +126,7 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
 
         {/* Content */}
         <form onSubmit={handleSubmit} className='p-5 space-y-4'>
-          <div className='bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800'>
+          <div className='bg-amber-50 border border-amber-200 dark:border-gray-700 rounded-lg p-3 text-sm text-amber-800'>
             <p className='font-medium'>💡 Pre-registro rápido</p>
             <p className='text-xs mt-1'>
               Puedes completar los datos del proveedor después en el catálogo de
@@ -135,7 +135,7 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
               Razón Social <span className='text-red-500'>*</span>
             </label>
             <input
@@ -144,7 +144,7 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, businessName: e.target.value })
               }
-              className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
+              className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
               placeholder='Ej: Distribuidora Agrícola S.A. de C.V.'
               required
               autoFocus
@@ -152,7 +152,7 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
               Nombre Comercial
             </label>
             <input
@@ -161,14 +161,14 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, tradeName: e.target.value })
               }
-              className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
+              className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
               placeholder='Ej: Agro Distribuidora'
             />
           </div>
 
           <div className='grid grid-cols-2 gap-3'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 RFC / Tax ID
               </label>
               <input
@@ -180,14 +180,14 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
                     taxId: e.target.value.toUpperCase(),
                   })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm uppercase'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm uppercase'
                 placeholder='Ej: ABC123456XYZ'
                 maxLength={13}
               />
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 Teléfono
               </label>
               <input
@@ -196,14 +196,14 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
                 placeholder='(33) 1234-5678'
               />
             </div>
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
               Email
             </label>
             <input
@@ -212,18 +212,18 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
               }
-              className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
+              className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm'
               placeholder='contacto@proveedor.com'
             />
           </div>
 
           {/* Footer */}
-          <div className='flex justify-end gap-3 pt-3 border-t border-gray-200'>
+          <div className='flex justify-end gap-3 pt-3 border-t border-gray-200 dark:border-gray-700'>
             <button
               type='button'
               onClick={onClose}
               disabled={saving}
-              className='px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium disabled:opacity-50'
+              className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-sm font-medium disabled:opacity-50'
             >
               Cancelar
             </button>
@@ -291,29 +291,29 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
   if (!isOpen) return null;
 
   return (
-    <div className='fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-md'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-5 border-b border-gray-200 bg-linear-to-r from-purple-50 to-purple-100'>
+        <div className='flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-purple-50 to-purple-100 dark:from-gray-800 dark:to-gray-700'>
           <div className='flex items-center gap-3'>
             <div className='w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center'>
               <PackagePlus className='w-5 h-5 text-white' />
             </div>
             <div>
-              <h2 className='text-lg font-bold text-gray-800'>
+              <h2 className='text-lg font-bold text-gray-800 dark:text-white'>
                 Nuevo Producto
               </h2>
-              <p className='text-xs text-gray-500'>Pre-registro rápido</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>Pre-registro rápido</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-5 h-5' />
           </button>
@@ -321,7 +321,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
 
         {/* Content */}
         <form onSubmit={handleSubmit} className='p-5 space-y-4'>
-          <div className='bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800'>
+          <div className='bg-amber-50 border border-amber-200 dark:border-gray-700 rounded-lg p-3 text-sm text-amber-800'>
             <p className='font-medium'>💡 Pre-registro rápido</p>
             <p className='text-xs mt-1'>
               Puedes completar los datos del producto después en el catálogo de
@@ -330,7 +330,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
               Nombre del Producto <span className='text-red-500'>*</span>
             </label>
             <input
@@ -339,7 +339,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+              className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
               placeholder='Ej: Fertilizante NPK 10-10-10'
               required
               autoFocus
@@ -348,7 +348,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
 
           <div className='grid grid-cols-2 gap-3'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 Código
               </label>
               <input
@@ -360,7 +360,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
                     code: e.target.value.toUpperCase(),
                   })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm uppercase'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm uppercase'
                 placeholder='Auto-generado'
               />
               <p className='text-xs text-gray-400 mt-1'>
@@ -369,7 +369,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 SKU
               </label>
               <input
@@ -378,14 +378,14 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, sku: e.target.value })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
                 placeholder='Opcional'
               />
             </div>
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
               Tipo de Producto
             </label>
             <select
@@ -393,7 +393,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, productType: e.target.value })
               }
-              className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+              className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
             >
               <option value='product'>Producto</option>
               <option value='raw_material'>Materia Prima</option>
@@ -405,7 +405,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
 
           <div className='grid grid-cols-2 gap-3'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 Precio de Costo
               </label>
               <input
@@ -414,7 +414,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, costPrice: e.target.value })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
                 placeholder='$0.00'
                 min='0'
                 step='0.01'
@@ -422,7 +422,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
             </div>
 
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                 Precio de Venta{" "}
                 <span className='text-gray-400 font-normal'>(opcional)</span>
               </label>
@@ -432,7 +432,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
                 onChange={(e) =>
                   setFormData({ ...formData, salePrice: e.target.value })
                 }
-                className='w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
                 placeholder='Dejar vacío si no aplica'
                 min='0'
                 step='0.01'
@@ -448,20 +448,20 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
               onChange={(e) =>
                 setFormData({ ...formData, trackInventory: e.target.checked })
               }
-              className='w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500'
+              className='w-4 h-4 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500'
             />
-            <label htmlFor='trackInventory' className='text-sm text-gray-700'>
+            <label htmlFor='trackInventory' className='text-sm text-gray-700 dark:text-gray-300'>
               Controlar inventario de este producto
             </label>
           </div>
 
           {/* Footer */}
-          <div className='flex justify-end gap-3 pt-3 border-t border-gray-200'>
+          <div className='flex justify-end gap-3 pt-3 border-t border-gray-200 dark:border-gray-700'>
             <button
               type='button'
               onClick={onClose}
               disabled={saving}
-              className='px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium disabled:opacity-50'
+              className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-sm font-medium disabled:opacity-50'
             >
               Cancelar
             </button>
@@ -728,16 +728,16 @@ const OrderFormModal = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-blue-50 to-blue-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {order ? `Orden ${order.orderNumber}` : "Nueva Orden de Compra"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -749,14 +749,14 @@ const OrderFormModal = ({
             {/* Datos generales */}
             <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Proveedor <span className='text-red-500'>*</span>
                 </label>
                 <div className='flex gap-2'>
                   <select
                     value={formData.supplierId}
                     onChange={(e) => handleSupplierChange(e.target.value)}
-                    className='flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                     required
                     disabled={order && order.status !== "draft"}
                   >
@@ -781,7 +781,7 @@ const OrderFormModal = ({
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Fecha de Orden <span className='text-red-500'>*</span>
                 </label>
                 <input
@@ -790,13 +790,13 @@ const OrderFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, orderDate: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   required
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Fecha Esperada de Entrega
                 </label>
                 <input
@@ -805,22 +805,22 @@ const OrderFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, expectedDate: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Días de Crédito
                 </label>
-                <div className='w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-gray-50 text-gray-700'>
+                <div className='w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300'>
                   {selectedSupplier ? (
                     selectedSupplier.has_credit ? (
                       <span className='font-medium'>
                         {selectedSupplier.payment_terms || 0} días
                       </span>
                     ) : (
-                      <span className='text-gray-500'>
+                      <span className='text-gray-500 dark:text-gray-400'>
                         Sin crédito (contado)
                       </span>
                     )
@@ -831,7 +831,7 @@ const OrderFormModal = ({
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Moneda
                 </label>
                 <select
@@ -839,7 +839,7 @@ const OrderFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, currencyCode: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                 >
                   <option value='MXN'>MXN</option>
                   <option value='USD'>USD</option>
@@ -848,7 +848,7 @@ const OrderFormModal = ({
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Método de Envío
                 </label>
                 <input
@@ -857,7 +857,7 @@ const OrderFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, shippingMethod: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   placeholder='Ej: Terrestre, Aéreo'
                 />
               </div>
@@ -865,13 +865,13 @@ const OrderFormModal = ({
 
             {/* Campos de autorización para documento */}
             <div className='border rounded-lg p-4 bg-blue-50/30'>
-              <h3 className='font-semibold text-gray-900 mb-4 flex items-center gap-2'>
+              <h3 className='font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2'>
                 <FileText className='w-5 h-5 text-blue-600' />
                 Autorización del Documento
               </h3>
               <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Solicitado por <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -880,13 +880,13 @@ const OrderFormModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, requestedBy: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                     placeholder='Nombre del solicitante'
                     required
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Jefe de Área/Departamento{" "}
                     <span className='text-red-500'>*</span>
                   </label>
@@ -899,13 +899,13 @@ const OrderFormModal = ({
                         departmentHead: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                     placeholder='Nombre del jefe de área'
                     required
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Autorizado por <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -917,7 +917,7 @@ const OrderFormModal = ({
                         authorizedByName: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                     placeholder='Nombre del autorizador'
                     required
                   />
@@ -927,15 +927,15 @@ const OrderFormModal = ({
 
             {/* Productos */}
             <div className='border rounded-lg p-4'>
-              <h3 className='font-semibold text-gray-900 mb-4'>Productos</h3>
+              <h3 className='font-semibold text-gray-900 dark:text-white mb-4'>Productos</h3>
 
               {/* Agregar producto */}
               {(!order || order.status === "draft") && (
-                <div className='mb-4 p-3 bg-gray-50 rounded-lg'>
+                <div className='mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                   <div className='flex flex-wrap gap-2 items-end'>
                     {/* Producto */}
                     <div className='flex-1 min-w-[200px]'>
-                      <label className='block text-xs text-gray-500 mb-1'>
+                      <label className='block text-xs text-gray-500 dark:text-gray-400 mb-1'>
                         Producto
                       </label>
                       <div className='flex gap-1'>
@@ -947,7 +947,7 @@ const OrderFormModal = ({
                               productId: e.target.value,
                             })
                           }
-                          className='flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm'
+                          className='flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         >
                           <option value=''>Seleccionar...</option>
                           {products.map((p) => (
@@ -968,7 +968,7 @@ const OrderFormModal = ({
                     </div>
                     {/* Cantidad */}
                     <div className='w-24'>
-                      <label className='block text-xs text-gray-500 mb-1'>
+                      <label className='block text-xs text-gray-500 dark:text-gray-400 mb-1'>
                         Cantidad
                       </label>
                       <input
@@ -980,7 +980,7 @@ const OrderFormModal = ({
                             quantityOrdered: e.target.value,
                           })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         placeholder='0'
                         min='1'
                         step='1'
@@ -988,7 +988,7 @@ const OrderFormModal = ({
                     </div>
                     {/* Precio */}
                     <div className='w-28'>
-                      <label className='block text-xs text-gray-500 mb-1'>
+                      <label className='block text-xs text-gray-500 dark:text-gray-400 mb-1'>
                         Precio Unit.
                       </label>
                       <input
@@ -1000,7 +1000,7 @@ const OrderFormModal = ({
                             unitPrice: e.target.value,
                           })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         placeholder='0.00'
                         min='0'
                         step='0.01'
@@ -1008,7 +1008,7 @@ const OrderFormModal = ({
                     </div>
                     {/* Descuento */}
                     <div className='w-20'>
-                      <label className='block text-xs text-gray-500 mb-1'>
+                      <label className='block text-xs text-gray-500 dark:text-gray-400 mb-1'>
                         Desc %
                       </label>
                       <input
@@ -1020,7 +1020,7 @@ const OrderFormModal = ({
                             discountPercent: e.target.value,
                           })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         placeholder='0'
                         min='0'
                         max='100'
@@ -1029,7 +1029,7 @@ const OrderFormModal = ({
                     </div>
                     {/* IVA */}
                     <div className='w-20'>
-                      <label className='block text-xs text-gray-500 mb-1'>
+                      <label className='block text-xs text-gray-500 dark:text-gray-400 mb-1'>
                         IVA %
                       </label>
                       <input
@@ -1041,7 +1041,7 @@ const OrderFormModal = ({
                             taxRate: e.target.value,
                           })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         placeholder='16'
                         min='0'
                         max='100'
@@ -1069,7 +1069,7 @@ const OrderFormModal = ({
               {/* Lista de productos */}
               <div className='overflow-x-auto'>
                 <table className='w-full text-sm'>
-                  <thead className='bg-gray-100'>
+                  <thead className='bg-gray-100 dark:bg-gray-700'>
                     <tr>
                       <th className='px-3 py-2 text-left'>Producto</th>
                       <th className='px-3 py-2 text-right'>Cantidad</th>
@@ -1131,17 +1131,17 @@ const OrderFormModal = ({
               <div className='mt-4 pt-4 border-t flex justify-end'>
                 <div className='w-64 space-y-2 text-sm'>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500'>Subtotal:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>Subtotal:</span>
                     <span>${totals.subtotal.toFixed(2)}</span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500'>Descuento:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>Descuento:</span>
                     <span className='text-red-600'>
                       -${totals.discount.toFixed(2)}
                     </span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500'>IVA:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>IVA:</span>
                     <span>${totals.tax.toFixed(2)}</span>
                   </div>
                   <div className='flex justify-between font-bold text-lg pt-2 border-t'>
@@ -1157,7 +1157,7 @@ const OrderFormModal = ({
             {/* Notas */}
             <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Notas (visibles para proveedor)
                 </label>
                 <textarea
@@ -1166,12 +1166,12 @@ const OrderFormModal = ({
                     setFormData({ ...formData, notes: e.target.value })
                   }
                   rows={3}
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   placeholder='Instrucciones o comentarios para el proveedor...'
                 />
               </div>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Notas Internas
                 </label>
                 <textarea
@@ -1180,7 +1180,7 @@ const OrderFormModal = ({
                     setFormData({ ...formData, internalNotes: e.target.value })
                   }
                   rows={3}
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
                   placeholder='Notas internas (no visibles al proveedor)...'
                 />
               </div>
@@ -1189,12 +1189,12 @@ const OrderFormModal = ({
         </div>
 
         {/* Footer */}
-        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
           >
             Cancelar
           </button>
@@ -1478,10 +1478,10 @@ export const OrdenesCompraView = () => {
             <ShoppingCart className='w-8 h-8 text-white' />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Órdenes de Compra
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {filteredOrders.length} orden(es) encontrada(s)
             </p>
           </div>
@@ -1511,7 +1511,7 @@ export const OrdenesCompraView = () => {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500'
+            className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
           >
             <option value='all'>Todos los estados</option>
             {Object.entries(STATUS_CONFIG).map(([key, config]) => (
@@ -1528,10 +1528,10 @@ export const OrdenesCompraView = () => {
         {filteredOrders.length === 0 ? (
           <Card className='p-12 text-center'>
             <ShoppingCart className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-            <h3 className='text-lg font-medium text-gray-900 mb-2'>
+            <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               No hay órdenes de compra
             </h3>
-            <p className='text-gray-500 mb-4'>
+            <p className='text-gray-500 dark:text-gray-400 mb-4'>
               {searchTerm
                 ? "No se encontraron órdenes con los filtros aplicados"
                 : "Comienza creando tu primera orden de compra"}
@@ -1551,7 +1551,7 @@ export const OrdenesCompraView = () => {
               >
                 <Card className='overflow-hidden'>
                   <div
-                    className='p-4 cursor-pointer hover:bg-gray-50 transition-colors'
+                    className='p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                     onClick={() =>
                       setExpandedId(expandedId === order.id ? null : order.id)
                     }
@@ -1563,7 +1563,7 @@ export const OrdenesCompraView = () => {
                         </div>
                         <div>
                           <div className='flex items-center gap-2'>
-                            <h3 className='font-semibold text-gray-900'>
+                            <h3 className='font-semibold text-gray-900 dark:text-white'>
                               {order.order_number || order.orderNumber}
                             </h3>
                             <Badge variant={statusConfig.color}>
@@ -1571,7 +1571,7 @@ export const OrdenesCompraView = () => {
                               {statusConfig.label}
                             </Badge>
                           </div>
-                          <p className='text-sm text-gray-500'>
+                          <p className='text-sm text-gray-500 dark:text-gray-400'>
                             {order.supplier?.trade_name ||
                               order.supplier?.business_name}
                             {" • "}
@@ -1581,13 +1581,13 @@ export const OrdenesCompraView = () => {
                       </div>
                       <div className='flex items-center gap-4'>
                         <div className='text-right'>
-                          <p className='text-lg font-bold text-gray-900'>
+                          <p className='text-lg font-bold text-gray-900 dark:text-white'>
                             {formatCurrency(
                               order.total_amount || order.totalAmount,
                               order.currency_code || order.currencyCode,
                             )}
                           </p>
-                          <p className='text-xs text-gray-500'>
+                          <p className='text-xs text-gray-500 dark:text-gray-400'>
                             {order.details?.length || 0} producto(s)
                           </p>
                         </div>
@@ -1605,7 +1605,7 @@ export const OrdenesCompraView = () => {
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      className='border-t border-gray-200 bg-gray-50 p-4'
+                      className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-4'
                     >
                       {/* Acciones según estado */}
                       <div className='flex flex-wrap gap-2 mb-4'>
@@ -1697,7 +1697,7 @@ export const OrdenesCompraView = () => {
                       {/* Info adicional */}
                       <div className='grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-4'>
                         <div>
-                          <span className='text-gray-500'>Fecha esperada:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Fecha esperada:</span>
                           <span className='ml-2 font-medium'>
                             {formatDate(
                               order.expected_date || order.expectedDate,
@@ -1705,13 +1705,13 @@ export const OrdenesCompraView = () => {
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Días crédito:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Días crédito:</span>
                           <span className='ml-2 font-medium'>
                             {order.payment_terms ?? order.paymentTerms ?? 0}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Creado por:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Creado por:</span>
                           <span className='ml-2 font-medium'>
                             {order.created_by_user?.name ||
                               order.createdByUser?.name ||
@@ -1724,14 +1724,14 @@ export const OrdenesCompraView = () => {
                       {(order.requested_by ||
                         order.department_head ||
                         order.authorized_by_name) && (
-                        <div className='border-t border-gray-200 pt-4 mt-2'>
-                          <h4 className='text-sm font-medium text-gray-700 mb-3 flex items-center gap-2'>
+                        <div className='border-t border-gray-200 dark:border-gray-700 pt-4 mt-2'>
+                          <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2'>
                             <FileText className='w-4 h-4 text-blue-600' />
                             Autorización del Documento
                           </h4>
                           <div className='grid grid-cols-1 md:grid-cols-3 gap-4 text-sm'>
                             <div>
-                              <span className='text-gray-500'>
+                              <span className='text-gray-500 dark:text-gray-400'>
                                 Solicitado por:
                               </span>
                               <span className='ml-2 font-medium'>
@@ -1739,7 +1739,7 @@ export const OrdenesCompraView = () => {
                               </span>
                             </div>
                             <div>
-                              <span className='text-gray-500'>
+                              <span className='text-gray-500 dark:text-gray-400'>
                                 Jefe de Área:
                               </span>
                               <span className='ml-2 font-medium'>
@@ -1747,7 +1747,7 @@ export const OrdenesCompraView = () => {
                               </span>
                             </div>
                             <div>
-                              <span className='text-gray-500'>
+                              <span className='text-gray-500 dark:text-gray-400'>
                                 Autorizado por:
                               </span>
                               <span className='ml-2 font-medium'>
@@ -1760,14 +1760,14 @@ export const OrdenesCompraView = () => {
 
                       {/* Detalle de productos */}
                       {order.details && order.details.length > 0 && (
-                        <div className='border-t border-gray-200 pt-4 mt-2'>
-                          <h4 className='text-sm font-medium text-gray-700 mb-3 flex items-center gap-2'>
+                        <div className='border-t border-gray-200 dark:border-gray-700 pt-4 mt-2'>
+                          <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2'>
                             <Package className='w-4 h-4 text-blue-600' />
                             Productos ({order.details.length})
                           </h4>
                           <div className='overflow-x-auto'>
                             <table className='w-full text-sm'>
-                              <thead className='bg-gray-100'>
+                              <thead className='bg-gray-100 dark:bg-gray-700'>
                                 <tr>
                                   <th className='px-3 py-2 text-left'>
                                     Producto
@@ -1787,7 +1787,7 @@ export const OrdenesCompraView = () => {
                                 {order.details.map((detail, idx) => (
                                   <tr
                                     key={detail.id || idx}
-                                    className='border-b border-gray-100'
+                                    className='border-b border-gray-100 dark:border-gray-700'
                                   >
                                     <td className='px-3 py-2'>
                                       {detail.product?.name ||

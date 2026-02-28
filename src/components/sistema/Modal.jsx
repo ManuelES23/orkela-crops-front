@@ -39,21 +39,23 @@ const BaseModal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className={`bg-white rounded-xl shadow-2xl w-full ${sizeClasses[size]} max-h-[90vh] flex flex-col mx-auto`}
+            className={`bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full ${sizeClasses[size]} max-h-[90vh] flex flex-col mx-auto`}
           >
             {/* Header */}
             {(title || showCloseButton) && (
-              <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-indigo-50 rounded-t-xl'>
+              <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-800 rounded-t-xl'>
                 {title && (
-                  <h2 className='text-2xl font-bold text-gray-900'>{title}</h2>
+                  <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+                    {title}
+                  </h2>
                 )}
                 {showCloseButton && (
                   <button
                     onClick={onClose}
-                    className='p-2 hover:bg-white/60 rounded-lg transition-all'
+                    className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-all'
                     aria-label='Cerrar'
                   >
-                    <X className='w-5 h-5 text-gray-600' />
+                    <X className='w-5 h-5 text-gray-600 dark:text-gray-400' />
                   </button>
                 )}
               </div>

@@ -206,10 +206,10 @@ const ProductorView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Catálogo de Productores
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {productores?.length || 0} productores ({internos} propios,{" "}
               {externos} externos)
             </p>
@@ -232,7 +232,7 @@ const ProductorView = () => {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder='Buscar por nombre, teléfono, email o RFC...'
-          className='flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+          className='flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent'
         />
         <div className='flex gap-2'>
           <button
@@ -240,7 +240,7 @@ const ProductorView = () => {
             className={`px-4 py-2 rounded-xl font-medium transition-all ${
               filtroTipo === ""
                 ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
             }`}
           >
             Todos
@@ -250,7 +250,7 @@ const ProductorView = () => {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all ${
               filtroTipo === "interno"
                 ? "bg-emerald-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
             }`}
           >
             <Building2 className='w-4 h-4' />
@@ -261,7 +261,7 @@ const ProductorView = () => {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all ${
               filtroTipo === "externo"
                 ? "bg-amber-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
             }`}
           >
             <Users className='w-4 h-4' />
@@ -279,7 +279,7 @@ const ProductorView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className={`group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-500/5 transition-all ${
+              className={`group flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-blue-200 dark:border-gray-700 hover:shadow-lg hover:shadow-blue-500/5 transition-all ${
                 !productor.is_active ? "opacity-60" : ""
               }`}
             >
@@ -299,7 +299,7 @@ const ProductorView = () => {
                 </div>
                 <div>
                   <div className='flex items-center gap-2'>
-                    <h3 className='font-semibold text-gray-900'>
+                    <h3 className='font-semibold text-gray-900 dark:text-white'>
                       {productor.nombre} {productor.apellido}
                     </h3>
                     <span
@@ -312,12 +312,12 @@ const ProductorView = () => {
                       {productor.tipo === "interno" ? "Propio" : "Externo"}
                     </span>
                     {!productor.is_active && (
-                      <span className='px-2 py-0.5 text-xs bg-gray-100 text-gray-500 rounded-full'>
+                      <span className='px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-full'>
                         Inactivo
                       </span>
                     )}
                   </div>
-                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500'>
+                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400'>
                     {productor.telefono && (
                       <span className='flex items-center gap-1'>
                         <Phone className='w-3 h-3' />
@@ -350,7 +350,7 @@ const ProductorView = () => {
                       {productor.cultivos.map((cultivo) => (
                         <span
                           key={cultivo.id}
-                          className='px-2 py-0.5 text-xs bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200'
+                          className='px-2 py-0.5 text-xs bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 dark:border-gray-700'
                         >
                           {cultivo.nombre}
                         </span>
@@ -381,13 +381,13 @@ const ProductorView = () => {
         </div>
       ) : (
         <div className='text-center py-16'>
-          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center'>
+          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center'>
             <User className='w-10 h-10 text-gray-400' />
           </div>
-          <h3 className='text-xl font-semibold text-gray-900 mb-2'>
+          <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
             {busqueda ? "Sin resultados" : "No hay productores"}
           </h3>
-          <p className='text-gray-500 mb-6'>
+          <p className='text-gray-500 dark:text-gray-400 mb-6'>
             {busqueda
               ? "No se encontraron productores que coincidan con tu búsqueda"
               : "Comienza agregando tu primer productor"}

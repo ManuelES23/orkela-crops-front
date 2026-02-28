@@ -148,16 +148,16 @@ const AjusteFormModal = ({
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
       >
         {/* Encabezado */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-amber-50 to-amber-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-amber-50 to-amber-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {movement ? "Editar Ajuste" : "Nuevo Ajuste de Inventario"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -168,9 +168,9 @@ const AjusteFormModal = ({
           <form onSubmit={handleSubmit} className='space-y-6'>
             {/* Tipo de ajuste */}
             <div
-              className={`p-4 rounded-lg border-2 ${isPositive ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}
+              className={`p-4 rounded-lg border-2 ${isPositive ? "border-green-200 dark:border-gray-700 bg-green-50" : "border-red-200 dark:border-gray-700 bg-red-50"}`}
             >
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Tipo de ajuste *
               </label>
               <div className='flex gap-4'>
@@ -183,7 +183,7 @@ const AjusteFormModal = ({
                       ? type.direction === "in"
                         ? "border-green-500 bg-green-100"
                         : "border-red-500 bg-red-100"
-                      : "border-gray-200 hover:border-gray-300"
+                      : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:border-gray-600"
                   }`}
                   >
                     <input
@@ -213,7 +213,7 @@ const AjusteFormModal = ({
             {/* Encabezado */}
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   No. Referencia
                 </label>
                 <input
@@ -226,12 +226,12 @@ const AjusteFormModal = ({
                     })
                   }
                   placeholder='Ej: AJ-001'
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Fecha *
                 </label>
                 <input
@@ -240,15 +240,15 @@ const AjusteFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, movementDate: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                   required
                 />
               </div>
             </div>
 
             {/* Agregar detalle */}
-            <div className='p-4 bg-gray-50 rounded-lg'>
-              <h4 className='font-medium text-gray-900 mb-3'>
+            <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+              <h4 className='font-medium text-gray-900 dark:text-white mb-3'>
                 Agregar artículo
               </h4>
               <div className='grid grid-cols-1 md:grid-cols-5 gap-3'>
@@ -265,7 +265,7 @@ const AjusteFormModal = ({
                         unitCost: product?.costPrice || 0,
                       });
                     }}
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
                   >
                     <option value=''>Seleccionar artículo</option>
                     {products
@@ -290,7 +290,7 @@ const AjusteFormModal = ({
                       })
                     }
                     placeholder='Cantidad'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
                   />
                 </div>
                 <div>
@@ -306,7 +306,7 @@ const AjusteFormModal = ({
                       })
                     }
                     placeholder='Costo unit.'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
                   />
                 </div>
                 <div>
@@ -326,7 +326,7 @@ const AjusteFormModal = ({
             {formData.details.length > 0 && (
               <div className='border rounded-lg overflow-hidden'>
                 <table className='w-full text-sm'>
-                  <thead className='bg-gray-100'>
+                  <thead className='bg-gray-100 dark:bg-gray-700'>
                     <tr>
                       <th className='px-4 py-2 text-left'>Código</th>
                       <th className='px-4 py-2 text-left'>Artículo</th>
@@ -364,7 +364,7 @@ const AjusteFormModal = ({
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className='bg-gray-50'>
+                  <tfoot className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
                       <td
                         colSpan='4'
@@ -386,7 +386,7 @@ const AjusteFormModal = ({
 
             {/* Motivo del ajuste */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Motivo del ajuste *
               </label>
               <textarea
@@ -396,7 +396,7 @@ const AjusteFormModal = ({
                 }
                 rows={3}
                 placeholder='Describa el motivo del ajuste (conteo físico, pérdida, daño, etc.)'
-                className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                 required
               />
             </div>
@@ -404,19 +404,19 @@ const AjusteFormModal = ({
         </div>
 
         {/* Pie con botones */}
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
           >
             Cancelar
           </button>
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className='px-6 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-amber-600/20'
+            className='px-6 py-2.5 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-amber-600/20'
           >
             {saving ? "Guardando..." : movement ? "Actualizar" : "Crear Ajuste"}
           </button>
@@ -560,17 +560,17 @@ export function AjustesView() {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
+          <div className='p-3 bg-linear-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Settings2"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Ajustes de Inventario"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               Correcciones por conteo físico, pérdidas, daños
             </p>
           </div>
@@ -578,7 +578,7 @@ export function AjustesView() {
 
         <button
           onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/20 transition-all hover:shadow-xl hover:shadow-amber-600/30 hover:-translate-y-0.5'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/20 transition-all hover:shadow-xl hover:shadow-amber-600/30 hover:-translate-y-0.5'
         >
           <Plus className='w-5 h-5' />
           Nuevo Ajuste
@@ -601,7 +601,7 @@ export function AjustesView() {
             onChange={(e) =>
               setFilters({ ...filters, adjustmentType: e.target.value })
             }
-            className='px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+            className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
           >
             <option value=''>Todos los tipos</option>
             <option value='positive'>Ajuste positivo (+)</option>
@@ -611,7 +611,7 @@ export function AjustesView() {
           <select
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-            className='px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 text-sm'
+            className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
           >
             <option value=''>Todos los estados</option>
             <option value='draft'>Borrador</option>
@@ -626,7 +626,7 @@ export function AjustesView() {
       <Card className='overflow-hidden'>
         <div className='overflow-x-auto'>
           <table className='w-full text-sm'>
-            <thead className='bg-gray-50'>
+            <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th className='px-4 py-3 text-left'>Número</th>
                 <th className='px-4 py-3 text-left'>Tipo</th>
@@ -637,7 +637,7 @@ export function AjustesView() {
                 <th className='px-4 py-3 text-right'>Acciones</th>
               </tr>
             </thead>
-            <tbody className='divide-y divide-gray-200'>
+            <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
               {filteredMovements.map((movement) => {
                 const type = movementTypes.find(
                   (t) => t.id === movement.movementTypeId,
@@ -649,7 +649,7 @@ export function AjustesView() {
                     key={movement.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className='hover:bg-gray-50'
+                    className='hover:bg-gray-50 dark:hover:bg-gray-700'
                   >
                     <td className='px-4 py-3 font-mono font-medium'>
                       {movement.movementNumber}
@@ -675,7 +675,7 @@ export function AjustesView() {
                       {isPositive ? "+" : "-"}$
                       {Number(movement.totalValue || 0).toFixed(2)}
                     </td>
-                    <td className='px-4 py-3 text-gray-500 truncate max-w-[200px]'>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400 truncate max-w-[200px]'>
                       {movement.description || "-"}
                     </td>
                     <td className='px-4 py-3 text-center'>
@@ -733,7 +733,7 @@ export function AjustesView() {
         {filteredMovements.length === 0 && (
           <div className='p-12 text-center'>
             <Settings2 className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500'>No hay ajustes registrados</p>
+            <p className='text-gray-500 dark:text-gray-400'>No hay ajustes registrados</p>
           </div>
         )}
       </Card>

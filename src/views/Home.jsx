@@ -7,7 +7,7 @@ function Home() {
   return (
     <div className='min-h-screen bg-linear-to-br from-blue-900 to-blue-700 flex items-center justify-center'>
       <div className='text-center text-white'>
-        <div className='mx-auto h-24 w-24 bg-white rounded-full flex items-center justify-center mb-8'>
+        <div className='mx-auto h-24 w-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mb-8'>
           <span className='text-3xl font-bold text-blue-900'>S3.0</span>
         </div>
 
@@ -34,7 +34,7 @@ function Home() {
               </Link>
               <Link
                 to='/select-enterprise'
-                className='border border-white text-white px-6 py-3 rounded-lg font-medium hover:bg-white hover:text-blue-900 transition-colors'
+                className='border border-white text-white px-6 py-3 rounded-lg font-medium hover:bg-white dark:hover:bg-gray-700 hover:text-blue-900 transition-colors'
               >
                 Ver Demo
               </Link>

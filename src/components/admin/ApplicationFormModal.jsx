@@ -39,15 +39,15 @@ const ApplicationFormModal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className='bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-auto max-h-[90vh] flex flex-col overflow-hidden'
+            className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl mx-auto max-h-[90vh] flex flex-col overflow-hidden'
           >
             {/* Header */}
-            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-cyan-50'>
+            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-cyan-50 dark:from-gray-800 dark:to-gray-700'>
               <div className='flex items-center gap-3'>
                 <div className='bg-blue-100 p-2 rounded-lg'>
                   <FolderKanban className='w-6 h-6 text-blue-600' />
                 </div>
-                <h2 className='text-2xl font-bold text-gray-900'>
+                <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
                   {isEditing ? "Editar Aplicación" : "Nueva Aplicación"}
                 </h2>
               </div>
@@ -55,7 +55,7 @@ const ApplicationFormModal = ({
                 onClick={onClose}
                 className='p-2 hover:bg-white/60 rounded-lg transition-all'
               >
-                <X className='w-5 h-5 text-gray-600' />
+                <X className='w-5 h-5 text-gray-600 dark:text-gray-400' />
               </button>
             </div>
 
@@ -65,7 +65,7 @@ const ApplicationFormModal = ({
                 {/* Nombre y Slug */}
                 <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                   <div>
-                    <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                    <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                       Nombre de la Aplicación
                       <span className='text-red-500 ml-1'>*</span>
                     </label>
@@ -75,14 +75,14 @@ const ApplicationFormModal = ({
                       onChange={(e) =>
                         handleInputChange("name", e.target.value)
                       }
-                      className='w-full px-4 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all'
+                      className='w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all'
                       placeholder='Ej: Sistema de Ventas'
                       required
                     />
                   </div>
 
                   <div>
-                    <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                    <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                       Slug (identificador único)
                       <span className='text-red-500 ml-1'>*</span>
                     </label>
@@ -95,11 +95,11 @@ const ApplicationFormModal = ({
                           e.target.value.toLowerCase().replace(/\s+/g, "-")
                         )
                       }
-                      className='w-full px-4 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all font-mono text-sm'
+                      className='w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all font-mono text-sm'
                       placeholder='ej: sistema-ventas'
                       required
                     />
-                    <p className='text-xs text-gray-500 mt-1'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       Solo minúsculas, números y guiones
                     </p>
                   </div>
@@ -107,7 +107,7 @@ const ApplicationFormModal = ({
 
                 {/* Empresa */}
                 <div>
-                  <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                  <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                     Empresa
                     <span className='text-red-500 ml-1'>*</span>
                   </label>
@@ -116,7 +116,7 @@ const ApplicationFormModal = ({
                     onChange={(e) =>
                       handleInputChange("enterpriseId", e.target.value)
                     }
-                    className='w-full px-4 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all'
+                    className='w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all'
                     required
                   >
                     <option value=''>Seleccionar empresa...</option>
@@ -131,7 +131,7 @@ const ApplicationFormModal = ({
                 {/* Path e Ícono */}
                 <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                   <div>
-                    <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                    <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                       Ruta URL
                     </label>
                     <input
@@ -140,17 +140,17 @@ const ApplicationFormModal = ({
                       onChange={(e) =>
                         handleInputChange("path", e.target.value)
                       }
-                      className='w-full px-4 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all font-mono text-sm'
+                      className='w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all font-mono text-sm'
                       placeholder='/nombre-empresa/aplicacion'
                     />
-                    <p className='text-xs text-gray-500 mt-1'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       Ej: /acme/ventas → acceso en
                       https://sentinel.com/acme/ventas
                     </p>
                   </div>
 
                   <div>
-                    <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                    <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                       Ícono (Lucide)
                     </label>
                     <div className='relative'>
@@ -161,7 +161,7 @@ const ApplicationFormModal = ({
                           handleInputChange("icon", e.target.value)
                         }
                         onFocus={() => setShowIconPicker(true)}
-                        className='w-full px-4 py-2.5 pl-12 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                        className='w-full px-4 py-2.5 pl-12 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
                         placeholder='Package'
                       />
                       <div className='absolute left-3 top-1/2 -translate-y-1/2 text-blue-600'>
@@ -174,15 +174,15 @@ const ApplicationFormModal = ({
 
                     {/* Icon Picker */}
                     {showIconPicker && (
-                      <div className='mt-2 p-3 border-2 border-blue-200 rounded-lg bg-blue-50 max-h-48 overflow-y-auto'>
+                      <div className='mt-2 p-3 border-2 border-blue-200 dark:border-gray-700 rounded-lg bg-blue-50 max-h-48 overflow-y-auto'>
                         <div className='flex items-center justify-between mb-2'>
-                          <p className='text-xs font-semibold text-gray-700'>
+                          <p className='text-xs font-semibold text-gray-700 dark:text-gray-300'>
                             Selecciona un icono:
                           </p>
                           <button
                             type='button'
                             onClick={() => setShowIconPicker(false)}
-                            className='text-gray-500 hover:text-gray-700'
+                            className='text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
                           >
                             <X className='w-4 h-4' />
                           </button>
@@ -199,7 +199,7 @@ const ApplicationFormModal = ({
                               className={`p-2 rounded-lg transition-all hover:bg-blue-200 ${
                                 formData.icon === icon.name
                                   ? "bg-blue-300 ring-2 ring-blue-500"
-                                  : "bg-white"
+                                  : "bg-white dark:bg-gray-700"
                               }`}
                               title={icon.label}
                             >
@@ -213,7 +213,7 @@ const ApplicationFormModal = ({
                       </div>
                     )}
 
-                    <p className='text-xs text-gray-500 mt-1'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       Click en el campo para ver iconos disponibles o escribe el
                       nombre
                     </p>
@@ -222,7 +222,7 @@ const ApplicationFormModal = ({
 
                 {/* Descripción */}
                 <div>
-                  <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                  <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                     Descripción
                   </label>
                   <textarea
@@ -231,7 +231,7 @@ const ApplicationFormModal = ({
                       handleInputChange("description", e.target.value)
                     }
                     rows={4}
-                    className='w-full px-4 py-2.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all resize-none'
+                    className='w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all resize-none'
                     placeholder='Describe brevemente las funcionalidades de esta aplicación...'
                   />
                 </div>
@@ -248,10 +248,10 @@ const ApplicationFormModal = ({
                       className='w-5 h-5 mt-0.5 text-purple-600 rounded focus:ring-2 focus:ring-purple-500'
                     />
                     <div>
-                      <p className='font-semibold text-gray-900'>
+                      <p className='font-semibold text-gray-900 dark:text-white'>
                         Aplicación activa
                       </p>
-                      <p className='text-sm text-gray-600 mt-1'>
+                      <p className='text-sm text-gray-600 dark:text-gray-400 mt-1'>
                         Las aplicaciones activas estarán visibles para los
                         usuarios con permisos
                       </p>
@@ -262,11 +262,11 @@ const ApplicationFormModal = ({
             </div>
 
             {/* Footer - Fixed */}
-            <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50'>
+            <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
               <button
                 type='button'
                 onClick={onClose}
-                className='px-6 py-2.5 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-100 transition-colors'
+                className='px-6 py-2.5 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-semibold rounded-lg hover:bg-gray-100 transition-colors'
               >
                 Cancelar
               </button>

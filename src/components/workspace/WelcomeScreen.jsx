@@ -68,7 +68,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                   repeat: Infinity,
                   delay: Math.random() * 2,
                 }}
-                className='absolute w-2 h-2 bg-white rounded-full'
+                className='absolute w-2 h-2 bg-white dark:bg-gray-800 rounded-full'
               />
             ))}
           </div>
@@ -88,7 +88,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               className='flex justify-center mb-8'
             >
               <div className='relative'>
-                <div className='w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-3xl flex items-center justify-center shadow-2xl overflow-visible'>
+                <div className='w-24 h-24 sm:w-28 sm:h-28 bg-white dark:bg-gray-800 rounded-3xl flex items-center justify-center shadow-2xl overflow-visible'>
                   <img
                     src='/img/logos/icono-logo.blanco.png'
                     alt='Sentinel'
@@ -143,7 +143,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                 className='flex flex-col sm:flex-row items-center justify-center gap-4 mb-10'
               >
                 <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20'>
-                  <div className='w-10 h-10 bg-white rounded-lg flex items-center justify-center'>
+                  <div className='w-10 h-10 bg-white dark:bg-gray-800 rounded-lg flex items-center justify-center'>
                     {enterprise?.logo ? (
                       <img
                         src={enterprise.logo}

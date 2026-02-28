@@ -80,15 +80,15 @@ const ImageUpload = ({
 
   return (
     <div className='space-y-2'>
-      <label className='block text-sm font-medium text-gray-700'>{label}</label>
+      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>{label}</label>
 
       <div
         className={`relative border-2 border-dashed rounded-lg transition-all ${
           isDragging
             ? "border-blue-500 bg-blue-50"
             : previewUrl
-            ? "border-gray-300 bg-gray-50"
-            : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
+            ? "border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50"
+            : "border-gray-300 dark:border-gray-600 hover:border-blue-400 hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -128,12 +128,12 @@ const ImageUpload = ({
                 )}
               </div>
               <div>
-                <p className='text-sm font-medium text-gray-900'>
+                <p className='text-sm font-medium text-gray-900 dark:text-white'>
                   {isDragging
                     ? "Suelta la imagen aquí"
                     : "Haz clic o arrastra una imagen"}
                 </p>
-                <p className='text-xs text-gray-500 mt-1'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                   PNG, JPG, GIF hasta {maxSize}MB
                 </p>
               </div>

@@ -30,10 +30,10 @@ export const ZonaCultivoFormModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'
+          className='w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'
         >
           {/* Header */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-linear-to-r from-emerald-500 to-emerald-600 shrink-0'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 bg-linear-to-r from-emerald-500 to-emerald-600 shrink-0'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <MapPin className='w-5 h-5 text-white' />
@@ -58,14 +58,14 @@ export const ZonaCultivoFormModal = ({
             <div className='p-6 space-y-5 overflow-y-auto flex-1'>
               {/* Nombre */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Nombre de la Zona <span className='text-red-500'>*</span>
                 </label>
                 <input
                   type='text'
                   value={formulario.nombre || ""}
                   onChange={(e) => manejarCambio("nombre", e.target.value)}
-                  className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all'
+                  className='w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all'
                   placeholder='Ej: Zona Norte, Rancho El Papalote'
                   required
                 />
@@ -73,27 +73,27 @@ export const ZonaCultivoFormModal = ({
 
               {/* Ubicación */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Ubicación
                 </label>
                 <input
                   type='text'
                   value={formulario.ubicacion || ""}
                   onChange={(e) => manejarCambio("ubicacion", e.target.value)}
-                  className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all'
+                  className='w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all'
                   placeholder='Ciudad, Estado'
                 />
               </div>
 
               {/* Descripción */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Descripción
                 </label>
                 <textarea
                   value={formulario.descripcion || ""}
                   onChange={(e) => manejarCambio("descripcion", e.target.value)}
-                  className='w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none'
+                  className='w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none'
                   placeholder='Descripción de la zona...'
                   rows={3}
                 />
@@ -111,7 +111,7 @@ export const ZonaCultivoFormModal = ({
                 />
                 <label
                   htmlFor='is_active'
-                  className='text-sm font-medium text-gray-700'
+                  className='text-sm font-medium text-gray-700 dark:text-gray-300'
                 >
                   Zona activa
                 </label>
@@ -119,12 +119,12 @@ export const ZonaCultivoFormModal = ({
             </div>
 
             {/* Buttons - Fijos al final */}
-            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 shrink-0'>
+            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50/50 shrink-0'>
               <button
                 type='button'
                 onClick={alCerrar}
                 disabled={guardando}
-                className='flex-1 px-4 py-3 border border-gray-200 text-gray-700 rounded-xl hover:bg-white transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                className='flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-white dark:hover:bg-gray-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
               >
                 Cancelar
               </button>

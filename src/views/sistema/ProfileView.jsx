@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   User,
   Mail,
@@ -22,11 +22,872 @@ import {
   CalendarDays,
   CalendarCheck,
   Send,
+  ClipboardCheck,
+  ExternalLink,
+  ShieldCheck,
+  RefreshCw,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  History,
+  ChevronDown,
+  ChevronUp,
+  Package,
+  DollarSign,
+  FileDown,
 } from "lucide-react";
 import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
-import { useProfile, usePrivateChannel } from "../../hooks/sistema";
-import { LoadingScreen, Button, Badge, Card } from "../../components/sistema";
+import {
+  useProfile,
+  usePrivateChannel,
+  usePendingApprovals,
+} from "../../hooks/sistema";
+import {
+  LoadingScreen,
+  Button,
+  Badge,
+  Card,
+  Modal,
+} from "../../components/sistema";
+
+/**
+ * Modal de Detalle de Solicitud
+ */
+const ItemDetailModal = ({ isOpen, onClose, detail, loading }) => {
+  if (!isOpen) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={detail?.typeLabel ?? detail?.type_label ?? "Detalle"}
+      size='lg'
+    >
+      {loading ? (
+        <div className='flex items-center justify-center py-12'>
+          <Loader2 className='w-8 h-8 text-blue-500 animate-spin' />
+        </div>
+      ) : detail ? (
+        <div className='space-y-6'>
+          {/* Info del solicitante */}
+          {detail.employee && (
+            <div className='flex items-center gap-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4'>
+              <div className='w-14 h-14 rounded-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center overflow-hidden shrink-0'>
+                {detail.employee.photo ? (
+                  <img
+                    src={detail.employee.photo}
+                    alt={detail.employee.name}
+                    className='w-full h-full object-cover'
+                  />
+                ) : (
+                  <User className='w-7 h-7 text-gray-400' />
+                )}
+              </div>
+              <div>
+                <p className='font-semibold text-gray-900 dark:text-white'>
+                  {detail.employee.name}
+                </p>
+                {detail.employee.number && (
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    #{detail.employee.number}
+                  </p>
+                )}
+                <div className='flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                  {detail.employee.position && (
+                    <span className='flex items-center gap-1'>
+                      <Briefcase className='w-3 h-3' />
+                      {detail.employee.position}
+                    </span>
+                  )}
+                  {detail.employee.department && (
+                    <span className='flex items-center gap-1'>
+                      <Building2 className='w-3 h-3' />
+                      {detail.employee.department}
+                    </span>
+                  )}
+                </div>
+                {detail.employee.hireDate && (
+                  <p className='text-xs text-gray-400 mt-0.5'>
+                    Ingreso: {detail.employee.hireDate}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Estado actual */}
+          {detail.status && (
+            <div
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
+                detail.status === "pending"
+                  ? "bg-yellow-100 text-yellow-700"
+                  : detail.status === "approved"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+              }`}
+            >
+              {detail.status === "pending" && <Clock className='w-3.5 h-3.5' />}
+              {detail.status === "approved" && (
+                <CheckCircle2 className='w-3.5 h-3.5' />
+              )}
+              {detail.status === "rejected" && (
+                <XCircle className='w-3.5 h-3.5' />
+              )}
+              {detail.status === "pending"
+                ? "Pendiente"
+                : detail.status === "approved"
+                  ? "Aprobada"
+                  : "Rechazada"}
+            </div>
+          )}
+
+          {/* Detalles del registro */}
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+            {(detail.details || []).map((d, idx) => (
+              <div
+                key={idx}
+                className='bg-gray-50 dark:bg-gray-700/50 rounded-lg px-4 py-3'
+              >
+                <p className='text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider'>
+                  {d.label}
+                </p>
+                <p className='text-sm text-gray-900 dark:text-white mt-1 font-medium'>
+                  {d.value || "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Líneas de detalle (OC, movimientos) */}
+          {detail.lines && detail.lines.length > 0 && (
+            <div>
+              <h4 className='text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2'>
+                <Package className='w-4 h-4' />
+                Productos / Artículos
+              </h4>
+              <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'>
+                <table className='w-full text-sm'>
+                  <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                    <tr>
+                      <th className='text-left px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                        Producto
+                      </th>
+                      <th className='text-right px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                        Cant.
+                      </th>
+                      <th className='text-center px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                        Unidad
+                      </th>
+                      {detail.type === "purchase_order" && (
+                        <>
+                          <th className='text-right px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                            P. Unit.
+                          </th>
+                          <th className='text-right px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                            Subtotal
+                          </th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-gray-100'>
+                    {detail.lines.map((line, idx) => (
+                      <tr key={idx} className='hover:bg-gray-50 dark:hover:bg-gray-700'>
+                        <td className='px-3 py-2'>
+                          <p className='font-medium text-gray-900 dark:text-white'>
+                            {line.product}
+                          </p>
+                          {line.sku && (
+                            <p className='text-xs text-gray-400'>{line.sku}</p>
+                          )}
+                        </td>
+                        <td className='text-right px-3 py-2 font-medium'>
+                          {line.quantity}
+                        </td>
+                        <td className='text-center px-3 py-2 text-gray-500 dark:text-gray-400'>
+                          {line.unit}
+                        </td>
+                        {detail.type === "purchase_order" && (
+                          <>
+                            <td className='text-right px-3 py-2'>
+                              $
+                              {Number(
+                                line.unitPrice ?? line.unit_price ?? 0,
+                              ).toFixed(2)}
+                            </td>
+                            <td className='text-right px-3 py-2 font-medium'>
+                              ${Number(line.subtotal ?? 0).toFixed(2)}
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                  {detail.totalAmount != null && (
+                    <tfoot className='bg-gray-50 dark:bg-gray-700/50'>
+                      <tr>
+                        <td
+                          colSpan={detail.type === "purchase_order" ? 4 : 3}
+                          className='text-right px-3 py-2 font-semibold'
+                        >
+                          Total:
+                        </td>
+                        <td className='text-right px-3 py-2 font-bold text-green-700'>
+                          $
+                          {Number(
+                            detail.totalAmount ?? detail.total_amount ?? 0,
+                          ).toFixed(2)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Documento adjunto */}
+          {detail.hasDocument && detail.documentUrl && (
+            <a
+              href={detail.documentUrl ?? detail.document_url}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium'
+            >
+              <FileDown className='w-4 h-4' />
+              Ver documento adjunto
+            </a>
+          )}
+
+          {/* Motivo de rechazo */}
+          {detail.rejectionReason && (
+            <div className='bg-red-50 border border-red-200 dark:border-gray-700 rounded-lg p-4'>
+              <p className='text-sm font-medium text-red-700 mb-1'>
+                Motivo de rechazo
+              </p>
+              <p className='text-sm text-red-600'>
+                {detail.rejectionReason ?? detail.rejection_reason}
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className='text-center text-gray-500 dark:text-gray-400 py-8'>
+          No se pudo cargar el detalle
+        </p>
+      )}
+    </Modal>
+  );
+};
+
+/**
+ * Tab de Pendientes por Aprobar
+ */
+const PendingApprovalsTab = ({
+  summary,
+  pendingItems,
+  history,
+  loading,
+  detailsLoading,
+  historyLoading,
+  actionLoading,
+  onLoadDetails,
+  onLoadHistory,
+  onApprove,
+  onReject,
+  onGetDetail,
+  onRefresh,
+  alert,
+  confirmAction,
+}) => {
+  const [expandedProcess, setExpandedProcess] = useState(null);
+  const [activeSection, setActiveSection] = useState("pending"); // pending | history
+  const [detailModal, setDetailModal] = useState({
+    open: false,
+    data: null,
+    loading: false,
+  });
+  const [rejectModal, setRejectModal] = useState({
+    open: false,
+    type: null,
+    id: null,
+    title: "",
+  });
+  const [rejectionReason, setRejectionReason] = useState("");
+
+  const handleExpand = (processCode) => {
+    if (expandedProcess === processCode) {
+      setExpandedProcess(null);
+    } else {
+      setExpandedProcess(processCode);
+      if (!pendingItems) {
+        onLoadDetails(processCode);
+      }
+    }
+  };
+
+  const handleViewDetail = async (type, id) => {
+    setDetailModal({ open: true, data: null, loading: true });
+    const detail = await onGetDetail(type, id);
+    setDetailModal({ open: true, data: detail, loading: false });
+  };
+
+  const handleApprove = async (type, id, title) => {
+    const confirmed = await confirmAction({
+      title: "Aprobar solicitud",
+      message: `¿Estás seguro de aprobar la solicitud de ${title}?`,
+      confirmText: "Sí, aprobar",
+      cancelText: "Cancelar",
+    });
+
+    if (confirmed) {
+      const result = await onApprove(type, id);
+      if (result.success) {
+        alert.success(result.message || "Solicitud aprobada exitosamente");
+      } else {
+        alert.error(result.message || "Error al aprobar la solicitud");
+      }
+    }
+  };
+
+  const handleOpenReject = (type, id, title) => {
+    setRejectModal({ open: true, type, id, title });
+    setRejectionReason("");
+  };
+
+  const handleReject = async () => {
+    if (!rejectionReason.trim()) {
+      alert.error("Debes escribir un motivo de rechazo");
+      return;
+    }
+
+    const result = await onReject(
+      rejectModal.type,
+      rejectModal.id,
+      rejectionReason,
+    );
+    if (result.success) {
+      alert.success(result.message || "Solicitud rechazada");
+      setRejectModal({ open: false, type: null, id: null, title: "" });
+      setRejectionReason("");
+    } else {
+      alert.error(result.message || "Error al rechazar la solicitud");
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    return new Date(dateString).toLocaleDateString("es-MX", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const formatRelativeTime = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    if (diffHours < 1) return "Hace unos minutos";
+    if (diffHours < 24) return `Hace ${diffHours}h`;
+    if (diffDays < 7) return `Hace ${diffDays}d`;
+    return formatDate(dateString);
+  };
+
+  const MODULE_LABELS = {
+    "grupoesplendido/rh": "RH",
+    "splendidfarms/inventario": "Inventario",
+  };
+
+  const TYPE_ICONS = {
+    vacation_requests: Palmtree,
+    incidents: AlertCircle,
+    purchase_orders: FileText,
+    inventory_movements: ClipboardCheck,
+  };
+
+  const TYPE_COLORS = {
+    vacation_requests: "bg-emerald-100 text-emerald-600",
+    incidents: "bg-amber-100 text-amber-600",
+    purchase_orders: "bg-blue-100 text-blue-600",
+    inventory_movements: "bg-purple-100 text-purple-600",
+  };
+
+  const HISTORY_TYPE_ICONS = {
+    vacation_request: Palmtree,
+    incident: AlertCircle,
+    purchase_order: FileText,
+    inventory_movement: ClipboardCheck,
+  };
+
+  const SCOPE_LABELS = {
+    own_department: "Mi departamento",
+    child_departments: "Mi área y subdepartamentos",
+    enterprise: "Toda la empresa",
+  };
+
+  const SCOPE_ICONS = {
+    own_department: "bg-blue-50 text-blue-600",
+    child_departments: "bg-indigo-50 text-indigo-600",
+    enterprise: "bg-emerald-50 text-emerald-600",
+  };
+
+  // Cargar historial cuando se cambia a esa sección
+  useEffect(() => {
+    if (
+      activeSection === "history" &&
+      history.length === 0 &&
+      !historyLoading
+    ) {
+      onLoadHistory();
+    }
+  }, [activeSection, history.length, historyLoading, onLoadHistory]);
+
+  return (
+    <div className='space-y-6'>
+      {/* Header con resumen */}
+      <div className='flex items-center justify-between'>
+        <div>
+          <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
+            Aprobaciones
+          </h3>
+          <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
+            Gestiona solicitudes y consulta tu historial
+          </p>
+        </div>
+        <button
+          onClick={onRefresh}
+          disabled={loading}
+          className='flex items-center gap-2 px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors disabled:opacity-50'
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          Actualizar
+        </button>
+      </div>
+
+      {/* Total general */}
+      {summary.totalPending > 0 && (
+        <div className='bg-linear-to-r from-amber-500 to-orange-500 rounded-xl p-5 text-white'>
+          <div className='flex items-center gap-4'>
+            <div className='p-3 bg-white/20 rounded-xl'>
+              <ShieldCheck className='w-8 h-8' />
+            </div>
+            <div>
+              <p className='text-amber-100 text-sm'>Total de pendientes</p>
+              <p className='text-3xl font-bold'>{summary.totalPending}</p>
+              {summary.approverInfo && (
+                <p className='text-amber-100 text-xs mt-1'>
+                  {summary.approverInfo.position ??
+                    summary.approverInfo.positionName}{" "}
+                  ·{" "}
+                  {SCOPE_LABELS[
+                    summary.approverInfo.approvalScope ??
+                      summary.approverInfo.approval_scope
+                  ] ?? "Mi departamento"}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs: Pendientes / Historial */}
+      <div className='flex border-b border-gray-200 dark:border-gray-700'>
+        <button
+          onClick={() => setActiveSection("pending")}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeSection === "pending"
+              ? "border-amber-500 text-amber-600"
+              : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
+          }`}
+        >
+          <ClipboardCheck className='w-4 h-4' />
+          Pendientes
+          {summary.totalPending > 0 && (
+            <span className='bg-red-100 text-red-700 text-xs font-bold px-1.5 py-0.5 rounded-full'>
+              {summary.totalPending}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveSection("history")}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeSection === "history"
+              ? "border-blue-500 text-blue-600"
+              : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
+          }`}
+        >
+          <History className='w-4 h-4' />
+          Historial
+        </button>
+      </div>
+
+      {/* Sección: Pendientes */}
+      {activeSection === "pending" && (
+        <>
+          {summary.processes.length > 0 ? (
+            <div className='space-y-4'>
+              {summary.processes.map((process) => {
+                const Icon = TYPE_ICONS[process.code] || ClipboardCheck;
+                const colorClass =
+                  TYPE_COLORS[process.code] || "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400";
+                const isExpanded = expandedProcess === process.code;
+                const processItems = pendingItems?.processes?.find(
+                  (p) => p.code === process.code,
+                );
+
+                return (
+                  <div
+                    key={process.code}
+                    className='bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden shadow-sm'
+                  >
+                    {/* Header del proceso */}
+                    <div
+                      className='flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+                      onClick={() => handleExpand(process.code)}
+                    >
+                      <div className='flex items-center gap-3'>
+                        <div className={`p-2.5 rounded-xl ${colorClass}`}>
+                          <Icon className='w-5 h-5' />
+                        </div>
+                        <div>
+                          <h4 className='font-semibold text-gray-900 dark:text-white'>
+                            {process.name}
+                          </h4>
+                          <p className='text-xs text-gray-500 dark:text-gray-400'>
+                            {MODULE_LABELS[process.module] || process.module}
+                            {process.scope && (
+                              <span
+                                className={`ml-1.5 ${SCOPE_ICONS[process.scope]?.split(" ")[1] || "text-gray-400"}`}
+                              >
+                                · {SCOPE_LABELS[process.scope] || process.scope}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <div className='flex items-center gap-3'>
+                        <span className='inline-flex items-center justify-center min-w-7 h-7 px-2 bg-red-100 text-red-700 text-sm font-bold rounded-full'>
+                          {process.pendingCount ?? process.pending_count}
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className='w-5 h-5 text-gray-400' />
+                        ) : (
+                          <ChevronDown className='w-5 h-5 text-gray-400' />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Items expandidos */}
+                    {isExpanded && (
+                      <div className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40'>
+                        {detailsLoading && !processItems ? (
+                          <div className='flex items-center justify-center py-8'>
+                            <Loader2 className='w-6 h-6 text-blue-500 animate-spin' />
+                          </div>
+                        ) : processItems?.items?.length > 0 ? (
+                          <div className='divide-y divide-gray-200 dark:divide-gray-700'>
+                            {processItems.items.map((item) => {
+                              const isActionLoading =
+                                actionLoading?.type === item.type &&
+                                actionLoading?.id === item.id;
+
+                              return (
+                                <div
+                                  key={item.id}
+                                  className={`p-4 hover:bg-white dark:hover:bg-gray-700 transition-colors ${isActionLoading ? "opacity-50 pointer-events-none" : ""}`}
+                                >
+                                  <div className='flex items-start gap-3'>
+                                    {/* Avatar */}
+                                    <div className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center shrink-0 overflow-hidden'>
+                                      {item.photo ? (
+                                        <img
+                                          src={item.photo}
+                                          alt={item.title}
+                                          className='w-full h-full object-cover'
+                                        />
+                                      ) : (
+                                        <User className='w-5 h-5 text-gray-400' />
+                                      )}
+                                    </div>
+                                    {/* Info */}
+                                    <div className='flex-1 min-w-0'>
+                                      <p className='font-medium text-gray-900 dark:text-white text-sm'>
+                                        {item.title}
+                                      </p>
+                                      <p className='text-xs text-gray-500 dark:text-gray-400'>
+                                        {item.subtitle}
+                                        {item.department &&
+                                          ` • ${item.department}`}
+                                      </p>
+                                      <p className='text-xs text-gray-400 mt-0.5'>
+                                        {item.description}
+                                      </p>
+                                      <p className='text-xs text-gray-300 mt-1'>
+                                        {formatRelativeTime(item.date)}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {/* Acciones */}
+                                  <div className='flex items-center gap-2 mt-3 ml-13'>
+                                    <button
+                                      onClick={() =>
+                                        handleViewDetail(item.type, item.id)
+                                      }
+                                      className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
+                                    >
+                                      <Eye className='w-3.5 h-3.5' />
+                                      Ver detalle
+                                    </button>
+                                    <button
+                                      onClick={() =>
+                                        handleApprove(
+                                          item.type,
+                                          item.id,
+                                          item.title,
+                                        )
+                                      }
+                                      disabled={isActionLoading}
+                                      className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50'
+                                    >
+                                      {isActionLoading &&
+                                      actionLoading?.action === "approve" ? (
+                                        <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                                      ) : (
+                                        <CheckCircle2 className='w-3.5 h-3.5' />
+                                      )}
+                                      Aprobar
+                                    </button>
+                                    <button
+                                      onClick={() =>
+                                        handleOpenReject(
+                                          item.type,
+                                          item.id,
+                                          item.title,
+                                        )
+                                      }
+                                      disabled={isActionLoading}
+                                      className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50'
+                                    >
+                                      {isActionLoading &&
+                                      actionLoading?.action === "reject" ? (
+                                        <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                                      ) : (
+                                        <XCircle className='w-3.5 h-3.5' />
+                                      )}
+                                      Rechazar
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className='text-center py-6 text-gray-500 dark:text-gray-400 text-sm'>
+                            No hay detalles disponibles
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : loading ? (
+            <div className='flex items-center justify-center py-12'>
+              <Loader2 className='w-8 h-8 text-blue-500 animate-spin' />
+            </div>
+          ) : (
+            <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-xl'>
+              <Check className='w-16 h-16 text-green-400 mx-auto mb-4' />
+              <h4 className='text-lg font-semibold text-gray-800 dark:text-white'>
+                ¡Todo al día!
+              </h4>
+              <p className='text-gray-500 dark:text-gray-400 mt-1'>
+                No tienes procesos pendientes por aprobar
+              </p>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Sección: Historial */}
+      {activeSection === "history" && (
+        <div className='space-y-3'>
+          {historyLoading ? (
+            <div className='flex items-center justify-center py-12'>
+              <Loader2 className='w-8 h-8 text-blue-500 animate-spin' />
+            </div>
+          ) : history.length > 0 ? (
+            history.map((item) => {
+              const Icon = HISTORY_TYPE_ICONS[item.type] || ClipboardCheck;
+
+              return (
+                <div
+                  key={`${item.type}-${item.id}`}
+                  className='bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-sm transition-shadow cursor-pointer'
+                  onClick={() => handleViewDetail(item.type, item.id)}
+                >
+                  <div className='flex items-start gap-3'>
+                    {/* Avatar */}
+                    <div className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center shrink-0 overflow-hidden'>
+                      {item.photo ? (
+                        <img
+                          src={item.photo}
+                          alt={item.title}
+                          className='w-full h-full object-cover'
+                        />
+                      ) : (
+                        <Icon className='w-5 h-5 text-gray-400' />
+                      )}
+                    </div>
+                    {/* Info */}
+                    <div className='flex-1 min-w-0'>
+                      <div className='flex items-center gap-2'>
+                        <p className='font-medium text-gray-900 dark:text-white text-sm truncate'>
+                          {item.title}
+                        </p>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
+                            item.status === "approved"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {item.status === "approved" ? (
+                            <CheckCircle2 className='w-3 h-3' />
+                          ) : (
+                            <XCircle className='w-3 h-3' />
+                          )}
+                          {item.statusLabel ?? item.status_label}
+                        </span>
+                      </div>
+                      <p className='text-xs text-gray-500 dark:text-gray-400'>
+                        <span
+                          className={`inline-flex items-center gap-1 mr-2 ${
+                            TYPE_COLORS[item.type + "s"]?.split(" ")[1] ||
+                            TYPE_COLORS[item.type]?.split(" ")[1] ||
+                            "text-gray-500 dark:text-gray-400"
+                          }`}
+                        >
+                          {item.typeLabel ?? item.type_label}
+                        </span>
+                        {item.subtitle}
+                        {item.department && ` • ${item.department}`}
+                      </p>
+                      <p className='text-xs text-gray-400 mt-0.5'>
+                        {item.description}
+                      </p>
+                      {item.rejectionReason && (
+                        <p className='text-xs text-red-500 mt-1'>
+                          Motivo:{" "}
+                          {item.rejectionReason ?? item.rejection_reason}
+                        </p>
+                      )}
+                    </div>
+                    {/* Fecha de decisión */}
+                    <div className='text-right shrink-0'>
+                      <p className='text-xs text-gray-400'>
+                        {formatRelativeTime(item.decidedAt ?? item.decided_at)}
+                      </p>
+                      <Eye className='w-4 h-4 text-gray-300 mt-1 ml-auto' />
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-xl'>
+              <History className='w-16 h-16 text-gray-300 mx-auto mb-4' />
+              <h4 className='text-lg font-semibold text-gray-600 dark:text-gray-400'>
+                Sin historial
+              </h4>
+              <p className='text-gray-400 mt-1'>
+                Aún no has aprobado ni rechazado solicitudes
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal de detalle */}
+      <ItemDetailModal
+        isOpen={detailModal.open}
+        onClose={() =>
+          setDetailModal({ open: false, data: null, loading: false })
+        }
+        detail={detailModal.data}
+        loading={detailModal.loading}
+      />
+
+      {/* Modal de rechazo */}
+      <Modal
+        isOpen={rejectModal.open}
+        onClose={() =>
+          setRejectModal({ open: false, type: null, id: null, title: "" })
+        }
+        title='Rechazar solicitud'
+        size='md'
+      >
+        <div className='space-y-4'>
+          <p className='text-sm text-gray-600 dark:text-gray-400'>
+            ¿Estás seguro de rechazar la solicitud de{" "}
+            <span className='font-semibold'>{rejectModal.title}</span>?
+          </p>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Motivo del rechazo <span className='text-red-500'>*</span>
+            </label>
+            <textarea
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              rows={3}
+              className='w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500/30 focus:border-red-500 outline-none resize-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
+              placeholder='Escribe el motivo del rechazo...'
+            />
+          </div>
+          <div className='flex justify-end gap-3'>
+            <button
+              onClick={() =>
+                setRejectModal({
+                  open: false,
+                  type: null,
+                  id: null,
+                  title: "",
+                })
+              }
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors'
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleReject}
+              disabled={
+                !rejectionReason.trim() ||
+                (actionLoading?.action === "reject" &&
+                  actionLoading?.id === rejectModal.id)
+              }
+              className='px-4 py-2 text-sm text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2'
+            >
+              {actionLoading?.action === "reject" &&
+              actionLoading?.id === rejectModal.id ? (
+                <Loader2 className='w-4 h-4 animate-spin' />
+              ) : (
+                <XCircle className='w-4 h-4' />
+              )}
+              Rechazar
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
 
 /**
  * Vista de Perfil del Usuario
@@ -35,7 +896,7 @@ import { LoadingScreen, Button, Badge, Card } from "../../components/sistema";
 const ProfileView = () => {
   const navigate = useNavigate();
   const alert = useAlert();
-  const { confirmDelete } = useConfirm();
+  const { confirmDelete, confirm: confirmAction } = useConfirm();
   const fileInputRef = useRef(null);
 
   const {
@@ -48,8 +909,28 @@ const ProfileView = () => {
     cancelVacationRequest,
   } = useProfile();
 
+  const {
+    summary: approvalSummary,
+    pendingItems,
+    history: approvalHistory,
+    loading: approvalsLoading,
+    detailsLoading,
+    historyLoading,
+    actionLoading,
+    loadDetails: loadApprovalDetails,
+    loadHistory: loadApprovalHistory,
+    getItemDetail,
+    approveItem,
+    rejectItem,
+    refresh: refreshApprovals,
+  } = usePendingApprovals();
+
+  // Leer tab desde URL params
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") || "info";
+
   // Estado de pestañas
-  const [activeTab, setActiveTab] = useState("info");
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   // Estado de edición
   const [editing, setEditing] = useState(false);
@@ -235,6 +1116,16 @@ const ProfileView = () => {
 
   const tabs = [
     { id: "info", label: "Información", icon: User },
+    ...(approvalSummary.canApprove
+      ? [
+          {
+            id: "approvals",
+            label: "Pendientes",
+            icon: ClipboardCheck,
+            badge: approvalSummary.totalPending,
+          },
+        ]
+      : []),
     {
       id: "vacation",
       label: "Vacaciones",
@@ -245,22 +1136,22 @@ const ProfileView = () => {
   ];
 
   return (
-    <div className='min-h-screen bg-gray-50'>
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
       {/* Header */}
-      <div className='bg-white border-b border-gray-200 shadow-sm'>
+      <div className='bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm'>
         <div className='max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4'>
           <div className='flex items-center gap-4'>
             <button
               onClick={() => navigate(-1)}
-              className='p-2 hover:bg-gray-100 rounded-lg transition-colors'
+              className='p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors'
             >
-              <ChevronLeft className='w-5 h-5 text-gray-600' />
+              <ChevronLeft className='w-5 h-5 text-gray-600 dark:text-gray-400' />
             </button>
             <div>
-              <h1 className='text-xl sm:text-2xl font-bold text-gray-900'>
+              <h1 className='text-xl sm:text-2xl font-bold text-gray-900 dark:text-white'>
                 Mi Perfil
               </h1>
-              <p className='text-sm text-gray-500'>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
                 Gestiona tu información personal y preferencias
               </p>
             </div>
@@ -270,8 +1161,8 @@ const ProfileView = () => {
 
       <div className='max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6'>
         {/* Tarjeta de perfil principal */}
-        <div className='bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-6'>
-          <div className='bg-gradient-to-r from-blue-600 to-blue-700 h-32 relative'>
+        <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden mb-6'>
+          <div className='bg-linear-to-r from-blue-600 to-blue-700 h-32 relative'>
             {employeeInfo?.enterprise && (
               <div className='absolute top-4 right-4 bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1.5 text-white text-sm flex items-center gap-2'>
                 <Building2 className='w-4 h-4' />
@@ -325,14 +1216,14 @@ const ProfileView = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    className='text-2xl font-bold text-gray-900 border-b-2 border-blue-500 bg-transparent focus:outline-none w-full sm:w-auto'
+                    className='text-2xl font-bold text-gray-900 dark:text-white border-b-2 border-blue-500 bg-transparent focus:outline-none w-full sm:w-auto'
                   />
                 ) : (
-                  <h2 className='text-2xl font-bold text-gray-900'>
+                  <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
                     {userInfo?.name || "Usuario"}
                   </h2>
                 )}
-                <p className='text-gray-500 flex items-center justify-center sm:justify-start gap-2 mt-1'>
+                <p className='text-gray-500 dark:text-gray-400 flex items-center justify-center sm:justify-start gap-2 mt-1'>
                   <Mail className='w-4 h-4' />
                   {userInfo?.email}
                 </p>
@@ -388,8 +1279,8 @@ const ProfileView = () => {
         </div>
 
         {/* Tabs */}
-        <div className='bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden'>
-          <div className='border-b border-gray-200'>
+        <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+          <div className='border-b border-gray-200 dark:border-gray-700'>
             <nav className='flex -mb-px'>
               {tabs.map((tab) => (
                 <button
@@ -398,7 +1289,7 @@ const ProfileView = () => {
                   className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
                     activeTab === tab.id
                       ? "border-blue-500 text-blue-600"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300 hover:border-gray-300 dark:border-gray-600"
                   }`}
                 >
                   <tab.icon className='w-4 h-4' />
@@ -419,21 +1310,21 @@ const ProfileView = () => {
               <div className='space-y-6'>
                 {/* Información del usuario */}
                 <div>
-                  <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                     Información de Usuario
                   </h3>
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                    <div className='p-4 bg-gray-50 rounded-lg'>
-                      <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                    <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                      <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                         Correo electrónico
                       </label>
-                      <p className='text-gray-900 font-medium flex items-center gap-2 mt-1'>
+                      <p className='text-gray-900 dark:text-white font-medium flex items-center gap-2 mt-1'>
                         <Mail className='w-4 h-4 text-gray-400' />
                         {userInfo?.email}
                       </p>
                     </div>
-                    <div className='p-4 bg-gray-50 rounded-lg'>
-                      <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                    <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                      <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                         Teléfono
                       </label>
                       {editing ? (
@@ -444,30 +1335,30 @@ const ProfileView = () => {
                             setFormData({ ...formData, phone: e.target.value })
                           }
                           placeholder='Sin teléfono'
-                          className='w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                          className='w-full mt-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                         />
                       ) : (
-                        <p className='text-gray-900 font-medium flex items-center gap-2 mt-1'>
+                        <p className='text-gray-900 dark:text-white font-medium flex items-center gap-2 mt-1'>
                           <Phone className='w-4 h-4 text-gray-400' />
                           {userInfo?.phone || "No especificado"}
                         </p>
                       )}
                     </div>
-                    <div className='p-4 bg-gray-50 rounded-lg'>
-                      <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                    <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                      <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                         Rol
                       </label>
-                      <p className='text-gray-900 font-medium mt-1'>
+                      <p className='text-gray-900 dark:text-white font-medium mt-1'>
                         {userInfo?.role === "admin"
                           ? "Administrador"
                           : "Usuario"}
                       </p>
                     </div>
-                    <div className='p-4 bg-gray-50 rounded-lg'>
-                      <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                    <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                      <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                         Miembro desde
                       </label>
-                      <p className='text-gray-900 font-medium flex items-center gap-2 mt-1'>
+                      <p className='text-gray-900 dark:text-white font-medium flex items-center gap-2 mt-1'>
                         <Calendar className='w-4 h-4 text-gray-400' />
                         {userInfo?.createdAt
                           ? new Date(userInfo.createdAt).toLocaleDateString(
@@ -487,23 +1378,23 @@ const ProfileView = () => {
                 {/* Información del empleado */}
                 {employeeInfo && (
                   <div>
-                    <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                    <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                       Información Laboral
                     </h3>
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                      <div className='p-4 bg-gray-50 rounded-lg'>
-                        <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                      <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                        <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                           Número de empleado
                         </label>
-                        <p className='text-gray-900 font-medium mt-1'>
+                        <p className='text-gray-900 dark:text-white font-medium mt-1'>
                           {employeeInfo.employeeNumber}
                         </p>
                       </div>
-                      <div className='p-4 bg-gray-50 rounded-lg'>
-                        <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                      <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                        <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                           Fecha de ingreso
                         </label>
-                        <p className='text-gray-900 font-medium flex items-center gap-2 mt-1'>
+                        <p className='text-gray-900 dark:text-white font-medium flex items-center gap-2 mt-1'>
                           <Calendar className='w-4 h-4 text-gray-400' />
                           {employeeInfo.hireDate
                             ? new Date(
@@ -512,11 +1403,11 @@ const ProfileView = () => {
                             : "No especificado"}
                         </p>
                       </div>
-                      <div className='p-4 bg-gray-50 rounded-lg'>
-                        <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                      <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                        <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                           Tipo de contrato
                         </label>
-                        <p className='text-gray-900 font-medium mt-1'>
+                        <p className='text-gray-900 dark:text-white font-medium mt-1'>
                           {employeeInfo.contractType === "permanent"
                             ? "Indefinido"
                             : employeeInfo.contractType === "temporary"
@@ -524,11 +1415,11 @@ const ProfileView = () => {
                               : employeeInfo.contractType || "No especificado"}
                         </p>
                       </div>
-                      <div className='p-4 bg-gray-50 rounded-lg'>
-                        <label className='text-xs text-gray-500 uppercase tracking-wider'>
+                      <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
+                        <label className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                           Horario
                         </label>
-                        <p className='text-gray-900 font-medium flex items-center gap-2 mt-1'>
+                        <p className='text-gray-900 dark:text-white font-medium flex items-center gap-2 mt-1'>
                           <Clock className='w-4 h-4 text-gray-400' />
                           {employeeInfo.workSchedule?.name || "No asignado"}
                         </p>
@@ -538,17 +1429,38 @@ const ProfileView = () => {
                 )}
 
                 {!employeeInfo && (
-                  <div className='text-center py-8 bg-gray-50 rounded-lg'>
+                  <div className='text-center py-8 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                     <AlertCircle className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                    <p className='text-gray-600'>
+                    <p className='text-gray-600 dark:text-gray-400'>
                       No tienes un perfil de empleado vinculado.
                     </p>
-                    <p className='text-sm text-gray-500 mt-1'>
+                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
                       Contacta a tu administrador si crees que esto es un error.
                     </p>
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Tab: Pendientes por Aprobar */}
+            {activeTab === "approvals" && (
+              <PendingApprovalsTab
+                summary={approvalSummary}
+                pendingItems={pendingItems}
+                history={approvalHistory}
+                loading={approvalsLoading}
+                detailsLoading={detailsLoading}
+                historyLoading={historyLoading}
+                actionLoading={actionLoading}
+                onLoadDetails={loadApprovalDetails}
+                onLoadHistory={loadApprovalHistory}
+                onApprove={approveItem}
+                onReject={rejectItem}
+                onGetDetail={getItemDetail}
+                onRefresh={refreshApprovals}
+                alert={alert}
+                confirmAction={confirmAction}
+              />
             )}
 
             {/* Tab: Vacaciones */}
@@ -558,7 +1470,7 @@ const ProfileView = () => {
                   <>
                     {/* Info de antigüedad */}
                     {vacationInfo?.balance && (
-                      <div className='bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-5 text-white'>
+                      <div className='bg-linear-to-r from-indigo-500 to-purple-600 rounded-xl p-5 text-white'>
                         <div className='flex items-center justify-between flex-wrap gap-4'>
                           <div>
                             <p className='text-indigo-100 text-sm'>
@@ -608,7 +1520,7 @@ const ProfileView = () => {
 
                     {/* Balance de vacaciones */}
                     <div>
-                      <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                         Balance de Vacaciones {new Date().getFullYear()}
                       </h3>
                       {vacationInfo?.balance ? (
@@ -655,11 +1567,11 @@ const ProfileView = () => {
                               Pendientes
                             </p>
                           </div>
-                          <div className='p-4 bg-gray-50 rounded-xl text-center'>
-                            <p className='text-3xl font-bold text-gray-600'>
+                          <div className='p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-center'>
+                            <p className='text-3xl font-bold text-gray-600 dark:text-gray-400'>
                               {vacationInfo.balance.usedDays || 0}
                             </p>
-                            <p className='text-sm text-gray-700'>Utilizados</p>
+                            <p className='text-sm text-gray-700 dark:text-gray-300'>Utilizados</p>
                           </div>
                         </div>
                       ) : (
@@ -675,15 +1587,15 @@ const ProfileView = () => {
 
                     {/* Formulario de solicitud */}
                     <div>
-                      <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                         Solicitar Vacaciones
                       </h3>
 
                       {/* Fechas bloqueadas */}
                       {vacationInfo?.blockedDates?.length > 0 && (
-                        <div className='mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg'>
+                        <div className='mb-4 p-4 bg-amber-50 border border-amber-200 dark:border-gray-700 rounded-lg'>
                           <div className='flex items-start gap-2'>
-                            <AlertCircle className='w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5' />
+                            <AlertCircle className='w-5 h-5 text-amber-600 shrink-0 mt-0.5' />
                             <div>
                               <p className='font-medium text-amber-800'>
                                 Fechas no disponibles:
@@ -734,10 +1646,10 @@ const ProfileView = () => {
                         </div>
                       )}
 
-                      <div className='bg-gray-50 rounded-xl p-6'>
+                      <div className='bg-gray-50 dark:bg-gray-800/50 rounded-xl p-6'>
                         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
                           <div>
-                            <label className='block text-sm font-medium text-gray-700 mb-1'>
+                            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                               Fecha de inicio
                             </label>
                             <input
@@ -750,11 +1662,11 @@ const ProfileView = () => {
                                 })
                               }
                               min={new Date().toISOString().split("T")[0]}
-                              className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                              className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                             />
                           </div>
                           <div>
-                            <label className='block text-sm font-medium text-gray-700 mb-1'>
+                            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                               Fecha de fin
                             </label>
                             <input
@@ -770,7 +1682,7 @@ const ProfileView = () => {
                                 vacationForm.startDate ||
                                 new Date().toISOString().split("T")[0]
                               }
-                              className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                              className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                             />
                           </div>
                         </div>
@@ -789,7 +1701,7 @@ const ProfileView = () => {
                         )}
 
                         <div className='mb-4'>
-                          <label className='block text-sm font-medium text-gray-700 mb-1'>
+                          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                             Motivo (opcional)
                           </label>
                           <textarea
@@ -802,7 +1714,7 @@ const ProfileView = () => {
                             }
                             rows={3}
                             placeholder='Describe el motivo de tus vacaciones...'
-                            className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none'
+                            className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none'
                           />
                         </div>
 
@@ -827,7 +1739,7 @@ const ProfileView = () => {
 
                     {/* Historial de solicitudes */}
                     <div>
-                      <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                         Mis Solicitudes
                       </h3>
                       {vacationInfo?.requests?.length > 0 ? (
@@ -835,7 +1747,7 @@ const ProfileView = () => {
                           {vacationInfo.requests.map((request) => (
                             <div
                               key={request.id}
-                              className='flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg hover:shadow-sm transition-shadow'
+                              className='flex items-center justify-between p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-sm transition-shadow'
                             >
                               <div className='flex items-center gap-4'>
                                 <div
@@ -846,7 +1758,7 @@ const ProfileView = () => {
                                         ? "bg-orange-100"
                                         : request.status === "rejected"
                                           ? "bg-red-100"
-                                          : "bg-gray-100"
+                                          : "bg-gray-100 dark:bg-gray-700"
                                   }`}
                                 >
                                   {request.status === "approved" ? (
@@ -858,7 +1770,7 @@ const ProfileView = () => {
                                   )}
                                 </div>
                                 <div>
-                                  <p className='font-medium text-gray-900'>
+                                  <p className='font-medium text-gray-900 dark:text-white'>
                                     {new Date(
                                       request.startDate,
                                     ).toLocaleDateString("es-MX")}{" "}
@@ -867,7 +1779,7 @@ const ProfileView = () => {
                                       request.endDate,
                                     ).toLocaleDateString("es-MX")}
                                   </p>
-                                  <p className='text-sm text-gray-500'>
+                                  <p className='text-sm text-gray-500 dark:text-gray-400'>
                                     {request.daysRequested} días •{" "}
                                     <span
                                       className={
@@ -905,9 +1817,9 @@ const ProfileView = () => {
                           ))}
                         </div>
                       ) : (
-                        <div className='text-center py-8 bg-gray-50 rounded-lg'>
+                        <div className='text-center py-8 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                           <FileText className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                          <p className='text-gray-600'>
+                          <p className='text-gray-600 dark:text-gray-400'>
                             No tienes solicitudes de vacaciones.
                           </p>
                         </div>
@@ -915,13 +1827,13 @@ const ProfileView = () => {
                     </div>
                   </>
                 ) : (
-                  <div className='text-center py-12 bg-gray-50 rounded-lg'>
+                  <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                     <Palmtree className='w-16 h-16 text-gray-400 mx-auto mb-4' />
-                    <p className='text-gray-600 text-lg'>
+                    <p className='text-gray-600 dark:text-gray-400 text-lg'>
                       No puedes solicitar vacaciones sin un perfil de empleado
                       vinculado.
                     </p>
-                    <p className='text-sm text-gray-500 mt-2'>
+                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-2'>
                       Contacta a tu administrador para vincular tu cuenta.
                     </p>
                   </div>
@@ -933,13 +1845,13 @@ const ProfileView = () => {
             {activeTab === "security" && (
               <div className='space-y-6'>
                 <div>
-                  <h3 className='text-lg font-semibold text-gray-900 mb-4'>
+                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                     Cambiar Contraseña
                   </h3>
                   <div className='max-w-md'>
                     <div className='space-y-4'>
                       <div>
-                        <label className='block text-sm font-medium text-gray-700 mb-1'>
+                        <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                           Contraseña actual
                         </label>
                         <input
@@ -951,11 +1863,11 @@ const ProfileView = () => {
                               currentPassword: e.target.value,
                             })
                           }
-                          className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                          className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                         />
                       </div>
                       <div>
-                        <label className='block text-sm font-medium text-gray-700 mb-1'>
+                        <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                           Nueva contraseña
                         </label>
                         <input
@@ -967,14 +1879,14 @@ const ProfileView = () => {
                               password: e.target.value,
                             })
                           }
-                          className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                          className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                         />
-                        <p className='text-xs text-gray-500 mt-1'>
+                        <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                           Mínimo 8 caracteres
                         </p>
                       </div>
                       <div>
-                        <label className='block text-sm font-medium text-gray-700 mb-1'>
+                        <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                           Confirmar nueva contraseña
                         </label>
                         <input
@@ -986,7 +1898,7 @@ const ProfileView = () => {
                               passwordConfirmation: e.target.value,
                             })
                           }
-                          className='w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                          className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                         />
                       </div>
                       <Button

@@ -130,10 +130,10 @@ const CicloAgricolaView = () => {
 
   const obtenerColorEstado = (estado) => {
     const colores = {
-      planificado: "bg-blue-100 text-blue-700 border-blue-200",
-      activo: "bg-green-100 text-green-700 border-green-200",
-      finalizado: "bg-gray-100 text-gray-700 border-gray-200",
-      cancelado: "bg-red-100 text-red-700 border-red-200",
+      planificado: "bg-blue-100 text-blue-700 border-blue-200 dark:border-gray-700",
+      activo: "bg-green-100 text-green-700 border-green-200 dark:border-gray-700",
+      finalizado: "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700",
+      cancelado: "bg-red-100 text-red-700 border-red-200 dark:border-gray-700",
     };
     return colores[estado] || colores.planificado;
   };
@@ -158,10 +158,10 @@ const CicloAgricolaView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Ciclos Agrícolas
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {ciclos?.length || 0} ciclos registrados
             </p>
           </div>
@@ -185,20 +185,20 @@ const CicloAgricolaView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
             >
               <div className='flex items-center gap-4 p-4'>
                 {/* ID Badge */}
-                <div className='flex-shrink-0'>
-                  <div className='w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-green-200 transition-colors'>
-                    <span className='text-sm font-bold text-gray-600 group-hover:text-green-600 transition-colors'>
+                <div className='shrink-0'>
+                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 dark:border-gray-700 transition-colors'>
+                    <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-green-600 transition-colors'>
                       #{ciclo.id}
                     </span>
                   </div>
                 </div>
 
                 {/* Icono del ciclo */}
-                <div className='flex-shrink-0'>
+                <div className='shrink-0'>
                   <div className='w-16 h-16 bg-linear-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25 group-hover:scale-105 transition-transform'>
                     {ciclo.cultivo?.imagen_url ? (
                       <img
@@ -220,26 +220,26 @@ const CicloAgricolaView = () => {
                 <div className='flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4'>
                   {/* Nombre y año */}
                   <div>
-                    <h3 className='text-lg font-semibold text-gray-900 group-hover:text-green-600 transition-colors truncate'>
+                    <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-green-600 transition-colors truncate'>
                       {ciclo.nombre}
                     </h3>
-                    <p className='text-sm text-gray-500 mt-0.5'>
+                    <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5'>
                       Año {ciclo.año}
                     </p>
                   </div>
 
                   {/* Cultivo */}
                   <div>
-                    <p className='text-xs text-gray-500 mb-1'>Cultivo</p>
-                    <p className='text-sm font-medium text-gray-700 truncate'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>Cultivo</p>
+                    <p className='text-sm font-medium text-gray-700 dark:text-gray-300 truncate'>
                       {ciclo.cultivo?.nombre || "Sin cultivo"}
                     </p>
                   </div>
 
                   {/* Fechas */}
                   <div>
-                    <p className='text-xs text-gray-500 mb-1'>Período</p>
-                    <p className='text-sm font-medium text-gray-700'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>Período</p>
+                    <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                       {formatearFecha(ciclo.fecha_inicio)} -{" "}
                       {formatearFecha(ciclo.fecha_fin)}
                     </p>
@@ -247,7 +247,7 @@ const CicloAgricolaView = () => {
 
                   {/* Estado */}
                   <div>
-                    <p className='text-xs text-gray-500 mb-1'>Estado</p>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>Estado</p>
                     <span
                       className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${obtenerColorEstado(
                         ciclo.estado,
@@ -260,28 +260,28 @@ const CicloAgricolaView = () => {
 
                   {/* Usuario */}
                   <div>
-                    <p className='text-xs text-gray-500 mb-1'>Registrado por</p>
-                    <p className='text-sm font-medium text-gray-700 truncate'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>Registrado por</p>
+                    <p className='text-sm font-medium text-gray-700 dark:text-gray-300 truncate'>
                       {ciclo.usuario?.name || "Usuario"}
                     </p>
-                    <p className='text-xs text-gray-500'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400'>
                       {formatearFecha(ciclo.created_at)}
                     </p>
                   </div>
                 </div>
 
                 {/* Acciones */}
-                <div className='flex-shrink-0 flex items-center gap-2'>
+                <div className='shrink-0 flex items-center gap-2'>
                   <button
                     onClick={() => abrirModalEditar(ciclo)}
-                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 font-medium text-sm'
+                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700 font-medium text-sm'
                   >
                     <Edit className='w-4 h-4' />
                     <span className='hidden sm:inline'>Editar</span>
                   </button>
                   <button
                     onClick={() => manejarEliminar(ciclo)}
-                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                   >
                     <Trash2 className='w-4 h-4' />
                   </button>
@@ -291,17 +291,17 @@ const CicloAgricolaView = () => {
           ))}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+        <div className='text-center py-20 bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon
               name={submodule?.icon || "Calendar"}
               className='w-16 h-16 text-green-600'
             />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay ciclos agrícolas registrados
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Comienza creando tu primer ciclo agrícola para organizar tu
             producción
           </p>

@@ -83,10 +83,10 @@ export const NotificationsPanel = ({ className = "" }) => {
   // Obtener color por prioridad
   const getPriorityColor = (priority) => {
     const colors = {
-      urgent: "bg-red-100 text-red-800 border-red-200",
+      urgent: "bg-red-100 text-red-800 border-red-200 dark:border-gray-700",
       high: "bg-orange-100 text-orange-800 border-orange-200",
-      normal: "bg-blue-100 text-blue-800 border-blue-200",
-      low: "bg-gray-100 text-gray-600 border-gray-200",
+      normal: "bg-blue-100 text-blue-800 border-blue-200 dark:border-gray-700",
+      low: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700",
     };
     return colors[priority] || colors.normal;
   };
@@ -103,7 +103,7 @@ export const NotificationsPanel = ({ className = "" }) => {
       alert: "text-red-600",
       info: "text-sky-600",
     };
-    return colors[category] || "text-gray-600";
+    return colors[category] || "text-gray-600 dark:text-gray-400";
   };
 
   // Formatear fecha relativa
@@ -168,10 +168,10 @@ export const NotificationsPanel = ({ className = "" }) => {
       {/* Botón de notificaciones */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className='relative p-2 rounded-lg hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30'
+        className='relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30'
         aria-label='Notificaciones'
       >
-        <Bell size={20} className='text-gray-600' />
+        <Bell size={20} className='text-gray-600 dark:text-gray-400' />
 
         {/* Badge de conteo */}
         <AnimatePresence>
@@ -196,7 +196,7 @@ export const NotificationsPanel = ({ className = "" }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className='absolute right-0 top-full mt-2 w-96 max-h-[80vh] bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50'
+            className='absolute right-0 top-full mt-2 w-96 max-h-[80vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50'
           >
             {/* Header */}
             <div className='px-4 py-3 bg-linear-to-r from-blue-600 to-blue-700 text-white flex items-center justify-between'>
@@ -242,7 +242,7 @@ export const NotificationsPanel = ({ className = "" }) => {
                   <p className='text-sm'>Estás al día</p>
                 </div>
               ) : (
-                <div className='divide-y divide-gray-100'>
+                <div className='divide-y divide-gray-100 dark:divide-gray-700'>
                   {notifications.map((notification) => (
                     <motion.div
                       key={notification.id}
@@ -255,8 +255,8 @@ export const NotificationsPanel = ({ className = "" }) => {
                         p-4 cursor-pointer transition-colors group
                         ${
                           isNotificationRead(notification)
-                            ? "bg-white hover:bg-gray-50"
-                            : "bg-blue-50/50 hover:bg-blue-50"
+                            ? "bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
+                            : "bg-blue-50/50 dark:bg-blue-900/20 hover:bg-blue-50 dark:hover:bg-blue-900/30"
                         }
                       `}
                     >
@@ -265,7 +265,7 @@ export const NotificationsPanel = ({ className = "" }) => {
                         <div
                           className={`
                           shrink-0 w-10 h-10 rounded-full flex items-center justify-center
-                          ${isNotificationRead(notification) ? "bg-gray-100" : "bg-blue-100"}
+                          ${isNotificationRead(notification) ? "bg-gray-100 dark:bg-gray-700" : "bg-blue-100"}
                           ${getCategoryColor(notification.category, notification.iconColor)}
                         `}
                         >
@@ -280,11 +280,11 @@ export const NotificationsPanel = ({ className = "" }) => {
                           <div className='flex items-start justify-between gap-2'>
                             <div className='flex-1 min-w-0'>
                               <p
-                                className={`font-medium text-sm truncate ${isNotificationRead(notification) ? "text-gray-700" : "text-gray-900"}`}
+                                className={`font-medium text-sm truncate ${isNotificationRead(notification) ? "text-gray-700 dark:text-gray-300" : "text-gray-900 dark:text-white"}`}
                               >
                                 {notification.title}
                               </p>
-                              <p className='text-sm text-gray-600 line-clamp-2 mt-0.5'>
+                              <p className='text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mt-0.5'>
                                 {notification.message}
                               </p>
                             </div>
@@ -323,7 +323,7 @@ export const NotificationsPanel = ({ className = "" }) => {
                                   className='p-1 hover:bg-gray-200 rounded transition-colors'
                                   title='Marcar como leída'
                                 >
-                                  <Check size={14} className='text-gray-500' />
+                                  <Check size={14} className='text-gray-500 dark:text-gray-400' />
                                 </button>
                               )}
                               <button
@@ -362,10 +362,10 @@ export const NotificationsPanel = ({ className = "" }) => {
 
             {/* Footer */}
             {notifications.length > 0 && (
-              <div className='px-4 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between'>
+              <div className='px-4 py-2 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between'>
                 <button
                   onClick={dismissAllRead}
-                  className='text-xs text-gray-500 hover:text-gray-700 transition-colors'
+                  className='text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 transition-colors'
                 >
                   Limpiar leídas
                 </button>

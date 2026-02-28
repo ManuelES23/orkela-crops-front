@@ -21,7 +21,7 @@ import { useUserNotifications } from "./useEcho";
 export const useNotifications = (options = {}) => {
   const { limit = 50, unreadOnly = false, autoRefresh = true } = options;
 
-  const { token, user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -65,7 +65,7 @@ export const useNotifications = (options = {}) => {
    * Cargar notificaciones desde el servidor
    */
   const fetchNotifications = useCallback(async () => {
-    if (!token) {
+    if (!isAuthenticated) {
       setLoading(false);
       return;
     }
@@ -78,9 +78,7 @@ export const useNotifications = (options = {}) => {
       if (limit) params.append("limit", limit);
       if (unreadOnly) params.append("unread_only", "true");
 
-      const response = await fetchAPI(`/notifications?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetchAPI(`/notifications?${params}`);
 
       if (mountedRef.current) {
         if (response.success) {
@@ -100,18 +98,16 @@ export const useNotifications = (options = {}) => {
         setLoading(false);
       }
     }
-  }, [token, limit, unreadOnly]);
+  }, [isAuthenticated, limit, unreadOnly]);
 
   /**
    * Obtener solo el conteo de no leídas
    */
   const fetchUnreadCount = useCallback(async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     try {
-      const response = await fetchAPI("/notifications/count", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetchAPI("/notifications/count");
 
       if (mountedRef.current && response.success) {
         setUnreadCount(response.data.unreadCount || 0);
@@ -119,21 +115,20 @@ export const useNotifications = (options = {}) => {
     } catch (err) {
       console.error("Error al obtener conteo de notificaciones:", err);
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   /**
    * Marcar una notificación como leída
    */
   const markAsRead = useCallback(
     async (notificationId) => {
-      if (!token) return;
+      if (!isAuthenticated) return;
 
       try {
         const response = await fetchAPI(
           `/notifications/${notificationId}/read`,
           {
             method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
           },
         );
 
@@ -152,19 +147,18 @@ export const useNotifications = (options = {}) => {
         throw err;
       }
     },
-    [token],
+    [isAuthenticated],
   );
 
   /**
    * Marcar todas las notificaciones como leídas
    */
   const markAllAsRead = useCallback(async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     try {
       const response = await fetchAPI("/notifications/read-all", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.success) {
@@ -177,21 +171,20 @@ export const useNotifications = (options = {}) => {
       console.error("Error al marcar todas como leídas:", err);
       throw err;
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   /**
    * Descartar una notificación
    */
   const dismiss = useCallback(
     async (notificationId) => {
-      if (!token) return;
+      if (!isAuthenticated) return;
 
       try {
         const response = await fetchAPI(
           `/notifications/${notificationId}/dismiss`,
           {
             method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
           },
         );
 
@@ -216,19 +209,18 @@ export const useNotifications = (options = {}) => {
         throw err;
       }
     },
-    [token, notifications],
+    [isAuthenticated, notifications],
   );
 
   /**
    * Descartar todas las notificaciones leídas
    */
   const dismissAllRead = useCallback(async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     try {
       const response = await fetchAPI("/notifications/dismiss-read", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.success) {
@@ -242,7 +234,7 @@ export const useNotifications = (options = {}) => {
       console.error("Error al descartar notificaciones leídas:", err);
       throw err;
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   /**
    * Refrescar notificaciones
@@ -251,23 +243,23 @@ export const useNotifications = (options = {}) => {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  // Cargar notificaciones al montar o cuando cambie el token/user
+  // Cargar notificaciones al montar o cuando cambie la autenticación
   useEffect(() => {
     mountedRef.current = true;
 
-    // Solo cargar si hay token y no se ha inicializado
-    if (token && !initialized) {
+    // Solo cargar si está autenticado y no se ha inicializado
+    if (isAuthenticated && !initialized) {
       fetchNotifications();
     }
 
     return () => {
       mountedRef.current = false;
     };
-  }, [token, initialized, fetchNotifications]);
+  }, [isAuthenticated, initialized, fetchNotifications]);
 
   // Auto-refresh periódico (cada 5 minutos)
   useEffect(() => {
-    if (!autoRefresh || !token) return;
+    if (!autoRefresh || !isAuthenticated) return;
 
     const interval = setInterval(
       () => {
@@ -277,7 +269,7 @@ export const useNotifications = (options = {}) => {
     );
 
     return () => clearInterval(interval);
-  }, [autoRefresh, token, fetchUnreadCount]);
+  }, [autoRefresh, isAuthenticated, fetchUnreadCount]);
 
   return {
     notifications,

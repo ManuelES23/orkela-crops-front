@@ -145,7 +145,7 @@ export function StockView() {
             <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
               Reporte de Stock
             </h1>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
               Existencias actuales por artículo
             </p>
           </div>
@@ -171,7 +171,7 @@ export function StockView() {
               <Package className='w-5 h-5 text-blue-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Total artículos</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Total artículos</p>
               <p className='text-xl font-bold'>{stats.totalProducts}</p>
             </div>
           </div>
@@ -183,7 +183,7 @@ export function StockView() {
               <BarChart3 className='w-5 h-5 text-green-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Valor total</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Valor total</p>
               <p className='text-xl font-bold'>
                 $
                 {stats.totalValue.toLocaleString("en-US", {
@@ -200,7 +200,7 @@ export function StockView() {
               <TrendingDown className='w-5 h-5 text-yellow-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Stock bajo</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Stock bajo</p>
               <p className='text-xl font-bold text-yellow-600'>
                 {stats.lowStock}
               </p>
@@ -214,7 +214,7 @@ export function StockView() {
               <AlertTriangle className='w-5 h-5 text-red-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Sin stock</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Sin stock</p>
               <p className='text-xl font-bold text-red-600'>
                 {stats.outOfStock}
               </p>
@@ -300,7 +300,7 @@ export function StockView() {
                     <td className='px-4 py-3 font-medium'>
                       {item.product?.name}
                     </td>
-                    <td className='px-4 py-3 text-gray-500'>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
                       {item.product?.category?.name || "-"}
                     </td>
                     <td className='px-4 py-3 text-right font-medium'>
@@ -319,7 +319,7 @@ export function StockView() {
                         {item.product?.unit?.abbreviation}
                       </span>
                     </td>
-                    <td className='px-4 py-3 text-right text-gray-500 text-xs'>
+                    <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400 text-xs'>
                       {item.product?.minStock || 0} /{" "}
                       {item.product?.maxStock || "∞"}
                     </td>
@@ -351,7 +351,7 @@ export function StockView() {
         {filteredStock.length === 0 && (
           <div className='p-12 text-center'>
             <Package className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500'>No hay datos de stock</p>
+            <p className='text-gray-500 dark:text-gray-400'>No hay datos de stock</p>
           </div>
         )}
       </Card>

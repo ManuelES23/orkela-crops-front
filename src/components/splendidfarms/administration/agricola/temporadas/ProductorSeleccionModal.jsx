@@ -76,10 +76,10 @@ export const ProductorSeleccionModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'
+          className='w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'
         >
           {/* Header */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-100 bg-linear-to-r from-blue-500 to-blue-600 shrink-0'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 bg-linear-to-r from-blue-500 to-blue-600 shrink-0'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <User className='w-5 h-5 text-white' />
@@ -104,7 +104,7 @@ export const ProductorSeleccionModal = ({
             <div className='p-6 space-y-5 overflow-y-auto flex-1'>
               {/* Búsqueda */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Buscar Productor
                 </label>
                 <div className='relative'>
@@ -114,14 +114,14 @@ export const ProductorSeleccionModal = ({
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     placeholder='Buscar por nombre o ubicación...'
-                    className='w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all'
+                    className='w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all'
                   />
                 </div>
               </div>
 
               {/* Lista de Productores */}
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Seleccionar Productor <span className='text-red-500'>*</span>
                   {cultivoId && (
                     <span className='ml-2 text-xs text-emerald-600 font-normal'>
@@ -129,9 +129,9 @@ export const ProductorSeleccionModal = ({
                     </span>
                   )}
                 </label>
-                <div className='max-h-64 overflow-y-auto space-y-2 border border-gray-200 rounded-xl p-3 bg-gray-50'>
+                <div className='max-h-64 overflow-y-auto space-y-2 border border-gray-200 dark:border-gray-700 rounded-xl p-3 bg-gray-50 dark:bg-gray-700/50'>
                   {productoresFiltrados.length === 0 ? (
-                    <div className='text-center py-8 text-gray-500'>
+                    <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
                       {busqueda
                         ? "No se encontraron productores"
                         : cultivoId
@@ -149,13 +149,13 @@ export const ProductorSeleccionModal = ({
                         className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                           productorSeleccionado?.id === productor.id
                             ? "border-blue-500 bg-blue-50"
-                            : "border-gray-200 bg-white hover:border-gray-300"
+                            : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 hover:border-gray-300 dark:border-gray-600 dark:hover:border-gray-500"
                         }`}
                       >
                         <div className='flex items-start justify-between'>
                           <div className='flex-1'>
                             <div className='flex items-center gap-2 mb-1'>
-                              <p className='font-medium text-gray-900'>
+                              <p className='font-medium text-gray-900 dark:text-white'>
                                 {productor.nombre} {productor.apellido}
                               </p>
                               {productor.tipo === "interno" ? (
@@ -171,7 +171,7 @@ export const ProductorSeleccionModal = ({
                               )}
                             </div>
                             {productor.telefono && (
-                              <p className='text-sm text-gray-500'>
+                              <p className='text-sm text-gray-500 dark:text-gray-400'>
                                 📞 {productor.telefono}
                               </p>
                             )}
@@ -186,7 +186,7 @@ export const ProductorSeleccionModal = ({
                                       className={`px-2 py-0.5 text-xs rounded-full border ${
                                         parseInt(cultivoId) === cultivo.id
                                           ? "bg-emerald-100 text-emerald-700 border-emerald-300"
-                                          : "bg-gray-50 text-gray-600 border-gray-200"
+                                          : "bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700"
                                       }`}
                                     >
                                       {cultivo.nombre}
@@ -209,7 +209,7 @@ export const ProductorSeleccionModal = ({
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
                 >
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Notas (Opcional)
                   </label>
                   <textarea
@@ -217,19 +217,19 @@ export const ProductorSeleccionModal = ({
                     onChange={(e) => setNotas(e.target.value)}
                     rows={3}
                     placeholder='Ej: Contrato renovado, nueva alianza...'
-                    className='w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none'
+                    className='w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none'
                   />
                 </motion.div>
               )}
             </div>
 
             {/* Botones - Fijos al final */}
-            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 bg-gray-50/50 shrink-0'>
+            <div className='flex gap-3 p-6 pt-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50/50 shrink-0'>
               <button
                 type='button'
                 onClick={alCerrar}
                 disabled={guardando}
-                className='flex-1 px-4 py-2.5 bg-white hover:bg-gray-100 text-gray-700 font-medium rounded-xl transition-colors border border-gray-200 disabled:opacity-50'
+                className='flex-1 px-4 py-2.5 bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-xl transition-colors border border-gray-200 dark:border-gray-700 disabled:opacity-50'
               >
                 Cancelar
               </button>

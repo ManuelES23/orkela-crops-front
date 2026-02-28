@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode via class selector */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Animaciones personalizadas */
 @keyframes pulse-slow {
   0%,

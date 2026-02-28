@@ -182,16 +182,16 @@ const ReceiptFormModal = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-green-50 to-green-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {receipt ? `Recepción ${receipt.receiptNumber}` : "Nueva Recepción"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -204,13 +204,13 @@ const ReceiptFormModal = ({
             <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
               {!receipt && (
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Orden de Compra <span className='text-red-500'>*</span>
                   </label>
                   <select
                     value={formData.purchaseOrderId}
                     onChange={(e) => handleOrderChange(e.target.value)}
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                     required
                   >
                     <option value=''>Seleccionar orden</option>
@@ -229,7 +229,7 @@ const ReceiptFormModal = ({
               )}
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Sucursal <span className='text-red-500'>*</span>
                 </label>
                 <select
@@ -237,7 +237,7 @@ const ReceiptFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, sucursalId: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   required
                 >
                   <option value=''>Seleccionar sucursal</option>
@@ -250,7 +250,7 @@ const ReceiptFormModal = ({
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Fecha de Recepción <span className='text-red-500'>*</span>
                 </label>
                 <input
@@ -259,13 +259,13 @@ const ReceiptFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, receiptDate: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   required
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Remisión / Nota de Entrega
                 </label>
                 <input
@@ -274,13 +274,13 @@ const ReceiptFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, deliveryNote: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   placeholder='Ej: REM-001234'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Transportista
                 </label>
                 <input
@@ -289,13 +289,13 @@ const ReceiptFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, carrier: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   placeholder='Ej: Transportes ABC'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Placa del Vehículo
                 </label>
                 <input
@@ -304,7 +304,7 @@ const ReceiptFormModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, vehiclePlate: e.target.value })
                   }
-                  className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   placeholder='Ej: ABC-123-A'
                 />
               </div>
@@ -312,13 +312,13 @@ const ReceiptFormModal = ({
 
             {/* Productos */}
             <div className='border rounded-lg p-4'>
-              <h3 className='font-semibold text-gray-900 mb-4 flex items-center'>
+              <h3 className='font-semibold text-gray-900 dark:text-white mb-4 flex items-center'>
                 <Package className='w-5 h-5 mr-2' />
                 Productos a Recibir
               </h3>
 
               {formData.details.length === 0 ? (
-                <div className='text-center py-8 text-gray-500'>
+                <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
                   <ClipboardList className='w-12 h-12 mx-auto mb-3 opacity-50' />
                   <p>
                     Selecciona una orden de compra para cargar los productos
@@ -327,7 +327,7 @@ const ReceiptFormModal = ({
               ) : (
                 <div className='overflow-x-auto'>
                   <table className='w-full text-sm'>
-                    <thead className='bg-gray-100'>
+                    <thead className='bg-gray-100 dark:bg-gray-700'>
                       <tr>
                         <th className='px-3 py-2 text-left'>Producto</th>
                         <th className='px-3 py-2 text-right'>Pedido</th>
@@ -341,12 +341,12 @@ const ReceiptFormModal = ({
                     </thead>
                     <tbody>
                       {formData.details.map((detail, index) => (
-                        <tr key={index} className='border-b hover:bg-gray-50'>
+                        <tr key={index} className='border-b hover:bg-gray-50 dark:hover:bg-gray-700'>
                           <td className='px-3 py-2 font-medium'>
                             {detail.productName ||
                               `Producto ${detail.productId}`}
                           </td>
-                          <td className='px-3 py-2 text-right text-gray-500'>
+                          <td className='px-3 py-2 text-right text-gray-500 dark:text-gray-400'>
                             {detail.quantityOrdered}
                           </td>
                           <td className='px-3 py-2 text-right text-blue-600 font-medium'>
@@ -443,7 +443,7 @@ const ReceiptFormModal = ({
 
             {/* Notas */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Observaciones
               </label>
               <textarea
@@ -452,7 +452,7 @@ const ReceiptFormModal = ({
                   setFormData({ ...formData, notes: e.target.value })
                 }
                 rows={3}
-                className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 placeholder='Notas adicionales sobre la recepción...'
               />
             </div>
@@ -460,12 +460,12 @@ const ReceiptFormModal = ({
         </div>
 
         {/* Footer */}
-        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50'
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
           >
             Cancelar
           </button>
@@ -613,10 +613,10 @@ export const RecepcionesView = () => {
             <Truck className='w-8 h-8 text-white' />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Recepciones de Compra
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {filteredReceipts.length} recepción(es) encontrada(s)
             </p>
           </div>
@@ -646,7 +646,7 @@ export const RecepcionesView = () => {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500'
+            className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500'
           >
             <option value='all'>Todos los estados</option>
             {Object.entries(STATUS_CONFIG).map(([key, config]) => (
@@ -663,10 +663,10 @@ export const RecepcionesView = () => {
         {filteredReceipts.length === 0 ? (
           <Card className='p-12 text-center'>
             <Truck className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-            <h3 className='text-lg font-medium text-gray-900 mb-2'>
+            <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               No hay recepciones
             </h3>
-            <p className='text-gray-500 mb-4'>
+            <p className='text-gray-500 dark:text-gray-400 mb-4'>
               {searchTerm
                 ? "No se encontraron recepciones con los filtros aplicados"
                 : "Comienza registrando una nueva recepción"}
@@ -687,7 +687,7 @@ export const RecepcionesView = () => {
               >
                 <Card className='overflow-hidden'>
                   <div
-                    className='p-4 cursor-pointer hover:bg-gray-50 transition-colors'
+                    className='p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                     onClick={() =>
                       setExpandedId(
                         expandedId === receipt.id ? null : receipt.id,
@@ -701,7 +701,7 @@ export const RecepcionesView = () => {
                         </div>
                         <div>
                           <div className='flex items-center gap-2'>
-                            <h3 className='font-semibold text-gray-900'>
+                            <h3 className='font-semibold text-gray-900 dark:text-white'>
                               {receipt.receiptNumber}
                             </h3>
                             <Badge variant={statusConfig.color}>
@@ -709,7 +709,7 @@ export const RecepcionesView = () => {
                               {statusConfig.label}
                             </Badge>
                           </div>
-                          <p className='text-sm text-gray-500'>
+                          <p className='text-sm text-gray-500 dark:text-gray-400'>
                             {receipt.supplier?.tradeName ||
                               receipt.supplier?.businessName}
                             {" • "}
@@ -720,9 +720,9 @@ export const RecepcionesView = () => {
                       <div className='flex items-center gap-4'>
                         <div className='text-right text-sm'>
                           <div className='flex gap-4'>
-                            <span className='text-gray-500'>
+                            <span className='text-gray-500 dark:text-gray-400'>
                               Recibido:{" "}
-                              <span className='font-medium text-gray-900'>
+                              <span className='font-medium text-gray-900 dark:text-white'>
                                 {totals.received}
                               </span>
                             </span>
@@ -759,7 +759,7 @@ export const RecepcionesView = () => {
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      className='border-t border-gray-200 bg-gray-50 p-4'
+                      className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-4'
                     >
                       {/* Acciones según estado */}
                       <div className='flex flex-wrap gap-2 mb-4'>
@@ -815,25 +815,25 @@ export const RecepcionesView = () => {
                       {/* Info adicional */}
                       <div className='grid grid-cols-1 md:grid-cols-4 gap-4 text-sm'>
                         <div>
-                          <span className='text-gray-500'>Remisión:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Remisión:</span>
                           <span className='ml-2 font-medium'>
                             {receipt.deliveryNote || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Transportista:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Transportista:</span>
                           <span className='ml-2 font-medium'>
                             {receipt.carrier || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Sucursal:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Sucursal:</span>
                           <span className='ml-2 font-medium'>
                             {receipt.sucursal?.name || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500'>Recibido por:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>Recibido por:</span>
                           <span className='ml-2 font-medium'>
                             {receipt.receivedByUser?.name || "-"}
                           </span>
@@ -843,12 +843,12 @@ export const RecepcionesView = () => {
                       {/* Detalle de productos */}
                       {receipt.details && receipt.details.length > 0 && (
                         <div className='mt-4 pt-4 border-t'>
-                          <h4 className='font-medium text-gray-700 mb-2'>
+                          <h4 className='font-medium text-gray-700 dark:text-gray-300 mb-2'>
                             Detalle de Productos
                           </h4>
                           <div className='overflow-x-auto'>
                             <table className='w-full text-sm'>
-                              <thead className='bg-gray-100'>
+                              <thead className='bg-gray-100 dark:bg-gray-700'>
                                 <tr>
                                   <th className='px-2 py-1 text-left'>
                                     Producto

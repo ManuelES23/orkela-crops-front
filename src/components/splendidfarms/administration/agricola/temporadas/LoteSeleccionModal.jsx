@@ -216,10 +216,10 @@ export const LoteSeleccionModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden max-h-[90vh] min-h-[600px] flex flex-col'
+          className='w-full max-w-4xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] min-h-[600px] flex flex-col'
         >
           {/* Header */}
-          <div className='flex items-center justify-between p-5 border-b border-gray-100 bg-gradient-to-r from-purple-500 to-purple-600'>
+          <div className='flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-linear-to-r from-purple-500 to-purple-600'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <Grid3x3 className='w-5 h-5 text-white' />
@@ -246,7 +246,7 @@ export const LoteSeleccionModal = ({
           {/* Content */}
           <div className='p-5 overflow-y-auto flex-1'>
             {productoresAsignados.length === 0 ? (
-              <div className='p-4 bg-amber-50 border border-amber-200 rounded-xl'>
+              <div className='p-4 bg-amber-50 border border-amber-200 dark:border-gray-700 rounded-xl'>
                 <div className='flex items-start gap-3'>
                   <AlertCircle className='w-5 h-5 text-amber-600 mt-0.5 shrink-0' />
                   <div>
@@ -263,7 +263,7 @@ export const LoteSeleccionModal = ({
               <form onSubmit={manejarEnviar} className='space-y-4'>
                 {/* Select con buscador de Lotes */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                     Seleccionar Lote <span className='text-red-500'>*</span>
                     <span className='text-xs text-gray-400 ml-2'>
                       ({totalLotesDisponibles} disponibles)
@@ -278,20 +278,20 @@ export const LoteSeleccionModal = ({
                         setDropdownAbierto(!dropdownAbierto);
                         setTimeout(() => inputRef.current?.focus(), 100);
                       }}
-                      className={`w-full flex items-center justify-between px-4 py-3 text-left bg-white border rounded-xl transition-all ${
+                      className={`w-full flex items-center justify-between px-4 py-3 text-left bg-white dark:bg-gray-800 border rounded-xl transition-all ${
                         dropdownAbierto
                           ? "border-purple-500 ring-2 ring-purple-500/20"
-                          : "border-gray-200 hover:border-gray-300"
+                          : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:border-gray-600"
                       }`}
                     >
                       {loteSeleccionado ? (
                         <div className='flex-1 min-w-0'>
                           <div className='flex items-center gap-2'>
-                            <span className='font-medium text-gray-900 truncate'>
+                            <span className='font-medium text-gray-900 dark:text-white truncate'>
                               {loteSeleccionado.nombre}
                             </span>
                             {loteSeleccionado.numero_lote && (
-                              <span className='text-xs text-gray-500'>
+                              <span className='text-xs text-gray-500 dark:text-gray-400'>
                                 #{loteSeleccionado.numero_lote}
                               </span>
                             )}
@@ -299,7 +299,7 @@ export const LoteSeleccionModal = ({
                               <AlertTriangle className='w-4 h-4 text-amber-500' />
                             )}
                           </div>
-                          <p className='text-xs text-gray-500 truncate'>
+                          <p className='text-xs text-gray-500 dark:text-gray-400 truncate'>
                             {formatearLote(loteSeleccionado).productor}
                             {formatearLote(loteSeleccionado).superficie &&
                               ` • ${formatearLote(loteSeleccionado).superficie}`}
@@ -322,10 +322,10 @@ export const LoteSeleccionModal = ({
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className='absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden'
+                          className='absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg overflow-hidden'
                         >
                           {/* Buscador */}
-                          <div className='p-2 border-b border-gray-100'>
+                          <div className='p-2 border-b border-gray-100 dark:border-gray-700'>
                             <div className='relative'>
                               <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
                               <input
@@ -334,7 +334,7 @@ export const LoteSeleccionModal = ({
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
                                 placeholder='Buscar por nombre, productor, zona...'
-                                className='w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none'
+                                className='w-full pl-9 pr-4 py-2 text-sm bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none'
                                 autoComplete='off'
                               />
                             </div>
@@ -343,7 +343,7 @@ export const LoteSeleccionModal = ({
                           {/* Lista de opciones */}
                           <div className='max-h-60 overflow-y-auto'>
                             {lotesFiltrados.length === 0 ? (
-                              <div className='p-4 text-center text-gray-500 text-sm'>
+                              <div className='p-4 text-center text-gray-500 dark:text-gray-400 text-sm'>
                                 {busqueda
                                   ? "No se encontraron lotes"
                                   : "No hay lotes disponibles"}
@@ -358,17 +358,17 @@ export const LoteSeleccionModal = ({
                                     key={lote.id}
                                     type='button'
                                     onClick={() => manejarSeleccionLote(lote)}
-                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors ${
+                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
                                       isSelected ? "bg-purple-50" : ""
                                     }`}
                                   >
                                     <div className='flex-1 min-w-0'>
                                       <div className='flex items-center gap-2'>
-                                        <span className='font-medium text-gray-900 truncate'>
+                                        <span className='font-medium text-gray-900 dark:text-white truncate'>
                                           {info.nombre}
                                         </span>
                                         {info.numero && (
-                                          <span className='text-xs text-gray-500'>
+                                          <span className='text-xs text-gray-500 dark:text-gray-400'>
                                             #{info.numero}
                                           </span>
                                         )}
@@ -376,7 +376,7 @@ export const LoteSeleccionModal = ({
                                           <AlertTriangle className='w-3.5 h-3.5 text-amber-500 shrink-0' />
                                         )}
                                       </div>
-                                      <div className='flex items-center gap-2 text-xs text-gray-500 mt-0.5'>
+                                      <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
                                         <span className='flex items-center gap-1 truncate'>
                                           <User className='w-3 h-3 shrink-0' />
                                           {info.productor || "Sin productor"}
@@ -418,7 +418,7 @@ export const LoteSeleccionModal = ({
                   >
                     {/* Aviso para lotes sin superficie */}
                     {maxSuperficie <= 0 && (
-                      <div className='p-3 bg-amber-50 border border-amber-200 rounded-xl'>
+                      <div className='p-3 bg-amber-50 border border-amber-200 dark:border-gray-700 rounded-xl'>
                         <div className='flex items-start gap-2'>
                           <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
                           <p className='text-sm text-amber-700'>
@@ -431,7 +431,7 @@ export const LoteSeleccionModal = ({
 
                     {/* Superficie */}
                     <div>
-                      <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                         Superficie a sembrar (ha){" "}
                         <span className='text-red-500'>*</span>
                         {maxSuperficie > 0 && (
@@ -453,10 +453,10 @@ export const LoteSeleccionModal = ({
                           placeholder={
                             maxSuperficie > 0 ? "0.00" : "Ingresa las hectáreas"
                           }
-                          className={`w-full px-4 py-3 pr-16 bg-white border rounded-xl focus:ring-2 focus:border-transparent outline-none transition-all ${
+                          className={`w-full px-4 py-3 pr-16 bg-white dark:bg-gray-700 dark:text-white border dark:border-gray-600 rounded-xl focus:ring-2 focus:border-transparent outline-none transition-all ${
                             error && error.includes("superficie")
                               ? "border-red-300 focus:ring-red-500"
-                              : "border-gray-200 focus:ring-purple-500"
+                              : "border-gray-200 dark:border-gray-700 focus:ring-purple-500"
                           }`}
                         />
                         {maxSuperficie > 0 && (
@@ -473,7 +473,7 @@ export const LoteSeleccionModal = ({
 
                     {/* Notas */}
                     <div>
-                      <label className='block text-sm font-medium text-gray-700 mb-1.5'>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
                         Notas{" "}
                         <span className='text-xs text-gray-400'>
                           (opcional)
@@ -484,13 +484,13 @@ export const LoteSeleccionModal = ({
                         value={notas}
                         onChange={(e) => setNotas(e.target.value)}
                         placeholder='Ej: Variedad Kent, siembra temprana...'
-                        className='w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all'
+                        className='w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all'
                       />
                     </div>
 
                     {/* Error */}
                     {error && (
-                      <div className='flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl'>
+                      <div className='flex items-center gap-2 p-3 bg-red-50 border border-red-200 dark:border-gray-700 rounded-xl'>
                         <AlertCircle className='w-4 h-4 text-red-500 shrink-0' />
                         <p className='text-sm text-red-600'>{error}</p>
                       </div>
@@ -504,7 +504,7 @@ export const LoteSeleccionModal = ({
                     type='button'
                     onClick={alCerrar}
                     disabled={guardando}
-                    className='flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl transition-colors disabled:opacity-50'
+                    className='flex-1 px-4 py-3 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-medium rounded-xl transition-colors disabled:opacity-50'
                   >
                     Cancelar
                   </button>

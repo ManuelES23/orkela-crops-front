@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAlert } from "../../contexts/AlertContext";
 import { Mail, Lock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { ThemeToggle } from "../../components/sistema";
 
 /**
  * Página de Login
@@ -103,14 +104,19 @@ const Login = () => {
 
   if (authLoading) {
     return (
-      <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50'>
+      <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
         <Loader2 className='w-12 h-12 text-blue-600 animate-spin' />
       </div>
     );
   }
 
   return (
-    <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 p-4'>
+    <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 p-4'>
+      {/* Theme Toggle */}
+      <div className='absolute top-4 right-4 z-20'>
+        <ThemeToggle />
+      </div>
+
       {/* Decoración de fondo */}
       <div className='absolute inset-0 overflow-hidden pointer-events-none'>
         <div className='absolute top-0 right-0 w-96 h-96 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob' />
@@ -121,11 +127,11 @@ const Login = () => {
       {/* Contenedor principal */}
       <div className='relative w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500'>
         {/* Card de Login */}
-        <div className='bg-white rounded-2xl shadow-2xl overflow-hidden'>
+        <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden'>
           {/* Header */}
           <div className='bg-linear-to-r from-blue-600 to-indigo-600 px-8 py-10 text-white relative overflow-hidden'>
-            <div className='absolute top-0 right-0 w-32 h-32 bg-white rounded-full -translate-y-16 translate-x-16 opacity-10' />
-            <div className='absolute bottom-0 left-0 w-24 h-24 bg-white rounded-full translate-y-12 -translate-x-12 opacity-10' />
+            <div className='absolute top-0 right-0 w-32 h-32 bg-white dark:bg-gray-800 rounded-full -translate-y-16 translate-x-16 opacity-10' />
+            <div className='absolute bottom-0 left-0 w-24 h-24 bg-white dark:bg-gray-800 rounded-full translate-y-12 -translate-x-12 opacity-10' />
 
             <div className='relative z-10 flex flex-col items-center'>
               <div className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible animate-in zoom-in duration-300 delay-200'>
@@ -150,7 +156,7 @@ const Login = () => {
               <div>
                 <label
                   htmlFor='email'
-                  className='block text-sm font-medium text-gray-700 mb-2'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
                 >
                   Correo Electrónico
                 </label>
@@ -163,10 +169,10 @@ const Login = () => {
                     value={formData.email}
                     onChange={handleChange}
                     onKeyPress={handleKeyPress}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-700 dark:text-white ${
                       errors.email
                         ? "border-red-300 focus:ring-red-500"
-                        : "border-gray-300 focus:ring-blue-500"
+                        : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
                     }`}
                     placeholder='tu@email.com'
                     autoComplete='email'
@@ -183,7 +189,7 @@ const Login = () => {
               <div>
                 <label
                   htmlFor='password'
-                  className='block text-sm font-medium text-gray-700 mb-2'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
                 >
                   Contraseña
                 </label>
@@ -196,10 +202,10 @@ const Login = () => {
                     value={formData.password}
                     onChange={handleChange}
                     onKeyPress={handleKeyPress}
-                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-700 dark:text-white ${
                       errors.password
                         ? "border-red-300 focus:ring-red-500"
-                        : "border-gray-300 focus:ring-blue-500"
+                        : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
                     }`}
                     placeholder='••••••••'
                     autoComplete='current-password'
@@ -207,7 +213,7 @@ const Login = () => {
                   <button
                     type='button'
                     onClick={() => setShowPassword(!showPassword)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors'
+                    className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors'
                   >
                     {showPassword ? (
                       <EyeOff className='w-5 h-5' />
@@ -228,9 +234,11 @@ const Login = () => {
                 <label className='flex items-center'>
                   <input
                     type='checkbox'
-                    className='w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500'
+                    className='w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500'
                   />
-                  <span className='ml-2 text-gray-600'>Recordarme</span>
+                  <span className='ml-2 text-gray-600 dark:text-gray-400'>
+                    Recordarme
+                  </span>
                 </label>
                 <button
                   type='button'
@@ -261,8 +269,8 @@ const Login = () => {
             </form>
 
             {/* Footer del formulario */}
-            <div className='mt-8 pt-6 border-t border-gray-200 text-center'>
-              <p className='text-sm text-gray-600'>
+            <div className='mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center'>
+              <p className='text-sm text-gray-600 dark:text-gray-400'>
                 ¿No tienes una cuenta?{" "}
                 <button
                   type='button'
@@ -277,7 +285,9 @@ const Login = () => {
 
         {/* Versión */}
         <div className='text-center mt-6'>
-          <p className='text-sm text-gray-500'>Versión 3.0.0</p>
+          <p className='text-sm text-gray-500 dark:text-gray-400'>
+            Versión 3.0.0
+          </p>
         </div>
       </div>
 

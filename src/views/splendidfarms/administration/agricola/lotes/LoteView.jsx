@@ -210,10 +210,10 @@ const LoteView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Catálogo de Lotes
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {lotes?.length || 0} lotes registrados
               {lotesConUbicacion > 0 && (
                 <span className='ml-2 text-green-600'>
@@ -226,13 +226,13 @@ const LoteView = () => {
 
         <div className='flex items-center gap-3'>
           {/* Toggle Vista */}
-          <div className='flex items-center bg-gray-100 rounded-xl p-1'>
+          <div className='flex items-center bg-gray-100 dark:bg-gray-700 rounded-xl p-1'>
             <button
               onClick={() => setVistaActiva("lista")}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                 vistaActiva === "lista"
-                  ? "bg-white text-amber-700 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-gray-700 text-amber-700 dark:text-amber-400 shadow-sm"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <List className='w-4 h-4' />
@@ -242,8 +242,8 @@ const LoteView = () => {
               onClick={() => setVistaActiva("mapa")}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
                 vistaActiva === "mapa"
-                  ? "bg-white text-green-700 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-gray-700 text-green-700 dark:text-green-400 shadow-sm"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <Map className='w-4 h-4' />
@@ -269,12 +269,12 @@ const LoteView = () => {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder='Buscar por nombre, código, número o productor...'
-            className='flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+            className='flex-1 px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent'
           />
           <select
             value={filtroProductor}
             onChange={(e) => setFiltroProductor(e.target.value)}
-            className='px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+            className='px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent'
           >
             <option value=''>Todos los productores</option>
             {productores.map((p) => (
@@ -290,7 +290,7 @@ const LoteView = () => {
       {vistaActiva === "mapa" && (
         <Suspense
           fallback={
-            <div className='h-[500px] bg-gray-100 rounded-2xl flex items-center justify-center'>
+            <div className='h-[500px] bg-gray-100 dark:bg-gray-700 rounded-2xl flex items-center justify-center'>
               <Loader2 className='w-8 h-8 text-gray-400 animate-spin' />
             </div>
           }
@@ -314,7 +314,7 @@ const LoteView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className={`group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 hover:border-amber-200 hover:shadow-lg hover:shadow-amber-500/5 transition-all ${
+              className={`group flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-amber-200 dark:border-gray-700 hover:shadow-lg hover:shadow-amber-500/5 transition-all ${
                 !lote.is_active ? "opacity-60" : ""
               }`}
             >
@@ -327,7 +327,7 @@ const LoteView = () => {
                     <span className='px-2 py-0.5 text-xs bg-amber-600 text-white rounded-full font-mono font-bold'>
                       #{lote.numero_lote || "—"}
                     </span>
-                    <h3 className='font-semibold text-gray-900'>
+                    <h3 className='font-semibold text-gray-900 dark:text-white'>
                       {lote.nombre}
                     </h3>
                     {lote.codigo && (
@@ -342,12 +342,12 @@ const LoteView = () => {
                       </span>
                     )}
                     {!lote.is_active && (
-                      <span className='px-2 py-0.5 text-xs bg-gray-100 text-gray-500 rounded-full'>
+                      <span className='px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-full'>
                         Inactivo
                       </span>
                     )}
                   </div>
-                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500'>
+                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400'>
                     {lote.productor && (
                       <span className='flex items-center gap-1'>
                         <User className='w-3 h-3' />
@@ -419,13 +419,13 @@ const LoteView = () => {
         </div>
       ) : vistaActiva === "lista" ? (
         <div className='text-center py-16'>
-          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center'>
+          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center'>
             <Grid3X3 className='w-10 h-10 text-gray-400' />
           </div>
-          <h3 className='text-xl font-semibold text-gray-900 mb-2'>
+          <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
             {busqueda || filtroProductor ? "Sin resultados" : "No hay lotes"}
           </h3>
-          <p className='text-gray-500 mb-6'>
+          <p className='text-gray-500 dark:text-gray-400 mb-6'>
             {busqueda || filtroProductor
               ? "No se encontraron lotes que coincidan con tu búsqueda"
               : "Comienza agregando tu primer lote"}

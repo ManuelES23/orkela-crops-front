@@ -247,17 +247,17 @@ export const AreasView = () => {
     <div className='container mx-auto px-4 md:px-6 py-6'>
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
+          <div className='p-3 bg-linear-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Grid3x3"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Catálogo de Áreas"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {areas?.length || 0} áreas en el catálogo
             </p>
           </div>
@@ -265,7 +265,7 @@ export const AreasView = () => {
 
         <button
           onClick={openCreateModal}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/20 transition-all'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/20 transition-all'
         >
           <DynamicIcon name='Plus' className='w-5 h-5' />
           Nueva Área
@@ -273,7 +273,7 @@ export const AreasView = () => {
       </div>
 
       {/* Info sobre el catálogo */}
-      <div className='bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6'>
+      <div className='bg-blue-50 border border-blue-200 dark:border-gray-700 rounded-xl p-4 mb-6'>
         <div className='flex items-start gap-3'>
           <DynamicIcon name='Info' className='w-5 h-5 text-blue-600 mt-0.5' />
           <div>
@@ -301,12 +301,12 @@ export const AreasView = () => {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.03 }}
-                className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-amber-300 transition-all overflow-hidden group'
+                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-amber-300 transition-all overflow-hidden group'
               >
                 <div className='flex items-center gap-4 p-4'>
                   {/* Código Badge */}
-                  <div className='flex-shrink-0'>
-                    <div className='w-16 h-12 bg-amber-50 rounded-lg flex items-center justify-center border-2 border-amber-200 group-hover:border-amber-400 transition-colors'>
+                  <div className='shrink-0'>
+                    <div className='w-16 h-12 bg-amber-50 rounded-lg flex items-center justify-center border-2 border-amber-200 dark:border-gray-700 group-hover:border-amber-400 transition-colors'>
                       <span className='text-xs font-bold text-amber-700'>
                         {area.code}
                       </span>
@@ -316,7 +316,7 @@ export const AreasView = () => {
                   {/* Contenido principal */}
                   <div className='flex-1 min-w-0'>
                     <div className='flex items-center gap-2 mb-1'>
-                      <h3 className='text-lg font-semibold text-gray-900 group-hover:text-amber-600 transition-colors'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-amber-600 transition-colors'>
                         {area.name}
                       </h3>
                       {(area.isActive ?? area.is_active) ? (
@@ -329,13 +329,13 @@ export const AreasView = () => {
                         {entityCount} entidad{entityCount !== 1 ? "es" : ""}
                       </Badge>
                     </div>
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600'>
+                    <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400'>
                       {area.description && (
                         <span className='truncate'>{area.description}</span>
                       )}
                       {/* Mostrar algunas entidades asignadas */}
                       {area.entities && area.entities.length > 0 && (
-                        <span className='flex items-center gap-1 text-xs text-gray-500'>
+                        <span className='flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400'>
                           <DynamicIcon name='Link' className='w-3 h-3' />
                           {area.entities
                             .slice(0, 3)
@@ -349,10 +349,10 @@ export const AreasView = () => {
                   </div>
 
                   {/* Acciones */}
-                  <div className='flex-shrink-0 flex items-center gap-2'>
+                  <div className='shrink-0 flex items-center gap-2'>
                     <button
                       onClick={() => openAssignModal(area)}
-                      className='flex items-center gap-2 px-3 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 font-medium text-sm'
+                      className='flex items-center gap-2 px-3 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 dark:border-gray-700 font-medium text-sm'
                       title='Asignar a entidad'
                     >
                       <DynamicIcon name='Link' className='w-4 h-4' />
@@ -361,7 +361,7 @@ export const AreasView = () => {
                     {entityCount > 0 && (
                       <button
                         onClick={() => openAssignmentsModal(area)}
-                        className='flex items-center gap-2 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 font-medium text-sm'
+                        className='flex items-center gap-2 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700 font-medium text-sm'
                         title='Ver asignaciones'
                       >
                         <DynamicIcon name='Eye' className='w-4 h-4' />
@@ -370,14 +370,14 @@ export const AreasView = () => {
                     )}
                     <button
                       onClick={() => openEditModal(area)}
-                      className='flex items-center gap-2 px-3 py-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors border border-transparent hover:border-amber-200 font-medium text-sm'
+                      className='flex items-center gap-2 px-3 py-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors border border-transparent hover:border-amber-200 dark:border-gray-700 font-medium text-sm'
                     >
                       <DynamicIcon name='Edit' className='w-4 h-4' />
                       <span className='hidden lg:inline'>Editar</span>
                     </button>
                     <button
                       onClick={() => handleDelete(area)}
-                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 disabled:opacity-50 disabled:cursor-not-allowed'
+                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700 disabled:opacity-50 disabled:cursor-not-allowed'
                       disabled={entityCount > 0}
                       title={
                         entityCount > 0
@@ -394,19 +394,19 @@ export const AreasView = () => {
           })}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border-2 border-dashed border-amber-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+        <div className='text-center py-20 bg-linear-to-br from-amber-50 to-orange-50 rounded-2xl border-2 border-dashed border-amber-300'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon name='Grid3x3' className='w-16 h-16 text-amber-600' />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay áreas en el catálogo
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Crea áreas en el catálogo y luego asígnalas a tus entidades
           </p>
           <button
             onClick={openCreateModal}
-            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/30 transition-all hover:shadow-xl hover:shadow-amber-600/40 font-semibold'
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/30 transition-all hover:shadow-xl hover:shadow-amber-600/40 font-semibold'
           >
             <DynamicIcon name='Plus' className='w-5 h-5' />
             Crear Primera Área
@@ -424,7 +424,7 @@ export const AreasView = () => {
       >
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Nombre *
             </label>
             <input
@@ -433,14 +433,14 @@ export const AreasView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
               placeholder='Ej: Área de Refrigeración'
               required
             />
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Descripción
             </label>
             <textarea
@@ -448,7 +448,7 @@ export const AreasView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
               placeholder='Descripción del área...'
               rows='3'
             />
@@ -462,9 +462,9 @@ export const AreasView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, isActive: e.target.checked })
                 }
-                className='rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+                className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
               />
-              <span className='text-sm text-gray-700'>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>
                 Activa (disponible para asignar)
               </span>
             </label>
@@ -474,7 +474,7 @@ export const AreasView = () => {
             <button
               type='button'
               onClick={() => setShowModal(false)}
-              className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'
+              className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
             >
               Cancelar
             </button>
@@ -497,7 +497,7 @@ export const AreasView = () => {
       >
         <form onSubmit={handleAssignSubmit} className='space-y-4'>
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Entidad *
             </label>
             <select
@@ -508,7 +508,7 @@ export const AreasView = () => {
                   entityId: e.target.value,
                 })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
               required
             >
               <option value=''>Seleccionar entidad...</option>
@@ -529,7 +529,7 @@ export const AreasView = () => {
 
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Ubicación específica
               </label>
               <input
@@ -541,12 +541,12 @@ export const AreasView = () => {
                     location: e.target.value,
                   })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                 placeholder='Ej: Nave 2, Piso 1'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Área (m²)
               </label>
               <input
@@ -559,14 +559,14 @@ export const AreasView = () => {
                     areaM2: e.target.value,
                   })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                 placeholder='250.00'
               />
             </div>
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Responsable
             </label>
             <input
@@ -578,7 +578,7 @@ export const AreasView = () => {
                   responsible: e.target.value,
                 })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
               placeholder='Nombre del responsable'
             />
           </div>
@@ -594,9 +594,9 @@ export const AreasView = () => {
                     isActive: e.target.checked,
                   })
                 }
-                className='rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+                className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
               />
-              <span className='text-sm text-gray-700'>Activa</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>Activa</span>
             </label>
             <label className='flex items-center gap-2'>
               <input
@@ -608,9 +608,9 @@ export const AreasView = () => {
                     allowsInventory: e.target.checked,
                   })
                 }
-                className='rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+                className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
               />
-              <span className='text-sm text-gray-700'>Permite Inventario</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>Permite Inventario</span>
             </label>
           </div>
 
@@ -618,7 +618,7 @@ export const AreasView = () => {
             <button
               type='button'
               onClick={() => setShowAssignModal(false)}
-              className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'
+              className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
             >
               Cancelar
             </button>
@@ -657,15 +657,15 @@ export const AreasView = () => {
                 return (
                   <div
                     key={entity.id}
-                    className='bg-gray-50 rounded-lg p-4 border border-gray-200'
+                    className='bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700'
                   >
                     <div className='flex items-center justify-between mb-2'>
                       <div className='flex items-center gap-2'>
                         <DynamicIcon
                           name='Building'
-                          className='w-5 h-5 text-gray-600'
+                          className='w-5 h-5 text-gray-600 dark:text-gray-400'
                         />
-                        <span className='font-medium text-gray-900'>
+                        <span className='font-medium text-gray-900 dark:text-white'>
                           {entity.name}
                         </span>
                         {(pivot.isActive ?? pivot.is_active) ? (
@@ -718,11 +718,11 @@ export const AreasView = () => {
                     {isEditing ? (
                       <form
                         onSubmit={handleUpdateAssignment}
-                        className='space-y-3 mt-3 pt-3 border-t border-gray-200'
+                        className='space-y-3 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700'
                       >
                         <div className='grid grid-cols-2 gap-3'>
                           <div>
-                            <label className='block text-xs font-medium text-gray-600 mb-1'>
+                            <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
                               Ubicación
                             </label>
                             <input
@@ -734,12 +734,12 @@ export const AreasView = () => {
                                   location: e.target.value,
                                 })
                               }
-                              className='w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-amber-500'
+                              className='w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-1 focus:ring-amber-500'
                               placeholder='Ubicación'
                             />
                           </div>
                           <div>
-                            <label className='block text-xs font-medium text-gray-600 mb-1'>
+                            <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
                               Área (m²)
                             </label>
                             <input
@@ -752,13 +752,13 @@ export const AreasView = () => {
                                   areaM2: e.target.value,
                                 })
                               }
-                              className='w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-amber-500'
+                              className='w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-1 focus:ring-amber-500'
                               placeholder='m²'
                             />
                           </div>
                         </div>
                         <div>
-                          <label className='block text-xs font-medium text-gray-600 mb-1'>
+                          <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
                             Responsable
                           </label>
                           <input
@@ -770,7 +770,7 @@ export const AreasView = () => {
                                 responsible: e.target.value,
                               })
                             }
-                            className='w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-amber-500'
+                            className='w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-1 focus:ring-amber-500'
                             placeholder='Responsable'
                           />
                         </div>
@@ -785,9 +785,9 @@ export const AreasView = () => {
                                   isActive: e.target.checked,
                                 })
                               }
-                              className='rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+                              className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
                             />
-                            <span className='text-xs text-gray-700'>
+                            <span className='text-xs text-gray-700 dark:text-gray-300'>
                               Activa
                             </span>
                           </label>
@@ -801,9 +801,9 @@ export const AreasView = () => {
                                   allowsInventory: e.target.checked,
                                 })
                               }
-                              className='rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+                              className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
                             />
-                            <span className='text-xs text-gray-700'>
+                            <span className='text-xs text-gray-700 dark:text-gray-300'>
                               Permite Inventario
                             </span>
                           </label>
@@ -812,7 +812,7 @@ export const AreasView = () => {
                           <button
                             type='button'
                             onClick={() => setEditingAssignment(null)}
-                            className='px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-100'
+                            className='px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-100'
                           >
                             Cancelar
                           </button>
@@ -826,7 +826,7 @@ export const AreasView = () => {
                         </div>
                       </form>
                     ) : (
-                      <div className='grid grid-cols-3 gap-2 text-sm text-gray-600'>
+                      <div className='grid grid-cols-3 gap-2 text-sm text-gray-600 dark:text-gray-400'>
                         {pivot.location && (
                           <div className='flex items-center gap-1'>
                             <DynamicIcon
@@ -858,7 +858,7 @@ export const AreasView = () => {
               })}
             </div>
           ) : (
-            <div className='text-center py-8 text-gray-500'>
+            <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
               <DynamicIcon
                 name='Unlink'
                 className='w-12 h-12 mx-auto mb-3 text-gray-300'
@@ -867,7 +867,7 @@ export const AreasView = () => {
             </div>
           )}
 
-          <div className='flex justify-end pt-4 border-t border-gray-200'>
+          <div className='flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700'>
             <button
               onClick={() => {
                 setShowAssignmentsModal(false);

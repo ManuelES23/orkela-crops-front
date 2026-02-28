@@ -128,9 +128,12 @@ const PositionFormModal = ({
         department_id: position.departmentId || position.department_id || "",
         min_salary: position.minSalary || position.min_salary || "",
         max_salary: position.maxSalary || position.max_salary || "",
-        hierarchy_level: String(position.hierarchyLevel ?? position.hierarchy_level ?? 7),
+        hierarchy_level: String(
+          position.hierarchyLevel ?? position.hierarchy_level ?? 7,
+        ),
         can_approve: position.canApprove ?? position.can_approve ?? false,
-        approval_scope: position.approvalScope || position.approval_scope || "own_department",
+        approval_scope:
+          position.approvalScope || position.approval_scope || "own_department",
         is_active: position.isActive ?? position.is_active ?? true,
       });
     } else {
@@ -234,7 +237,7 @@ const PositionFormModal = ({
             type='text'
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             placeholder='Ej: Gerente de Operaciones'
             required
           />
@@ -250,7 +253,7 @@ const PositionFormModal = ({
             onChange={(e) =>
               setFormData({ ...formData, description: e.target.value })
             }
-            className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             rows={3}
             placeholder='Descripción de las responsabilidades del puesto...'
           />
@@ -275,7 +278,7 @@ const PositionFormModal = ({
                 onChange={(e) =>
                   setFormData({ ...formData, min_salary: e.target.value })
                 }
-                className='w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
                 placeholder='0.00'
               />
             </div>
@@ -297,7 +300,7 @@ const PositionFormModal = ({
                 onChange={(e) =>
                   setFormData({ ...formData, max_salary: e.target.value })
                 }
-                className='w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
                 placeholder='0.00'
               />
             </div>
@@ -321,7 +324,7 @@ const PositionFormModal = ({
               onChange={(e) =>
                 setFormData({ ...formData, hierarchy_level: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             >
               {Array.isArray(hierarchyLevels) &&
                 hierarchyLevels.map((item) => (
@@ -341,7 +344,7 @@ const PositionFormModal = ({
               onChange={(e) =>
                 setFormData({ ...formData, can_approve: e.target.checked })
               }
-              className='w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500'
+              className='w-4 h-4 text-indigo-600 border-gray-300 dark:border-gray-600 rounded focus:ring-indigo-500'
             />
             <label
               htmlFor='can_approve'
@@ -363,7 +366,7 @@ const PositionFormModal = ({
                 onChange={(e) =>
                   setFormData({ ...formData, approval_scope: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
               >
                 <option value='own_department'>Solo su departamento</option>
                 <option value='child_departments'>Departamento e hijos</option>
@@ -382,7 +385,7 @@ const PositionFormModal = ({
             onChange={(e) =>
               setFormData({ ...formData, is_active: e.target.checked })
             }
-            className='w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500'
+            className='w-4 h-4 text-indigo-600 border-gray-300 dark:border-gray-600 rounded focus:ring-indigo-500'
           />
           <label
             htmlFor='pos_is_active'
@@ -397,14 +400,14 @@ const PositionFormModal = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+            className='px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 rounded-lg transition-colors dark:hover:bg-gray-600'
           >
             Cancelar
           </button>
           <button
             type='submit'
             disabled={saving || !formData.enterprise_id}
-            className='px-6 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-lg shadow-lg shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed'
+            className='px-6 py-2 bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-lg shadow-lg shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed'
           >
             {saving ? "Guardando..." : position ? "Actualizar" : "Crear Puesto"}
           </button>
@@ -416,8 +419,14 @@ const PositionFormModal = ({
 
 export const PuestosView = () => {
   const { submodule } = useWorkspace();
-  const { positions, loading, createPosition, updatePosition, deletePosition, getHierarchyLevels } =
-    usePositions();
+  const {
+    positions,
+    loading,
+    createPosition,
+    updatePosition,
+    deletePosition,
+    getHierarchyLevels,
+  } = usePositions();
 
   const { departments, loadDepartments } = useDepartments(false);
   const alert = useAlert();
@@ -544,7 +553,7 @@ export const PuestosView = () => {
       {/* Encabezado */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/25'>
+          <div className='p-3 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Briefcase"}
               className='w-8 h-8 text-white'
@@ -568,7 +577,7 @@ export const PuestosView = () => {
               className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
                 viewMode === "grid"
                   ? "bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <LayoutGrid size={16} />
@@ -579,7 +588,7 @@ export const PuestosView = () => {
               className={`px-3 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition-colors ${
                 viewMode === "list"
                   ? "bg-white dark:bg-gray-600 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <List size={16} />
@@ -589,7 +598,7 @@ export const PuestosView = () => {
 
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5'
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5'
           >
             <Plus className='w-5 h-5' />
             Nuevo Puesto
@@ -610,7 +619,7 @@ export const PuestosView = () => {
               placeholder='Buscar puestos...'
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
+              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
             />
           </div>
           <select
@@ -619,7 +628,7 @@ export const PuestosView = () => {
               setFilterEnterprise(e.target.value);
               setFilterDepartment(""); // Reset departamento
             }}
-            className='px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white min-w-[180px]'
+            className='px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 min-w-[180px]'
           >
             <option value=''>Todas las empresas</option>
             {enterprises.map((ent) => (
@@ -631,7 +640,7 @@ export const PuestosView = () => {
           <select
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
-            className='px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white min-w-[200px]'
+            className='px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 min-w-[200px]'
           >
             <option value=''>Todos los departamentos</option>
             {filteredDepartments.map((dept) => (
@@ -667,7 +676,7 @@ export const PuestosView = () => {
                   className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-600 hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-500 transition-all overflow-hidden group'
                 >
                   {/* Header de la tarjeta con gradiente */}
-                  <div className='relative h-24 bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 p-4'>
+                  <div className='relative h-24 bg-linear-to-br from-indigo-500 via-indigo-600 to-purple-600 p-4'>
                     <div className='absolute top-3 right-3 flex gap-1'>
                       <button
                         onClick={() => handleEdit(position)}
@@ -711,11 +720,13 @@ export const PuestosView = () => {
                           </span>
                         )}
                       </div>
-                      {(position.hierarchyLabel || position.hierarchy_label) && (
+                      {(position.hierarchyLabel ||
+                        position.hierarchy_label) && (
                         <div className='flex items-center gap-1.5 mb-1'>
                           <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs rounded-full font-medium'>
                             <Crown size={10} />
-                            {position.hierarchyLabel || position.hierarchy_label}
+                            {position.hierarchyLabel ||
+                              position.hierarchy_label}
                           </span>
                           {(position.canApprove ?? position.can_approve) && (
                             <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs rounded-full font-medium'>
@@ -833,7 +844,7 @@ export const PuestosView = () => {
                   >
                     {/* Puesto */}
                     <div className='col-span-3 flex items-center gap-3 min-w-0'>
-                      <div className='shrink-0 w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center'>
+                      <div className='shrink-0 w-10 h-10 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center'>
                         <Briefcase className='w-5 h-5 text-white' />
                       </div>
                       <div className='min-w-0'>
@@ -843,10 +854,12 @@ export const PuestosView = () => {
                         <p className='text-xs text-gray-500 dark:text-gray-400'>
                           {position.code || `#${position.id}`}
                         </p>
-                        {(position.hierarchyLabel || position.hierarchy_label) && (
+                        {(position.hierarchyLabel ||
+                          position.hierarchy_label) && (
                           <p className='text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-0.5'>
                             <Crown size={10} />
-                            {position.hierarchyLabel || position.hierarchy_label}
+                            {position.hierarchyLabel ||
+                              position.hierarchy_label}
                             {(position.canApprove ?? position.can_approve) && (
                               <span className='ml-1 text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5'>
                                 <Shield size={10} /> Aprobador
@@ -934,7 +947,7 @@ export const PuestosView = () => {
           )}
         </AnimatePresence>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-700'>
+        <div className='text-center py-20 bg-linear-to-br from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-700'>
           <div className='inline-block p-6 bg-white dark:bg-gray-800 rounded-full shadow-lg mb-6'>
             <Briefcase className='w-16 h-16 text-indigo-600' />
           </div>
@@ -946,7 +959,7 @@ export const PuestosView = () => {
           </p>
           <button
             onClick={handleCreate}
-            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/30 transition-all hover:shadow-xl hover:shadow-indigo-600/40 font-semibold'
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/30 transition-all hover:shadow-xl hover:shadow-indigo-600/40 font-semibold'
           >
             <Plus className='w-5 h-5' />
             Crear Primer Puesto

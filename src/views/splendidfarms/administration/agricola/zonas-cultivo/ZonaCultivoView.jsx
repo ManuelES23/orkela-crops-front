@@ -135,10 +135,10 @@ const ZonaCultivoView = () => {
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               Zonas de Cultivo
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {zonas?.length || 0} zonas registradas
             </p>
           </div>
@@ -160,7 +160,7 @@ const ZonaCultivoView = () => {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder='Buscar por nombre o ubicación...'
-          className='w-full md:w-96 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+          className='w-full md:w-96 px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
         />
       </div>
 
@@ -173,7 +173,7 @@ const ZonaCultivoView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className={`group flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-500/5 transition-all ${
+              className={`group flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-emerald-200 dark:border-gray-700 hover:shadow-lg hover:shadow-emerald-500/5 transition-all ${
                 !zona.is_active ? "opacity-60" : ""
               }`}
             >
@@ -183,16 +183,16 @@ const ZonaCultivoView = () => {
                 </div>
                 <div>
                   <div className='flex items-center gap-2'>
-                    <h3 className='font-semibold text-gray-900'>
+                    <h3 className='font-semibold text-gray-900 dark:text-white'>
                       {zona.nombre}
                     </h3>
                     {!zona.is_active && (
-                      <span className='px-2 py-0.5 text-xs bg-gray-100 text-gray-500 rounded-full'>
+                      <span className='px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-full'>
                         Inactiva
                       </span>
                     )}
                   </div>
-                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500'>
+                  <div className='flex flex-wrap items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400'>
                     {zona.ubicacion && (
                       <span className='flex items-center gap-1'>
                         <MapPin className='w-3 h-3' />
@@ -229,13 +229,13 @@ const ZonaCultivoView = () => {
         </div>
       ) : (
         <div className='text-center py-16'>
-          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center'>
+          <div className='w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center'>
             <MapPin className='w-10 h-10 text-gray-400' />
           </div>
-          <h3 className='text-xl font-semibold text-gray-900 mb-2'>
+          <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
             {busqueda ? "Sin resultados" : "No hay zonas"}
           </h3>
-          <p className='text-gray-500 mb-6'>
+          <p className='text-gray-500 dark:text-gray-400 mb-6'>
             {busqueda
               ? "No se encontraron zonas que coincidan con tu búsqueda"
               : "Comienza agregando tu primera zona de cultivo"}

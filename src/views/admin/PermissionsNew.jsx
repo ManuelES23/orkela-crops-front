@@ -296,14 +296,14 @@ const Permissions = () => {
           : loading
           ? "cursor-wait"
           : "cursor-pointer hover:bg-gray-100"
-      } ${checked ? "text-blue-600" : "text-gray-500"}`}
+      } ${checked ? "text-blue-600" : "text-gray-500 dark:text-gray-400"}`}
     >
       {loading ? (
         <Loader2 className='w-4 h-4 animate-spin' />
       ) : checked ? (
         <Check className='w-4 h-4' />
       ) : (
-        <div className='w-4 h-4 border-2 border-gray-300 rounded' />
+        <div className='w-4 h-4 border-2 border-gray-300 dark:border-gray-600 rounded' />
       )}
       {label && <span className='text-sm'>{label}</span>}
     </button>
@@ -314,7 +314,7 @@ const Permissions = () => {
     const userSubmodulePermissions = getSubmodulePermissions(submodule.id);
 
     return (
-      <div className='pl-12 py-2 border-t border-gray-100'>
+      <div className='pl-12 py-2 border-t border-gray-100 dark:border-gray-700'>
         <div className='flex flex-wrap gap-2'>
           {permTypes.map((permType) => {
             const userPerm = userSubmodulePermissions.find(
@@ -333,7 +333,7 @@ const Permissions = () => {
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                   isGranted
                     ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
                 } ${actionLoading[loadingKey] ? "opacity-50" : ""}`}
               >
                 {actionLoading[loadingKey] ? (
@@ -358,10 +358,10 @@ const Permissions = () => {
           <Shield className='w-6 h-6 text-blue-600' />
         </div>
         <div>
-          <h1 className='text-2xl font-bold text-gray-900'>
+          <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
             Permisos Jerárquicos
           </h1>
-          <p className='text-gray-500'>
+          <p className='text-gray-500 dark:text-gray-400'>
             Gestiona los permisos de acceso: Empresa → Aplicación → Módulo →
             Submódulo → Permisos
           </p>
@@ -370,9 +370,9 @@ const Permissions = () => {
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-6'>
         {/* Panel de usuarios */}
-        <div className='lg:col-span-4 bg-white rounded-xl shadow-sm border border-gray-200'>
-          <div className='p-4 border-b border-gray-200'>
-            <h2 className='text-lg font-semibold text-gray-800 flex items-center gap-2 mb-3'>
+        <div className='lg:col-span-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700'>
+          <div className='p-4 border-b border-gray-200 dark:border-gray-700'>
+            <h2 className='text-lg font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3'>
               <Users className='w-5 h-5 text-blue-600' />
               Usuarios
             </h2>
@@ -383,7 +383,7 @@ const Permissions = () => {
                 placeholder='Buscar usuario...'
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
               />
             </div>
           </div>
@@ -394,7 +394,7 @@ const Permissions = () => {
                 <Loader2 className='w-6 h-6 animate-spin text-blue-600' />
               </div>
             ) : filteredUsers.length === 0 ? (
-              <div className='p-4 text-center text-gray-500'>
+              <div className='p-4 text-center text-gray-500 dark:text-gray-400'>
                 No se encontraron usuarios
               </div>
             ) : (
@@ -402,7 +402,7 @@ const Permissions = () => {
                 <button
                   key={user.id}
                   onClick={() => setSelectedUser(user)}
-                  className={`w-full p-4 text-left border-b border-gray-100 hover:bg-gray-50 transition-colors ${
+                  className={`w-full p-4 text-left border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
                     selectedUser?.id === user.id
                       ? "bg-blue-50 border-l-4 border-l-blue-600"
                       : ""
@@ -413,10 +413,10 @@ const Permissions = () => {
                       {user.name?.charAt(0)?.toUpperCase() || "U"}
                     </div>
                     <div className='flex-1 min-w-0'>
-                      <p className='font-medium text-gray-900 truncate'>
+                      <p className='font-medium text-gray-900 dark:text-white truncate'>
                         {user.name}
                       </p>
-                      <p className='text-sm text-gray-500 truncate'>
+                      <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
                         {user.email}
                       </p>
                     </div>
@@ -431,16 +431,16 @@ const Permissions = () => {
         </div>
 
         {/* Panel de permisos */}
-        <div className='lg:col-span-8 bg-white rounded-xl shadow-sm border border-gray-200'>
+        <div className='lg:col-span-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700'>
           {!selectedUser ? (
             <div className='flex flex-col items-center justify-center h-full p-8 text-center'>
-              <div className='p-4 bg-gray-100 rounded-full mb-4'>
+              <div className='p-4 bg-gray-100 dark:bg-gray-700 rounded-full mb-4'>
                 <User className='w-12 h-12 text-gray-400' />
               </div>
-              <h3 className='text-lg font-medium text-gray-700 mb-2'>
+              <h3 className='text-lg font-medium text-gray-700 dark:text-gray-300 mb-2'>
                 Selecciona un usuario
               </h3>
-              <p className='text-gray-500 max-w-md'>
+              <p className='text-gray-500 dark:text-gray-400 max-w-md'>
                 Selecciona un usuario de la lista para gestionar sus permisos de
                 acceso a empresas, aplicaciones, módulos y submódulos.
               </p>
@@ -448,17 +448,17 @@ const Permissions = () => {
           ) : (
             <>
               {/* Header del usuario seleccionado */}
-              <div className='p-4 border-b border-gray-200 bg-linear-to-r from-blue-50 to-white'>
+              <div className='p-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-white dark:from-gray-800 dark:to-gray-800'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-3'>
                     <div className='w-12 h-12 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-lg'>
                       {selectedUser.name?.charAt(0)?.toUpperCase() || "U"}
                     </div>
                     <div>
-                      <h3 className='text-lg font-semibold text-gray-900'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
                         {selectedUser.name}
                       </h3>
-                      <p className='text-sm text-gray-500'>
+                      <p className='text-sm text-gray-500 dark:text-gray-400'>
                         {selectedUser.email}
                       </p>
                     </div>
@@ -485,7 +485,7 @@ const Permissions = () => {
                     <Loader2 className='w-6 h-6 animate-spin text-blue-600' />
                   </div>
                 ) : enterprises?.length === 0 ? (
-                  <div className='p-4 text-center text-gray-500'>
+                  <div className='p-4 text-center text-gray-500 dark:text-gray-400'>
                     No hay empresas disponibles
                   </div>
                 ) : (
@@ -497,10 +497,10 @@ const Permissions = () => {
                     return (
                       <div
                         key={enterprise.id}
-                        className='border-b border-gray-100'
+                        className='border-b border-gray-100 dark:border-gray-700'
                       >
                         {/* Fila de Empresa */}
-                        <div className='flex items-center gap-2 p-3 hover:bg-gray-50'>
+                        <div className='flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-700'>
                           <button
                             onClick={() =>
                               handleExpandEnterprise(enterprise.id)
@@ -508,9 +508,9 @@ const Permissions = () => {
                             className='p-1 hover:bg-gray-200 rounded'
                           >
                             {isExpanded ? (
-                              <ChevronDown className='w-5 h-5 text-gray-600' />
+                              <ChevronDown className='w-5 h-5 text-gray-600 dark:text-gray-400' />
                             ) : (
-                              <ChevronRight className='w-5 h-5 text-gray-600' />
+                              <ChevronRight className='w-5 h-5 text-gray-600 dark:text-gray-400' />
                             )}
                           </button>
 
@@ -519,10 +519,10 @@ const Permissions = () => {
                           </div>
 
                           <div className='flex-1'>
-                            <p className='font-medium text-gray-900'>
+                            <p className='font-medium text-gray-900 dark:text-white'>
                               {enterprise.name}
                             </p>
-                            <p className='text-xs text-gray-500'>
+                            <p className='text-xs text-gray-500 dark:text-gray-400'>
                               {enterprise.slug}
                             </p>
                           </div>
@@ -557,7 +557,7 @@ const Permissions = () => {
                                 return (
                                   <div key={app.id} className='pl-6'>
                                     {/* Fila de Aplicación */}
-                                    <div className='flex items-center gap-2 p-3 hover:bg-gray-50 border-l-2 border-blue-200'>
+                                    <div className='flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-l-2 border-blue-200 dark:border-gray-700'>
                                       <button
                                         onClick={() =>
                                           setExpandedApplications((prev) => ({
@@ -568,9 +568,9 @@ const Permissions = () => {
                                         className='p-1 hover:bg-gray-200 rounded'
                                       >
                                         {appIsExpanded ? (
-                                          <ChevronDown className='w-4 h-4 text-gray-600' />
+                                          <ChevronDown className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                         ) : (
-                                          <ChevronRight className='w-4 h-4 text-gray-600' />
+                                          <ChevronRight className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                         )}
                                       </button>
 
@@ -579,7 +579,7 @@ const Permissions = () => {
                                       </div>
 
                                       <div className='flex-1'>
-                                        <p className='font-medium text-gray-800'>
+                                        <p className='font-medium text-gray-800 dark:text-white'>
                                           {app.name}
                                         </p>
                                       </div>
@@ -621,7 +621,7 @@ const Permissions = () => {
                                                 className='pl-6'
                                               >
                                                 {/* Fila de Módulo */}
-                                                <div className='flex items-center gap-2 p-3 hover:bg-gray-50 border-l-2 border-purple-200'>
+                                                <div className='flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-l-2 border-purple-200 dark:border-gray-700'>
                                                   <button
                                                     onClick={() =>
                                                       setExpandedModules(
@@ -635,9 +635,9 @@ const Permissions = () => {
                                                     className='p-1 hover:bg-gray-200 rounded'
                                                   >
                                                     {modIsExpanded ? (
-                                                      <ChevronDown className='w-4 h-4 text-gray-600' />
+                                                      <ChevronDown className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                                     ) : (
-                                                      <ChevronRight className='w-4 h-4 text-gray-600' />
+                                                      <ChevronRight className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                                     )}
                                                   </button>
 
@@ -652,7 +652,7 @@ const Permissions = () => {
                                                   </div>
 
                                                   <div className='flex-1'>
-                                                    <p className='font-medium text-gray-800'>
+                                                    <p className='font-medium text-gray-800 dark:text-white'>
                                                       {module.name}
                                                     </p>
                                                   </div>
@@ -712,7 +712,7 @@ const Permissions = () => {
                                                                 className='pl-6'
                                                               >
                                                                 {/* Fila de Submódulo */}
-                                                                <div className='flex items-center gap-2 p-3 hover:bg-gray-50 border-l-2 border-green-200'>
+                                                                <div className='flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-l-2 border-green-200 dark:border-gray-700'>
                                                                   <button
                                                                     onClick={() =>
                                                                       setExpandedSubmodules(
@@ -734,9 +734,9 @@ const Permissions = () => {
                                                                     }
                                                                   >
                                                                     {subIsExpanded ? (
-                                                                      <ChevronDown className='w-4 h-4 text-gray-600' />
+                                                                      <ChevronDown className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                                                     ) : (
-                                                                      <ChevronRight className='w-4 h-4 text-gray-600' />
+                                                                      <ChevronRight className='w-4 h-4 text-gray-600 dark:text-gray-400' />
                                                                     )}
                                                                   </button>
 
@@ -751,7 +751,7 @@ const Permissions = () => {
                                                                   </div>
 
                                                                   <div className='flex-1'>
-                                                                    <p className='font-medium text-gray-800'>
+                                                                    <p className='font-medium text-gray-800 dark:text-white'>
                                                                       {
                                                                         submodule.name
                                                                       }
@@ -764,7 +764,7 @@ const Permissions = () => {
                                                                         submodule
                                                                       )
                                                                     }
-                                                                    className='p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors'
+                                                                    className='p-1.5 text-gray-500 dark:text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors'
                                                                     title='Gestionar tipos de permisos'
                                                                   >
                                                                     <Settings className='w-4 h-4' />
@@ -810,7 +810,7 @@ const Permissions = () => {
                                                                           height: 0,
                                                                           opacity: 0,
                                                                         }}
-                                                                        className='overflow-hidden bg-gray-50 border-l-2 border-orange-200 ml-6'
+                                                                        className='overflow-hidden bg-gray-50 dark:bg-gray-800/50 border-l-2 border-orange-200 ml-6'
                                                                       >
                                                                         {renderSubmodulePermissions(
                                                                           submodule,
@@ -862,16 +862,16 @@ const Permissions = () => {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className='bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[80vh] overflow-hidden'
+              className='bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-lg w-full max-h-[80vh] overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header del modal */}
-              <div className='p-4 border-b border-gray-200 flex items-center justify-between bg-linear-to-r from-blue-50 to-white'>
+              <div className='p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between bg-linear-to-r from-blue-50 to-white dark:from-gray-800 dark:to-gray-800'>
                 <div>
-                  <h3 className='text-lg font-semibold text-gray-900'>
+                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
                     Tipos de Permisos
                   </h3>
-                  <p className='text-sm text-gray-500'>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
                     {selectedSubmoduleForPermission.name}
                   </p>
                 </div>
@@ -879,7 +879,7 @@ const Permissions = () => {
                   onClick={() => setShowPermissionTypeModal(false)}
                   className='p-2 hover:bg-gray-100 rounded-lg transition-colors'
                 >
-                  <X className='w-5 h-5 text-gray-500' />
+                  <X className='w-5 h-5 text-gray-500 dark:text-gray-400' />
                 </button>
               </div>
 
@@ -888,20 +888,20 @@ const Permissions = () => {
                 {/* Lista de permisos existentes */}
                 <div className='space-y-2 mb-4'>
                   {permissionTypes?.length === 0 ? (
-                    <p className='text-gray-500 text-center py-4'>
+                    <p className='text-gray-500 dark:text-gray-400 text-center py-4'>
                       No hay tipos de permisos definidos
                     </p>
                   ) : (
                     permissionTypes?.map((permType) => (
                       <div
                         key={permType.id}
-                        className='flex items-center justify-between p-3 bg-gray-50 rounded-lg'
+                        className='flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg'
                       >
                         <div>
-                          <p className='font-medium text-gray-800'>
+                          <p className='font-medium text-gray-800 dark:text-white'>
                             {permType.name}
                           </p>
-                          <p className='text-xs text-gray-500'>
+                          <p className='text-xs text-gray-500 dark:text-gray-400'>
                             Slug: {permType.slug}
                             {permType.description &&
                               ` • ${permType.description}`}
@@ -921,8 +921,8 @@ const Permissions = () => {
                 </div>
 
                 {/* Formulario para agregar nuevo */}
-                <div className='border-t border-gray-200 pt-4'>
-                  <h4 className='text-sm font-medium text-gray-700 mb-3'>
+                <div className='border-t border-gray-200 dark:border-gray-700 pt-4'>
+                  <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
                     Agregar nuevo tipo de permiso
                   </h4>
                   <div className='space-y-3'>
@@ -937,7 +937,7 @@ const Permissions = () => {
                             slug: e.target.value,
                           }))
                         }
-                        className='px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                        className='px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                       />
                       <input
                         type='text'
@@ -949,7 +949,7 @@ const Permissions = () => {
                             name: e.target.value,
                           }))
                         }
-                        className='px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                        className='px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                       />
                     </div>
                     <input
@@ -962,7 +962,7 @@ const Permissions = () => {
                           description: e.target.value,
                         }))
                       }
-                      className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                     />
                     <button
                       onClick={handleAddPermissionType}

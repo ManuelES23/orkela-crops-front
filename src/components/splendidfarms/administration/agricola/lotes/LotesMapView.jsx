@@ -132,7 +132,7 @@ export const LotesMapView = ({
   return (
     <motion.div
       layout
-      className={`relative bg-white rounded-2xl shadow-lg overflow-hidden ${
+      className={`relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden ${
         isExpanded ? "fixed inset-4 z-50" : ""
       } ${className}`}
     >
@@ -184,8 +184,8 @@ export const LotesMapView = ({
       </div>
 
       {/* Filtros */}
-      <div className='p-3 border-b border-gray-100 bg-gray-50 flex flex-wrap items-center gap-2'>
-        <span className='text-sm font-medium text-gray-600 flex items-center gap-1'>
+      <div className='p-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-wrap items-center gap-2'>
+        <span className='text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1'>
           <Layers className='w-4 h-4' />
           Filtrar:
         </span>
@@ -194,7 +194,7 @@ export const LotesMapView = ({
           className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
             !filtroProductor
               ? "bg-green-600 text-white"
-              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 border border-gray-200 dark:border-gray-700"
           }`}
         >
           Todos
@@ -210,7 +210,7 @@ export const LotesMapView = ({
               className={`px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-2 ${
                 filtroProductor === prod.id
                   ? "text-white"
-                  : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 border border-gray-200 dark:border-gray-700"
               }`}
               style={
                 filtroProductor === prod.id
@@ -237,13 +237,13 @@ export const LotesMapView = ({
           style={{ zIndex: 1 }}
         >
           {/* Toggle de tipo de mapa */}
-          <div className='absolute top-3 right-3 z-1000 bg-white rounded-lg shadow-lg overflow-hidden'>
+          <div className='absolute top-3 right-3 z-1000 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden'>
             <button
               onClick={() => setTipoMapa("satelital")}
               className={`px-3 py-2 text-xs font-medium transition-colors ${
                 tipoMapa === "satelital"
                   ? "bg-green-600 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Satélite
@@ -253,7 +253,7 @@ export const LotesMapView = ({
               className={`px-3 py-2 text-xs font-medium transition-colors ${
                 tipoMapa === "calles"
                   ? "bg-green-600 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Calles
@@ -263,7 +263,7 @@ export const LotesMapView = ({
               className={`px-3 py-2 text-xs font-medium transition-colors ${
                 tipoMapa === "terreno"
                   ? "bg-green-600 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Terreno
@@ -273,7 +273,7 @@ export const LotesMapView = ({
               className={`px-3 py-2 text-xs font-medium transition-colors ${
                 tipoMapa === "hibrido"
                   ? "bg-green-600 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Híbrido
@@ -340,10 +340,10 @@ export const LotesMapView = ({
             <div className='absolute inset-0 z-500 flex items-center justify-center pointer-events-none'>
               <div className='bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-6 text-center max-w-sm pointer-events-auto'>
                 <MapIcon className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                <p className='font-medium text-gray-900'>
+                <p className='font-medium text-gray-900 dark:text-white'>
                   No hay lotes con ubicación
                 </p>
-                <p className='text-sm text-gray-500 mt-1'>
+                <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
                   Edita un lote y dibuja su área en el mapa para verlo aquí
                 </p>
               </div>
@@ -376,17 +376,17 @@ export const LotesMapView = ({
                 >
                   <Popup>
                     <div className='min-w-[200px]'>
-                      <div className='flex items-center gap-2 mb-2 pb-2 border-b border-gray-100'>
+                      <div className='flex items-center gap-2 mb-2 pb-2 border-b border-gray-100 dark:border-gray-700'>
                         <span className='px-2 py-0.5 bg-green-600 text-white text-xs rounded-full font-mono font-bold'>
                           #{lote.numero_lote}
                         </span>
-                        <span className='font-semibold text-gray-900'>
+                        <span className='font-semibold text-gray-900 dark:text-white'>
                           {lote.nombre}
                         </span>
                       </div>
 
                       {lote.productor && (
-                        <div className='flex items-center gap-2 text-sm text-gray-600 mb-2'>
+                        <div className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-2'>
                           <User className='w-4 h-4' />
                           <span>
                             {lote.productor.nombre}{" "}
@@ -406,7 +406,7 @@ export const LotesMapView = ({
                           </span>
                         </div>
                         {lote.tipo_suelo && (
-                          <span className='text-gray-500'>
+                          <span className='text-gray-500 dark:text-gray-400'>
                             {lote.tipo_suelo}
                           </span>
                         )}
@@ -461,9 +461,9 @@ export const LotesMapView = ({
 
       {/* Leyenda */}
       {totalLotesConMapa > 0 && productores.length > 1 && (
-        <div className='p-3 border-t border-gray-100 bg-gray-50'>
+        <div className='p-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <div className='flex flex-wrap items-center gap-4 text-sm'>
-            <span className='font-medium text-gray-600'>Leyenda:</span>
+            <span className='font-medium text-gray-600 dark:text-gray-400'>Leyenda:</span>
             {productores.map((prod) => {
               const color = colorPorProductor.get(prod.id);
               const count = lotes.filter(
@@ -481,7 +481,7 @@ export const LotesMapView = ({
                       border: `2px solid ${color.stroke}`,
                     }}
                   />
-                  <span className='text-gray-700'>
+                  <span className='text-gray-700 dark:text-gray-300'>
                     {prod.nombre} ({count})
                   </span>
                 </div>

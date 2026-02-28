@@ -274,9 +274,9 @@ const Modules = () => {
           <div className='p-2 bg-blue-100 rounded-lg'>
             <Layers className='w-6 h-6 text-blue-600' />
           </div>
-          <h1 className='text-2xl font-bold text-gray-800'>Módulos</h1>
+          <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>Módulos</h1>
         </div>
-        <p className='text-gray-600 ml-12'>
+        <p className='text-gray-600 dark:text-gray-400 ml-12'>
           Gestiona los módulos de cada aplicación
         </p>
       </div>
@@ -290,7 +290,7 @@ const Modules = () => {
             placeholder='Buscar módulos...'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+            className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
           />
         </div>
 
@@ -300,7 +300,7 @@ const Modules = () => {
             setFilterEnterprise(e.target.value);
             setFilterApplication(""); // Reset application filter when enterprise changes
           }}
-          className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+          className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
         >
           <option value=''>Todas las empresas</option>
           {enterprises?.map((ent) => (
@@ -313,7 +313,7 @@ const Modules = () => {
         <select
           value={filterApplication}
           onChange={(e) => setFilterApplication(e.target.value)}
-          className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+          className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
         >
           <option value=''>Todas las aplicaciones</option>
           {filteredApplications?.map((app) => (
@@ -339,9 +339,9 @@ const Modules = () => {
 
       {/* Modules Grid */}
       {filteredModules.length === 0 ? (
-        <div className='text-center py-12 bg-gray-50 rounded-lg'>
+        <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
           <LayoutGrid className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-          <p className='text-gray-500 text-lg'>No hay módulos registrados</p>
+          <p className='text-gray-500 dark:text-gray-400 text-lg'>No hay módulos registrados</p>
           <p className='text-gray-400 text-sm mt-1'>
             Comienza creando un nuevo módulo
           </p>
@@ -356,15 +356,15 @@ const Modules = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.1 }}
-                className='bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
+                className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group'
               >
                 {/* Hierarchy Breadcrumb */}
-                <div className='px-4 py-3 bg-linear-to-r from-slate-50 to-gray-50 border-b border-gray-100'>
+                <div className='px-4 py-3 bg-linear-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-700 border-b border-gray-100 dark:border-gray-700'>
                   <div className='flex items-center gap-1.5 text-xs'>
                     {/* Enterprise */}
                     {appData?.enterprise && (
                       <>
-                        <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-purple-200 shadow-sm'>
+                        <div className='flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-purple-900/50 rounded-md border border-purple-200 dark:border-purple-700 shadow-sm'>
                           <div className='w-1.5 h-1.5 bg-purple-500 rounded-full'></div>
                           <span className='font-medium text-purple-700'>
                             {appData.enterprise.name}
@@ -376,7 +376,7 @@ const Modules = () => {
 
                     {/* Application */}
                     {appData && (
-                      <div className='flex items-center gap-1.5 px-2 py-1 bg-white rounded-md border border-blue-200 shadow-sm'>
+                      <div className='flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-blue-900/50 rounded-md border border-blue-200 dark:border-blue-700 shadow-sm'>
                         <FolderKanban className='w-3.5 h-3.5 text-blue-600' />
                         <span className='font-medium text-blue-700'>
                           {appData.name}
@@ -387,7 +387,7 @@ const Modules = () => {
                 </div>
 
                 {/* Card Header with Module Info */}
-                <div className='p-5 border-b border-gray-100'>
+                <div className='p-5 border-b border-gray-100 dark:border-gray-700'>
                   <div className='flex items-start justify-between mb-3'>
                     <div className='flex items-start gap-3 flex-1'>
                       <div className='p-3 bg-linear-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm group-hover:shadow-md transition-shadow'>
@@ -397,10 +397,10 @@ const Modules = () => {
                         />
                       </div>
                       <div className='flex-1'>
-                        <h3 className='font-bold text-gray-800 text-lg mb-1'>
+                        <h3 className='font-bold text-gray-800 dark:text-white text-lg mb-1'>
                           {module.name}
                         </h3>
-                        <p className='text-xs text-gray-500 font-mono bg-gray-50 px-2 py-0.5 rounded inline-block'>
+                        <p className='text-xs text-gray-500 dark:text-gray-400 font-mono bg-gray-50 dark:bg-gray-800/50 px-2 py-0.5 rounded inline-block'>
                           {module.slug}
                         </p>
                       </div>
@@ -408,8 +408,8 @@ const Modules = () => {
                     <span
                       className={`px-2.5 py-1 text-xs font-semibold rounded-full shrink-0 ${
                         module.is_active
-                          ? "bg-green-100 text-green-700 border border-green-200"
-                          : "bg-gray-100 text-gray-600 border border-gray-200"
+                          ? "bg-green-100 text-green-700 border border-green-200 dark:border-gray-700"
+                          : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700"
                       }`}
                     >
                       {module.is_active ? "Activo" : "Inactivo"}
@@ -418,14 +418,14 @@ const Modules = () => {
 
                   {/* Description */}
                   {module.description && (
-                    <p className='text-sm text-gray-600 leading-relaxed line-clamp-2 mb-3'>
+                    <p className='text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-2 mb-3'>
                       {module.description}
                     </p>
                   )}
 
                   {/* Path */}
                   {module.path && (
-                    <div className='flex items-center gap-2 text-xs text-gray-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200'>
+                    <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200'>
                       <Folder className='w-4 h-4 text-slate-400' />
                       <code className='font-mono text-slate-700'>
                         {module.path}
@@ -435,18 +435,18 @@ const Modules = () => {
                 </div>
 
                 {/* Card Stats */}
-                <div className='px-5 py-3 bg-linear-to-r from-gray-50 to-slate-50'>
+                <div className='px-5 py-3 bg-linear-to-r from-gray-50 to-slate-50 dark:from-gray-800 dark:to-gray-700'>
                   <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-2 text-sm'>
-                      <div className='p-1.5 bg-white rounded-lg border border-gray-200'>
+                      <div className='p-1.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
                         <LayoutGrid className='w-4 h-4 text-indigo-600' />
                       </div>
-                      <span className='text-gray-700 font-medium'>
+                      <span className='text-gray-700 dark:text-gray-300 font-medium'>
                         {module.submodules_count ||
                           module.submodules?.length ||
                           0}
                       </span>
-                      <span className='text-gray-500'>
+                      <span className='text-gray-500 dark:text-gray-400'>
                         {(module.submodules_count ||
                           module.submodules?.length ||
                           0) === 1
@@ -456,7 +456,7 @@ const Modules = () => {
                     </div>
                     <div className='flex items-center gap-1 text-xs text-gray-400'>
                       <span>Orden:</span>
-                      <span className='font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200'>
+                      <span className='font-semibold text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-700 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700'>
                         {module.order || 0}
                       </span>
                     </div>
@@ -464,12 +464,12 @@ const Modules = () => {
                 </div>
 
                 {/* Card Footer */}
-                <div className='px-4 py-3 bg-white border-t border-gray-100 flex justify-end gap-2'>
+                <div className='px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-2'>
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => openEditModal(module)}
-                    className='flex items-center gap-1.5 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200'
+                    className='flex items-center gap-1.5 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:border-gray-700'
                     title='Editar'
                   >
                     <Edit className='w-4 h-4' />
@@ -479,7 +479,7 @@ const Modules = () => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => handleDeleteModule(module)}
-                    className='flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                    className='flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                     title='Eliminar'
                   >
                     <Trash2 className='w-4 h-4' />

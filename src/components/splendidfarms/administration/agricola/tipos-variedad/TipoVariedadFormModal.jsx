@@ -54,23 +54,23 @@ export const TipoVariedadFormModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className='bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden'
+          className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden'
           onClick={(e) => e.stopPropagation()}
         >
           {/* Encabezado con gradiente */}
-          <div className='bg-linear-to-r from-green-50 to-green-100 px-6 py-5 border-b border-green-200'>
+          <div className='bg-linear-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700 px-6 py-5 border-b border-green-200 dark:border-gray-700'>
             <div className='flex items-center justify-between'>
               <div className='flex items-center gap-3'>
                 <div className='p-2 bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg'>
                   <Tag className='w-6 h-6 text-white' />
                 </div>
                 <div>
-                  <h2 className='text-2xl font-bold text-gray-900'>
+                  <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
                     {tipo
                       ? "Editar Tipo de Variedad"
                       : "Nuevo Tipo de Variedad"}
                   </h2>
-                  <p className='text-sm text-gray-600 mt-0.5'>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 mt-0.5'>
                     {tipo
                       ? "Actualiza los datos del tipo de variedad"
                       : "Registra un nuevo tipo o subtipo de variedad"}
@@ -79,7 +79,7 @@ export const TipoVariedadFormModal = ({
               </div>
               <button
                 onClick={onClose}
-                className='text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-white rounded-lg'
+                className='text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg'
               >
                 <X className='w-6 h-6' />
               </button>
@@ -93,7 +93,7 @@ export const TipoVariedadFormModal = ({
           >
             <div className='space-y-5'>
               {/* Información */}
-              <div className='bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3'>
+              <div className='bg-blue-50 border border-blue-200 dark:border-gray-700 rounded-lg p-4 flex gap-3'>
                 <Info className='w-5 h-5 text-blue-600 shrink-0 mt-0.5' />
                 <div className='flex-1'>
                   <p className='text-sm text-blue-900 font-medium mb-1'>
@@ -110,7 +110,7 @@ export const TipoVariedadFormModal = ({
 
               {/* Variedad */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                   Variedad <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -122,7 +122,7 @@ export const TipoVariedadFormModal = ({
                     value={formulario.variedad_id}
                     onChange={handleChange}
                     required
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all'
+                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all'
                   >
                     <option value=''>Seleccionar variedad</option>
                     {variedades?.map((variedad) => (
@@ -133,7 +133,7 @@ export const TipoVariedadFormModal = ({
                   </select>
                 </div>
                 {variedadSeleccionada && (
-                  <p className='text-xs text-gray-500 mt-1.5 ml-1'>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1.5 ml-1'>
                     Tipo de: {variedadSeleccionada.cultivo?.nombre} -{" "}
                     {variedadSeleccionada.nombre}
                   </p>
@@ -142,7 +142,7 @@ export const TipoVariedadFormModal = ({
 
               {/* Nombre del Tipo */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                   Nombre del Tipo <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -156,17 +156,17 @@ export const TipoVariedadFormModal = ({
                     onChange={handleChange}
                     required
                     placeholder='Ej: Overlan, Coppa, Súper Dulce'
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all'
+                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all'
                   />
                 </div>
-                <p className='text-xs text-gray-500 mt-1.5 ml-1'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1.5 ml-1'>
                   Nombre específico del tipo o subtipo de la variedad
                 </p>
               </div>
 
               {/* Descripción */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 mb-2'>
+                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
                   Descripción
                   <span className='text-gray-400 text-xs font-normal ml-2'>
                     (Opcional)
@@ -178,26 +178,26 @@ export const TipoVariedadFormModal = ({
                   onChange={handleChange}
                   rows={3}
                   placeholder='Características o detalles del tipo de variedad...'
-                  className='w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all resize-none'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all resize-none'
                 />
-                <p className='text-xs text-gray-500 mt-1.5 ml-1'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1.5 ml-1'>
                   Información adicional que ayude a identificar este tipo
                 </p>
               </div>
 
               {/* Vista previa (si hay datos) */}
               {formulario.nombre && formulario.variedad_id && (
-                <div className='bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-4'>
+                <div className='bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 dark:border-gray-700 rounded-xl p-4'>
                   <p className='text-xs font-semibold text-green-800 uppercase tracking-wide mb-2'>
                     Vista Previa
                   </p>
                   <div className='space-y-2'>
                     <div className='flex items-center gap-2'>
-                      <span className='text-sm font-semibold text-gray-900'>
+                      <span className='text-sm font-semibold text-gray-900 dark:text-white'>
                         {variedadSeleccionada?.cultivo?.nombre}
                       </span>
                       <span className='text-gray-400'>→</span>
-                      <span className='text-sm font-semibold text-gray-700'>
+                      <span className='text-sm font-semibold text-gray-700 dark:text-gray-300'>
                         {variedadSeleccionada?.nombre}
                       </span>
                       <span className='text-gray-400'>→</span>
@@ -212,12 +212,12 @@ export const TipoVariedadFormModal = ({
           </form>
 
           {/* Footer */}
-          <div className='bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end gap-3'>
+          <div className='bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3'>
             <button
               type='button'
               onClick={onClose}
               disabled={guardando}
-              className='px-6 py-2.5 text-gray-700 hover:bg-gray-200 rounded-xl transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+              className='px-6 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-200 rounded-xl transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
             >
               Cancelar
             </button>

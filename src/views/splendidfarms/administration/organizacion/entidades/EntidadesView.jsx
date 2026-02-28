@@ -147,17 +147,17 @@ export const EntidadesView = () => {
     <div className='container mx-auto px-4 md:px-6 py-6'>
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
+          <div className='p-3 bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg shadow-green-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Building"}
               className='w-8 h-8 text-white'
             />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900'>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Entidades"}
             </h1>
-            <p className='text-gray-600 mt-1'>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
               {entities?.length || 0} entidades registradas
             </p>
           </div>
@@ -165,7 +165,7 @@ export const EntidadesView = () => {
 
         <button
           onClick={openCreateModal}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/20 transition-all'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/20 transition-all'
         >
           <DynamicIcon name='Plus' className='w-5 h-5' />
           Nueva Entidad
@@ -185,13 +185,13 @@ export const EntidadesView = () => {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.03 }}
-                className='bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
+                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-green-300 transition-all overflow-hidden group'
               >
                 <div className='flex items-center gap-4 p-4'>
                   {/* ID Badge */}
-                  <div className='flex-shrink-0'>
-                    <div className='w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 group-hover:border-green-200 transition-colors'>
-                      <span className='text-sm font-bold text-gray-600 group-hover:text-green-600 transition-colors'>
+                  <div className='shrink-0'>
+                    <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 dark:border-gray-700 transition-colors'>
+                      <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-green-600 transition-colors'>
                         #{entity.id}
                       </span>
                     </div>
@@ -199,7 +199,7 @@ export const EntidadesView = () => {
 
                   {/* Icono del tipo de entidad */}
                   {entityType && (
-                    <div className='flex-shrink-0'>
+                    <div className='shrink-0'>
                       <div
                         className='w-16 h-16 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform'
                         style={{ backgroundColor: entityType.color + "20" }}
@@ -216,10 +216,10 @@ export const EntidadesView = () => {
                   {/* Contenido principal */}
                   <div className='flex-1 min-w-0'>
                     <div className='flex items-center gap-2 mb-1'>
-                      <h3 className='text-lg font-semibold text-gray-900 group-hover:text-green-600 transition-colors'>
+                      <h3 className='text-lg font-semibold text-gray-900 dark:text-white group-hover:text-green-600 transition-colors'>
                         {entity.name}
                       </h3>
-                      <span className='text-xs text-gray-500 font-medium'>
+                      <span className='text-xs text-gray-500 dark:text-gray-400 font-medium'>
                         {entity.code}
                       </span>
                       {branch && (
@@ -251,7 +251,7 @@ export const EntidadesView = () => {
                         <Badge variant='error'>Inactiva</Badge>
                       )}
                     </div>
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600'>
+                    <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400'>
                       {entity.description && (
                         <span className='truncate'>{entity.description}</span>
                       )}
@@ -296,17 +296,17 @@ export const EntidadesView = () => {
                   </div>
 
                   {/* Acciones */}
-                  <div className='flex-shrink-0 flex items-center gap-2'>
+                  <div className='shrink-0 flex items-center gap-2'>
                     <button
                       onClick={() => openEditModal(entity)}
-                      className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 font-medium text-sm'
+                      className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 dark:border-gray-700 font-medium text-sm'
                     >
                       <DynamicIcon name='Edit' className='w-4 h-4' />
                       <span className='hidden sm:inline'>Editar</span>
                     </button>
                     <button
                       onClick={() => handleDelete(entity)}
-                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
+                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
                     >
                       <DynamicIcon name='Trash2' className='w-4 h-4' />
                     </button>
@@ -317,19 +317,19 @@ export const EntidadesView = () => {
           })}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
-          <div className='inline-block p-6 bg-white rounded-full shadow-lg mb-6'>
+        <div className='text-center py-20 bg-linear-to-br from-green-50 to-emerald-50 rounded-2xl border-2 border-dashed border-green-300'>
+          <div className='inline-block p-6 bg-white dark:bg-gray-700 rounded-full shadow-lg mb-6'>
             <DynamicIcon name='Building' className='w-16 h-16 text-green-600' />
           </div>
-          <h3 className='text-2xl font-bold text-gray-800 mb-3'>
+          <h3 className='text-2xl font-bold text-gray-800 dark:text-white mb-3'>
             No hay entidades registradas
           </h3>
-          <p className='text-gray-600 mb-8 max-w-md mx-auto'>
+          <p className='text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto'>
             Comienza creando las entidades de tu organización
           </p>
           <button
             onClick={openCreateModal}
-            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/30 transition-all hover:shadow-xl hover:shadow-green-600/40 font-semibold'
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/30 transition-all hover:shadow-xl hover:shadow-green-600/40 font-semibold'
           >
             <DynamicIcon name='Plus' className='w-5 h-5' />
             Crear Primera Entidad
@@ -345,7 +345,7 @@ export const EntidadesView = () => {
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Sucursal *
               </label>
               <select
@@ -353,7 +353,7 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, branchId: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 required
               >
                 <option value=''>Seleccionar...</option>
@@ -367,7 +367,7 @@ export const EntidadesView = () => {
               </select>
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Tipo *
               </label>
               <select
@@ -375,7 +375,7 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, entityTypeId: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 required
               >
                 <option value=''>Seleccionar...</option>
@@ -392,10 +392,10 @@ export const EntidadesView = () => {
 
           <div className='grid grid-cols-2 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Código{" "}
                 {!selected && (
-                  <span className='text-xs text-gray-500'>
+                  <span className='text-xs text-gray-500 dark:text-gray-400'>
                     (generado automáticamente)
                   </span>
                 )}
@@ -409,7 +409,7 @@ export const EntidadesView = () => {
                     code: e.target.value.toUpperCase(),
                   })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
                 placeholder={
                   selected ? formData.code : "Se generará automáticamente"
                 }
@@ -417,7 +417,7 @@ export const EntidadesView = () => {
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Nombre *
               </label>
               <input
@@ -426,7 +426,7 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 placeholder='Invernadero 1'
                 required
               />
@@ -434,7 +434,7 @@ export const EntidadesView = () => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
               Descripción
             </label>
             <textarea
@@ -442,7 +442,7 @@ export const EntidadesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
               placeholder='Descripción de la entidad...'
               rows='2'
             />
@@ -450,7 +450,7 @@ export const EntidadesView = () => {
 
           <div className='grid grid-cols-3 gap-4'>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Ubicación
               </label>
               <input
@@ -459,12 +459,12 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, location: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 placeholder='Sector Norte'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Área (m²)
               </label>
               <input
@@ -474,12 +474,12 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, areaM2: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 placeholder='1500.50'
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                 Responsable
               </label>
               <input
@@ -488,7 +488,7 @@ export const EntidadesView = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, responsible: e.target.value })
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                 placeholder='María García'
               />
             </div>
@@ -501,9 +501,11 @@ export const EntidadesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, isActive: e.target.checked })
               }
-              className='rounded border-gray-300 text-green-600 focus:ring-green-500'
+              className='rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500'
             />
-            <span className='text-sm text-gray-700'>Activa</span>
+            <span className='text-sm text-gray-700 dark:text-gray-300'>
+              Activa
+            </span>
           </label>
 
           <label className='flex items-center gap-2'>
@@ -513,16 +515,16 @@ export const EntidadesView = () => {
               onChange={(e) =>
                 setFormData({ ...formData, isExternal: e.target.checked })
               }
-              className='rounded border-gray-300 text-orange-600 focus:ring-orange-500'
+              className='rounded border-gray-300 dark:border-gray-600 text-orange-600 focus:ring-orange-500'
             />
-            <span className='text-sm text-gray-700'>
+            <span className='text-sm text-gray-700 dark:text-gray-300'>
               Empaque/Bodega Externa
             </span>
           </label>
 
           {formData.isExternal && (
-            <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200'>
-              <h4 className='font-semibold text-gray-900 flex items-center gap-2'>
+            <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200 dark:border-gray-700'>
+              <h4 className='font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
                 <DynamicIcon
                   name='Building2'
                   className='w-4 h-4 text-green-600'
@@ -531,7 +533,7 @@ export const EntidadesView = () => {
               </h4>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Empresa Propietaria *
                 </label>
                 <input
@@ -548,7 +550,7 @@ export const EntidadesView = () => {
 
               <div className='grid grid-cols-3 gap-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Persona de Contacto
                   </label>
                   <input
@@ -565,7 +567,7 @@ export const EntidadesView = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Teléfono de Contacto
                   </label>
                   <input
@@ -579,7 +581,7 @@ export const EntidadesView = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Email de Contacto
                   </label>
                   <input
@@ -596,7 +598,7 @@ export const EntidadesView = () => {
 
               <div className='grid grid-cols-3 gap-4'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Número de Contrato
                   </label>
                   <input
@@ -613,7 +615,7 @@ export const EntidadesView = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Fecha Inicio Contrato
                   </label>
                   <input
@@ -629,7 +631,7 @@ export const EntidadesView = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Fecha Fin Contrato
                   </label>
                   <input
@@ -647,7 +649,7 @@ export const EntidadesView = () => {
               </div>
 
               <div>
-                <label className='block text-sm font-medium text-gray-700 mb-1'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Notas del Contrato
                 </label>
                 <textarea
@@ -667,7 +669,7 @@ export const EntidadesView = () => {
             <button
               type='button'
               onClick={() => setShowModal(false)}
-              className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'
+              className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
             >
               Cancelar
             </button>

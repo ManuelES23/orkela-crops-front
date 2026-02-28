@@ -8,7 +8,7 @@ Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → S
 
 ### 1. Conversión Automática camelCase ↔ snake_case
 
-`fetchAPI()` en [services/api.js](src/services/api.js) convierte automáticamente. **NO convertir manualmente** excepto para `FormData`:
+`fetchAPI()` en [services/api.js](../src/services/api.js) convierte automáticamente. **NO convertir manualmente** excepto para `FormData`:
 
 ```javascript
 // Frontend envía: { firstName: "Juan" }
@@ -17,7 +17,7 @@ Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → S
 
 ### 2. Sistema de Módulos Híbrido
 
-Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](src/components/workspace/ModuleLoader.jsx). Si no existe registro, se usa vista genérica automática:
+Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx). Si no existe registro, se usa vista genérica automática:
 
 ```javascript
 // Splendid Farms
@@ -120,6 +120,25 @@ const {
 // vacationInfo.blockedDates = ['2025-12-25', '2025-12-31', ...] // Días ya solicitados/aprobados
 ```
 
+### usePendingApprovals - Pendientes por Aprobar
+
+```javascript
+import { usePendingApprovals } from "../../hooks/sistema";
+
+const {
+  summary,              // { totalPending, processes[], canApprove }
+  pendingItems,         // Detalles cargados bajo demanda
+  loading,
+  detailsLoading,
+  loadSummary,          // Recargar resumen
+  loadDetails,          // (processCode?) => Cargar detalles
+  refresh,              // Alias de loadSummary
+} = usePendingApprovals();
+
+// summary.processes[] = { processId, code, name, module, pendingCount, route }
+// Se auto-refresca cada 60s
+```
+
 ### useAdminSchedules - Horarios Globales
 
 ```javascript
@@ -179,6 +198,7 @@ import {
   Card,               // Tarjeta contenedora
   Badge,              // Etiqueta de estado
   NotificationsPanel, // Panel de notificaciones (topbar)
+  PendingApprovalsButton, // Botón pendientes por aprobar (topbar)
 } from "../components/sistema";
 ```
 
@@ -216,6 +236,7 @@ useVacationChannel(
 | ----------------------------------------- | ----------------------------------------- |
 | `/api/auth/*`                             | Login, logout, user                       |
 | `/api/profile/*`                          | Perfil, foto, password, vacaciones        |
+| `/api/pending-approvals/*`                | Pendientes por aprobar del usuario        |
 | `/api/notifications/*`                    | Sistema de notificaciones                 |
 | `/api/admin/*`                            | Panel admin (empresas, horarios globales) |
 | `/api/{empresa}/{modulo}/{recurso}`       | Rutas de negocio                          |
@@ -224,6 +245,8 @@ useVacationChannel(
 
 - `/api/profile` - GET/PUT perfil del usuario
 - `/api/profile/vacation-request` - POST solicitar vacaciones
+- `/api/pending-approvals/summary` - GET resumen de pendientes
+- `/api/pending-approvals` - GET detalles de pendientes
 - `/api/notifications` - GET lista de notificaciones
 - `/api/notifications/count` - GET contador no leídas
 - `/api/grupoesplendido/rh/empleados`
@@ -238,8 +261,9 @@ Ubicación: `src/views/sistema/ProfileView.jsx`
 
 Tabs:
 1. **Información Personal** - Ver/editar datos y foto
-2. **Seguridad** - Cambiar contraseña
+2. **Pendientes por Aprobar** - Procesos pendientes de autorización (solo si puede aprobar)
 3. **Vacaciones** - Balance, solicitar, historial (solo si tiene empleado vinculado)
+4. **Seguridad** - Cambiar contraseña
 
 ```javascript
 // El usuario ve sus vacaciones solo si su `user.employee_id` existe
@@ -265,7 +289,7 @@ npm run lint         # ESLint
 
 ## Checklist Nuevos Módulos
 
-1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](src/components/workspace/ModuleLoader.jsx))
+1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx))
 2. Crear vista en `src/views/{empresa}/{modulo}/{submodulo}/`
 3. Crear hook CRUD en `src/hooks/{empresa}/{modulo}/{submodulo}/`
 4. Exportar con named export desde `index.js`
@@ -310,7 +334,7 @@ src/
 ├── hooks/
 │   ├── index.js                # Exporta todos los hooks
 │   ├── admin/                  # useAdminSchedules, useEnterprises
-│   ├── sistema/                # useNotifications, useProfile, useProfileVacations
+│   ├── sistema/                # useNotifications, useProfile, useProfileVacations, usePendingApprovals
 │   └── splendidfarms/          # Hooks por empresa
 ├── services/
 │   ├── api.js                  # fetchAPI con conversión automática

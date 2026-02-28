@@ -207,7 +207,7 @@ export const LoteMapSelector = ({
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg shadow-lg transition-all ${
                   isDrawing
                     ? "bg-green-600 text-white ring-2 ring-green-300"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
+                    : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                 }`}
               >
                 <MousePointer className='w-4 h-4' />
@@ -221,7 +221,7 @@ export const LoteMapSelector = ({
                   <button
                     type='button'
                     onClick={handleUndo}
-                    className='p-2 bg-white text-gray-700 rounded-lg shadow-lg hover:bg-gray-50 transition-colors'
+                    className='p-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                     title='Deshacer último punto'
                   >
                     <RotateCcw className='w-4 h-4' />
@@ -229,7 +229,7 @@ export const LoteMapSelector = ({
                   <button
                     type='button'
                     onClick={handleClear}
-                    className='p-2 bg-white text-red-600 rounded-lg shadow-lg hover:bg-red-50 transition-colors'
+                    className='p-2 bg-white dark:bg-gray-700 text-red-600 rounded-lg shadow-lg hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors'
                     title='Limpiar todo'
                   >
                     <Trash2 className='w-4 h-4' />
@@ -266,7 +266,7 @@ export const LoteMapSelector = ({
                 </span>
               </div>
               <div className='w-px h-4 bg-gray-300' />
-              <div className='flex items-center gap-1.5 text-gray-600'>
+              <div className='flex items-center gap-1.5 text-gray-600 dark:text-gray-400'>
                 <MapPin className='w-4 h-4' />
                 <span>{points.length} puntos</span>
               </div>
@@ -282,7 +282,7 @@ export const LoteMapSelector = ({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className='absolute bottom-3 left-3 right-3 z-1000 bg-blue-50/95 backdrop-blur-sm border border-blue-200 rounded-xl p-4 shadow-lg'
+            className='absolute bottom-3 left-3 right-3 z-1000 bg-blue-50/95 backdrop-blur-sm border border-blue-200 dark:border-gray-700 rounded-xl p-4 shadow-lg'
           >
             <div className='flex items-start gap-3'>
               <div className='p-2 bg-blue-100 rounded-lg'>
@@ -329,14 +329,14 @@ export const LoteMapSelector = ({
         style={{ zIndex: 1 }}
       >
         {/* Toggle de tipo de mapa */}
-        <div className='absolute top-3 right-3 z-1000 bg-white rounded-lg shadow-lg overflow-hidden'>
+        <div className='absolute top-3 right-3 z-1000 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden'>
           <button
             type='button'
             onClick={() => setTipoMapa("satelital")}
             className={`px-3 py-2 text-xs font-medium transition-colors ${
               tipoMapa === "satelital"
                 ? "bg-green-600 text-white"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
             }`}
           >
             Satélite
@@ -347,7 +347,7 @@ export const LoteMapSelector = ({
             className={`px-3 py-2 text-xs font-medium transition-colors ${
               tipoMapa === "calles"
                 ? "bg-green-600 text-white"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
             }`}
           >
             Calles
@@ -358,7 +358,7 @@ export const LoteMapSelector = ({
             className={`px-3 py-2 text-xs font-medium transition-colors ${
               tipoMapa === "terreno"
                 ? "bg-green-600 text-white"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
             }`}
           >
             Terreno
@@ -369,7 +369,7 @@ export const LoteMapSelector = ({
             className={`px-3 py-2 text-xs font-medium transition-colors ${
               tipoMapa === "hibrido"
                 ? "bg-green-600 text-white"
-                : "text-gray-600 hover:bg-gray-100"
+                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
             }`}
           >
             Híbrido

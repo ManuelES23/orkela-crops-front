@@ -56,7 +56,7 @@ export const CicloAgricolaFormModal = ({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className='relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden'
+            className='relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden'
           >
             {/* Header */}
             <div className='bg-linear-to-r from-green-600 to-green-700 px-6 py-4 flex items-center justify-between'>
@@ -79,7 +79,7 @@ export const CicloAgricolaFormModal = ({
               <div className='space-y-4'>
                 {/* Cultivo */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Cultivo <span className='text-red-500'>*</span>
                   </label>
                   <select
@@ -89,7 +89,7 @@ export const CicloAgricolaFormModal = ({
                     }
                     required
                     autoFocus
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   >
                     <option value=''>Selecciona un cultivo</option>
                     {cultivos.map((cultivo) => (
@@ -102,14 +102,14 @@ export const CicloAgricolaFormModal = ({
 
                 {/* Período */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Período <span className='text-red-500'>*</span>
                   </label>
                   <select
                     value={formulario.periodo}
                     onChange={(e) => actualizarCampo("periodo", e.target.value)}
                     required
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   >
                     <option value=''>Selecciona un período</option>
                     <option value='primavera-verano'>Primavera-Verano</option>
@@ -120,7 +120,7 @@ export const CicloAgricolaFormModal = ({
 
                 {/* Año */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Año <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -132,16 +132,16 @@ export const CicloAgricolaFormModal = ({
                     min='2000'
                     max='2100'
                     required
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                   />
                 </div>
 
                 {/* Nombre Generado - Solo lectura */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Nombre del Ciclo (generado automáticamente)
                   </label>
-                  <div className='px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-gray-700 font-medium'>
+                  <div className='px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 font-medium'>
                     {nombreGenerado()}
                   </div>
                 </div>
@@ -150,7 +150,7 @@ export const CicloAgricolaFormModal = ({
                 <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                   {/* Fecha Inicio */}
                   <div>
-                    <label className='block text-sm font-medium text-gray-700 mb-2'>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                       Fecha de Inicio <span className='text-red-500'>*</span>
                     </label>
                     <input
@@ -160,13 +160,13 @@ export const CicloAgricolaFormModal = ({
                         actualizarCampo("fecha_inicio", e.target.value)
                       }
                       required
-                      className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                     />
                   </div>
 
                   {/* Fecha Fin */}
                   <div>
-                    <label className='block text-sm font-medium text-gray-700 mb-2'>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                       Fecha de Fin (opcional - se llenará al cerrar el ciclo)
                     </label>
                     <input
@@ -176,14 +176,14 @@ export const CicloAgricolaFormModal = ({
                         actualizarCampo("fecha_fin", e.target.value)
                       }
                       min={formulario.fecha_inicio}
-                      className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
                     />
                   </div>
                 </div>
 
                 {/* Estado */}
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Estado <span className='text-red-500'>*</span>
                   </label>
                   <select
@@ -191,7 +191,7 @@ export const CicloAgricolaFormModal = ({
                     onChange={(e) => actualizarCampo("estado", e.target.value)}
                     required
                     disabled={guardando}
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     <option value='planificado'>Planificado</option>
                     <option value='activo'>Activo</option>
@@ -202,12 +202,12 @@ export const CicloAgricolaFormModal = ({
               </div>
 
               {/* Footer */}
-              <div className='flex gap-3 mt-6 pt-4 border-t border-gray-200'>
+              <div className='flex gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
                 <button
                   type='button'
                   onClick={alCerrar}
                   disabled={guardando}
-                  className='flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                  className='flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   Cancelar
                 </button>

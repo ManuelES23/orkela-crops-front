@@ -74,7 +74,7 @@ Mensaje: ${error.message || error.statusText || String(error)}
     <div className='mt-6 w-full'>
       <button
         onClick={() => setExpanded(!expanded)}
-        className='w-full flex items-center justify-between px-4 py-3 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors'
+        className='w-full flex items-center justify-between px-4 py-3 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors'
       >
         <span className='flex items-center gap-2'>
           <Bug className='w-4 h-4' />
@@ -90,7 +90,7 @@ Mensaje: ${error.message || error.statusText || String(error)}
       {expanded && (
         <div className='mt-3 space-y-3'>
           {/* Error Message */}
-          <div className='bg-red-50 border border-red-200 rounded-lg p-4'>
+          <div className='bg-red-50 border border-red-200 dark:border-gray-700 rounded-lg p-4'>
             <p className='text-sm font-medium text-red-800 mb-1'>
               Mensaje de error:
             </p>
@@ -145,7 +145,7 @@ Mensaje: ${error.message || error.statusText || String(error)}
             )}
           </button>
 
-          <p className='text-xs text-gray-500 text-center'>
+          <p className='text-xs text-gray-500 dark:text-gray-400 text-center'>
             Copia este error y envíalo al equipo de desarrollo para ayudarnos a
             solucionar el problema.
           </p>
@@ -162,16 +162,16 @@ export function ErrorBoundary() {
   const error = useRouteError();
 
   return (
-    <div className='min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
       <div className='max-w-2xl w-full space-y-6 text-center'>
         <div>
           <div className='mx-auto h-20 w-20 bg-red-100 rounded-full flex items-center justify-center'>
             <span className='text-3xl'>❌</span>
           </div>
-          <h2 className='mt-6 text-3xl font-extrabold text-gray-900'>
+          <h2 className='mt-6 text-3xl font-extrabold text-gray-900 dark:text-white'>
             Oops! Algo salió mal
           </h2>
-          <p className='mt-2 text-sm text-gray-600'>
+          <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
             {error?.status === 404
               ? "La página que buscas no existe"
               : "Ocurrió un error inesperado en la aplicación"}
@@ -189,7 +189,7 @@ export function ErrorBoundary() {
 
           <Link
             to='/inicio'
-            className='flex items-center gap-2 py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
+            className='flex items-center gap-2 py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
           >
             <Home className='w-4 h-4' />
             Ir al Inicio
@@ -229,16 +229,16 @@ export class GlobalErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className='min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
+        <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
           <div className='max-w-2xl w-full space-y-6 text-center'>
             <div>
               <div className='mx-auto h-20 w-20 bg-red-100 rounded-full flex items-center justify-center'>
                 <span className='text-3xl'>💥</span>
               </div>
-              <h2 className='mt-6 text-3xl font-extrabold text-gray-900'>
+              <h2 className='mt-6 text-3xl font-extrabold text-gray-900 dark:text-white'>
                 Error en la aplicación
               </h2>
-              <p className='mt-2 text-sm text-gray-600'>
+              <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
                 Se produjo un error inesperado. Por favor, copia los detalles
                 del error y contáctanos para ayudarte a resolverlo.
               </p>
@@ -255,7 +255,7 @@ export class GlobalErrorBoundary extends React.Component {
 
               <button
                 onClick={this.handleReset}
-                className='flex items-center gap-2 py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
+                className='flex items-center gap-2 py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
               >
                 Intentar de nuevo
               </button>
@@ -276,16 +276,16 @@ export class GlobalErrorBoundary extends React.Component {
 
 export function NotFound() {
   return (
-    <div className='min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
       <div className='max-w-md w-full space-y-8 text-center'>
         <div>
           <div className='mx-auto h-20 w-20 bg-blue-100 rounded-full flex items-center justify-center'>
             <span className='text-3xl'>🔍</span>
           </div>
-          <h2 className='mt-6 text-3xl font-extrabold text-gray-900'>
+          <h2 className='mt-6 text-3xl font-extrabold text-gray-900 dark:text-white'>
             404 - Página no encontrada
           </h2>
-          <p className='mt-2 text-sm text-gray-600'>
+          <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
             La página que buscas no existe o fue movida
           </p>
         </div>
@@ -300,7 +300,7 @@ export function NotFound() {
 
           <Link
             to='/'
-            className='w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
+            className='w-full flex justify-center py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
           >
             Ir al Login
           </Link>

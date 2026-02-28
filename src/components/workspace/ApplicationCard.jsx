@@ -55,7 +55,7 @@ const ApplicationCard = ({ application, onSelect, isSelected, index }) => {
           whileHover={{ scale: 1.08 }}
           transition={{ type: "spring", stiffness: 300 }}
         >
-          <div className='w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 rounded-xl sm:rounded-2xl flex items-center justify-center p-2 sm:p-3 md:p-4 bg-white shadow-2xl'>
+          <div className='w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 rounded-xl sm:rounded-2xl flex items-center justify-center p-2 sm:p-3 md:p-4 bg-white dark:bg-gray-800 shadow-2xl'>
             {application.icon ? (
               <DynamicIcon
                 name={application.icon}
@@ -69,27 +69,27 @@ const ApplicationCard = ({ application, onSelect, isSelected, index }) => {
       </div>
 
       {/* Sección blanca - Body */}
-      <div className='bg-white p-4 sm:p-5 md:p-6 pl-20 sm:pl-24 md:pl-32 pr-4 sm:pr-6 md:pr-8 rounded-b-2xl h-28 sm:h-32 md:h-36 flex flex-col justify-between'>
+      <div className='bg-white dark:bg-gray-800 p-4 sm:p-5 md:p-6 pl-20 sm:pl-24 md:pl-32 pr-4 sm:pr-6 md:pr-8 rounded-b-2xl h-28 sm:h-32 md:h-36 flex flex-col justify-between'>
         <div className='flex-1 overflow-hidden'>
           {application.description && (
-            <p className='text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed'>
+            <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2 leading-relaxed'>
               {application.description}
             </p>
           )}
         </div>
 
         {/* Footer */}
-        <div className='flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 mt-2'>
-          <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-blue-50 text-blue-700 rounded-lg border border-blue-200'>
+        <div className='flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-700 mt-2'>
+          <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-800'>
             {application.slug}
           </div>
           {application.isActive !== false ? (
-            <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-green-50 text-green-700 rounded-lg border border-green-200'>
+            <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-800'>
               <div className='w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full' />
               Activa
             </div>
           ) : (
-            <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-red-50 text-red-700 rounded-lg border border-red-200'>
+            <div className='flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-lg border border-red-200 dark:border-red-800'>
               <div className='w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full' />
               Inactiva
             </div>

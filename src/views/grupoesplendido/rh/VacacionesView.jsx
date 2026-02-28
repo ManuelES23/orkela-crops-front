@@ -128,18 +128,18 @@ const EmployeeVacationInfoPanel = ({ vacationInfo, loading }) => {
     totalAccumulated > 0 ? totalAccumulated + totalAdjustment : entitledDays;
 
   return (
-    <div className='p-4 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-xl border border-emerald-200 dark:border-emerald-800'>
+    <div className='p-4 bg-linear-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-xl border border-emerald-200 dark:border-emerald-800'>
       {/* Días disponibles destacados */}
       <div className='flex items-center justify-between'>
         <div className='flex items-center gap-3'>
-          <div className='w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-lg'>
+          <div className='w-12 h-12 bg-linear-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-lg'>
             {displayAvailable}
           </div>
           <div>
             <span className='text-sm text-gray-600 dark:text-gray-400 block'>
               Días Disponibles
             </span>
-            <span className='text-xs text-gray-500'>
+            <span className='text-xs text-gray-500 dark:text-gray-400'>
               de {displayTotal} acumulados
             </span>
           </div>
@@ -153,7 +153,7 @@ const EmployeeVacationInfoPanel = ({ vacationInfo, loading }) => {
               </span>
             )}
           </div>
-          <div className='text-xs text-gray-500'>
+          <div className='text-xs text-gray-500 dark:text-gray-400'>
             Antigüedad:{" "}
             {vacationInfo.seniorityText || vacationInfo.seniority_text || "N/A"}
           </div>
@@ -203,7 +203,7 @@ const VacationTableModal = ({ isOpen, onClose }) => {
             <p className='text-sm text-emerald-600 dark:text-emerald-400'>
               {tableData.note}
             </p>
-            <p className='text-xs text-gray-500 mt-2'>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-2'>
               Fuente: {tableData.source}
             </p>
           </div>
@@ -245,7 +245,7 @@ const VacationTableModal = ({ isOpen, onClose }) => {
           </div>
         </div>
       ) : (
-        <p className='text-center text-gray-500 py-8'>
+        <p className='text-center text-gray-500 dark:text-gray-400 py-8'>
           No se pudo cargar la tabla
         </p>
       )}
@@ -503,11 +503,11 @@ const VacationDocumentModal = ({ isOpen, onClose, vacation, enterprise }) => {
       {/* Documento */}
       <div
         ref={printRef}
-        className='bg-white p-6 rounded-lg border dark:bg-white dark:text-gray-900'
+        className='bg-white p-6 rounded-lg border dark:bg-white dark:bg-gray-800 dark:text-gray-900 dark:text-white'
       >
         <div className='document'>
           {/* Título */}
-          <div className='title text-center text-lg font-semibold py-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg mb-4'>
+          <div className='title text-center text-lg font-semibold py-3 bg-linear-to-r from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-700 rounded-lg mb-4'>
             Solicitud de Vacaciones
           </div>
 
@@ -577,7 +577,7 @@ const VacationDocumentModal = ({ isOpen, onClose, vacation, enterprise }) => {
           </div>
 
           {/* Período de vacaciones destacado */}
-          <div className='highlight-card bg-gradient-to-r from-emerald-500 to-teal-500 text-white p-5 rounded-xl text-center my-4'>
+          <div className='highlight-card bg-linear-to-r from-emerald-500 to-teal-500 text-white p-5 rounded-xl text-center my-4'>
             <div className='highlight-title text-sm opacity-90'>
               Período de Vacaciones
             </div>
@@ -880,7 +880,7 @@ const VacationFormModal = ({
           <button
             type='submit'
             disabled={saving}
-            className='px-6 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-lg shadow-lg transition-all disabled:opacity-50'
+            className='px-6 py-2 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-lg shadow-lg transition-all disabled:opacity-50'
           >
             {saving
               ? "Guardando..."
@@ -1143,7 +1143,7 @@ export const VacacionesView = () => {
       case "rejected":
         return <XCircle size={16} className='text-red-500' />;
       case "cancelled":
-        return <AlertCircle size={16} className='text-gray-500' />;
+        return <AlertCircle size={16} className='text-gray-500 dark:text-gray-400' />;
       default:
         return null;
     }
@@ -1152,9 +1152,9 @@ export const VacacionesView = () => {
   const getStatusBadge = (status, label) => {
     const colors = {
       pending: "bg-yellow-100 text-yellow-800 border-yellow-200",
-      approved: "bg-green-100 text-green-800 border-green-200",
-      rejected: "bg-red-100 text-red-800 border-red-200",
-      cancelled: "bg-gray-100 text-gray-800 border-gray-200",
+      approved: "bg-green-100 text-green-800 border-green-200 dark:border-gray-700",
+      rejected: "bg-red-100 text-red-800 border-red-200 dark:border-gray-700",
+      cancelled: "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white border-gray-200 dark:border-gray-700",
     };
     return (
       <span
@@ -1179,7 +1179,7 @@ export const VacacionesView = () => {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg shadow-emerald-500/25'>
+          <div className='p-3 bg-linear-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg shadow-emerald-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Calendar"}
               className='w-7 h-7 text-white'
@@ -1205,7 +1205,7 @@ export const VacacionesView = () => {
           </button>
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl'
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl'
           >
             <Plus size={20} />
             Nueva Solicitud
@@ -1258,7 +1258,7 @@ export const VacacionesView = () => {
       {/* Lista */}
       <div className='space-y-4'>
         {filteredVacations.length === 0 ? (
-          <div className='text-center py-20 bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-emerald-300 dark:border-emerald-700'>
+          <div className='text-center py-20 bg-linear-to-br from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-emerald-300 dark:border-emerald-700'>
             <Calendar
               size={64}
               className='mx-auto text-emerald-300 dark:text-emerald-700 mb-4'
@@ -1271,7 +1271,7 @@ export const VacacionesView = () => {
             </p>
             <button
               onClick={handleCreate}
-              className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg'
+              className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg'
             >
               <Plus size={20} />
               Nueva Solicitud
@@ -1291,7 +1291,7 @@ export const VacacionesView = () => {
                 <div className='p-5'>
                   <div className='flex items-start justify-between'>
                     <div className='flex items-start gap-4'>
-                      <div className='w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg'>
+                      <div className='w-12 h-12 bg-linear-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg'>
                         <User size={24} className='text-white' />
                       </div>
                       <div>
@@ -1365,7 +1365,7 @@ export const VacacionesView = () => {
                             </button>
                             <button
                               onClick={() => handleDelete(vacation)}
-                              className='p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors'
+                              className='p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors'
                               title='Eliminar'
                             >
                               <Trash2 size={18} />

@@ -289,13 +289,13 @@ const ScheduleFormModal = ({ isOpen, onClose, schedule, onSave }) => {
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+            className='px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 rounded-lg transition-colors dark:hover:bg-gray-600'
           >
             Cancelar
           </button>
           <button
             type='submit'
-            className='px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg shadow-lg shadow-blue-600/20 transition-all'
+            className='px-6 py-2 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg shadow-lg shadow-blue-600/20 transition-all'
           >
             {schedule ? "Actualizar" : "Crear Horario"}
           </button>
@@ -387,7 +387,7 @@ export const HorariosView = () => {
       {/* Encabezado */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Clock"}
               className='w-8 h-8 text-white'
@@ -405,7 +405,7 @@ export const HorariosView = () => {
 
         <button
           onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
         >
           <Plus className='w-5 h-5' />
           Nuevo Horario
@@ -425,7 +425,7 @@ export const HorariosView = () => {
             >
               <div className='flex justify-between items-start mb-4'>
                 <div className='flex items-center gap-3'>
-                  <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25 group-hover:scale-105 transition-transform'>
+                  <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25 group-hover:scale-105 transition-transform'>
                     <Clock className='w-6 h-6 text-white' />
                   </div>
                   <div>
@@ -507,7 +507,7 @@ export const HorariosView = () => {
           ))}
         </div>
       ) : (
-        <div className='text-center py-20 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-700'>
+        <div className='text-center py-20 bg-linear-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-700'>
           <div className='inline-block p-6 bg-white dark:bg-gray-800 rounded-full shadow-lg mb-6'>
             <Clock className='w-16 h-16 text-blue-600' />
           </div>
@@ -519,7 +519,7 @@ export const HorariosView = () => {
           </p>
           <button
             onClick={handleCreate}
-            className='inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/30 transition-all hover:shadow-xl hover:shadow-blue-600/40 font-semibold'
+            className='inline-flex items-center gap-2 px-8 py-3.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/30 transition-all hover:shadow-xl hover:shadow-blue-600/40 font-semibold'
           >
             <Plus className='w-5 h-5' />
             Crear Primer Horario

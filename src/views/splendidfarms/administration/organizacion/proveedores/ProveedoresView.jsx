@@ -159,31 +159,31 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
       >
         {/* Header */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-emerald-50 to-teal-100'>
-          <h2 className='text-2xl font-bold text-gray-800'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-teal-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
             {supplier ? "Editar Proveedor" : "Nuevo Proveedor"}
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white rounded-lg transition-colors text-gray-500 hover:text-gray-700'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className='flex border-b border-gray-200 bg-gray-50'>
+        <div className='flex border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? "text-emerald-600 border-b-2 border-emerald-600 bg-white"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "text-emerald-600 border-b-2 border-emerald-600 bg-white dark:bg-gray-800"
+                  : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200"
               }`}
             >
               <tab.icon className='w-4 h-4' />
@@ -199,7 +199,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
             {activeTab === "general" && (
               <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Código
                   </label>
                   <input
@@ -208,13 +208,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, code: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     placeholder='Ej: PROV001'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Tipo <span className='text-red-500'>*</span>
                   </label>
                   <select
@@ -222,7 +222,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, supplierType: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   >
                     <option value='national'>Nacional</option>
                     <option value='international'>Internacional</option>
@@ -230,7 +230,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                 </div>
 
                 <div className='md:col-span-2'>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Razón Social <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -239,13 +239,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, businessName: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     required
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Nombre Comercial
                   </label>
                   <input
@@ -254,12 +254,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, tradeName: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     RFC / Tax ID
                   </label>
                   <input
@@ -271,13 +271,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         taxId: e.target.value.toUpperCase(),
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     placeholder='Ej: XAXX010101000'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Categoría
                   </label>
                   <input
@@ -286,7 +286,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, category: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     placeholder='Ej: Insumos agrícolas'
                   />
                 </div>
@@ -299,11 +299,11 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.checked })
                     }
-                    className='w-5 h-5 text-emerald-600 border-gray-300 rounded focus:ring-emerald-500'
+                    className='w-5 h-5 text-emerald-600 border-gray-300 dark:border-gray-600 rounded focus:ring-emerald-500'
                   />
                   <label
                     htmlFor='isActive'
-                    className='text-sm font-medium text-gray-700'
+                    className='text-sm font-medium text-gray-700 dark:text-gray-300'
                   >
                     Proveedor activo
                   </label>
@@ -315,7 +315,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
             {activeTab === "contact" && (
               <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div className='md:col-span-2'>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Dirección
                   </label>
                   <textarea
@@ -324,12 +324,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                       setFormData({ ...formData, address: e.target.value })
                     }
                     rows={2}
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Ciudad
                   </label>
                   <input
@@ -338,12 +338,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, city: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Estado
                   </label>
                   <input
@@ -352,12 +352,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, state: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     País
                   </label>
                   <input
@@ -366,12 +366,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, country: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Código Postal
                   </label>
                   <input
@@ -380,12 +380,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, postalCode: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Teléfono
                   </label>
                   <input
@@ -394,12 +394,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, phone: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Móvil
                   </label>
                   <input
@@ -408,12 +408,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, mobile: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Email
                   </label>
                   <input
@@ -422,12 +422,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Sitio Web
                   </label>
                   <input
@@ -436,7 +436,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, website: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     placeholder='https://'
                   />
                 </div>
@@ -447,7 +447,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
             {activeTab === "financial" && (
               <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Días de Crédito
                   </label>
                   <input
@@ -459,13 +459,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         paymentTerms: parseInt(e.target.value) || 0,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     min='0'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Límite de Crédito
                   </label>
                   <input
@@ -474,14 +474,14 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, creditLimit: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     min='0'
                     step='0.01'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Moneda
                   </label>
                   <select
@@ -489,7 +489,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, currencyCode: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   >
                     <option value='MXN'>MXN - Peso Mexicano</option>
                     <option value='USD'>USD - Dólar Americano</option>
@@ -498,7 +498,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Descuento (%)
                   </label>
                   <input
@@ -510,7 +510,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         discountPercent: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     min='0'
                     max='100'
                     step='0.01'
@@ -518,13 +518,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                 </div>
 
                 <div className='md:col-span-2 border-t pt-4 mt-2'>
-                  <h3 className='font-medium text-gray-900 mb-4'>
+                  <h3 className='font-medium text-gray-900 dark:text-white mb-4'>
                     Datos Bancarios
                   </h3>
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Banco
                   </label>
                   <input
@@ -533,12 +533,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, bankName: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Cuenta
                   </label>
                   <input
@@ -547,12 +547,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, bankAccount: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     CLABE
                   </label>
                   <input
@@ -561,13 +561,13 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, bankClabe: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                     maxLength={18}
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     SWIFT (Internacional)
                   </label>
                   <input
@@ -576,7 +576,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, bankSwift: e.target.value })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
               </div>
@@ -586,7 +586,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
             {activeTab === "legal" && (
               <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div className='md:col-span-2'>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Representante Legal
                   </label>
                   <input
@@ -598,12 +598,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         legalRepresentative: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Inicio de Contrato
                   </label>
                   <input
@@ -615,12 +615,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         contractStartDate: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Fin de Contrato
                   </label>
                   <input
@@ -632,12 +632,12 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                         contractEndDate: e.target.value,
                       })
                     }
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
 
                 <div className='md:col-span-2'>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     Notas
                   </label>
                   <textarea
@@ -646,7 +646,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
                       setFormData({ ...formData, notes: e.target.value })
                     }
                     rows={4}
-                    className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
                   />
                 </div>
               </div>
@@ -655,7 +655,7 @@ const SupplierFormModal = ({ isOpen, onClose, supplier, onSave }) => {
         </div>
 
         {/* Footer */}
-        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50'>
+        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <Button variant='secondary' onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
@@ -762,8 +762,8 @@ export const ProveedoresView = () => {
       {/* Header */}
       <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
         <div>
-          <h1 className='text-2xl font-bold text-gray-900'>Proveedores</h1>
-          <p className='text-gray-500 mt-1'>
+          <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>Proveedores</h1>
+          <p className='text-gray-500 dark:text-gray-400 mt-1'>
             {filteredSuppliers.length} proveedor(es) registrado(s)
           </p>
         </div>
@@ -791,7 +791,7 @@ export const ProveedoresView = () => {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
             >
               <option value='all'>Todos los tipos</option>
               <option value='national'>Nacionales</option>
@@ -800,7 +800,7 @@ export const ProveedoresView = () => {
             <select
               value={filterActive}
               onChange={(e) => setFilterActive(e.target.value)}
-              className='px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
+              className='px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
             >
               <option value='all'>Todos</option>
               <option value='active'>Activos</option>
@@ -815,10 +815,10 @@ export const ProveedoresView = () => {
         {filteredSuppliers.length === 0 ? (
           <Card className='p-12 text-center'>
             <Building2 className='w-16 h-16 mx-auto text-gray-300 mb-4' />
-            <h3 className='text-lg font-medium text-gray-900 mb-2'>
+            <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               No hay proveedores
             </h3>
-            <p className='text-gray-500 mb-4'>
+            <p className='text-gray-500 dark:text-gray-400 mb-4'>
               {searchTerm
                 ? "No se encontraron proveedores con los filtros aplicados"
                 : "Comienza agregando tu primer proveedor"}
@@ -844,7 +844,7 @@ export const ProveedoresView = () => {
               <Card className='overflow-hidden'>
                 {/* Header del proveedor */}
                 <div
-                  className='p-4 cursor-pointer hover:bg-gray-50 transition-colors'
+                  className='p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                   onClick={() =>
                     setExpandedId(
                       expandedId === supplier.id ? null : supplier.id,
@@ -858,7 +858,7 @@ export const ProveedoresView = () => {
                       </div>
                       <div>
                         <div className='flex items-center gap-2'>
-                          <h3 className='font-semibold text-gray-900'>
+                          <h3 className='font-semibold text-gray-900 dark:text-white'>
                             {supplier.tradeName || supplier.businessName}
                           </h3>
                           <Badge
@@ -880,7 +880,7 @@ export const ProveedoresView = () => {
                               : "Internacional"}
                           </Badge>
                         </div>
-                        <p className='text-sm text-gray-500'>
+                        <p className='text-sm text-gray-500 dark:text-gray-400'>
                           {supplier.code && `${supplier.code} • `}
                           {supplier.businessName}
                           {supplier.taxId && ` • RFC: ${supplier.taxId}`}
@@ -889,8 +889,8 @@ export const ProveedoresView = () => {
                     </div>
                     <div className='flex items-center gap-4'>
                       <div className='text-right hidden sm:block'>
-                        <p className='text-sm text-gray-500'>Crédito</p>
-                        <p className='font-medium text-gray-900'>
+                        <p className='text-sm text-gray-500 dark:text-gray-400'>Crédito</p>
+                        <p className='font-medium text-gray-900 dark:text-white'>
                           {supplier.paymentTerms || 0} días
                         </p>
                       </div>
@@ -931,30 +931,30 @@ export const ProveedoresView = () => {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    className='border-t border-gray-200 bg-gray-50 p-4'
+                    className='border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-4'
                   >
                     <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
                       {/* Contacto */}
                       <div>
-                        <h4 className='font-medium text-gray-900 mb-3 flex items-center gap-2'>
+                        <h4 className='font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2'>
                           <Phone className='w-4 h-4' />
                           Contacto
                         </h4>
                         <div className='space-y-2 text-sm'>
                           {supplier.phone && (
-                            <p className='flex items-center gap-2 text-gray-600'>
+                            <p className='flex items-center gap-2 text-gray-600 dark:text-gray-400'>
                               <Phone className='w-4 h-4' />
                               {supplier.phone}
                             </p>
                           )}
                           {supplier.email && (
-                            <p className='flex items-center gap-2 text-gray-600'>
+                            <p className='flex items-center gap-2 text-gray-600 dark:text-gray-400'>
                               <Mail className='w-4 h-4' />
                               {supplier.email}
                             </p>
                           )}
                           {supplier.website && (
-                            <p className='flex items-center gap-2 text-gray-600'>
+                            <p className='flex items-center gap-2 text-gray-600 dark:text-gray-400'>
                               <Globe className='w-4 h-4' />
                               <a
                                 href={supplier.website}
@@ -967,7 +967,7 @@ export const ProveedoresView = () => {
                             </p>
                           )}
                           {supplier.address && (
-                            <p className='flex items-start gap-2 text-gray-600'>
+                            <p className='flex items-start gap-2 text-gray-600 dark:text-gray-400'>
                               <MapPin className='w-4 h-4 mt-0.5' />
                               <span>
                                 {supplier.address}
@@ -981,13 +981,13 @@ export const ProveedoresView = () => {
 
                       {/* Financiero */}
                       <div>
-                        <h4 className='font-medium text-gray-900 mb-3 flex items-center gap-2'>
+                        <h4 className='font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2'>
                           <DollarSign className='w-4 h-4' />
                           Información Financiera
                         </h4>
                         <div className='space-y-2 text-sm'>
                           <p className='flex justify-between'>
-                            <span className='text-gray-500'>
+                            <span className='text-gray-500 dark:text-gray-400'>
                               Días de crédito:
                             </span>
                             <span className='font-medium'>
@@ -995,7 +995,7 @@ export const ProveedoresView = () => {
                             </span>
                           </p>
                           <p className='flex justify-between'>
-                            <span className='text-gray-500'>
+                            <span className='text-gray-500 dark:text-gray-400'>
                               Límite de crédito:
                             </span>
                             <span className='font-medium'>
@@ -1006,14 +1006,14 @@ export const ProveedoresView = () => {
                             </span>
                           </p>
                           <p className='flex justify-between'>
-                            <span className='text-gray-500'>Moneda:</span>
+                            <span className='text-gray-500 dark:text-gray-400'>Moneda:</span>
                             <span className='font-medium'>
                               {supplier.currencyCode || "MXN"}
                             </span>
                           </p>
                           {supplier.discountPercent > 0 && (
                             <p className='flex justify-between'>
-                              <span className='text-gray-500'>Descuento:</span>
+                              <span className='text-gray-500 dark:text-gray-400'>Descuento:</span>
                               <span className='font-medium text-emerald-600'>
                                 {supplier.discountPercent}%
                               </span>
@@ -1024,7 +1024,7 @@ export const ProveedoresView = () => {
 
                       {/* Bancario */}
                       <div>
-                        <h4 className='font-medium text-gray-900 mb-3 flex items-center gap-2'>
+                        <h4 className='font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2'>
                           <CreditCard className='w-4 h-4' />
                           Datos Bancarios
                         </h4>
@@ -1032,14 +1032,14 @@ export const ProveedoresView = () => {
                           {supplier.bankName ? (
                             <>
                               <p className='flex justify-between'>
-                                <span className='text-gray-500'>Banco:</span>
+                                <span className='text-gray-500 dark:text-gray-400'>Banco:</span>
                                 <span className='font-medium'>
                                   {supplier.bankName}
                                 </span>
                               </p>
                               {supplier.bankAccount && (
                                 <p className='flex justify-between'>
-                                  <span className='text-gray-500'>Cuenta:</span>
+                                  <span className='text-gray-500 dark:text-gray-400'>Cuenta:</span>
                                   <span className='font-medium font-mono'>
                                     {supplier.bankAccount}
                                   </span>
@@ -1047,7 +1047,7 @@ export const ProveedoresView = () => {
                               )}
                               {supplier.bankClabe && (
                                 <p className='flex justify-between'>
-                                  <span className='text-gray-500'>CLABE:</span>
+                                  <span className='text-gray-500 dark:text-gray-400'>CLABE:</span>
                                   <span className='font-medium font-mono text-xs'>
                                     {supplier.bankClabe}
                                   </span>

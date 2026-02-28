@@ -154,10 +154,10 @@ const Users = () => {
       {/* Header */}
       <div className='flex items-center justify-between'>
         <div>
-          <h1 className='text-3xl font-bold text-gray-900'>
+          <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
             Gestión de Usuarios
           </h1>
-          <p className='text-gray-600 mt-2'>
+          <p className='text-gray-600 dark:text-gray-400 mt-2'>
             Administra usuarios y sus permisos
           </p>
         </div>
@@ -171,7 +171,7 @@ const Users = () => {
       </div>
 
       {/* Search Bar */}
-      <div className='bg-white rounded-xl shadow-sm border border-gray-200 p-4'>
+      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4'>
         <div className='relative'>
           <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
           <input
@@ -179,39 +179,39 @@ const Users = () => {
             placeholder='Buscar por nombre o email...'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+            className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
           />
         </div>
       </div>
 
       {/* Users Table */}
-      <div className='bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden'>
+      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
         <div className='overflow-x-auto'>
           <table className='w-full'>
-            <thead className='bg-gray-50 border-b border-gray-200'>
+            <thead className='bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700'>
               <tr>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                   Usuario
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                   Email
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                   Rol
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                   Empresas
                 </th>
-                <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider'>
+                <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                   Acciones
                 </th>
               </tr>
             </thead>
-            <tbody className='divide-y divide-gray-200'>
+            <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
               {filteredUsers.map((user) => (
                 <tr
                   key={user.id}
-                  className='hover:bg-gray-50 transition-colors'
+                  className='hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                 >
                   <td className='px-6 py-4 whitespace-nowrap'>
                     <div className='flex items-center gap-3'>
@@ -219,11 +219,11 @@ const Users = () => {
                         {user.name.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <p className='text-sm font-medium text-gray-900'>
+                        <p className='text-sm font-medium text-gray-900 dark:text-white'>
                           {user.name}
                         </p>
                         {user.phone && (
-                          <p className='text-xs text-gray-500 flex items-center gap-1'>
+                          <p className='text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1'>
                             <Phone className='w-3 h-3' />
                             {user.phone}
                           </p>
@@ -232,7 +232,7 @@ const Users = () => {
                     </div>
                   </td>
                   <td className='px-6 py-4 whitespace-nowrap'>
-                    <div className='flex items-center gap-2 text-sm text-gray-600'>
+                    <div className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400'>
                       <Mail className='w-4 h-4' />
                       {user.email}
                     </div>
@@ -242,14 +242,14 @@ const Users = () => {
                       className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
                         user.role === "admin"
                           ? "bg-purple-100 text-purple-800"
-                          : "bg-gray-100 text-gray-800"
+                          : "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white"
                       }`}
                     >
                       {user.role === "admin" ? "Administrador" : "Usuario"}
                     </span>
                   </td>
                   <td className='px-6 py-4 whitespace-nowrap'>
-                    <span className='text-sm text-gray-600'>
+                    <span className='text-sm text-gray-600 dark:text-gray-400'>
                       {user.permissions?.enterprises?.length || 0} empresa(s)
                     </span>
                   </td>
@@ -264,7 +264,7 @@ const Users = () => {
                       </button>
                       <button
                         onClick={() => openEditModal(user)}
-                        className='p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors'
+                        className='p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 rounded-lg transition-colors'
                         title='Editar'
                       >
                         <Edit className='w-4 h-4' />

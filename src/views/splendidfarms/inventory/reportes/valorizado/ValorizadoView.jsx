@@ -201,7 +201,7 @@ export function ValorizadoView() {
             <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
               Inventario Valorizado
             </h1>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
               Valor monetario del inventario actual
             </p>
           </div>
@@ -227,7 +227,7 @@ export function ValorizadoView() {
               <Package className='w-5 h-5 text-blue-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Artículos</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Artículos</p>
               <p className='text-xl font-bold'>{stats.totalProducts}</p>
             </div>
           </div>
@@ -239,7 +239,7 @@ export function ValorizadoView() {
               <BarChart3 className='w-5 h-5 text-purple-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Unidades totales</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Unidades totales</p>
               <p className='text-xl font-bold'>
                 {stats.totalQuantity.toLocaleString()}
               </p>
@@ -247,7 +247,7 @@ export function ValorizadoView() {
           </div>
         </Card>
 
-        <Card className='p-4 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/30 dark:to-emerald-900/50'>
+        <Card className='p-4 bg-linear-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/30 dark:to-emerald-900/50'>
           <div className='flex items-center gap-3'>
             <div className='p-2 bg-emerald-200 dark:bg-emerald-800 rounded-lg'>
               <DollarSign className='w-5 h-5 text-emerald-700 dark:text-emerald-300' />
@@ -272,7 +272,7 @@ export function ValorizadoView() {
               <TrendingUp className='w-5 h-5 text-amber-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500'>Costo promedio</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>Costo promedio</p>
               <p className='text-xl font-bold'>
                 ${stats.averageCost.toFixed(2)}
               </p>
@@ -317,7 +317,7 @@ export function ValorizadoView() {
                     />
                   </div>
                 </div>
-                <span className='text-xs text-gray-500 w-12 text-right'>
+                <span className='text-xs text-gray-500 dark:text-gray-400 w-12 text-right'>
                   {percentage.toFixed(1)}%
                 </span>
               </div>
@@ -359,7 +359,7 @@ export function ValorizadoView() {
               className={`px-3 py-1.5 text-sm rounded ${
                 groupBy === "product"
                   ? "bg-emerald-500 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Por artículo
@@ -369,7 +369,7 @@ export function ValorizadoView() {
               className={`px-3 py-1.5 text-sm rounded ${
                 groupBy === "category"
                   ? "bg-emerald-500 text-white"
-                  : "text-gray-600 hover:bg-gray-100"
+                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100"
               }`}
             >
               Por categoría
@@ -436,7 +436,7 @@ export function ValorizadoView() {
                               style={{ width: `${percentage}%` }}
                             />
                           </div>
-                          <span className='text-xs text-gray-500 w-12'>
+                          <span className='text-xs text-gray-500 dark:text-gray-400 w-12'>
                             {percentage.toFixed(1)}%
                           </span>
                         </div>
@@ -496,7 +496,7 @@ export function ValorizadoView() {
                       <td className='px-4 py-3 font-medium'>
                         {item.product?.name}
                       </td>
-                      <td className='px-4 py-3 text-gray-500'>
+                      <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
                         {item.product?.category?.name || "-"}
                       </td>
                       <td className='px-4 py-3 text-right'>
@@ -524,7 +524,7 @@ export function ValorizadoView() {
                               }}
                             />
                           </div>
-                          <span className='text-xs text-gray-500 w-12'>
+                          <span className='text-xs text-gray-500 dark:text-gray-400 w-12'>
                             {percentage.toFixed(1)}%
                           </span>
                         </div>
@@ -560,7 +560,7 @@ export function ValorizadoView() {
         {filteredData.length === 0 && (
           <div className='p-12 text-center'>
             <DollarSign className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500'>No hay datos de inventario</p>
+            <p className='text-gray-500 dark:text-gray-400'>No hay datos de inventario</p>
           </div>
         )}
       </Card>

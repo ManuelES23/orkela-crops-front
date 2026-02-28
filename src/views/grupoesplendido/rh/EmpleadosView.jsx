@@ -268,7 +268,7 @@ const EmployeeFormModal = ({
     >
       <form onSubmit={handleSubmit} className='space-y-6'>
         {/* Header con foto y datos básicos */}
-        <div className='flex items-start gap-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 rounded-xl'>
+        <div className='flex items-start gap-6 p-4 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 rounded-xl'>
           {/* Foto */}
           <div className='relative group'>
             <div className='w-28 h-28 rounded-xl bg-white dark:bg-gray-600 shadow-lg overflow-hidden flex items-center justify-center border-4 border-white dark:border-gray-500'>
@@ -279,7 +279,7 @@ const EmployeeFormModal = ({
                   className='w-full h-full object-cover'
                 />
               ) : (
-                <Users size={40} className='text-gray-300 dark:text-gray-500' />
+                <Users size={40} className='text-gray-300 dark:text-gray-500 dark:text-gray-400' />
               )}
             </div>
             <input
@@ -298,7 +298,7 @@ const EmployeeFormModal = ({
           </div>
 
           {/* Info rápida */}
-          <div className='flex-grow grid grid-cols-2 gap-4'>
+          <div className='grow grid grid-cols-2 gap-4'>
             <div>
               <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
                 Nombre(s) *
@@ -372,7 +372,7 @@ const EmployeeFormModal = ({
               className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                 activeTab === tab.id
                   ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
               }`}
             >
               <tab.icon size={16} />
@@ -676,7 +676,7 @@ const EmployeeFormModal = ({
           </button>
           <button
             type='submit'
-            className='px-5 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg shadow-lg shadow-blue-600/25 transition-all font-medium'
+            className='px-5 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg shadow-lg shadow-blue-600/25 transition-all font-medium'
           >
             {employee ? "Actualizar Empleado" : "Crear Empleado"}
           </button>
@@ -726,10 +726,10 @@ const CredentialModal = ({
         </div>
 
         {/* Código QR */}
-        <div className='p-4 bg-white rounded-lg inline-block mx-auto'>
+        <div className='p-4 bg-white dark:bg-gray-800 rounded-lg inline-block mx-auto'>
           <QRCode value={qrCode || "INVALID"} size={180} />
         </div>
-        <p className='text-sm text-gray-500 font-mono'>{qrCode}</p>
+        <p className='text-sm text-gray-500 dark:text-gray-400 font-mono'>{qrCode}</p>
 
         {/* PIN */}
         <div className='p-4 bg-gray-100 dark:bg-gray-700 rounded-lg'>
@@ -867,7 +867,7 @@ const EmployeeDetailModal = ({
       <div className='space-y-6'>
         {/* Información básica del empleado */}
         <div className='flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl'>
-          <div className='w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-2xl font-bold flex-shrink-0'>
+          <div className='w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-2xl font-bold shrink-0'>
             {employee.photo || employee.photoUrl || employee.photo_url ? (
               <img
                 src={employee.photo || employee.photoUrl || employee.photo_url}
@@ -882,7 +882,7 @@ const EmployeeDetailModal = ({
             <h3 className='text-xl font-bold text-gray-900 dark:text-white'>
               {fullName}
             </h3>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
               {employee.employeeNumber || employee.employee_number}
             </p>
             <div className='flex items-center gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400'>
@@ -944,7 +944,7 @@ const EmployeeDetailModal = ({
           ) : vacationInfo ? (
             <div className='space-y-4'>
               {/* Días disponibles destacados */}
-              <div className='bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl p-4 text-white text-center shadow-lg'>
+              <div className='bg-linear-to-r from-emerald-500 to-teal-500 rounded-xl p-4 text-white text-center shadow-lg'>
                 <span className='text-sm opacity-90 block mb-1'>
                   Días Disponibles
                 </span>
@@ -957,7 +957,7 @@ const EmployeeDetailModal = ({
               {/* Grid de información */}
               <div className='grid grid-cols-2 md:grid-cols-4 gap-3'>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 block'>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>
                     Antigüedad
                   </span>
                   <span className='text-lg font-bold text-emerald-600'>
@@ -967,19 +967,19 @@ const EmployeeDetailModal = ({
                   </span>
                 </div>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 block'>Este año</span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>Este año</span>
                   <span className='text-lg font-bold text-blue-600'>
                     {entitledDays} días
                   </span>
                 </div>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 block'>Usados</span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>Usados</span>
                   <span className='text-lg font-bold text-red-500'>
                     {totalUsed}
                   </span>
                 </div>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 block'>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>
                     Pendientes
                   </span>
                   <span className='text-lg font-bold text-yellow-600'>
@@ -991,7 +991,7 @@ const EmployeeDetailModal = ({
               {/* Desglose por año */}
               {breakdown.length > 0 && (
                 <div className='bg-white dark:bg-gray-800 rounded-lg p-3 border dark:border-gray-600'>
-                  <h5 className='text-xs font-medium text-gray-500 mb-2'>
+                  <h5 className='text-xs font-medium text-gray-500 dark:text-gray-400 mb-2'>
                     Desglose por año de servicio
                   </h5>
                   <div className='flex flex-wrap gap-2'>
@@ -1020,7 +1020,7 @@ const EmployeeDetailModal = ({
                     {totalAdjustment} días
                     {(vacationInfo.currentBalance?.adjustmentReason ||
                       vacationInfo.currentBalance?.adjustment_reason) && (
-                      <span className='text-gray-500 ml-2'>
+                      <span className='text-gray-500 dark:text-gray-400 ml-2'>
                         (
                         {vacationInfo.currentBalance.adjustmentReason ||
                           vacationInfo.currentBalance.adjustment_reason}
@@ -1032,7 +1032,7 @@ const EmployeeDetailModal = ({
               )}
             </div>
           ) : (
-            <div className='text-center text-gray-500 py-8'>
+            <div className='text-center text-gray-500 dark:text-gray-400 py-8'>
               No se pudo cargar la información de vacaciones
             </div>
           )}
@@ -1050,7 +1050,7 @@ const EmployeeDetailModal = ({
                 <button
                   type='button'
                   onClick={() => setShowAdjustment(false)}
-                  className='text-gray-500 hover:text-gray-700'
+                  className='text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
                 >
                   ✕
                 </button>
@@ -1124,7 +1124,7 @@ const EmployeeDetailModal = ({
                 <button
                   type='button'
                   onClick={() => setShowAdjustment(false)}
-                  className='px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg'
+                  className='px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg'
                 >
                   Cancelar
                 </button>
@@ -1362,7 +1362,7 @@ export const EmpleadosView = () => {
       {/* Header */}
       <div className='flex justify-between items-center mb-6'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Users"}
               className='w-7 h-7 text-white'
@@ -1433,22 +1433,22 @@ export const EmpleadosView = () => {
           <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
             <thead className='bg-gray-50 dark:bg-gray-800'>
               <tr>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Empleado
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Empresa
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Departamento / Puesto
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Ingreso
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Estado
                 </th>
-                <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Acciones
                 </th>
               </tr>
@@ -1461,7 +1461,7 @@ export const EmpleadosView = () => {
                 >
                   <td className='px-6 py-4 whitespace-nowrap'>
                     <div className='flex items-center gap-3'>
-                      <div className='w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-600 overflow-hidden flex-shrink-0'>
+                      <div className='w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-600 overflow-hidden shrink-0'>
                         {emp.photoUrl || emp.photo_url ? (
                           <img
                             src={emp.photoUrl || emp.photo_url}
@@ -1544,7 +1544,7 @@ export const EmpleadosView = () => {
           </table>
 
           {employees.length === 0 && (
-            <div className='p-12 text-center text-gray-500'>
+            <div className='p-12 text-center text-gray-500 dark:text-gray-400'>
               <Users size={48} className='mx-auto mb-4 opacity-50' />
               <p>No se encontraron empleados</p>
             </div>
@@ -1554,7 +1554,7 @@ export const EmpleadosView = () => {
         {/* Paginación */}
         {pagination.lastPage > 1 && (
           <div className='p-4 border-t dark:border-gray-600 flex justify-between items-center'>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
               Mostrando {employees.length} de {pagination.total} empleados
             </p>
             <div className='flex gap-2'>

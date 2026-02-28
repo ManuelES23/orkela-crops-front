@@ -365,7 +365,7 @@ const AttendanceRow = ({ record, incidents = [] }) => {
         {employeeIncident ? (
           <div className='flex items-center gap-2'>
             <span
-              className='w-2.5 h-2.5 rounded-full flex-shrink-0'
+              className='w-2.5 h-2.5 rounded-full shrink-0'
               style={{
                 backgroundColor:
                   employeeIncident.incidentType?.color ||
@@ -1005,7 +1005,7 @@ export const AsistenciaView = () => {
       {/* Header */}
       <div className='flex justify-between items-center mb-6'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
             <DynamicIcon
               name={submodule?.icon || "Clock"}
               className='w-7 h-7 text-white'
@@ -1085,7 +1085,7 @@ export const AsistenciaView = () => {
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   filterMode === "single"
                     ? "bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400"
-                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
                 }`}
               >
                 Día específico
@@ -1095,7 +1095,7 @@ export const AsistenciaView = () => {
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   filterMode === "range"
                     ? "bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400"
-                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
                 }`}
               >
                 <CalendarRange size={14} className='inline mr-1' />
@@ -1114,7 +1114,7 @@ export const AsistenciaView = () => {
                   type='date'
                   value={filters.date}
                   onChange={(e) => handleFilterChange("date", e.target.value)}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                 />
               </div>
             ) : (
@@ -1129,7 +1129,7 @@ export const AsistenciaView = () => {
                     onChange={(e) =>
                       handleFilterChange("start_date", e.target.value)
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                   />
                 </div>
                 <div className='flex-1'>
@@ -1143,7 +1143,7 @@ export const AsistenciaView = () => {
                     onChange={(e) =>
                       handleFilterChange("end_date", e.target.value)
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                   />
                 </div>
               </>
@@ -1157,7 +1157,7 @@ export const AsistenciaView = () => {
                 onChange={(e) =>
                   handleFilterChange("enterprise_id", e.target.value)
                 }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
               >
                 <option value=''>Todas las empresas</option>
                 {enterprises.map((ent) => (
@@ -1174,7 +1174,7 @@ export const AsistenciaView = () => {
               <select
                 value={filters.status}
                 onChange={(e) => handleFilterChange("status", e.target.value)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
               >
                 <option value=''>Todos</option>
                 <option value='present'>A tiempo</option>
@@ -1193,28 +1193,28 @@ export const AsistenciaView = () => {
           <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-600'>
             <thead className='bg-gray-50 dark:bg-gray-800'>
               <tr>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Empleado
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Fecha
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Entrada
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Salida
                 </th>
-                <th className='px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Horas
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Retardo
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Estado
                 </th>
-                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase'>
+                <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase'>
                   Incidencia
                 </th>
               </tr>
@@ -1231,7 +1231,7 @@ export const AsistenciaView = () => {
           </table>
 
           {combinedRecords.length === 0 && (
-            <div className='p-12 text-center text-gray-500'>
+            <div className='p-12 text-center text-gray-500 dark:text-gray-400'>
               <Clock size={48} className='mx-auto mb-4 opacity-50' />
               <p>No hay registros de asistencia para esta fecha</p>
             </div>

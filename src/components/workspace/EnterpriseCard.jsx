@@ -75,10 +75,10 @@ const EnterpriseCard = ({ enterprise, onSelect, isSelected, index }) => {
       </div>
 
       {/* Sección blanca - Body */}
-      <div className='bg-white p-6 pl-44 rounded-b-2xl h-[120px] flex flex-col justify-between'>
+      <div className='bg-white dark:bg-gray-800 p-6 pl-44 rounded-b-2xl h-[120px] flex flex-col justify-between'>
         <div className='flex-1 overflow-hidden'>
           {enterprise.description && (
-            <p className='text-sm text-gray-600 line-clamp-2 leading-relaxed'>
+            <p className='text-sm text-gray-600 dark:text-gray-400 line-clamp-2 leading-relaxed'>
               {enterprise.description}
             </p>
           )}
@@ -86,8 +86,8 @@ const EnterpriseCard = ({ enterprise, onSelect, isSelected, index }) => {
 
         {/* Footer */}
         {enterprise.is_active && (
-          <div className='flex items-center gap-2 pt-2 border-t border-gray-100 mt-2'>
-            <div className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-50 text-green-700 rounded-lg border border-green-200'>
+          <div className='flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-700 mt-2'>
+            <div className='flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-800'>
               <div className='w-2 h-2 bg-green-500 rounded-full' />
               Activo
             </div>
