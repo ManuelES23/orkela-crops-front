@@ -12,6 +12,8 @@ import {
   Layers,
   Check,
   User,
+  Leaf,
+  X,
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
 import NotificationsPanel from "../NotificationsPanel";
@@ -31,6 +33,8 @@ const UserTopbar = ({
   showUserMenu,
   setShowUserMenu,
   handleLogout,
+  temporadaActiva,
+  onCambiarTemporada,
 }) => {
   const navigate = useNavigate();
   const [showAppMenu, setShowAppMenu] = useState(false);
@@ -92,7 +96,9 @@ const UserTopbar = ({
               >
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    app.id === application?.id ? "bg-blue-100" : "bg-gray-100 dark:bg-gray-700"
+                    app.id === application?.id
+                      ? "bg-blue-100"
+                      : "bg-gray-100 dark:bg-gray-700"
                   }`}
                 >
                   {app.icon ? (
@@ -203,6 +209,33 @@ const UserTopbar = ({
             <AnimatePresence>
               <AppDropdown />
             </AnimatePresence>
+
+            {/* Badge de temporada activa (Operación Agrícola) */}
+            {temporadaActiva && (
+              <>
+                <ChevronRight className='w-3.5 h-3.5 text-gray-400 hidden md:block shrink-0' />
+                <div className='flex items-center gap-1.5 px-2 md:px-3 py-1.5 bg-lime-50 dark:bg-lime-900/30 rounded-xl border border-lime-200 dark:border-lime-800 shrink-0'>
+                  <Leaf className='w-3.5 h-3.5 text-lime-600' />
+                  <div className='hidden sm:block'>
+                    <p className='text-[10px] text-lime-600 dark:text-lime-400 leading-tight'>
+                      Temporada
+                    </p>
+                    <p className='text-xs font-semibold text-lime-800 dark:text-lime-300 truncate max-w-[120px] md:max-w-[180px]'>
+                      {temporadaActiva.nombre}
+                    </p>
+                  </div>
+                  {onCambiarTemporada && (
+                    <button
+                      onClick={onCambiarTemporada}
+                      className='ml-1 p-0.5 hover:bg-lime-200 dark:hover:bg-lime-800 rounded-md transition-colors'
+                      title='Cambiar temporada'
+                    >
+                      <X className='w-3 h-3 text-lime-600' />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Acciones rápidas */}

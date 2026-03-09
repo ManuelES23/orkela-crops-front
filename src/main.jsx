@@ -7,6 +7,7 @@ import { WorkspaceProvider } from "./contexts/WorkspaceContext.jsx";
 import { AlertProvider } from "./contexts/AlertContext.jsx";
 import { ConfirmProvider } from "./contexts/ConfirmContext.jsx";
 import { ThemeProvider } from "./contexts/ThemeContext.jsx";
+import { TemporadaOAProvider } from "./contexts/TemporadaOAContext.jsx";
 import { WebSocketIndicator, GlobalErrorBoundary } from "./components/sistema";
 import "./index.css";
 
@@ -16,12 +17,14 @@ createRoot(document.getElementById("root")).render(
       <ThemeProvider>
         <AuthProvider>
           <WorkspaceProvider>
-            <AlertProvider>
-              <ConfirmProvider>
-                <RouterProvider router={router} />
-                <WebSocketIndicator />
-              </ConfirmProvider>
-            </AlertProvider>
+            <TemporadaOAProvider>
+              <AlertProvider>
+                <ConfirmProvider>
+                  <RouterProvider router={router} />
+                  <WebSocketIndicator />
+                </ConfirmProvider>
+              </AlertProvider>
+            </TemporadaOAProvider>
           </WorkspaceProvider>
         </AuthProvider>
       </ThemeProvider>

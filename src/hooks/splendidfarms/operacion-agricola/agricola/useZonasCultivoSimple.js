@@ -1,0 +1,84 @@
+import { useState, useEffect, useCallback } from "react";
+import { fetchAPI } from "../../../../services/api";
+import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
+
+const API_BASE = "/splendidfarms/operacion-agricola/agricola/zonas-cultivo";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "agricola",
+  "X-Submodule-Slug": "zonas-cultivo",
+};
+
+export const useZonasCultivoSimple = ({ global = false } = {}) => {
+  const [zonas, setZonas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { temporadaActiva } = useTemporadaOA();
+
+  const fetchZonas = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params =
+        !global && temporadaActiva?.id
+          ? `?temporada_id=${temporadaActiva.id}`
+          : "";
+      const data = await fetchAPI(`${API_BASE}${params}`, {
+        headers: contextHeaders,
+      });
+      setZonas(data.data || []);
+    } catch (err) {
+      console.error("Error cargando zonas de cultivo:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [global, temporadaActiva?.id]);
+
+  useEffect(() => {
+    fetchZonas();
+  }, [fetchZonas]);
+
+  const createZona = async (formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(API_BASE, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setZonas((prev) => [...prev, data.data]);
+    return data.data;
+  };
+
+  const updateZona = async (id, formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(`${API_BASE}/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setZonas((prev) => prev.map((z) => (z.id === id ? data.data : z)));
+    return data.data;
+  };
+
+  const deleteZona = async (id) => {
+    await fetchAPI(`${API_BASE}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
+    setZonas((prev) => prev.filter((z) => z.id !== id));
+  };
+
+  return {
+    zonas,
+    loading,
+    fetchZonas,
+    createZona,
+    updateZona,
+    deleteZona,
+    temporadaActiva,
+  };
+};

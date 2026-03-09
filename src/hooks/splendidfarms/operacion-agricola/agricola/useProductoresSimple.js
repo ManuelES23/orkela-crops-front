@@ -1,0 +1,83 @@
+import { useState, useEffect, useCallback } from "react";
+import { fetchAPI } from "../../../../services/api";
+import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
+
+const API_BASE = "/splendidfarms/operacion-agricola/agricola/productores";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "agricola",
+  "X-Submodule-Slug": "productores",
+};
+
+export const useProductoresSimple = () => {
+  const [productores, setProductores] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { temporadaActiva } = useTemporadaOA();
+
+  const fetchProductores = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = temporadaActiva?.id
+        ? `?temporada_id=${temporadaActiva.id}`
+        : "";
+      const data = await fetchAPI(`${API_BASE}${params}`, {
+        headers: contextHeaders,
+      });
+      setProductores(data.data || []);
+    } catch (err) {
+      console.error("Error cargando productores:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [temporadaActiva?.id]);
+
+  useEffect(() => {
+    fetchProductores();
+  }, [fetchProductores]);
+
+  const createProductor = async (formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(API_BASE, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setProductores((prev) => [...prev, data.data]);
+    return data.data;
+  };
+
+  const updateProductor = async (id, formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(`${API_BASE}/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setProductores((prev) => prev.map((p) => (p.id === id ? data.data : p)));
+    return data.data;
+  };
+
+  const deleteProductor = async (id) => {
+    await fetchAPI(`${API_BASE}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
+    setProductores((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  return {
+    productores,
+    loading,
+    fetchProductores,
+    createProductor,
+    updateProductor,
+    deleteProductor,
+    temporadaActiva,
+  };
+};

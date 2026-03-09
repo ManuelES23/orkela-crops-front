@@ -130,8 +130,18 @@ export const LoteMapSelector = ({
       if (centro) {
         setMapCenter([centro.lat, centro.lng]);
       }
+      // Notificar al padre el área calculada al montar con coordenadas existentes
+      if (coordenadas.length >= 3 && onChange) {
+        const area = calcularAreaHectareas(coordenadas);
+        onChange({
+          coordenadas,
+          centroLat: centro?.lat,
+          centroLng: centro?.lng,
+          superficieCalculada: parseFloat(area.toFixed(4)),
+        });
+      }
     }
-  }, [coordenadas]);
+  }, []); // Solo al montar
 
   // Manejar click en el mapa
   const handleMapClick = useCallback(

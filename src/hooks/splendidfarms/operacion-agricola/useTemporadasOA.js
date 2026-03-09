@@ -1,0 +1,63 @@
+import { useState, useEffect, useCallback } from "react";
+import { fetchAPI } from "../../../services/api";
+
+const API_BASE = "/splendidfarms/operacion-agricola/temporadas";
+
+const getHeaders = () => ({
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "agricola",
+  "X-Submodule-Slug": "temporadas",
+});
+
+/**
+ * Hook para obtener temporadas disponibles en Operación Agrícola.
+ * Usa el endpoint simplificado de TemporadaOAController.
+ */
+export const useTemporadasOA = () => {
+  const [temporadas, setTemporadas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchTemporadas = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetchAPI(API_BASE, {
+        headers: getHeaders(),
+      });
+      setTemporadas(response.data || []);
+    } catch (err) {
+      console.error("Error fetching temporadas:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTemporadas();
+  }, [fetchTemporadas]);
+
+  const getTemporadaById = useCallback(async (id) => {
+    try {
+      const response = await fetchAPI(`${API_BASE}/${id}`, {
+        headers: getHeaders(),
+      });
+      return response.data;
+    } catch (err) {
+      console.error("Error fetching temporada:", err);
+      throw err;
+    }
+  }, []);
+
+  return {
+    temporadas,
+    loading,
+    error,
+    refresh: fetchTemporadas,
+    getTemporadaById,
+  };
+};
+
+export default useTemporadasOA;

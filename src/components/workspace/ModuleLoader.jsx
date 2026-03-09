@@ -17,12 +17,6 @@ import { ArrowUpRight } from "lucide-react";
 
 // Registro de dashboards de módulos y submódulos con implementaciones personalizadas
 const REGISTERED_MODULES = {
-  // Dashboards de Módulos - Splendid Farms / Agricultural
-  "splendidfarms/agricultural/agricola": lazy(
-    () =>
-      import("../../views/splendidfarms/agricultural/dashboards/AgriculturalModuleDashboard"),
-  ),
-
   // Submódulos - Splendid Farms / Administration
   "splendidfarms/administration/agricola/cultivos": lazy(() =>
     import("../../views/splendidfarms/administration/agricola/cultivos").then(
@@ -111,6 +105,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ProductsView }),
     ),
   ),
+  "splendidfarms/inventario/catalogos/recetas": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/recetas").then(
+      (module) => ({ default: module.RecetasView }),
+    ),
+  ),
 
   // Submódulos - Splendid Farms / Inventario / Operaciones
   "splendidfarms/inventario/operaciones/entradas": lazy(() =>
@@ -174,6 +173,55 @@ const REGISTERED_MODULES = {
   "splendidfarms/accounting/cxp/documentos": lazy(() =>
     import("../../views/splendidfarms/accounting/cuentasporpagar").then(
       (module) => ({ default: module.CuentasPorPagarView }),
+    ),
+  ),
+
+  // ==========================================================================
+  // Submódulos - Splendid Farms / Operación Agrícola / Agrícola
+  // ==========================================================================
+  "splendidfarms/operacion-agricola/agricola/productores": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/productores").then(
+      (module) => ({ default: module.ProductoresView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/zonas-cultivo": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/zonas-cultivo").then(
+      (module) => ({ default: module.ZonasCultivoView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/lotes": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/lotes").then(
+      (module) => ({ default: module.LotesView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/etapas": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/etapas").then(
+      (module) => ({ default: module.EtapasView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/plan-siembra": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/plan-siembra").then(
+      (module) => ({ default: module.PlanSiembraView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/visitas-campo": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/visitas-campo").then(
+      (module) => ({ default: module.VisitasCampoView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/aplicaciones": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/aplicaciones").then(
+      (module) => ({ default: module.AplicacionesView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/requisiciones": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/requisiciones").then(
+      (module) => ({ default: module.RequisicionesView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/agricola/costeo-agricola": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/agricola/costeo-agricola").then(
+      (module) => ({ default: module.CosteoAgricolaView }),
     ),
   ),
 

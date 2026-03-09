@@ -1,0 +1,99 @@
+import { useState, useEffect, useCallback } from "react";
+import { fetchAPI } from "../../../../services/api";
+import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
+
+const API_BASE = "/splendidfarms/operacion-agricola/agricola/etapas";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "agricola",
+  "X-Submodule-Slug": "etapas",
+};
+
+export const useEtapas = () => {
+  const [etapas, setEtapas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { temporadaActiva } = useTemporadaOA();
+
+  const fetchEtapas = useCallback(
+    async (loteId = null) => {
+      try {
+        setLoading(true);
+        const params = new URLSearchParams();
+        if (loteId) params.set("lote_id", loteId);
+        if (temporadaActiva?.id) params.set("temporada_id", temporadaActiva.id);
+        const qs = params.toString() ? `?${params.toString()}` : "";
+        const data = await fetchAPI(`${API_BASE}${qs}`, {
+          headers: contextHeaders,
+        });
+        setEtapas(data.data || []);
+      } catch (err) {
+        console.error("Error cargando etapas:", err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [temporadaActiva?.id],
+  );
+
+  useEffect(() => {
+    fetchEtapas();
+  }, [fetchEtapas]);
+
+  const createEtapa = async (formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(API_BASE, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setEtapas((prev) => [...prev, data.data]);
+    return data.data;
+  };
+
+  const updateEtapa = async (id, formData) => {
+    const body = temporadaActiva?.id
+      ? { ...formData, temporada_id: temporadaActiva.id }
+      : formData;
+    const data = await fetchAPI(`${API_BASE}/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+      headers: contextHeaders,
+    });
+    setEtapas((prev) => prev.map((e) => (e.id === id ? data.data : e)));
+    return data.data;
+  };
+
+  const deleteEtapa = async (id) => {
+    await fetchAPI(`${API_BASE}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
+    setEtapas((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const getSuperficieDisponible = async (loteId, excludeEtapaId = null) => {
+    let url = `${API_BASE}/superficie-disponible?lote_id=${loteId}`;
+    if (excludeEtapaId) {
+      url += `&exclude_id=${excludeEtapaId}`;
+    }
+    const data = await fetchAPI(url, {
+      headers: contextHeaders,
+    });
+    return data.data;
+  };
+
+  return {
+    etapas,
+    loading,
+    fetchEtapas,
+    createEtapa,
+    updateEtapa,
+    deleteEtapa,
+    getSuperficieDisponible,
+    temporadaActiva,
+  };
+};

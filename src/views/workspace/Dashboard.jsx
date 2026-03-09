@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useTemporadaOA } from "../../contexts/TemporadaOAContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import {
@@ -12,6 +13,7 @@ import {
 } from "../../components/sistema";
 import { WelcomeScreen, ModuleLoader } from "../../components/workspace";
 import { useWorkspaceNavigation } from "../../hooks/workspace";
+import TemporadaSelectorOA from "../../components/splendidfarms/operacion-agricola/TemporadaSelectorOA";
 
 /**
  * Dashboard Principal - Usuario Normal
@@ -51,6 +53,18 @@ const Dashboard = () => {
 
   // Hook para manejar navegación con rutas dinámicas
   const { navigateToWorkspace, currentPath } = useWorkspaceNavigation();
+
+  // Temporada OA - selector de temporada para Operación Agrícola
+  const { temporadaActiva, tieneTemporada, limpiarTemporada } =
+    useTemporadaOA();
+  const isOperacionAgricola = application?.slug === "operacion-agricola";
+
+  // Limpiar temporada cuando se cambia de aplicación (fuera de OA)
+  useEffect(() => {
+    if (application && !isOperacionAgricola && tieneTemporada) {
+      limpiarTemporada();
+    }
+  }, [application?.slug]);
 
   // Verificar si ya se mostró el welcome screen en esta sesión
   const getWelcomeKey = () => {
@@ -308,6 +322,12 @@ const Dashboard = () => {
               showUserMenu={showUserMenu}
               setShowUserMenu={setShowUserMenu}
               handleLogout={handleLogout}
+              temporadaActiva={isOperacionAgricola ? temporadaActiva : null}
+              onCambiarTemporada={
+                isOperacionAgricola && tieneTemporada
+                  ? limpiarTemporada
+                  : undefined
+              }
             />
 
             {/* Área de contenido */}
@@ -388,6 +408,9 @@ const Dashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Modal obligatorio de selección de temporada para Operación Agrícola */}
+      {isOperacionAgricola && !tieneTemporada && <TemporadaSelectorOA />}
     </>
   );
 };
