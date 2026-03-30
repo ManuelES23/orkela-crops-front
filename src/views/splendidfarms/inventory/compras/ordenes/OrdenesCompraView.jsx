@@ -113,7 +113,9 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
               <h2 className='text-lg font-bold text-gray-800 dark:text-white'>
                 Nuevo Proveedor
               </h2>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>Pre-registro rápido</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Pre-registro rápido
+              </p>
             </div>
           </div>
           <button
@@ -308,7 +310,9 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
               <h2 className='text-lg font-bold text-gray-800 dark:text-white'>
                 Nuevo Producto
               </h2>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>Pre-registro rápido</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Pre-registro rápido
+              </p>
             </div>
           </div>
           <button
@@ -450,7 +454,10 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
               }
               className='w-4 h-4 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500'
             />
-            <label htmlFor='trackInventory' className='text-sm text-gray-700 dark:text-gray-300'>
+            <label
+              htmlFor='trackInventory'
+              className='text-sm text-gray-700 dark:text-gray-300'
+            >
               Controlar inventario de este producto
             </label>
           </div>
@@ -528,35 +535,29 @@ const OrderFormModal = ({
   useEffect(() => {
     if (order) {
       setFormData({
-        supplierId: order.supplier_id || order.supplierId || "",
-        orderDate:
-          order.order_date ||
-          order.orderDate ||
-          new Date().toISOString().split("T")[0],
-        expectedDate: order.expected_date || order.expectedDate || "",
-        expiryDate: order.expiry_date || order.expiryDate || "",
-        currencyCode: order.currency_code || order.currencyCode || "MXN",
-        paymentConditions:
-          order.payment_conditions || order.paymentConditions || "",
-        shippingAddress: order.shipping_address || order.shippingAddress || "",
-        shippingMethod: order.shipping_method || order.shippingMethod || "",
-        deliveryInstructions:
-          order.delivery_instructions || order.deliveryInstructions || "",
+        supplierId: order.supplierId || "",
+        orderDate: order.orderDate || new Date().toISOString().split("T")[0],
+        expectedDate: order.expectedDate || "",
+        expiryDate: order.expiryDate || "",
+        currencyCode: order.currencyCode || "MXN",
+        paymentConditions: order.paymentConditions || "",
+        shippingAddress: order.shippingAddress || "",
+        shippingMethod: order.shippingMethod || "",
+        deliveryInstructions: order.deliveryInstructions || "",
         notes: order.notes || "",
-        internalNotes: order.internal_notes || order.internalNotes || "",
-        requestedBy: order.requested_by || order.requestedBy || "",
-        departmentHead: order.department_head || order.departmentHead || "",
-        authorizedByName:
-          order.authorized_by_name || order.authorizedByName || "",
+        internalNotes: order.internalNotes || "",
+        requestedBy: order.requestedBy || "",
+        departmentHead: order.departmentHead || "",
+        authorizedByName: order.authorizedByName || "",
         details: (order.details || []).map((d) => ({
           id: d.id,
-          productId: d.product_id || d.productId,
+          productId: d.productId,
           productName: d.product?.name || d.productName || "",
-          quantityOrdered: d.quantity_ordered || d.quantityOrdered || 0,
-          unitPrice: d.unit_price || d.unitPrice || 0,
-          discountPercent: d.discount_percent || d.discountPercent || 0,
-          taxRate: d.tax_rate || d.taxRate || 0,
-          lineTotal: d.line_total || d.lineTotal || 0,
+          quantityOrdered: d.quantityOrdered || 0,
+          unitPrice: d.unitPrice || 0,
+          discountPercent: d.discountPercent || 0,
+          taxRate: d.taxRate || 0,
+          lineTotal: d.lineTotal || 0,
           notes: d.notes || "",
         })),
       });
@@ -606,7 +607,7 @@ const OrderFormModal = ({
     const newProduct = await onCreateProduct(productData);
     if (newProduct) {
       // Pre-seleccionar el nuevo producto en el formulario de detalle
-      const costPrice = newProduct.cost_price || newProduct.costPrice;
+      const costPrice = newProduct.costPrice;
       setNewDetail({
         ...newDetail,
         productId: newProduct.id,
@@ -763,7 +764,7 @@ const OrderFormModal = ({
                     <option value=''>Seleccionar proveedor</option>
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.trade_name || s.business_name}
+                        {s.tradeName || s.businessName}
                       </option>
                     ))}
                   </select>
@@ -815,9 +816,9 @@ const OrderFormModal = ({
                 </label>
                 <div className='w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300'>
                   {selectedSupplier ? (
-                    selectedSupplier.has_credit ? (
+                    selectedSupplier.hasCredit ? (
                       <span className='font-medium'>
-                        {selectedSupplier.payment_terms || 0} días
+                        {selectedSupplier.paymentTerms || 0} días
                       </span>
                     ) : (
                       <span className='text-gray-500 dark:text-gray-400'>
@@ -927,7 +928,9 @@ const OrderFormModal = ({
 
             {/* Productos */}
             <div className='border rounded-lg p-4'>
-              <h3 className='font-semibold text-gray-900 dark:text-white mb-4'>Productos</h3>
+              <h3 className='font-semibold text-gray-900 dark:text-white mb-4'>
+                Productos
+              </h3>
 
               {/* Agregar producto */}
               {(!order || order.status === "draft") && (
@@ -1131,17 +1134,23 @@ const OrderFormModal = ({
               <div className='mt-4 pt-4 border-t flex justify-end'>
                 <div className='w-64 space-y-2 text-sm'>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500 dark:text-gray-400'>Subtotal:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>
+                      Subtotal:
+                    </span>
                     <span>${totals.subtotal.toFixed(2)}</span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500 dark:text-gray-400'>Descuento:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>
+                      Descuento:
+                    </span>
                     <span className='text-red-600'>
                       -${totals.discount.toFixed(2)}
                     </span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-gray-500 dark:text-gray-400'>IVA:</span>
+                    <span className='text-gray-500 dark:text-gray-400'>
+                      IVA:
+                    </span>
                     <span>${totals.tax.toFixed(2)}</span>
                   </div>
                   <div className='flex justify-between font-bold text-lg pt-2 border-t'>
@@ -1299,7 +1308,7 @@ export const OrdenesCompraView = () => {
     try {
       const newSupplier = await createSupplier(supplierData);
       alert.success(
-        `Proveedor "${newSupplier.business_name || newSupplier.trade_name}" creado correctamente`,
+        `Proveedor "${newSupplier.businessName || newSupplier.tradeName}" creado correctamente`,
       );
       // Actualizar la lista de proveedores
       await reloadSuppliers();
@@ -1333,8 +1342,8 @@ export const OrdenesCompraView = () => {
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       searchTerm === "" ||
-      order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.supplier?.business_name
+      order.orderNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.supplier?.businessName
         ?.toLowerCase()
         .includes(searchTerm.toLowerCase());
 
@@ -1433,7 +1442,7 @@ export const OrdenesCompraView = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${order.order_number || order.orderNumber || "orden"}.pdf`;
+      link.download = `${order.orderNumber || "orden"}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1564,7 +1573,7 @@ export const OrdenesCompraView = () => {
                         <div>
                           <div className='flex items-center gap-2'>
                             <h3 className='font-semibold text-gray-900 dark:text-white'>
-                              {order.order_number || order.orderNumber}
+                              {order.orderNumber}
                             </h3>
                             <Badge variant={statusConfig.color}>
                               <StatusIcon className='w-3 h-3 mr-1' />
@@ -1572,10 +1581,10 @@ export const OrdenesCompraView = () => {
                             </Badge>
                           </div>
                           <p className='text-sm text-gray-500 dark:text-gray-400'>
-                            {order.supplier?.trade_name ||
-                              order.supplier?.business_name}
+                            {order.supplier?.tradeName ||
+                              order.supplier?.businessName}
                             {" • "}
-                            {formatDate(order.order_date)}
+                            {formatDate(order.orderDate)}
                           </p>
                         </div>
                       </div>
@@ -1583,8 +1592,8 @@ export const OrdenesCompraView = () => {
                         <div className='text-right'>
                           <p className='text-lg font-bold text-gray-900 dark:text-white'>
                             {formatCurrency(
-                              order.total_amount || order.totalAmount,
-                              order.currency_code || order.currencyCode,
+                              order.totalAmount,
+                              order.currencyCode,
                             )}
                           </p>
                           <p className='text-xs text-gray-500 dark:text-gray-400'>
@@ -1697,33 +1706,35 @@ export const OrdenesCompraView = () => {
                       {/* Info adicional */}
                       <div className='grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-4'>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Fecha esperada:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Fecha esperada:
+                          </span>
                           <span className='ml-2 font-medium'>
-                            {formatDate(
-                              order.expected_date || order.expectedDate,
-                            )}
+                            {formatDate(order.expectedDate)}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Días crédito:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Días crédito:
+                          </span>
                           <span className='ml-2 font-medium'>
-                            {order.payment_terms ?? order.paymentTerms ?? 0}
+                            {order.paymentTerms ?? 0}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Creado por:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Creado por:
+                          </span>
                           <span className='ml-2 font-medium'>
-                            {order.created_by_user?.name ||
-                              order.createdByUser?.name ||
-                              "-"}
+                            {order.createdByUser?.name || "-"}
                           </span>
                         </div>
                       </div>
 
                       {/* Información de autorización */}
-                      {(order.requested_by ||
-                        order.department_head ||
-                        order.authorized_by_name) && (
+                      {(order.requestedBy ||
+                        order.departmentHead ||
+                        order.authorizedByName) && (
                         <div className='border-t border-gray-200 dark:border-gray-700 pt-4 mt-2'>
                           <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2'>
                             <FileText className='w-4 h-4 text-blue-600' />
@@ -1735,7 +1746,7 @@ export const OrdenesCompraView = () => {
                                 Solicitado por:
                               </span>
                               <span className='ml-2 font-medium'>
-                                {order.requested_by || "-"}
+                                {order.requestedBy || "-"}
                               </span>
                             </div>
                             <div>
@@ -1743,7 +1754,7 @@ export const OrdenesCompraView = () => {
                                 Jefe de Área:
                               </span>
                               <span className='ml-2 font-medium'>
-                                {order.department_head || "-"}
+                                {order.departmentHead || "-"}
                               </span>
                             </div>
                             <div>
@@ -1751,7 +1762,7 @@ export const OrdenesCompraView = () => {
                                 Autorizado por:
                               </span>
                               <span className='ml-2 font-medium'>
-                                {order.authorized_by_name || "-"}
+                                {order.authorizedByName || "-"}
                               </span>
                             </div>
                           </div>
@@ -1795,18 +1806,13 @@ export const OrdenesCompraView = () => {
                                         "Producto"}
                                     </td>
                                     <td className='px-3 py-2 text-right'>
-                                      {detail.quantity_ordered ||
-                                        detail.quantityOrdered}
+                                      {detail.quantityOrdered}
                                     </td>
                                     <td className='px-3 py-2 text-right'>
-                                      {formatCurrency(
-                                        detail.unit_price || detail.unitPrice,
-                                      )}
+                                      {formatCurrency(detail.unitPrice)}
                                     </td>
                                     <td className='px-3 py-2 text-right font-medium'>
-                                      {formatCurrency(
-                                        detail.line_total || detail.lineTotal,
-                                      )}
+                                      {formatCurrency(detail.lineTotal)}
                                     </td>
                                   </tr>
                                 ))}

@@ -11,19 +11,21 @@ const contextHeaders = {
   "X-Submodule-Slug": "zonas-cultivo",
 };
 
-export const useZonasCultivoSimple = ({ global = false } = {}) => {
+export const useZonasCultivoSimple = () => {
   const [zonas, setZonas] = useState([]);
   const [loading, setLoading] = useState(true);
   const { temporadaActiva } = useTemporadaOA();
 
   const fetchZonas = useCallback(async () => {
+    if (!temporadaActiva?.id) {
+      setZonas([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const params =
-        !global && temporadaActiva?.id
-          ? `?temporada_id=${temporadaActiva.id}`
-          : "";
-      const data = await fetchAPI(`${API_BASE}${params}`, {
+      const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
+      const data = await fetchAPI(`${API_BASE}?${params}`, {
         headers: contextHeaders,
       });
       setZonas(data.data || []);
@@ -32,16 +34,15 @@ export const useZonasCultivoSimple = ({ global = false } = {}) => {
     } finally {
       setLoading(false);
     }
-  }, [global, temporadaActiva?.id]);
+  }, [temporadaActiva?.id]);
 
   useEffect(() => {
     fetchZonas();
   }, [fetchZonas]);
 
   const createZona = async (formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
@@ -52,9 +53,8 @@ export const useZonasCultivoSimple = ({ global = false } = {}) => {
   };
 
   const updateZona = async (id, formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),

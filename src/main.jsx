@@ -8,6 +8,7 @@ import { AlertProvider } from "./contexts/AlertContext.jsx";
 import { ConfirmProvider } from "./contexts/ConfirmContext.jsx";
 import { ThemeProvider } from "./contexts/ThemeContext.jsx";
 import { TemporadaOAProvider } from "./contexts/TemporadaOAContext.jsx";
+import { EmpaqueOAProvider } from "./contexts/EmpaqueOAContext.jsx";
 import { WebSocketIndicator, GlobalErrorBoundary } from "./components/sistema";
 import "./index.css";
 
@@ -18,12 +19,14 @@ createRoot(document.getElementById("root")).render(
         <AuthProvider>
           <WorkspaceProvider>
             <TemporadaOAProvider>
-              <AlertProvider>
-                <ConfirmProvider>
-                  <RouterProvider router={router} />
-                  <WebSocketIndicator />
-                </ConfirmProvider>
-              </AlertProvider>
+              <EmpaqueOAProvider>
+                <AlertProvider>
+                  <ConfirmProvider>
+                    <RouterProvider router={router} />
+                    <WebSocketIndicator />
+                  </ConfirmProvider>
+                </AlertProvider>
+              </EmpaqueOAProvider>
             </TemporadaOAProvider>
           </WorkspaceProvider>
         </AuthProvider>

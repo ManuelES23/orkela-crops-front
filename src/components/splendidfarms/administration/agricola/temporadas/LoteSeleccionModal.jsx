@@ -443,8 +443,8 @@ export const LoteSeleccionModal = ({
                       <div className='relative'>
                         <input
                           type='number'
-                          step='0.0001'
-                          min='0.0001'
+                          step='0.01'
+                          min='0.01'
                           max={maxSuperficie > 0 ? maxSuperficie : undefined}
                           value={superficieSembrada}
                           onChange={(e) =>

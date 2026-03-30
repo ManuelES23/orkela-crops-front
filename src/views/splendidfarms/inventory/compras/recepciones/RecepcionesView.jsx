@@ -341,7 +341,10 @@ const ReceiptFormModal = ({
                     </thead>
                     <tbody>
                       {formData.details.map((detail, index) => (
-                        <tr key={index} className='border-b hover:bg-gray-50 dark:hover:bg-gray-700'>
+                        <tr
+                          key={index}
+                          className='border-b hover:bg-gray-50 dark:hover:bg-gray-700'
+                        >
                           <td className='px-3 py-2 font-medium'>
                             {detail.productName ||
                               `Producto ${detail.productId}`}
@@ -366,7 +369,7 @@ const ReceiptFormModal = ({
                               className='w-20 px-2 py-1 border rounded text-right'
                               min='0'
                               max={detail.quantityPending}
-                              step='0.0001'
+                              step='0.01'
                             />
                           </td>
                           <td className='px-3 py-2 text-right'>
@@ -382,7 +385,7 @@ const ReceiptFormModal = ({
                               }
                               className='w-20 px-2 py-1 border rounded text-right bg-green-50'
                               min='0'
-                              step='0.0001'
+                              step='0.01'
                             />
                           </td>
                           <td className='px-3 py-2 text-right'>
@@ -398,7 +401,7 @@ const ReceiptFormModal = ({
                               }
                               className='w-20 px-2 py-1 border rounded text-right bg-red-50'
                               min='0'
-                              step='0.0001'
+                              step='0.01'
                             />
                           </td>
                           <td className='px-3 py-2 text-center'>
@@ -815,25 +818,33 @@ export const RecepcionesView = () => {
                       {/* Info adicional */}
                       <div className='grid grid-cols-1 md:grid-cols-4 gap-4 text-sm'>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Remisión:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Remisión:
+                          </span>
                           <span className='ml-2 font-medium'>
                             {receipt.deliveryNote || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Transportista:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Transportista:
+                          </span>
                           <span className='ml-2 font-medium'>
                             {receipt.carrier || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Sucursal:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Sucursal:
+                          </span>
                           <span className='ml-2 font-medium'>
                             {receipt.sucursal?.name || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className='text-gray-500 dark:text-gray-400'>Recibido por:</span>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Recibido por:
+                          </span>
                           <span className='ml-2 font-medium'>
                             {receipt.receivedByUser?.name || "-"}
                           </span>

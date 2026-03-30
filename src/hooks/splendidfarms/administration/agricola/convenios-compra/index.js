@@ -1,0 +1,1 @@
+export { useConveniosCompra } from "./useConveniosCompra";

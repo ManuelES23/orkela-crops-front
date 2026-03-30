@@ -1,0 +1,760 @@
+import { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Layers,
+  Search,
+  Calendar,
+  ArrowRight,
+  Undo2,
+  Lock,
+  Package,
+  Snowflake,
+  Sun,
+  ChevronDown,
+  ChevronRight,
+  AlertTriangle,
+  ClipboardList,
+  Box,
+  Trash2,
+} from "lucide-react";
+import { useProcesoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
+import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
+import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useAlert } from "../../../../../contexts/AlertContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import {
+  Card,
+  DynamicIcon,
+  LoadingScreen,
+} from "../../../../../components/sistema";
+
+/* ───── Modal Cerrar Proceso ───── */
+const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
+  const [cuartoFrio, setCuartoFrio] = useState("");
+  const [fresco, setFresco] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const total = (parseInt(cuartoFrio) || 0) + (parseInt(fresco) || 0);
+  const disponible = proceso?.cantidadDisponible || 0;
+  const remainder = disponible - total;
+  const isValid = total > 0 && total <= disponible;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!isValid) return;
+    setSaving(true);
+    try {
+      await onCerrar(
+        proceso.id,
+        parseInt(cuartoFrio) || 0,
+        parseInt(fresco) || 0,
+      );
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !proceso) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+      >
+        <div className='p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-violet-50 to-violet-100 dark:from-gray-800 dark:to-gray-700'>
+          <h2 className='text-xl font-bold text-gray-800 dark:text-white'>
+            Cerrar Proceso
+          </h2>
+          <p className='text-sm text-gray-500 dark:text-gray-400 mt-1 font-mono'>
+            {proceso.folioProceso}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-6 space-y-4'>
+          {/* Info */}
+          <div className='p-3 bg-violet-50 dark:bg-violet-900/20 rounded-lg'>
+            <div className='flex justify-between text-sm'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Disponible:
+              </span>
+              <span className='font-bold text-violet-700 dark:text-violet-300'>
+                {disponible} uds
+              </span>
+            </div>
+            <div className='flex justify-between text-sm mt-1'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Productor:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {proceso.productor?.nombre} {proceso.productor?.apellido || ""}
+              </span>
+            </div>
+          </div>
+
+          {/* Cuarto Frío */}
+          <div>
+            <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              <Snowflake className='w-4 h-4 text-blue-500' /> Cuarto Frío
+            </label>
+            <input
+              type='number'
+              min='0'
+              max={disponible}
+              value={cuartoFrio}
+              onChange={(e) => setCuartoFrio(e.target.value)}
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              placeholder='0'
+            />
+          </div>
+
+          {/* Fresco */}
+          <div>
+            <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              <Sun className='w-4 h-4 text-amber-500' /> Fresco
+            </label>
+            <input
+              type='number'
+              min='0'
+              max={disponible}
+              value={fresco}
+              onChange={(e) => setFresco(e.target.value)}
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
+              placeholder='0'
+            />
+          </div>
+
+          {/* Resumen */}
+          <div
+            className={`p-3 rounded-lg text-sm space-y-1 ${
+              total > disponible
+                ? "bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800"
+                : "bg-gray-50 dark:bg-gray-700/50"
+            }`}
+          >
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Total procesado:
+              </span>
+              <span
+                className={`font-bold ${total > disponible ? "text-red-600" : "text-gray-800 dark:text-white"}`}
+              >
+                {total} uds
+              </span>
+            </div>
+            {remainder > 0 && total > 0 && total <= disponible && (
+              <div className='flex justify-between'>
+                <span className='text-amber-600 dark:text-amber-400'>
+                  Sobrante → Piso:
+                </span>
+                <span className='font-bold text-amber-600 dark:text-amber-400'>
+                  {remainder} uds
+                </span>
+              </div>
+            )}
+            {total > disponible && (
+              <p className='text-red-600 dark:text-red-400 text-xs flex items-center gap-1 mt-1'>
+                <AlertTriangle className='w-3 h-3' /> Excede unidades
+                disponibles
+              </p>
+            )}
+          </div>
+        </form>
+
+        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+          <button
+            onClick={onClose}
+            disabled={saving}
+            className='px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={saving || !isValid}
+            className='px-5 py-2.5 bg-linear-to-r from-violet-600 to-violet-700 hover:from-violet-700 hover:to-violet-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-violet-600/20'
+          >
+            {saving ? "Cerrando..." : "Cerrar Proceso"}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+export function ProcesoEmpaqueView() {
+  const { temporadaActiva } = useTemporadaOA();
+  const { empaqueActivo } = useEmpaqueOA();
+  const {
+    piso,
+    procesos,
+    loading,
+    moverAProceso,
+    devolverAPiso,
+    cerrarProceso,
+  } = useProcesoEmpaque(temporadaActiva?.id, empaqueActivo?.id);
+  const { submodule } = useWorkspace();
+  const { confirm } = useConfirm();
+  const alert = useAlert();
+
+  const [search, setSearch] = useState("");
+  const [cerrarModal, setCerrarModal] = useState({
+    open: false,
+    proceso: null,
+  });
+  const [pisoExpanded, setPisoExpanded] = useState(true);
+  const [procesandoExpanded, setProcesandoExpanded] = useState(true);
+  const [consumidoExpanded, setConsumidoExpanded] = useState(true);
+
+  // Filter piso (recepciones con disponible)
+  const pisoFiltered = piso.filter(
+    (r) =>
+      !search ||
+      r.folio?.toLowerCase().includes(search.toLowerCase()) ||
+      r.productor?.nombre?.toLowerCase().includes(search.toLowerCase()) ||
+      r.productor?.apellido?.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  // Filter procesos en_proceso
+  const enProceso = procesos
+    .filter((p) => p.status === "en_proceso")
+    .filter(
+      (p) =>
+        !search ||
+        p.folioProceso?.toLowerCase().includes(search.toLowerCase()) ||
+        p.productor?.nombre?.toLowerCase().includes(search.toLowerCase()) ||
+        p.productor?.apellido?.toLowerCase().includes(search.toLowerCase()),
+    );
+
+  const totalPiso = pisoFiltered.reduce(
+    (s, r) => s + (r.cantidadDisponible || 0),
+    0,
+  );
+  const totalProcesando = enProceso.reduce(
+    (s, p) => s + (p.cantidadDisponible || 0),
+    0,
+  );
+
+  // Build consumido data: procesados (cerrar) + producciones + rezagas from all procesos
+  const consumido = useMemo(() => {
+    const items = [];
+    procesos.forEach((p) => {
+      // Include cerrar results for procesado procesos
+      if (
+        p.status === "procesado" &&
+        (p.cantidadCuartoFrio > 0 || p.cantidadFresco > 0)
+      ) {
+        items.push({
+          id: `proc-${p.id}`,
+          tipo: "Procesado",
+          folioProceso: p.folioProceso,
+          folio: p.folioProceso,
+          fecha: p.fechaProceso,
+          cantidad: `${(p.cantidadCuartoFrio || 0) + (p.cantidadFresco || 0)} uds`,
+          peso: p.pesoEntradaKg
+            ? `${parseFloat(p.pesoEntradaKg).toLocaleString("es-MX")} kg`
+            : "—",
+          detalle: `Cuarto frío: ${p.cantidadCuartoFrio || 0} · Fresco: ${p.cantidadFresco || 0}`,
+          productor: p.productor
+            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
+            : "—",
+        });
+      }
+      (p.producciones || []).forEach((prod) => {
+        items.push({
+          id: `prod-${prod.id}`,
+          tipo: "Producción",
+          folioProceso: p.folioProceso,
+          folio: prod.folioProduccion || "—",
+          fecha: prod.fechaProduccion,
+          cantidad: `${prod.totalCajas || 0} cajas`,
+          peso: prod.pesoNetoKg
+            ? `${parseFloat(prod.pesoNetoKg).toLocaleString("es-MX")} kg`
+            : "—",
+          detalle:
+            [prod.tipoEmpaque, prod.etiqueta, prod.calibre]
+              .filter(Boolean)
+              .join(" · ") || "—",
+          productor: p.productor
+            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
+            : "—",
+        });
+      });
+      (p.rezagas || []).forEach((rez) => {
+        items.push({
+          id: `rez-${rez.id}`,
+          tipo: "Rezaga",
+          folioProceso: p.folioProceso,
+          folio: rez.folioRezaga || "—",
+          fecha: rez.fecha,
+          cantidad: `${parseFloat(rez.cantidadKg || 0).toLocaleString("es-MX")} kg`,
+          peso: "—",
+          detalle:
+            [rez.tipoRezaga, rez.motivo].filter(Boolean).join(" · ") || "—",
+          productor: p.productor
+            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
+            : "—",
+        });
+      });
+    });
+    // Filter by search
+    if (search) {
+      const term = search.toLowerCase();
+      return items.filter(
+        (i) =>
+          i.folioProceso?.toLowerCase().includes(term) ||
+          i.folio?.toLowerCase().includes(term) ||
+          i.productor?.toLowerCase().includes(term) ||
+          i.detalle?.toLowerCase().includes(term),
+      );
+    }
+    return items;
+  }, [procesos, search]);
+
+  const handleMoverAProceso = async (r) => {
+    const ok = await confirm({
+      title: "Mover a Procesando",
+      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} uds) a procesando?`,
+      confirmText: "Sí, procesar",
+      type: "info",
+    });
+    if (!ok) return;
+    try {
+      const result = await moverAProceso(r.recepcionId, r.cantidadDisponible);
+      alert.success(result.message || "Folio movido a procesando");
+    } catch (err) {
+      alert.error(err.message || "Error al mover");
+    }
+  };
+
+  const handleDevolverAPiso = async (p) => {
+    const ok = await confirm({
+      title: "Devolver a Piso",
+      message: `¿Devolver folio ${p.folioProceso} (${p.cantidadDisponible} uds) a piso?`,
+      confirmText: "Sí, devolver",
+      type: "warning",
+    });
+    if (!ok) return;
+    try {
+      await devolverAPiso(p.id);
+      alert.success("Folio devuelto a piso");
+    } catch (err) {
+      alert.error(err.message || "Error al devolver");
+    }
+  };
+
+  const handleCerrar = async (id, cuartoFrio, fresco) => {
+    try {
+      const result = await cerrarProceso(id, cuartoFrio, fresco);
+      alert.success(result.message || "Proceso cerrado");
+    } catch (err) {
+      alert.error(err.message || "Error al cerrar");
+    }
+  };
+
+  if (!temporadaActiva) {
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <Card className='p-12 text-center'>
+          <Calendar className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+          <p className='text-gray-500 dark:text-gray-400'>
+            Selecciona una temporada para ver los procesos
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (loading && piso.length === 0 && procesos.length === 0)
+    return <LoadingScreen message='Cargando procesos...' />;
+
+  const tableHeader = (
+    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Folio
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Productor
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Lote
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Variedad
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Tipo Carga
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+        Cantidad
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+        Peso
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+        Acciones
+      </th>
+    </tr>
+  );
+
+  return (
+    <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+      {/* Header */}
+      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
+        <div className='flex items-center gap-4'>
+          <div className='p-3 bg-linear-to-br from-violet-500 to-violet-600 rounded-xl shadow-lg shadow-violet-500/25'>
+            <DynamicIcon
+              name={submodule?.icon || "Layers"}
+              className='w-8 h-8 text-white'
+            />
+          </div>
+          <div>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+              {submodule?.name || "Proceso"}
+            </h1>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
+              Piso: {pisoFiltered.length} folios ({totalPiso} uds) · Procesando:{" "}
+              {enProceso.length} folios ({totalProcesando} uds)
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Search */}
+      <Card className='p-4'>
+        <div className='relative'>
+          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+          <input
+            type='text'
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder='Buscar por folio o productor...'
+            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-violet-500'
+          />
+        </div>
+      </Card>
+
+      {/* ═══════ PISO TABLE (from recepciones) ═══════ */}
+      <Card className='overflow-hidden'>
+        <button
+          onClick={() => setPisoExpanded(!pisoExpanded)}
+          className='w-full flex items-center justify-between p-4 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors'
+        >
+          <div className='flex items-center gap-3'>
+            <Package className='w-5 h-5 text-amber-600 dark:text-amber-400' />
+            <h2 className='text-lg font-bold text-amber-800 dark:text-amber-300'>
+              Piso
+            </h2>
+            <span className='px-2.5 py-0.5 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 rounded-full text-sm font-medium'>
+              {pisoFiltered.length} folios · {totalPiso} uds
+            </span>
+          </div>
+          {pisoExpanded ? (
+            <ChevronDown className='w-5 h-5 text-amber-600' />
+          ) : (
+            <ChevronRight className='w-5 h-5 text-amber-600' />
+          )}
+        </button>
+
+        <AnimatePresence>
+          {pisoExpanded && (
+            <motion.div
+              initial={{ height: 0 }}
+              animate={{ height: "auto" }}
+              exit={{ height: 0 }}
+              className='overflow-hidden'
+            >
+              {pisoFiltered.length === 0 ? (
+                <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
+                  No hay folios en piso
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead>{tableHeader}</thead>
+                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                      {pisoFiltered.map((r) => (
+                        <tr
+                          key={r.recepcionId}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                        >
+                          <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+                            {r.folio}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {r.productor
+                              ? `${r.productor.nombre} ${r.productor.apellido || ""}`
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {r.lote?.nombre || r.lote?.numeroLote || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {r.etapa?.variedad?.nombre || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {r.tipoCarga?.nombre || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
+                            {r.cantidadDisponible}
+                            {r.cantidadEnProceso > 0 && (
+                              <span className='text-xs text-gray-400 ml-1'>
+                                /{r.cantidadRecibida}
+                              </span>
+                            )}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
+                            {r.pesoDisponibleKg
+                              ? `${parseFloat(r.pesoDisponibleKg).toLocaleString("es-MX")} kg`
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 text-right'>
+                            <button
+                              onClick={() => handleMoverAProceso(r)}
+                              className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg text-blue-600 dark:text-blue-400'
+                              title='Mover a Procesando'
+                            >
+                              <ArrowRight className='w-4 h-4' />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Card>
+
+      {/* ═══════ PROCESANDO TABLE ═══════ */}
+      <Card className='overflow-hidden'>
+        <button
+          onClick={() => setProcesandoExpanded(!procesandoExpanded)}
+          className='w-full flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors'
+        >
+          <div className='flex items-center gap-3'>
+            <Layers className='w-5 h-5 text-blue-600 dark:text-blue-400' />
+            <h2 className='text-lg font-bold text-blue-800 dark:text-blue-300'>
+              Procesando
+            </h2>
+            <span className='px-2.5 py-0.5 bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium'>
+              {enProceso.length} folios · {totalProcesando} uds
+            </span>
+          </div>
+          {procesandoExpanded ? (
+            <ChevronDown className='w-5 h-5 text-blue-600' />
+          ) : (
+            <ChevronRight className='w-5 h-5 text-blue-600' />
+          )}
+        </button>
+
+        <AnimatePresence>
+          {procesandoExpanded && (
+            <motion.div
+              initial={{ height: 0 }}
+              animate={{ height: "auto" }}
+              exit={{ height: 0 }}
+              className='overflow-hidden'
+            >
+              {enProceso.length === 0 ? (
+                <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
+                  No hay folios procesándose
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead>{tableHeader}</thead>
+                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                      {enProceso.map((p) => (
+                        <tr
+                          key={p.id}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                        >
+                          <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+                            {p.folioProceso}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.productor
+                              ? `${p.productor.nombre} ${p.productor.apellido || ""}`
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.lote?.nombre || p.lote?.numeroLote || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.etapa?.variedad?.nombre || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.tipoCarga?.nombre || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
+                            {p.cantidadDisponible}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
+                            {p.pesoDisponibleKg
+                              ? `${parseFloat(p.pesoDisponibleKg).toLocaleString("es-MX")} kg`
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 text-right'>
+                            <div className='flex items-center justify-end gap-1'>
+                              <button
+                                onClick={() => handleDevolverAPiso(p)}
+                                className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-lg text-amber-600 dark:text-amber-400'
+                                title='Devolver a Piso'
+                              >
+                                <Undo2 className='w-4 h-4' />
+                              </button>
+                              <button
+                                onClick={() =>
+                                  setCerrarModal({ open: true, proceso: p })
+                                }
+                                className='p-1.5 hover:bg-violet-100 dark:hover:bg-violet-900/50 rounded-lg text-violet-600 dark:text-violet-400'
+                                title='Cerrar Proceso'
+                              >
+                                <Lock className='w-4 h-4' />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Card>
+
+      {/* ═══════ CONSUMIDO TABLE (producciones + rezagas) ═══════ */}
+      <Card className='overflow-hidden'>
+        <button
+          onClick={() => setConsumidoExpanded(!consumidoExpanded)}
+          className='w-full flex items-center justify-between p-4 bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors'
+        >
+          <div className='flex items-center gap-3'>
+            <ClipboardList className='w-5 h-5 text-emerald-600 dark:text-emerald-400' />
+            <h2 className='text-lg font-bold text-emerald-800 dark:text-emerald-300'>
+              Consumido
+            </h2>
+            <span className='px-2.5 py-0.5 bg-emerald-200 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-full text-sm font-medium'>
+              {consumido.length} registros
+            </span>
+          </div>
+          {consumidoExpanded ? (
+            <ChevronDown className='w-5 h-5 text-emerald-600' />
+          ) : (
+            <ChevronRight className='w-5 h-5 text-emerald-600' />
+          )}
+        </button>
+
+        <AnimatePresence>
+          {consumidoExpanded && (
+            <motion.div
+              initial={{ height: 0 }}
+              animate={{ height: "auto" }}
+              exit={{ height: 0 }}
+              className='overflow-hidden'
+            >
+              {consumido.length === 0 ? (
+                <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
+                  No hay registros de producción ni rezaga
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead>
+                      <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Tipo
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Folio Proceso
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Folio
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Productor
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Fecha
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Cantidad
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Detalle
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                      {consumido.map((item) => (
+                        <tr
+                          key={item.id}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                        >
+                          <td className='px-4 py-3'>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                                item.tipo === "Producción"
+                                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
+                                  : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
+                              }`}
+                            >
+                              {item.tipo === "Producción" ? (
+                                <Box className='w-3 h-3' />
+                              ) : (
+                                <Trash2 className='w-3 h-3' />
+                              )}
+                              {item.tipo}
+                            </span>
+                          </td>
+                          <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+                            {item.folioProceso}
+                          </td>
+                          <td className='px-4 py-3 font-mono text-sm text-gray-700 dark:text-gray-300'>
+                            {item.folio}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {item.productor}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {item.fecha
+                              ? String(item.fecha).split("T")[0]
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 font-medium text-gray-900 dark:text-white'>
+                            {item.cantidad}
+                          </td>
+                          <td className='px-4 py-3 text-gray-500 dark:text-gray-400 text-xs'>
+                            {item.detalle}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Card>
+
+      {/* Modal Cerrar */}
+      <CerrarProcesoModal
+        isOpen={cerrarModal.open}
+        onClose={() => setCerrarModal({ open: false, proceso: null })}
+        proceso={cerrarModal.proceso}
+        onCerrar={handleCerrar}
+      />
+    </div>
+  );
+}
+
+export default ProcesoEmpaqueView;

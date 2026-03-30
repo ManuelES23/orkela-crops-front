@@ -3,6 +3,7 @@ import { useNavigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTemporadaOA } from "../../contexts/TemporadaOAContext";
+import { useEmpaqueOA } from "../../contexts/EmpaqueOAContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import {
@@ -14,6 +15,7 @@ import {
 import { WelcomeScreen, ModuleLoader } from "../../components/workspace";
 import { useWorkspaceNavigation } from "../../hooks/workspace";
 import TemporadaSelectorOA from "../../components/splendidfarms/operacion-agricola/TemporadaSelectorOA";
+import EmpaqueSelectorOA from "../../components/splendidfarms/operacion-agricola/EmpaqueSelectorOA";
 
 /**
  * Dashboard Principal - Usuario Normal
@@ -57,14 +59,31 @@ const Dashboard = () => {
   // Temporada OA - selector de temporada para Operación Agrícola
   const { temporadaActiva, tieneTemporada, limpiarTemporada } =
     useTemporadaOA();
+  const { tieneEmpaque, limpiarEmpaque, empaqueActivo } = useEmpaqueOA();
   const isOperacionAgricola = application?.slug === "operacion-agricola";
+  const isEmpaqueModule = isOperacionAgricola && moduleSlug === "empaque";
 
   // Limpiar temporada cuando se cambia de aplicación (fuera de OA)
   useEffect(() => {
     if (application && !isOperacionAgricola && tieneTemporada) {
       limpiarTemporada();
     }
+    if (application && !isOperacionAgricola && tieneEmpaque) {
+      limpiarEmpaque();
+    }
   }, [application?.slug]);
+
+  // Limpiar empaque cuando se sale del módulo empaque
+  useEffect(() => {
+    if (
+      isOperacionAgricola &&
+      moduleSlug &&
+      moduleSlug !== "empaque" &&
+      tieneEmpaque
+    ) {
+      limpiarEmpaque();
+    }
+  }, [moduleSlug]);
 
   // Verificar si ya se mostró el welcome screen en esta sesión
   const getWelcomeKey = () => {
@@ -328,6 +347,10 @@ const Dashboard = () => {
                   ? limpiarTemporada
                   : undefined
               }
+              empaqueActivo={isEmpaqueModule ? empaqueActivo : null}
+              onCambiarEmpaque={
+                isEmpaqueModule && tieneEmpaque ? limpiarEmpaque : undefined
+              }
             />
 
             {/* Área de contenido */}
@@ -411,6 +434,11 @@ const Dashboard = () => {
 
       {/* Modal obligatorio de selección de temporada para Operación Agrícola */}
       {isOperacionAgricola && !tieneTemporada && <TemporadaSelectorOA />}
+
+      {/* Modal obligatorio de selección de empaque cuando se entra al módulo */}
+      {isEmpaqueModule && tieneTemporada && !tieneEmpaque && (
+        <EmpaqueSelectorOA />
+      )}
     </>
   );
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -20,6 +20,7 @@ import {
   SearchBar,
   DynamicIcon,
   LoadingScreen,
+  commonAppIcons,
 } from "../../../../../components/sistema";
 
 const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
@@ -32,6 +33,52 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
     isActive: true,
   });
   const [saving, setSaving] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [iconSearchTerm, setIconSearchTerm] = useState("");
+  const [selectedIconCategory, setSelectedIconCategory] = useState("all");
+
+  const iconCategories = useMemo(() => {
+    const cats = new Set(commonAppIcons.map((icon) => icon.category));
+    return ["all", ...Array.from(cats)];
+  }, []);
+
+  const categoryNames = {
+    all: "Todos",
+    business: "Negocios",
+    commerce: "Comercio",
+    logistics: "Logística",
+    inventory: "Inventario",
+    actions: "Acciones",
+    arrows: "Flechas",
+    agriculture: "Agricultura",
+    people: "Personas",
+    files: "Archivos",
+    communication: "Comunicación",
+    location: "Ubicación",
+    time: "Tiempo",
+    tools: "Herramientas",
+    tech: "Tecnología",
+    security: "Seguridad",
+    media: "Multimedia",
+    health: "Salud",
+    food: "Alimentos",
+    education: "Educación",
+    transport: "Transporte",
+    nature: "Naturaleza",
+    misc: "Varios",
+  };
+
+  const filteredIcons = useMemo(() => {
+    return commonAppIcons.filter((icon) => {
+      const matchesSearch =
+        icon.label.toLowerCase().includes(iconSearchTerm.toLowerCase()) ||
+        icon.name.toLowerCase().includes(iconSearchTerm.toLowerCase());
+      const matchesCategory =
+        selectedIconCategory === "all" ||
+        icon.category === selectedIconCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [iconSearchTerm, selectedIconCategory]);
 
   useEffect(() => {
     if (category) {
@@ -73,7 +120,7 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col'
       >
         {/* Encabezado */}
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-emerald-100 dark:from-gray-800 dark:to-gray-700'>
@@ -89,7 +136,10 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
         </div>
 
         {/* Contenido */}
-        <form onSubmit={handleSubmit} className='p-6 space-y-5'>
+        <form
+          onSubmit={handleSubmit}
+          className='p-6 space-y-5 overflow-y-auto flex-1'
+        >
           <div>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Nombre <span className='text-red-500'>*</span>
@@ -144,22 +194,111 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Ícono
             </label>
-            <input
-              type='text'
-              value={formData.icon}
-              onChange={(e) =>
-                setFormData({ ...formData, icon: e.target.value })
-              }
-              placeholder='Nombre del ícono (ej: Package, Box, Folder)'
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent'
-            />
-            {formData.icon && (
-              <div className='mt-2 flex items-center gap-2'>
-                <span className='text-sm text-gray-500 dark:text-gray-400'>
-                  Vista previa:
-                </span>
-                <DynamicIcon name={formData.icon} size={20} />
+            <button
+              type='button'
+              onClick={() => setShowIconPicker(!showIconPicker)}
+              className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+            >
+              <div className='p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg'>
+                <DynamicIcon
+                  name={formData.icon || "Folder"}
+                  className='w-5 h-5 text-emerald-600 dark:text-emerald-400'
+                />
               </div>
+              <span className='text-gray-700 dark:text-gray-300 flex-1 text-left'>
+                {formData.icon || "Seleccionar icono"}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-gray-400 transition-transform ${
+                  showIconPicker ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {showIconPicker && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className='mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden'
+              >
+                {/* Búsqueda */}
+                <div className='p-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'>
+                  <div className='relative'>
+                    <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+                    <input
+                      type='text'
+                      placeholder='Buscar icono...'
+                      value={iconSearchTerm}
+                      onChange={(e) => setIconSearchTerm(e.target.value)}
+                      className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm dark:bg-gray-700 dark:text-white'
+                    />
+                  </div>
+                </div>
+
+                {/* Filtros por categoría */}
+                <div className='p-2 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
+                  <div className='flex gap-1.5 overflow-x-auto pb-1'>
+                    {iconCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type='button'
+                        onClick={() => setSelectedIconCategory(cat)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                          selectedIconCategory === cat
+                            ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-300"
+                            : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                        }`}
+                      >
+                        {categoryNames[cat] || cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Grid de iconos */}
+                <div
+                  className='p-3 overflow-y-auto'
+                  style={{ maxHeight: "240px" }}
+                >
+                  {filteredIcons.length > 0 ? (
+                    <div className='grid grid-cols-7 gap-1.5'>
+                      {filteredIcons.map((icon) => (
+                        <button
+                          key={icon.name}
+                          type='button'
+                          onClick={() => {
+                            setFormData({ ...formData, icon: icon.name });
+                            setShowIconPicker(false);
+                          }}
+                          className={`p-2.5 rounded-lg flex items-center justify-center transition-all ${
+                            formData.icon === icon.name
+                              ? "bg-emerald-100 ring-2 ring-emerald-500 dark:bg-emerald-900/30"
+                              : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                          }`}
+                          title={icon.label}
+                        >
+                          <DynamicIcon
+                            name={icon.name}
+                            className='w-5 h-5 text-gray-700 dark:text-gray-300'
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className='text-center py-6 text-gray-500 dark:text-gray-400'>
+                      <p className='text-sm'>No se encontraron iconos</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className='p-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 text-center'>
+                    {filteredIcons.length} de {commonAppIcons.length} iconos
+                  </p>
+                </div>
+              </motion.div>
             )}
           </div>
 
@@ -207,7 +346,7 @@ const CategoryFormModal = ({ isOpen, onClose, category, onSave }) => {
 
 const CategoryTreeItem = ({ category, level = 0, onEdit, onDelete }) => {
   const [isExpanded, setIsExpanded] = useState(true);
-  const hasChildren = category.children && category.children.length > 0;
+  const hasChildren = category.allChildren && category.allChildren.length > 0;
 
   return (
     <div>
@@ -246,7 +385,7 @@ const CategoryTreeItem = ({ category, level = 0, onEdit, onDelete }) => {
         </div>
 
         <span className='text-xs text-gray-400'>
-          {category.productCount || 0} productos
+          {category.productsCount || 0} productos
         </span>
 
         <div className='opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity'>
@@ -267,7 +406,7 @@ const CategoryTreeItem = ({ category, level = 0, onEdit, onDelete }) => {
 
       {hasChildren && isExpanded && (
         <div>
-          {category.children.map((child) => (
+          {category.allChildren.map((child) => (
             <CategoryTreeItem
               key={child.id}
               category={child}
@@ -436,7 +575,7 @@ export function ProductCategoriesView() {
           <div className='overflow-x-auto'>
             <table className='w-full'>
               <thead>
-                <tr className='border-b dark:border-gray-700'>
+                <tr className='border-b border-gray-200 dark:border-gray-700'>
                   <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
                     Código
                   </th>
@@ -463,7 +602,7 @@ export function ProductCategoriesView() {
                     key={category.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className='border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                    className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
                   >
                     <td className='py-3 px-4'>
                       <span className='font-mono text-sm'>{category.code}</span>
@@ -481,7 +620,7 @@ export function ProductCategoriesView() {
                       {category.parent?.name || "-"}
                     </td>
                     <td className='py-3 px-4 text-sm'>
-                      {category.productCount || 0}
+                      {category.productsCount || 0}
                     </td>
                     <td className='py-3 px-4 text-center'>
                       <span

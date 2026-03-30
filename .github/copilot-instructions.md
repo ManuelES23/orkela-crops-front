@@ -4,6 +4,15 @@
 
 Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → Submódulo**. React 19 + Vite 7 + TailwindCSS 4, conecta a backend Laravel 12 + Sanctum.
 
+### Estadísticas del Proyecto
+
+| Recurso     | Cantidad |
+| ----------- | -------- |
+| Contextos   | 7        |
+| Hooks       | 97+      |
+| Vistas      | 60+      |
+| Componentes | 30+      |
+
 ## Patrones Críticos
 
 ### 1. Conversión Automática camelCase ↔ snake_case
@@ -20,21 +29,23 @@ Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → S
 Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx). Si no existe registro, se usa vista genérica automática:
 
 ```javascript
-// Splendid Farms
-'splendidfarms/administration/agricola/cultivos': lazy(() =>
-  import('../../views/splendidfarms/administration/agricola/cultivos').then(
-    (module) => ({ default: module.CultivoView })
+// Splendid Farms - Inventario
+'splendidfarms/inventario/catalogos/articulos': lazy(() =>
+  import('../../views/splendidfarms/inventory/catalogos/articulos').then(
+    (module) => ({ default: module.ProductsView })
+  )
+),
+
+// Splendid Farms - Empaque
+'splendidfarms/operacion-agricola/empaque/recepciones': lazy(() =>
+  import('../../views/splendidfarms/operacion-agricola/empaque/recepciones').then(
+    (module) => ({ default: module.RecepcionesEmpaqueView })
   )
 ),
 
 // Grupo Espléndido - RH
-'grupoesplendido/rh/empleados': lazy(() =>
-  import('../../views/grupoesplendido/rh/empleados').then(
-    (module) => ({ default: module.EmpleadosView })
-  )
-),
-'grupoesplendido/rh/vacaciones': lazy(() =>
-  import('../../views/grupoesplendido/rh/vacaciones').then(
+'grupoesplendido/rh/gestion/vacaciones': lazy(() =>
+  import('../../views/grupoesplendido/rh').then(
     (module) => ({ default: module.VacacionesView })
   )
 ),
@@ -43,14 +54,14 @@ Registrar módulos personalizados en `REGISTERED_MODULES` de [ModuleLoader.jsx](
 ### 3. Estructura de Módulos Personalizados
 
 ```
-src/views/{empresa}/{modulo}/{submodulo}/
+src/views/{empresa}/{app}/{modulo}/{submodulo}/
 ├── index.js           # export { default as EntidadView } from "./EntidadView"
 └── EntidadView.jsx
 
-src/hooks/{empresa}/{modulo}/{submodulo}/
+src/hooks/{empresa}/{app}/{modulo}/
 └── useEntidad.js      # Hook CRUD con tiempo real
 
-src/components/{empresa}/{modulo}/{submodulo}/
+src/components/{empresa}/{app}/{modulo}/
 └── EntidadFormModal.jsx
 ```
 
@@ -59,13 +70,47 @@ src/components/{empresa}/{modulo}/{submodulo}/
 Los hooks específicos DEBEN incluir headers X- para logging en backend:
 
 ```javascript
-const getHeaders = () => ({
-  Authorization: `Bearer ${token}`,
-  "X-Enterprise-Slug": "grupoesplendido",
-  "X-Application-Slug": "rh",
-  "X-Module-Slug": "gestion",
-  "X-Submodule-Slug": "vacaciones",
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "inventario",
+  "X-Module-Slug": "catalogos",
+  "X-Submodule-Slug": "articulos",
+};
+```
+
+### 5. Productos con FormData (imagen + marca)
+
+Los artículos usan `FormData` por upload de imagen. Conversión manual camelCase→snake_case:
+
+```javascript
+const data = new FormData();
+Object.entries(formData).forEach(([key, value]) => {
+  if (value !== "" && value !== null && value !== undefined) {
+    const snakeKey = key.replace(
+      /[A-Z]/g,
+      (letter) => `_${letter.toLowerCase()}`,
+    );
+    data.append(
+      snakeKey,
+      typeof value === "boolean" ? (value ? "1" : "0") : value,
+    );
+  }
 });
+if (image) data.append("image", image);
+```
+
+### 6. Quick-Create en Selects de Catálogos
+
+Patrón para agregar registros de catálogo sin salir del modal actual:
+
+```javascript
+// En ProductFormModal: select de marca + botón "+" para crear marca inline
+const handleCreateBrand = async (brandData) => {
+  const result = await createBrand(brandData);
+  if (result?.data) {
+    setFormData((prev) => ({ ...prev, brandId: result.data.id }));
+  }
+};
 ```
 
 ## Hooks del Sistema
@@ -76,17 +121,15 @@ const getHeaders = () => ({
 import { useNotifications } from "../../hooks/sistema";
 
 const {
-  notifications,        // Lista de notificaciones activas
-  unreadCount,          // Contador de no leídas
+  notifications, // Lista de notificaciones activas
+  unreadCount, // Contador de no leídas
   loading,
-  markAsRead,           // (id) => void
-  markAllAsRead,        // () => void
-  dismiss,              // (id) => void
-  dismissAllRead,       // () => void
-  refresh,              // () => void
+  markAsRead, // (id) => void
+  markAllAsRead, // () => void
+  dismiss, // (id) => void
+  dismissAllRead, // () => void
+  refresh, // () => void
 } = useNotifications();
-
-// Las notificaciones se actualizan en tiempo real via WebSocket
 ```
 
 ### useProfile - Perfil de Usuario
@@ -95,11 +138,11 @@ const {
 import { useProfile } from "../../hooks/sistema";
 
 const {
-  profile,              // Datos del perfil
+  profile, // Datos del perfil
   loading,
-  updateProfile,        // (data) => Promise
-  updatePhoto,          // (file) => Promise
-  changePassword,       // (current, new, confirm) => Promise
+  updateProfile, // (data) => Promise
+  updatePhoto, // (file) => Promise
+  changePassword, // (current, new, confirm) => Promise
 } = useProfile();
 ```
 
@@ -109,15 +152,12 @@ const {
 import { useProfileVacations } from "../../hooks/sistema";
 
 const {
-  vacationInfo,         // { balance, history, blockedDates }
+  vacationInfo, // { balance, history, blockedDates }
   loading,
-  requestVacation,      // (startDate, endDate, notes) => Promise
-  cancelRequest,        // (id) => Promise
-  refresh,              // () => void
+  requestVacation, // (startDate, endDate, notes) => Promise
+  cancelRequest, // (id) => Promise
+  refresh, // () => void
 } = useProfileVacations();
-
-// vacationInfo.balance = { totalDays, usedDays, pendingDays, availableDays, yearsWorked }
-// vacationInfo.blockedDates = ['2025-12-25', '2025-12-31', ...] // Días ya solicitados/aprobados
 ```
 
 ### usePendingApprovals - Pendientes por Aprobar
@@ -126,17 +166,13 @@ const {
 import { usePendingApprovals } from "../../hooks/sistema";
 
 const {
-  summary,              // { totalPending, processes[], canApprove }
-  pendingItems,         // Detalles cargados bajo demanda
+  summary, // { totalPending, processes[], canApprove }
+  pendingItems,
   loading,
-  detailsLoading,
-  loadSummary,          // Recargar resumen
-  loadDetails,          // (processCode?) => Cargar detalles
-  refresh,              // Alias de loadSummary
+  loadSummary,
+  loadDetails, // (processCode?) => Cargar detalles
+  refresh,
 } = usePendingApprovals();
-
-// summary.processes[] = { processId, code, name, module, pendingCount, route }
-// Se auto-refresca cada 60s
 ```
 
 ### useAdminSchedules - Horarios Globales
@@ -156,6 +192,58 @@ const {
 } = useAdminSchedules();
 ```
 
+## Hooks de Inventario
+
+### useBrands - Catálogo de Marcas
+
+```javascript
+import { useBrands } from "../hooks/splendidfarms/inventory/catalogos";
+
+const {
+  brands, // Lista de marcas
+  loading,
+  fetchBrands, // (params?) => Promise
+  fetchBrandsList, // () => Promise (solo id, code, name para selects)
+  createBrand, // (data) => Promise
+  updateBrand, // (id, data) => Promise
+  deleteBrand, // (id) => Promise
+} = useBrands();
+```
+
+### useProducts - Artículos
+
+```javascript
+import { useProducts } from "../hooks/splendidfarms/inventory/catalogos";
+
+const {
+  products,
+  pagination,
+  loading,
+  fetchProducts, // (params?) => Promise
+  createProduct, // (formData) => Promise  ← FormData, no JSON
+  updateProduct, // (id, formData) => Promise
+  deleteProduct, // (id) => Promise
+} = useProducts();
+```
+
+## Hooks de Empaque (Operación Agrícola)
+
+```javascript
+// 7 hooks correspondientes a las 7 fases del empaque
+import {
+  useRecepcionesEmpaque,
+  useProcesoEmpaque,
+  useProduccionEmpaque,
+  useRezagaEmpaque,
+  useEmbarquesEmpaque,
+  useVentaRezagaEmpaque,
+  useCalidadEmpaque,
+} from "../hooks/splendidfarms/operacion-agricola/empaque";
+
+// Todos filtran por entityId (planta empacadora)
+// Todos incluyen contextHeaders con X-Enterprise-Slug, etc.
+```
+
 ## Contextos Disponibles
 
 ```javascript
@@ -165,38 +253,45 @@ const { user, token, login, logout, isAuthenticated } = useAuth();
 
 // Workspace (empresa, app actual)
 import { useWorkspace } from "../contexts/WorkspaceContext";
-const { currentEnterprise, currentApplication, permissions } = useWorkspace();
+const { currentEnterprise, currentApplication, permissions, submodule } =
+  useWorkspace();
 
 // Alertas toast
 import { useAlert } from "../contexts/AlertContext";
 const alert = useAlert();
 alert.success("Guardado correctamente");
 alert.error("Error al guardar");
-alert.warning("Advertencia");
-alert.info("Información");
 
 // Confirmaciones modales
 import { useConfirm } from "../contexts/ConfirmContext";
 const { confirmDelete, confirmAction } = useConfirm();
 await confirmDelete("¿Eliminar este registro?");
-await confirmAction({
-  title: "Confirmar acción",
-  message: "¿Estás seguro?",
-  confirmText: "Sí, continuar",
-  cancelText: "Cancelar"
-});
+
+// Empaque activo (planta empacadora seleccionada)
+import { useEmpaqueOA } from "../contexts/EmpaqueOAContext";
+const { empaqueActivo, seleccionarEmpaque, limpiarEmpaque, tieneEmpaque } =
+  useEmpaqueOA();
+// Persiste en sessionStorage, requiere seleccionar planta antes de operar
+
+// Temporada activa (operación agrícola)
+import { useTemporadaOA } from "../contexts/TemporadaOAContext";
+// Similar a EmpaqueOA, persiste en sessionStorage
+
+// Tema (claro/oscuro)
+import { useTheme } from "../contexts/ThemeContext";
 ```
 
 ## Componentes del Sistema
 
 ```javascript
 import {
-  Modal,              // Modal genérico
-  DynamicIcon,        // Renderiza iconos por nombre
-  LoadingScreen,      // Pantalla de carga
-  Button,             // Botón estilizado
-  Card,               // Tarjeta contenedora
-  Badge,              // Etiqueta de estado
+  Modal, // Modal genérico
+  DynamicIcon, // Renderiza iconos por nombre (lucide-react)
+  LoadingScreen, // Pantalla de carga
+  Button, // Botón estilizado
+  Card, // Tarjeta contenedora
+  Badge, // Etiqueta de estado
+  SearchBar, // Barra de búsqueda
   NotificationsPanel, // Panel de notificaciones (topbar)
   PendingApprovalsButton, // Botón pendientes por aprobar (topbar)
 } from "../components/sistema";
@@ -207,13 +302,23 @@ import {
 ### Hooks de Echo
 
 ```javascript
-import { useModuleChannel, useUserNotifications, useVacationChannel } from "../hooks";
+import {
+  useModuleChannel,
+  useUserNotifications,
+  useVacationChannel,
+} from "../hooks";
 
 // Escuchar eventos del módulo
 useModuleChannel(
-  { enterprise: "splendidfarms", application: "administration", module: "agricola" },
-  "cultivo.updated",
-  (event) => { /* action: created|updated|deleted, data: {...} */ }
+  {
+    enterprise: "splendidfarms",
+    application: "inventario",
+    module: "catalogos",
+  },
+  "brand.updated",
+  (event) => {
+    /* action: created|updated|deleted, data: {...} */
+  },
 );
 
 // Notificaciones personales del usuario (automático en NotificationsPanel)
@@ -222,10 +327,9 @@ useUserNotifications((notification) => {
 });
 
 // Cambios en vacaciones (para vista de RH)
-useVacationChannel(
-  "grupoesplendido",
-  (event) => { /* action: created|approved|rejected|cancelled, data: {...} */ }
-);
+useVacationChannel("grupoesplendido", (event) => {
+  /* action: created|approved|rejected|cancelled, data: {...} */
+});
 ```
 
 **Patrón crítico**: En hooks CRUD, después de crear/actualizar/eliminar, NO actualizar estado local directamente. Esperar el evento broadcast para consistencia entre usuarios.
@@ -239,45 +343,48 @@ useVacationChannel(
 | `/api/pending-approvals/*`                | Pendientes por aprobar del usuario        |
 | `/api/notifications/*`                    | Sistema de notificaciones                 |
 | `/api/admin/*`                            | Panel admin (empresas, horarios globales) |
-| `/api/{empresa}/{modulo}/{recurso}`       | Rutas de negocio                          |
+| `/api/grupoesplendido/rh/*`               | Recursos humanos                          |
+| `/api/splendidfarms/administration/*`     | Administración SF                         |
+| `/api/splendidfarms/inventario/*`         | Inventario SF                             |
+| `/api/splendidfarms/contabilidad/*`       | Contabilidad SF                           |
+| `/api/splendidfarms/operacion-agricola/*` | Operación agrícola + cosecha + empaque    |
+| `/api/checador/*`                         | Checador público (sin auth)               |
 
-**Ejemplos**:
+## Vistas Implementadas (60+)
 
-- `/api/profile` - GET/PUT perfil del usuario
-- `/api/profile/vacation-request` - POST solicitar vacaciones
-- `/api/pending-approvals/summary` - GET resumen de pendientes
-- `/api/pending-approvals` - GET detalles de pendientes
-- `/api/notifications` - GET lista de notificaciones
-- `/api/notifications/count` - GET contador no leídas
-- `/api/grupoesplendido/rh/empleados`
-- `/api/grupoesplendido/rh/vacaciones`
-- `/api/splendidfarms/administration/agricola/cultivos`
+### Sistema
 
-## Vistas Implementadas
+- **ProfileView** - Perfil con tabs: info personal, pendientes, vacaciones, seguridad
 
-### ProfileView - Perfil de Usuario
+### Splendid Farms - Administración
 
-Ubicación: `src/views/sistema/ProfileView.jsx`
+- Agricola: cultivos, ciclos-agrícolas, temporadas, variedades, tipos-variedad, productores, zonas-cultivo, lotes
+- Organización: sucursales, tipos-entidades, entidades, áreas
+- Catálogos: proveedores
 
-Tabs:
-1. **Información Personal** - Ver/editar datos y foto
-2. **Pendientes por Aprobar** - Procesos pendientes de autorización (solo si puede aprobar)
-3. **Vacaciones** - Balance, solicitar, historial (solo si tiene empleado vinculado)
-4. **Seguridad** - Cambiar contraseña
+### Splendid Farms - Inventario
 
-```javascript
-// El usuario ve sus vacaciones solo si su `user.employee_id` existe
-// Balance se calcula según LFT México (días acumulados por antigüedad)
-```
+- Catálogos: categorías (tree), artículos (con marca FK y quick-create), recetas (BOM), tipos-carga
+- Operaciones: entradas, salidas, transferencias, ajustes, movimientos
+- Compras: órdenes de compra (flujo estados), recepciones
+- Reportes: stock, movimientos, valorizado
 
-### NotificationsPanel - Panel de Notificaciones
+### Splendid Farms - Contabilidad
 
-Ubicación: `src/components/sistema/NotificationsPanel.jsx`
+- CxP: cuentas por pagar
 
-- Dropdown en topbar con badge de contador
-- Actualización en tiempo real
-- Acciones: marcar leída, descartar, navegar a URL
-- Tipos: info, success, warning, error
+### Splendid Farms - Operación Agrícola
+
+- Agrícola: productores, zonas-cultivo, lotes, etapas, plan-siembra, visitas-campo, aplicaciones, requisiciones, costeo
+- Cosecha: salidas-campo, cierres-cosecha, ventas-cosecha, calidad
+- **Empaque (7 fases)**: recepciones, proceso, producción, rezaga, embarques, venta-rezaga, calidad
+
+### Grupo Espléndido - RH
+
+- Catálogos: departamentos, puestos, horarios
+- Empleados: lista
+- Asistencia: registros, checador
+- Gestión: vacaciones, incidencias, tipos-incidencia
 
 ## Comandos
 
@@ -287,19 +394,9 @@ npm run build        # Producción
 npm run lint         # ESLint
 ```
 
-## Checklist Nuevos Módulos
-
-1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx))
-2. Crear vista en `src/views/{empresa}/{modulo}/{submodulo}/`
-3. Crear hook CRUD en `src/hooks/{empresa}/{modulo}/{submodulo}/`
-4. Exportar con named export desde `index.js`
-5. Agregar hook de canal si requiere tiempo real
-6. Incluir headers X- en todas las peticiones
-7. Usar `useConfirm()` en lugar de `window.confirm()`
-8. Usar `useAlert()` para notificaciones toast
-
 ## Notas Técnicas
 
+- **TailwindCSS 4**: Usar `bg-linear-to-r` (NO `bg-gradient-to-r`)
 - **Iconos**: `lucide-react` + `DynamicIcon` para renderizado dinámico
 - **Animaciones**: `framer-motion` para transiciones
 - **Uploads**: Usar `FormData` con `_method=PUT` para updates (Laravel)
@@ -308,6 +405,7 @@ npm run lint         # ESLint
 - **Confirmaciones**: Usar `useConfirm()` del ConfirmContext, NO `window.confirm()`
 - **Alertas**: Usar `useAlert()` del AlertContext
 - **Fechas**: Usar `date-fns` para formateo, cuidado con timezone
+- **Booleans en FormData**: Convertir a `"1"/"0"`, no `"true"/"false"` (Laravel los rechaza)
 
 ## Estructura de Directorios
 
@@ -315,42 +413,72 @@ npm run lint         # ESLint
 src/
 ├── components/
 │   ├── admin/                  # Componentes panel admin
-│   ├── sistema/                # Componentes reutilizables
+│   ├── sistema/                # Componentes reutilizables globales
 │   │   ├── Modal.jsx
 │   │   ├── Button.jsx
 │   │   ├── Card.jsx
 │   │   ├── Badge.jsx
+│   │   ├── SearchBar.jsx
 │   │   ├── DynamicIcon.jsx
 │   │   ├── LoadingScreen.jsx
-│   │   └── NotificationsPanel.jsx
+│   │   ├── NotificationsPanel.jsx
+│   │   └── PendingApprovalsButton.jsx
+│   ├── splendidfarms/          # Componentes específicos SF
+│   ├── splendidbyporvenir/     # Componentes SxP (placeholder)
 │   └── workspace/              # Layout workspace
-│       ├── ModuleLoader.jsx    # Carga dinámica de módulos
+│       ├── ModuleLoader.jsx    # Carga dinámica de módulos (60+ registros)
 │       └── UserTopbar.jsx      # Topbar con notificaciones
 ├── contexts/
 │   ├── AuthContext.jsx
 │   ├── WorkspaceContext.jsx
 │   ├── AlertContext.jsx
-│   └── ConfirmContext.jsx
+│   ├── ConfirmContext.jsx
+│   ├── EmpaqueOAContext.jsx    # Planta empacadora activa (sessionStorage)
+│   ├── TemporadaOAContext.jsx  # Temporada activa (sessionStorage)
+│   └── ThemeContext.jsx
 ├── hooks/
-│   ├── index.js                # Exporta todos los hooks
-│   ├── admin/                  # useAdminSchedules, useEnterprises
-│   ├── sistema/                # useNotifications, useProfile, useProfileVacations, usePendingApprovals
-│   └── splendidfarms/          # Hooks por empresa
+│   ├── index.js                # Re-exporta todos los hooks
+│   ├── admin/                  # useAdminSchedules, useEnterprises, etc.
+│   ├── sistema/                # useNotifications, useProfile, useEcho, etc.
+│   ├── workspace/              # useWorkspaceNavigation
+│   ├── grupoesplendido/rh/     # useEmployees, useVacations, etc.
+│   └── splendidfarms/
+│       ├── administration/
+│       │   ├── agricola/       # useCultivos, useTemporadas, etc.
+│       │   └── organizacion/   # useBranches, useEntities, etc.
+│       ├── inventory/
+│       │   ├── catalogos/      # useBrands, useProducts, useRecipes, etc.
+│       │   ├── operaciones/    # useInventoryMovements
+│       │   └── compras/        # usePurchaseOrders, usePurchaseReceipts
+│       └── operacion-agricola/
+│           ├── agricola/       # useVisitasCampo, useRequisiciones, etc.
+│           ├── cosecha/        # useSalidasCampo, useCierresCosecha, etc.
+│           └── empaque/        # 7 hooks de empaque
 ├── services/
 │   ├── api.js                  # fetchAPI con conversión automática
 │   └── echo.js                 # Configuración Laravel Echo
 ├── views/
-│   ├── sistema/
-│   │   └── ProfileView.jsx     # Perfil con tabs
-│   ├── grupoesplendido/
-│   │   └── rh/
-│   │       ├── empleados/
-│   │       ├── vacaciones/
-│   │       └── ...
+│   ├── sistema/ProfileView.jsx
+│   ├── admin/logs/
+│   ├── grupoesplendido/rh/     # 9 vistas RH
 │   └── splendidfarms/
-│       └── administration/
-│           └── agricola/
+│       ├── administration/     # 13 vistas
+│       ├── inventory/          # 13 vistas
+│       ├── accounting/         # 1 vista
+│       └── operacion-agricola/ # 20 vistas (agrícola + cosecha + empaque)
 └── layouts/
     ├── LayoutAdmin.jsx
     └── LayoutUser.jsx
 ```
+
+## Checklist Nuevos Módulos
+
+1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx))
+2. Crear vista en `src/views/{empresa}/{app}/{modulo}/{submodulo}/`
+3. Crear hook CRUD en `src/hooks/{empresa}/{app}/{modulo}/`
+4. Exportar con named export desde `index.js`
+5. Agregar hook de canal si requiere tiempo real
+6. Incluir headers X- en todas las peticiones
+7. Usar `useConfirm()` en lugar de `window.confirm()`
+8. Usar `useAlert()` para notificaciones toast
+9. Booleans en FormData: usar `"1"/"0"`, no `"true"/"false"`

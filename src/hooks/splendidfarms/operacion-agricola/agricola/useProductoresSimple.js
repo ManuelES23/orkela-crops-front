@@ -17,12 +17,15 @@ export const useProductoresSimple = () => {
   const { temporadaActiva } = useTemporadaOA();
 
   const fetchProductores = useCallback(async () => {
+    if (!temporadaActiva?.id) {
+      setProductores([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const params = temporadaActiva?.id
-        ? `?temporada_id=${temporadaActiva.id}`
-        : "";
-      const data = await fetchAPI(`${API_BASE}${params}`, {
+      const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
+      const data = await fetchAPI(`${API_BASE}?${params}`, {
         headers: contextHeaders,
       });
       setProductores(data.data || []);
@@ -38,9 +41,8 @@ export const useProductoresSimple = () => {
   }, [fetchProductores]);
 
   const createProductor = async (formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
@@ -51,9 +53,8 @@ export const useProductoresSimple = () => {
   };
 
   const updateProductor = async (id, formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),

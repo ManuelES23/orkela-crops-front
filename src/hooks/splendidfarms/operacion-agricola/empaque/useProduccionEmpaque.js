@@ -1,0 +1,146 @@
+import { useState, useCallback, useEffect } from "react";
+import { fetchAPI } from "../../../../services/api";
+
+const API_BASE = "/splendidfarms/operacion-agricola/empaque/produccion";
+const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
+const RECIPES_API = "/splendidfarms/inventario/catalogos/recetas";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "empaque",
+  "X-Submodule-Slug": "produccion",
+};
+
+const recipeHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "inventario",
+  "X-Module-Slug": "catalogos",
+  "X-Submodule-Slug": "recetas",
+};
+
+export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
+  const [producciones, setProducciones] = useState([]);
+  const [procesosEnProceso, setProcesosEnProceso] = useState([]);
+  const [recetasEmpaque, setRecetasEmpaque] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchProducciones = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}?${params}`, {
+        headers: contextHeaders,
+      });
+      setProducciones(data.data || []);
+    } catch (err) {
+      console.error("Error cargando producción empaque:", err);
+      setProducciones([]);
+    }
+  }, [temporadaId, entityId]);
+
+  const fetchProcesosEnProceso = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
+        headers: contextHeaders,
+      });
+      setProcesosEnProceso(data.data || []);
+    } catch (err) {
+      console.error("Error cargando procesos en proceso:", err);
+      setProcesosEnProceso([]);
+    }
+  }, [temporadaId, entityId]);
+
+  const fetchRecetasEmpaque = useCallback(async () => {
+    if (!cultivoId) return;
+    try {
+      const params = new URLSearchParams({
+        recipe_type: "empaque",
+        cultivo_id: cultivoId,
+        active_only: "1",
+      });
+      const data = await fetchAPI(`${RECIPES_API}?${params}`, {
+        headers: recipeHeaders,
+      });
+      setRecetasEmpaque(data.data || []);
+    } catch (err) {
+      console.error("Error cargando recetas empaque:", err);
+      setRecetasEmpaque([]);
+    }
+  }, [cultivoId]);
+
+  const fetchAll = useCallback(async () => {
+    if (!temporadaId) return;
+    setLoading(true);
+    try {
+      await Promise.all([
+        fetchProducciones(),
+        fetchProcesosEnProceso(),
+        fetchRecetasEmpaque(),
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    temporadaId,
+    fetchProducciones,
+    fetchProcesosEnProceso,
+    fetchRecetasEmpaque,
+  ]);
+
+  const createProduccion = useCallback(
+    async (formData) => {
+      const data = await fetchAPI(API_BASE, {
+        method: "POST",
+        body: JSON.stringify({ ...formData, temporadaId }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [temporadaId, fetchProducciones],
+  );
+
+  const updateProduccion = useCallback(
+    async (id, formData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(formData),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const deleteProduccion = useCallback(
+    async (id) => {
+      await fetchAPI(`${API_BASE}/${id}`, {
+        method: "DELETE",
+        headers: contextHeaders,
+      });
+      await fetchProducciones();
+    },
+    [fetchProducciones],
+  );
+
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
+
+  return {
+    producciones,
+    procesosEnProceso,
+    recetasEmpaque,
+    loading,
+    fetchProducciones,
+    createProduccion,
+    updateProduccion,
+    deleteProduccion,
+  };
+};

@@ -141,7 +141,7 @@ const ZonaFormModal = ({ isOpen, onClose, zona, onSave }) => {
 /* ───── Vista principal ───── */
 export function ZonasCultivoView() {
   const { zonas, loading, fetchZonas, createZona, updateZona, deleteZona } =
-    useZonasCultivoSimple({ global: true });
+    useZonasCultivoSimple();
 
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();

@@ -14,6 +14,7 @@ import {
   User,
   Leaf,
   X,
+  Package,
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
 import NotificationsPanel from "../NotificationsPanel";
@@ -35,6 +36,8 @@ const UserTopbar = ({
   handleLogout,
   temporadaActiva,
   onCambiarTemporada,
+  empaqueActivo,
+  onCambiarEmpaque,
 }) => {
   const navigate = useNavigate();
   const [showAppMenu, setShowAppMenu] = useState(false);
@@ -231,6 +234,33 @@ const UserTopbar = ({
                       title='Cambiar temporada'
                     >
                       <X className='w-3 h-3 text-lime-600' />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Badge de empaque activo */}
+            {empaqueActivo && (
+              <>
+                <ChevronRight className='w-3.5 h-3.5 text-gray-400 hidden md:block shrink-0' />
+                <div className='flex items-center gap-1.5 px-2 md:px-3 py-1.5 bg-violet-50 dark:bg-violet-900/30 rounded-xl border border-violet-200 dark:border-violet-800 shrink-0'>
+                  <Package className='w-3.5 h-3.5 text-violet-600' />
+                  <div className='hidden sm:block'>
+                    <p className='text-[10px] text-violet-600 dark:text-violet-400 leading-tight'>
+                      Empaque
+                    </p>
+                    <p className='text-xs font-semibold text-violet-800 dark:text-violet-300 truncate max-w-[120px] md:max-w-[180px]'>
+                      {empaqueActivo.name}
+                    </p>
+                  </div>
+                  {onCambiarEmpaque && (
+                    <button
+                      onClick={onCambiarEmpaque}
+                      className='ml-1 p-0.5 hover:bg-violet-200 dark:hover:bg-violet-800 rounded-md transition-colors'
+                      title='Cambiar empaque'
+                    >
+                      <X className='w-3 h-3 text-violet-600' />
                     </button>
                   )}
                 </div>

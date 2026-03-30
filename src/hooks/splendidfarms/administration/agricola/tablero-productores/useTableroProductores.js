@@ -1,0 +1,89 @@
+import { useState, useCallback } from "react";
+import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+
+const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/tablero-productores`;
+
+export const useTableroProductores = () => {
+  const [datos, setDatos] = useState(null);
+  const [detalleProductor, setDetalleProductor] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState(null);
+
+  const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+
+  const getHeaders = () => ({
+    Authorization: `Bearer ${getAuthToken()}`,
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "X-Enterprise-Slug": "splendidfarms",
+    "X-Application-Slug": "administration",
+    "X-Module-Slug": "compras-agricolas",
+    "X-Submodule-Slug": "tablero-productores",
+  });
+
+  const cargarTablero = useCallback(async (filtros = {}) => {
+    if (!filtros.temporada_id) return;
+    setCargando(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.append("temporada_id", filtros.temporada_id);
+      if (filtros.productor_id)
+        params.append("productor_id", filtros.productor_id);
+      if (filtros.fecha_inicio)
+        params.append("fecha_inicio", filtros.fecha_inicio);
+      if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
+
+      const response = await fetch(`${BASE_URL}?${params}`, {
+        headers: getHeaders(),
+      });
+      if (!response.ok) throw new Error("Error al cargar tablero");
+      const result = await response.json();
+      setDatos(result.data || null);
+    } catch (err) {
+      setError(err.message);
+      setDatos(null);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  const cargarDetalleProductor = useCallback(
+    async (productorId, filtros = {}) => {
+      if (!filtros.temporada_id) return;
+      setCargando(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        params.append("temporada_id", filtros.temporada_id);
+        if (filtros.fecha_inicio)
+          params.append("fecha_inicio", filtros.fecha_inicio);
+        if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
+
+        const response = await fetch(`${BASE_URL}/${productorId}?${params}`, {
+          headers: getHeaders(),
+        });
+        if (!response.ok)
+          throw new Error("Error al cargar detalle del productor");
+        const result = await response.json();
+        setDetalleProductor(result.data || null);
+        return result.data;
+      } catch (err) {
+        setError(err.message);
+        setDetalleProductor(null);
+      } finally {
+        setCargando(false);
+      }
+    },
+    [],
+  );
+
+  return {
+    datos,
+    detalleProductor,
+    cargando,
+    error,
+    cargarTablero,
+    cargarDetalleProductor,
+  };
+};

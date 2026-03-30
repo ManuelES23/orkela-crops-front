@@ -137,7 +137,7 @@ export const LoteMapSelector = ({
           coordenadas,
           centroLat: centro?.lat,
           centroLng: centro?.lng,
-          superficieCalculada: parseFloat(area.toFixed(4)),
+          superficieCalculada: parseFloat(area.toFixed(2)),
         });
       }
     }
@@ -159,7 +159,7 @@ export const LoteMapSelector = ({
         coordenadas: newPoints,
         centroLat: centro?.lat,
         centroLng: centro?.lng,
-        superficieCalculada: parseFloat(area.toFixed(4)),
+        superficieCalculada: parseFloat(area.toFixed(2)),
       });
     },
     [points, readonly, onChange],
@@ -191,7 +191,7 @@ export const LoteMapSelector = ({
       centroLat: centro?.lat,
       centroLng: centro?.lng,
       superficieCalculada:
-        newPoints.length >= 3 ? parseFloat(area.toFixed(4)) : null,
+        newPoints.length >= 3 ? parseFloat(area.toFixed(2)) : null,
     });
   };
 
@@ -272,7 +272,7 @@ export const LoteMapSelector = ({
               <div className='flex items-center gap-1.5 text-green-700'>
                 <Ruler className='w-4 h-4' />
                 <span className='font-semibold'>
-                  {areaCalculada.toFixed(4)} ha
+                  {areaCalculada.toFixed(2)} ha
                 </span>
               </div>
               <div className='w-px h-4 bg-gray-300' />
@@ -484,7 +484,7 @@ export const LoteMapSelector = ({
                 Lng: {centro.lng.toFixed(6)}
                 <br />
                 <span className='text-green-600 font-semibold'>
-                  Área: {areaCalculada.toFixed(4)} ha
+                  Área: {areaCalculada.toFixed(2)} ha
                 </span>
               </div>
             </Popup>

@@ -129,7 +129,7 @@ export const useSuppliers = (autoLoad = true) => {
     if (newSupplier) {
       setSuppliers((prev) =>
         [...prev, newSupplier].sort((a, b) =>
-          (a.business_name || "").localeCompare(b.business_name || ""),
+          (a.businessName || "").localeCompare(b.businessName || ""),
         ),
       );
     }

@@ -11,18 +11,22 @@ const contextHeaders = {
   "X-Submodule-Slug": "lotes",
 };
 
-export const useLotesSimple = () => {
+export const useLotesSimple = (productorId = null) => {
   const [lotes, setLotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const { temporadaActiva } = useTemporadaOA();
 
   const fetchLotes = useCallback(async () => {
+    if (!temporadaActiva?.id) {
+      setLotes([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const params = temporadaActiva?.id
-        ? `?temporada_id=${temporadaActiva.id}`
-        : "";
-      const data = await fetchAPI(`${API_BASE}${params}`, {
+      const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
+      if (productorId) params.append("productor_id", productorId);
+      const data = await fetchAPI(`${API_BASE}?${params}`, {
         headers: contextHeaders,
       });
       setLotes(data.data || []);
@@ -31,16 +35,15 @@ export const useLotesSimple = () => {
     } finally {
       setLoading(false);
     }
-  }, [temporadaActiva?.id]);
+  }, [temporadaActiva?.id, productorId]);
 
   useEffect(() => {
     fetchLotes();
   }, [fetchLotes]);
 
   const createLote = async (formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
@@ -51,9 +54,8 @@ export const useLotesSimple = () => {
   };
 
   const updateLote = async (id, formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),

@@ -1,351 +1,174 @@
-# 🚀 Guía Rápida - Nueva Estructura Jerárquica
+# SENTINEL 3.0 - Guía Rápida de Desarrollo
 
-## 📋 Resumen Ejecutivo
+## Requisitos
 
-El proyecto ahora sigue una **estructura jerárquica modular** organizada por:
+- **Node.js** 18+ con npm
+- **PHP** 8.2+ con Composer
+- **MySQL** 8.0
+- **Backend** corriendo en localhost:8000
 
-- **Sistema**: Código global y reutilizable
-- **Workspace**: Navegación de empresas/aplicaciones/módulos
-- **Admin**: Administración del sistema
-- **Auth**: Autenticación
-- **Empresas**: `splendidfarms`, `splendidbyporvenir`
+## Iniciar Desarrollo
 
----
+```bash
+# Backend (desde sentinel-back/)
+composer dev              # Server + queue + logs + reverb
 
-## 🎯 Importaciones Simplificadas
+# Frontend (desde sentinel-front/)
+npm install               # Instalar dependencias (solo primera vez)
+npm run dev               # Servidor Vite :5173
+```
 
-### Componentes del Sistema
+## Crear un Nuevo Módulo (Checklist Completo)
+
+### 1. Backend
+
+```bash
+# Migración
+php artisan make:migration create_mi_entidad_table
+
+# Modelo (con Loggable + SoftDeletes)
+php artisan make:model MiEntidad
+```
+
+**Modelo** (`app/Models/MiEntidad.php`):
+
+```php
+use App\Traits\Loggable;
+
+class MiEntidad extends Model
+{
+    use HasFactory, Loggable, SoftDeletes;
+
+    protected $fillable = ['code', 'name', 'is_active'];
+    protected $casts = ['is_active' => 'boolean'];
+}
+```
+
+**Controller** (`app/Http/Controllers/Api/SplendidFarms/.../MiEntidadController.php`):
+
+- CRUD estándar con formato `['success' => true, 'data' => ...]`
+- Auto-generación de código con `withTrashed()`
+- Endpoint `list` si es catálogo para dropdowns
+
+**Rutas** (`routes/api.php`):
+
+```php
+Route::get('mi-entidad/list', [MiEntidadController::class, 'list']);
+Route::apiResource('mi-entidad', MiEntidadController::class)
+    ->parameters(['mi-entidad' => 'miEntidad']);
+```
+
+### 2. Frontend
+
+**Hook** (`src/hooks/splendidfarms/{app}/{modulo}/useMiEntidad.js`):
 
 ```javascript
-// Componentes UI básicos
-import { Button, Card, Badge, LoadingScreen } from "@/components/sistema";
+export const useMiEntidad = () => {
+  const contextHeaders = {
+    "X-Enterprise-Slug": "splendidfarms",
+    "X-Application-Slug": "mi-app",
+    "X-Module-Slug": "mi-modulo",
+    "X-Submodule-Slug": "mi-entidad",
+  };
 
-// Iconos y utilidades
-import { DynamicIcon, commonAppIcons, ImageUpload } from "@/components/sistema";
-
-// Layouts
-import { UserTopbar, UserSidebar } from "@/components/sistema";
-
-// Modals globales
-import { ConfirmModal } from "@/components/sistema";
-
-// Rutas protegidas
-import { ProtectedRoute, AdminProtectedRoute } from "@/components/sistema";
-```
-
-### Componentes Workspace
-
-```javascript
-import {
-  EnterpriseCard,
-  ApplicationCard,
-  ModuleLoader,
-  WelcomeScreen,
-} from "@/components/workspace";
-```
-
-### Componentes Admin
-
-```javascript
-import {
-  EnterpriseFormModal,
-  ApplicationFormModal,
-  ModuleFormModal,
-  SubmoduleFormModal,
-  UserPermissionsModal,
-} from "@/components/admin";
-```
-
-### Hooks
-
-```javascript
-// Sistema (globales)
-import { useAuth, useLocalStorage } from "@/hooks/sistema";
-
-// Workspace
-import { useWorkspaceNavigation } from "@/hooks/workspace";
-
-// Admin
-import {
-  useEnterprises,
-  useApplications,
-  useModules,
-  useSubmodules,
-  useUsers,
-  useHierarchicalPermissions,
-} from "@/hooks/admin";
-```
-
-### Vistas
-
-```javascript
-// Workspace
-import { Dashboard, EnterpriseSelector } from "@/views/workspace";
-
-// Admin
-import {
-  AdminDashboard,
-  Enterprises,
-  Applications,
-  Users,
-} from "@/views/admin";
-
-// Auth
-import { Login, SelectEnterprise } from "@/views/auth";
-```
-
----
-
-## 📁 ¿Dónde Crear Nuevos Archivos?
-
-### Componente UI Reutilizable
-
-```
-📂 components/sistema/common/
-   └── MiComponente.jsx
-```
-
-Actualizar: `components/sistema/index.js`
-
-### Vista de Workspace
-
-```
-📂 views/workspace/
-   └── MiVista.jsx
-```
-
-Actualizar: `views/workspace/index.js`
-
-### Hook Administrativo
-
-```
-📂 hooks/admin/
-   └── useMiFuncionalidad.js
-```
-
-Actualizar: `hooks/admin/index.js`
-
-### Módulo Específico de Empresa
-
-```
-📂 components/splendidfarms/agricultural/inventario/
-   ├── components/
-   │   └── ProductosTable.jsx
-   ├── InventarioView.jsx
-   └── index.js
-
-📂 hooks/splendidfarms/agricultural/inventario/
-   ├── useProductos.js
-   └── index.js
-```
-
----
-
-## 🔧 Patrón de Implementación Rápida
-
-### 1. Crear Componente
-
-```javascript
-// components/sistema/common/MiBoton.jsx
-import React from "react";
-
-const MiBoton = ({ children, ...props }) => {
-  return <button {...props}>{children}</button>;
-};
-
-export default MiBoton;
-```
-
-### 2. Exportar en Index
-
-```javascript
-// components/sistema/index.js
-export { default as MiBoton } from "./common/MiBoton";
-```
-
-### 3. Usar en Cualquier Parte
-
-```javascript
-import { MiBoton } from "@/components/sistema";
-
-<MiBoton onClick={handleClick}>Click me</MiBoton>;
-```
-
----
-
-## 🌳 Árbol de Decisión
-
-```
-¿Dónde va mi código?
-│
-├─ ¿Es reutilizable en todo el proyecto?
-│  └─ SÍ → components/sistema/
-│
-├─ ¿Es para navegación de empresas/apps/módulos?
-│  └─ SÍ → components/workspace/
-│
-├─ ¿Es para administración del sistema?
-│  └─ SÍ → components/admin/
-│
-├─ ¿Es específico de una empresa?
-│  └─ SÍ → components/{empresa}/{aplicacion}/{modulo}/
-│
-└─ ¿Es autenticación?
-   └─ SÍ → components/auth/
-```
-
----
-
-## 🎨 Ejemplos Comunes
-
-### Crear Modal Admin
-
-```javascript
-// 1. Crear: components/admin/MiModal.jsx
-import React from "react";
-import { Modal } from "../sistema";
-
-const MiModal = ({ isOpen, onClose, data }) => {
-  return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      {/* Contenido */}
-    </Modal>
-  );
-};
-
-export default MiModal;
-
-// 2. Exportar en: components/admin/index.js
-export { default as MiModal } from "./MiModal";
-
-// 3. Usar en vista admin
-import { MiModal } from "@/components/admin";
-```
-
-### Crear Hook Custom Admin
-
-```javascript
-// 1. Crear: hooks/admin/useMiDato.js
-import { useState, useEffect } from "react";
-import { api } from "@/services/api";
-
-export const useMiDato = () => {
-  const [data, setData] = useState([]);
-
-  useEffect(() => {
-    api.get("/mi-endpoint").then(setData);
-  }, []);
-
-  return { data };
-};
-
-// 2. Exportar en: hooks/admin/index.js
-export { useMiDato } from "./useMiDato";
-
-// 3. Usar en componente
-import { useMiDato } from "@/hooks/admin";
-
-const MiComponente = () => {
-  const { data } = useMiDato();
-  return <div>{/* ... */}</div>;
+  // CRUD con fetchAPI + contextHeaders
+  // useModuleChannel para tiempo real
+  return { items, loading, fetchItems, createItem, updateItem, deleteItem };
 };
 ```
 
-### Crear Vista Específica de Empresa
+**Exportar** en `src/hooks/.../index.js`:
 
 ```javascript
-// 1. Crear estructura
-components/splendidfarms/agricultural/inventario/
-├── ProductosTable.jsx
-├── StockChart.jsx
-└── index.js
-
-views/splendidfarms/agricultural/inventario/
-└── InventarioView.jsx
-
-hooks/splendidfarms/agricultural/inventario/
-├── useProductos.js
-└── index.js
-
-// 2. Implementar vista
-// views/splendidfarms/agricultural/inventario/InventarioView.jsx
-import React from 'react';
-import { ProductosTable } from '@/components/splendidfarms/agricultural/inventario';
-import { useProductos } from '@/hooks/splendidfarms/agricultural/inventario';
-
-const InventarioView = () => {
-  const { productos } = useProductos();
-
-  return (
-    <div>
-      <h1>Inventario</h1>
-      <ProductosTable productos={productos} />
-    </div>
-  );
-};
-
-export default InventarioView;
-
-// 3. Registrar en ModuleLoader
-// components/workspace/ModuleLoader.jsx
-const REGISTERED_MODULES = {
-  'splendidfarms/agricultural/inventario': lazy(() =>
-    import('@/views/splendidfarms/agricultural/inventario/InventarioView')
-  ),
-};
+export { useMiEntidad } from "./useMiEntidad";
 ```
 
----
+**Vista** (`src/views/splendidfarms/{app}/{modulo}/mi-entidad/`):
 
-## ✅ Checklist al Crear Código Nuevo
-
-- [ ] ✅ Identificar categoría (sistema/workspace/admin/empresa)
-- [ ] ✅ Crear archivo en carpeta correcta
-- [ ] ✅ Actualizar index.js correspondiente (barrel export)
-- [ ] ✅ Importar usando barrel export (`from '@/components/sistema'`)
-- [ ] ✅ Verificar que no hay errores de compilación
-- [ ] ✅ Si es específico de empresa, seguir jerarquía completa
-
----
-
-## 🔍 Comandos Útiles
-
-### Buscar dónde se usa un componente
-
-```powershell
-Get-ChildItem -Recurse -Include *.jsx,*.js | Select-String "MiComponente"
+```
+mi-entidad/
+├── index.js            # export { default as MiEntidadView } from "./MiEntidadView"
+└── MiEntidadView.jsx   # Vista con tabla + modal CRUD
 ```
 
-### Ver estructura de una carpeta
+**Registrar** en `ModuleLoader.jsx`:
 
-```powershell
-tree /F components/sistema
+```javascript
+"splendidfarms/{app}/{modulo}/mi-entidad": lazy(() =>
+  import("../../views/splendidfarms/{app}/{modulo}/mi-entidad").then(
+    (module) => ({ default: module.MiEntidadView })
+  )
+),
 ```
 
-### Compilar y verificar errores
+## Patrones Frecuentes
 
-```powershell
-npm run build
+### FormData (con imagen)
+
+```javascript
+const data = new FormData();
+Object.entries(formData).forEach(([key, value]) => {
+  if (value !== "" && value !== null && value !== undefined) {
+    const snakeKey = key.replace(
+      /[A-Z]/g,
+      (letter) => `_${letter.toLowerCase()}`,
+    );
+    data.append(
+      snakeKey,
+      typeof value === "boolean" ? (value ? "1" : "0") : value,
+    );
+  }
+});
+if (image) data.append("image", image);
 ```
 
----
+### Quick-Create en Selects
 
-## 📖 Documentación Completa
+```javascript
+// Select + botón "+" para crear inline
+<select value={formData.brandId}>
+  <option value="">-- Sin selección --</option>
+  {items.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+</select>
+<button onClick={() => setShowInput(true)}>
+  <Plus className="w-4 h-4" />
+</button>
+```
 
-- **STRUCTURE.md**: Guía detallada de la estructura completa
-- **RESTRUCTURE_SUMMARY.md**: Resumen de cambios realizados
-- **MODULAR_ARCHITECTURE.md**: Sistema híbrido de módulos
+### Confirmaciones y Alertas
 
----
+```javascript
+// NUNCA usar window.confirm() ni window.alert()
+const { confirmDelete } = useConfirm();
+const alert = useAlert();
 
-## 🎓 Reglas de Oro
+await confirmDelete("¿Eliminar este registro?");
+alert.success("Guardado correctamente");
+alert.error("Error al guardar");
+```
 
-1. **Siempre usar barrel exports** (`from '@/components/sistema'`)
-2. **Un lugar para cada cosa**: Código global en `sistema/`, específico en empresa
-3. **Actualizar index.js**: Cada vez que creas un archivo exportable
-4. **Seguir jerarquía**: Empresa → Aplicación → Módulo → Submódulo
-5. **Reutilizar primero**: Antes de crear, buscar si existe en `sistema/`
+## Comandos Útiles
 
----
+```bash
+# Frontend
+npm run dev          # Desarrollo (:5173)
+npm run build        # Producción
+npm run lint         # ESLint
 
-**✨ Con esta estructura, el código es más limpio, organizado y escalable!**
+# Backend
+composer dev         # Todo junto (server + queue + logs + reverb)
+php artisan migrate  # Migraciones
+php artisan tinker   # REPL
+php artisan pail     # Logs en tiempo real
+
+# Base de datos
+php artisan migrate:fresh --seed  # Reset completo
+```
+
+## Notas Importantes
+
+- **TailwindCSS 4**: `bg-linear-to-r` (NO `bg-gradient-to-r`)
+- **Booleans en FormData**: `"1"/"0"` (NO `"true"/"false"`)
+- **fetchAPI**: Convierte automáticamente camelCase↔snake_case (excepto FormData)
+- **\_method=PUT**: Necesario en FormData para updates en Laravel
+- **Fechas**: Usar `date-fns`, cuidado con timezone

@@ -12,6 +12,7 @@ const EtapaFormModal = ({
   getSuperficieDisponible,
   preselectedLoteId = null,
   cultivoId = null,
+  allEtapas = [],
 }) => {
   const [formData, setFormData] = useState({
     loteId: "",
@@ -28,6 +29,8 @@ const EtapaFormModal = ({
   const [saving, setSaving] = useState(false);
   const [disponible, setDisponible] = useState(null);
   const [loadingDisp, setLoadingDisp] = useState(false);
+  const [superficieTouched, setSuperficieTouched] = useState(false);
+  const [duplicateError, setDuplicateError] = useState("");
 
   const {
     variedades,
@@ -68,22 +71,84 @@ const EtapaFormModal = ({
       if (etapa.variedadId || etapa.variedad?.id) {
         fetchTiposVariedad(etapa.variedadId || etapa.variedad?.id);
       }
+      setSuperficieTouched(false);
     } else {
+      // Auto-generate name and order for new etapa
+      const initLoteId = preselectedLoteId || "";
+      const { nombre: autoNombre, orden: autoOrden } =
+        getAutoNameAndOrder(initLoteId);
       setFormData({
-        loteId: preselectedLoteId || "",
-        nombre: "",
+        loteId: initLoteId,
+        nombre: autoNombre,
         superficie: "",
         variedadId: "",
         tipoVariedadId: "",
         fechaSiembraEstimada: "",
         fechaCosechaEstimada: "",
         descripcion: "",
-        orden: "",
+        orden: autoOrden,
         isActive: true,
       });
       setDisponible(null);
+      setSuperficieTouched(false);
+      setDuplicateError("");
     }
-  }, [etapa, preselectedLoteId, fetchTiposVariedad]);
+  }, [etapa, preselectedLoteId, fetchTiposVariedad, allEtapas, lotes]);
+
+  // Helper: calculate next etapa number and auto-name for a given lote
+  const getAutoNameAndOrder = (loteId) => {
+    if (!loteId) return { nombre: "", orden: "" };
+    const loteObj = lotes.find((l) => String(l.id) === String(loteId));
+    const loteNombre = loteObj?.nombre || "Lote";
+    const loteEtapas = allEtapas.filter(
+      (e) => String(e.loteId || e.lote?.id) === String(loteId),
+    );
+    const maxOrden = loteEtapas.reduce(
+      (max, e) => Math.max(max, parseInt(e.orden) || 0),
+      0,
+    );
+    // Next = max between (highest orden) and (count of etapas), then +1
+    const nextOrden = Math.max(maxOrden, loteEtapas.length) + 1;
+    return {
+      nombre: `${loteNombre} - Etapa ${nextOrden}`,
+      orden: String(nextOrden),
+    };
+  };
+
+  // When lote changes in create mode, auto-generate name/order
+  const handleLoteChange = (newLoteId) => {
+    if (!etapa) {
+      const { nombre, orden } = getAutoNameAndOrder(newLoteId);
+      setFormData((prev) => ({
+        ...prev,
+        loteId: newLoteId,
+        nombre,
+        orden,
+      }));
+      setDuplicateError("");
+    } else {
+      setFormData((prev) => ({ ...prev, loteId: newLoteId }));
+    }
+  };
+
+  // Validate duplicate name
+  const validateName = (nombre) => {
+    if (!nombre || !formData.loteId) {
+      setDuplicateError("");
+      return;
+    }
+    const loteEtapas = allEtapas.filter(
+      (e) => String(e.loteId || e.lote?.id) === String(formData.loteId),
+    );
+    const duplicate = loteEtapas.find(
+      (e) =>
+        e.nombre.toLowerCase().trim() === nombre.toLowerCase().trim() &&
+        (!etapa || e.id !== etapa.id),
+    );
+    setDuplicateError(
+      duplicate ? "Ya existe una etapa con este nombre en el lote" : "",
+    );
+  };
 
   // Cargar superficie disponible cuando cambia el lote
   useEffect(() => {
@@ -128,6 +193,7 @@ const EtapaFormModal = ({
     ) {
       return;
     }
+    if (duplicateError) return;
     setSaving(true);
     try {
       await onSave(formData);
@@ -139,6 +205,7 @@ const EtapaFormModal = ({
   const exceedsLimit =
     disponible &&
     formData.superficie &&
+    (etapa ? superficieTouched : true) &&
     parseFloat(formData.superficie) > disponible.superficieDisponible;
 
   if (!isOpen) return null;
@@ -176,9 +243,7 @@ const EtapaFormModal = ({
             </label>
             <select
               value={formData.loteId}
-              onChange={(e) =>
-                setFormData({ ...formData, loteId: e.target.value })
-              }
+              onChange={(e) => handleLoteChange(e.target.value)}
               className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent'
               required
               disabled={!!preselectedLoteId}
@@ -201,19 +266,19 @@ const EtapaFormModal = ({
               <div className='flex justify-between text-gray-700 dark:text-gray-300'>
                 <span>Superficie total del lote:</span>
                 <span className='font-semibold'>
-                  {Number(disponible.superficieTotal).toFixed(4)} ha
+                  {Number(disponible.superficieTotal).toFixed(2)} ha
                 </span>
               </div>
               <div className='flex justify-between text-gray-700 dark:text-gray-300'>
                 <span>Superficie asignada:</span>
                 <span className='font-semibold'>
-                  {Number(disponible.superficieAsignada).toFixed(4)} ha
+                  {Number(disponible.superficieAsignada).toFixed(2)} ha
                 </span>
               </div>
               <div className='flex justify-between text-violet-700 dark:text-violet-300 font-medium border-t border-violet-200 dark:border-violet-800 pt-1 mt-1'>
                 <span>Disponible:</span>
                 <span>
-                  {Number(disponible.superficieDisponible).toFixed(4)} ha
+                  {Number(disponible.superficieDisponible).toFixed(2)} ha
                 </span>
               </div>
             </div>
@@ -233,13 +298,24 @@ const EtapaFormModal = ({
             <input
               type='text'
               value={formData.nombre}
-              onChange={(e) =>
-                setFormData({ ...formData, nombre: e.target.value })
-              }
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent'
+              onChange={(e) => {
+                setFormData({ ...formData, nombre: e.target.value });
+                validateName(e.target.value);
+              }}
+              className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:border-transparent ${
+                duplicateError
+                  ? "border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/20"
+                  : "border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500"
+              }`}
               required
               autoFocus
             />
+            {duplicateError && (
+              <p className='mt-1 text-sm text-red-600 dark:text-red-400 flex items-center gap-1'>
+                <AlertTriangle className='w-4 h-4' />
+                {duplicateError}
+              </p>
+            )}
           </div>
 
           {/* Superficie */}
@@ -249,13 +325,14 @@ const EtapaFormModal = ({
             </label>
             <input
               type='number'
-              step='0.0001'
-              min='0.0001'
+              step='0.01'
+              min='0.01'
               max={disponible?.superficieDisponible || undefined}
               value={formData.superficie}
-              onChange={(e) =>
-                setFormData({ ...formData, superficie: e.target.value })
-              }
+              onChange={(e) => {
+                setSuperficieTouched(true);
+                setFormData({ ...formData, superficie: e.target.value });
+              }}
               className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:border-transparent ${
                 exceedsLimit
                   ? "border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/20"
@@ -374,9 +451,11 @@ const EtapaFormModal = ({
               onChange={(e) =>
                 setFormData({ ...formData, orden: e.target.value })
               }
-              placeholder='Orden de la etapa'
               className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent'
             />
+            <p className='mt-1 text-xs text-gray-400'>
+              Se asigna automáticamente, pero puedes cambiarlo
+            </p>
           </div>
 
           {/* Descripción */}

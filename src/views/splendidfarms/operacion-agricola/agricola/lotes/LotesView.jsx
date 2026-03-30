@@ -238,7 +238,7 @@ const LoteFormModal = ({
                         <span className='font-medium'>Calculada del mapa:</span>
                       </div>
                       <span className='text-lg font-bold text-green-700 dark:text-green-400'>
-                        {Number(formData.superficieCalculada || 0).toFixed(4)}{" "}
+                        {Number(formData.superficieCalculada || 0).toFixed(2)}{" "}
                         ha
                       </span>
                     </div>
@@ -251,7 +251,7 @@ const LoteFormModal = ({
                   <div>
                     <input
                       type='number'
-                      step='0.0001'
+                      step='0.01'
                       min='0'
                       value={formData.superficie}
                       onChange={(e) =>
@@ -395,7 +395,7 @@ export function LotesView() {
   const { lotes, loading, fetchLotes, createLote, updateLote, deleteLote } =
     useLotesSimple();
 
-  const { zonas } = useZonasCultivoSimple({ global: true });
+  const { zonas } = useZonasCultivoSimple();
   const { productores } = useProductoresSimple();
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();

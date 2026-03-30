@@ -1,273 +1,143 @@
-# 🗺️ Mapa Visual de la Estructura
+# SENTINEL 3.0 - Mapa Visual del Sistema
+
+## Jerarquía Multi-Tenant
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                          SENTINEL 3.0 - FRONTEND                             │
-│                      Estructura Jerárquica Modular                           │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-src/
+SENTINEL 3.0
+├── Splendid Farms
+│   ├── Administración
+│   │   ├── Agrícola
+│   │   │   ├── Cultivos
+│   │   │   ├── Ciclos Agrícolas
+│   │   │   ├── Temporadas (gestión temporal M2M)
+│   │   │   ├── Variedades
+│   │   │   ├── Tipos de Variedad
+│   │   │   ├── Productores
+│   │   │   ├── Zonas de Cultivo
+│   │   │   └── Lotes
+│   │   ├── Organización
+│   │   │   ├── Sucursales
+│   │   │   ├── Tipos de Entidad
+│   │   │   ├── Entidades
+│   │   │   └── Áreas
+│   │   └── Catálogos
+│   │       └── Proveedores
+│   │
+│   ├── Inventario
+│   │   ├── Catálogos
+│   │   │   ├── Categorías (tree jerárquico)
+│   │   │   ├── Marcas (CRUD + list + quick-create)
+│   │   │   ├── Artículos (imagen, marca FK, is_for_sale)
+│   │   │   ├── Recetas / BOM
+│   │   │   ├── Tipos de Carga
+│   │   │   └── Unidades de Medida
+│   │   ├── Operaciones
+│   │   │   ├── Entradas
+│   │   │   ├── Salidas
+│   │   │   ├── Transferencias
+│   │   │   └── Ajustes
+│   │   ├── Compras
+│   │   │   ├── Órdenes de Compra (flujo estados)
+│   │   │   └── Recepciones
+│   │   └── Reportes
+│   │       ├── Stock
+│   │       ├── Movimientos
+│   │       └── Valorizado
+│   │
+│   ├── Contabilidad
+│   │   └── CxP
+│   │       └── Cuentas por Pagar
+│   │
+│   └── Operación Agrícola
+│       ├── Agrícola
+│       │   ├── Productores (simplificado)
+│       │   ├── Zonas de Cultivo
+│       │   ├── Lotes
+│       │   ├── Etapas
+│       │   ├── Plan de Siembra
+│       │   ├── Visitas de Campo (fotos, plagas, recomendaciones)
+│       │   ├── Aplicaciones
+│       │   ├── Requisiciones
+│       │   └── Costeo Agrícola
+│       ├── Cosecha
+│       │   ├── Salidas de Campo
+│       │   ├── Cierres de Cosecha
+│       │   ├── Ventas de Cosecha
+│       │   └── Calidad
+│       └── Empaque ⭐ (7 fases)
+│           ├── 1. Recepciones
+│           ├── 2. Proceso (piso)
+│           ├── 3. Producción (cajas/pallets)
+│           ├── 4. Rezaga (mermas)
+│           ├── 5. Embarques (+ detalles)
+│           ├── 6. Venta de Rezaga (+ detalles)
+│           └── 7. Calidad
 │
-├─── 🌐 SISTEMA (Global & Reutilizable)
-│    │
-│    ├── components/sistema/
-│    │   ├── common/              [Button, Card, Badge, LoadingScreen...]
-│    │   ├── layout/              [UserTopbar, UserSidebar]
-│    │   ├── modals/              [ConfirmModal]
-│    │   ├── DynamicIcon.jsx
-│    │   ├── ErrorBoundary.jsx
-│    │   ├── Modal.jsx
-│    │   ├── ProtectedRoute.jsx
-│    │   └── index.js ⭐         [Barrel export]
-│    │
-│    ├── hooks/sistema/
-│    │   ├── useAuth.js
-│    │   ├── useLocalStorage.js
-│    │   └── index.js ⭐
-│    │
-│    └── views/sistema/
-│        └── (futuras vistas globales)
+├── Grupo Espléndido
+│   └── Recursos Humanos
+│       ├── Catálogos
+│       │   ├── Departamentos (jerárquico)
+│       │   ├── Puestos
+│       │   └── Horarios
+│       ├── Empleados
+│       │   └── Lista (QR, PIN, credencial)
+│       ├── Asistencia
+│       │   ├── Registros
+│       │   └── Checador (público, sin auth)
+│       └── Gestión
+│           ├── Vacaciones (LFT México)
+│           ├── Incidencias
+│           └── Tipos de Incidencia
 │
-│
-├─── 🏢 WORKSPACE (Navegación Empresas/Apps/Módulos)
-│    │
-│    ├── components/workspace/
-│    │   ├── ApplicationCard.jsx
-│    │   ├── EnterpriseCard.jsx
-│    │   ├── ModuleLoader.jsx    [★ Sistema Híbrido]
-│    │   ├── SelectorHeader.jsx
-│    │   ├── WelcomeScreen.jsx
-│    │   └── index.js ⭐
-│    │
-│    ├── hooks/workspace/
-│    │   ├── useWorkspaceNavigation.js
-│    │   └── index.js ⭐
-│    │
-│    └── views/workspace/
-│        ├── Dashboard.jsx
-│        ├── EnterpriseSelector.jsx
-│        ├── ApplicationSelector.jsx
-│        └── index.js ⭐
-│
-│
-├─── ⚙️ ADMIN (Gestión del Sistema)
-│    │
-│    ├── components/admin/
-│    │   ├── ApplicationFormModal.jsx
-│    │   ├── EnterpriseFormModal.jsx
-│    │   ├── ModuleFormModal.jsx
-│    │   ├── SubmoduleFormModal.jsx
-│    │   ├── UserPermissionsModal.jsx
-│    │   ├── UserHierarchicalPermissionsModal.jsx
-│    │   └── index.js ⭐
-│    │
-│    ├── hooks/admin/
-│    │   ├── useEnterprises.js
-│    │   ├── useApplications.js
-│    │   ├── useModules.js
-│    │   ├── useSubmodules.js
-│    │   ├── useUsers.js
-│    │   ├── useUserPermissions.js
-│    │   ├── useHierarchicalPermissions.js
-│    │   └── index.js ⭐
-│    │
-│    └── views/admin/
-│        ├── Dashboard.jsx
-│        ├── Enterprises.jsx
-│        ├── Applications.jsx
-│        ├── Modules.jsx
-│        ├── Submodules.jsx
-│        ├── Users.jsx
-│        ├── Permissions.jsx
-│        ├── PermissionsNew.jsx
-│        ├── Settings.jsx
-│        └── index.js ⭐
-│
-│
-├─── 🔐 AUTH (Autenticación)
-│    │
-│    ├── components/auth/
-│    │   └── (futuras implementaciones)
-│    │
-│    ├── hooks/auth/
-│    │   └── (futuras implementaciones)
-│    │
-│    └── views/auth/
-│        ├── Login.jsx
-│        ├── SelectEnterprise.jsx
-│        ├── SelectApplication.jsx
-│        └── index.js ⭐
-│
-│
-├─── 🌾 SPLENDID FARMS (Empresa Específica)
-│    │
-│    ├── components/splendidfarms/
-│    │   ├── agricultural/
-│    │   │   └── {módulos personalizados}/
-│    │   ├── administration/
-│    │   │   └── {módulos personalizados}/
-│    │   └── accounting/
-│    │       └── {módulos personalizados}/
-│    │
-│    ├── hooks/splendidfarms/
-│    │   ├── agricultural/
-│    │   ├── administration/
-│    │   └── accounting/
-│    │
-│    ├── views/splendidfarms/
-│    │   ├── agricultural/
-│    │   ├── administration/
-│    │   └── accounting/
-│    │
-│    └── modules/splendidfarms/
-│        ├── agricultural/
-│        │   └── index.js        [Metadata]
-│        ├── administration/
-│        │   └── index.js
-│        ├── accounting/
-│        │   └── index.js
-│        └── index.js ⭐
-│
-│
-├─── 🚢 SPLENDID BY PORVENIR (Empresa Específica)
-│    │
-│    ├── components/splendidbyporvenir/
-│    │   ├── sales/
-│    │   │   └── {módulos personalizados}/
-│    │   ├── exports/
-│    │   │   └── {módulos personalizados}/
-│    │   └── purchases/
-│    │       └── {módulos personalizados}/
-│    │
-│    ├── hooks/splendidbyporvenir/
-│    │   ├── sales/
-│    │   ├── exports/
-│    │   └── purchases/
-│    │
-│    ├── views/splendidbyporvenir/
-│    │   ├── sales/
-│    │   ├── exports/
-│    │   └── purchases/
-│    │
-│    └── modules/splendidbyporvenir/
-│        ├── sales/
-│        │   └── index.js
-│        ├── exports/
-│        │   └── index.js
-│        ├── purchases/
-│        │   └── index.js
-│        └── index.js ⭐
-│
-│
-└─── 🔧 OTROS (Sin cambios)
-     │
-     ├── contexts/              [AuthContext, WorkspaceContext, etc.]
-     ├── services/              [API services]
-     ├── utils/                 [Utilidades generales]
-     ├── config/                [Configuración]
-     ├── assets/                [Imágenes, fuentes, etc.]
-     ├── layouts/               [Layouts principales]
-     └── router.jsx             [Configuración de rutas]
+└── Splendid by Porvenir (placeholder)
+```
 
+## Flujo de Datos
 
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           FLUJO DE IMPORTS                                   │
-└─────────────────────────────────────────────────────────────────────────────┘
+```
+Usuario → Login (Sanctum) → Token Bearer
+  ↓
+WorkspaceContext → Detecta empresa/app asignada
+  ↓
+ModuleLoader → REGISTERED_MODULES → Vista custom o genérica
+  ↓
+Vista → Hook CRUD (fetchAPI + contextHeaders)
+  ↓
+fetchAPI → Auto camelCase↔snake_case → API Laravel
+  ↓
+Backend → Loggable + Response JSON
+  ↓
+Broadcast → Reverb → Echo → Hook actualiza estado
+```
 
-1️⃣  COMPONENTES UI BÁSICOS
-    └─> import { Button, Card } from '@/components/sistema'
+## Flujo del Módulo Empaque
 
-2️⃣  COMPONENTES WORKSPACE
-    └─> import { EnterpriseCard } from '@/components/workspace'
+```
+Seleccionar Planta → EmpaqueOAContext (sessionStorage)
+  ↓
+Recepciones → Proceso → Producción → Rezaga
+  ↓                                      ↓
+  └─────────── Embarques ←──────────────┘
+                  ↓
+            Venta Rezaga → Calidad
+```
 
-3️⃣  HOOKS ADMIN
-    └─> import { useEnterprises, useModules } from '@/hooks/admin'
+## Stack Tecnológico
 
-4️⃣  VISTAS
-    └─> import { Dashboard } from '@/views/workspace'
-
-5️⃣  COMPONENTES ESPECÍFICOS DE EMPRESA
-    └─> import { InventarioView } from '@/components/splendidfarms/agricultural/inventario'
-
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                          SISTEMA HÍBRIDO                                     │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-                    ┌─────────────────────┐
-                    │   ModuleLoader      │
-                    │   (Orquestador)     │
-                    └──────────┬──────────┘
-                               │
-                ┌──────────────┴──────────────┐
-                │                             │
-         ┌──────▼──────┐            ┌────────▼─────────┐
-         │   Backend   │            │  REGISTERED_     │
-         │   (Fuente   │            │  MODULES         │
-         │   de Verdad)│            │  (Opcional)      │
-         └──────┬──────┘            └────────┬─────────┘
-                │                            │
-                │                            │
-    ┌───────────▼────────┐      ┌───────────▼──────────┐
-    │ GenericModuleView  │      │ Custom Implementation│
-    │ (Auto-generada)    │      │ (Personalizada)      │
-    └────────────────────┘      └──────────────────────┘
-         ↓                             ↓
-    Muestra submódulos          Vista con lógica
-    como tarjetas               de negocio específica
-
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                      JERARQUÍA DE NAVEGACIÓN                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-    🏢 EMPRESA (Enterprise)
-       │
-       └──► 📱 APLICACIÓN (Application)
-              │
-              └──► 📦 MÓDULO (Module)
-                     │
-                     └──► 🔧 SUBMÓDULO (Submodule)
-
-    Ejemplo de URL:
-    /splendidfarms/agricultural/inventario/productos
-     └─empresa─┘  └─aplicación┘ └─módulo─┘ └─submód─┘
-
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     REGLAS DE ORO                                            │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-    1️⃣  Un lugar para cada cosa, cada cosa en su lugar
-    2️⃣  Usar barrel exports (index.js) SIEMPRE
-    3️⃣  Global → sistema/, Específico → empresa/
-    4️⃣  Seguir jerarquía: Empresa → App → Módulo → Submódulo
-    5️⃣  Documentar en index.js de cada carpeta
-
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                      ARCHIVOS CLAVE ⭐                                       │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-    📄 STRUCTURE.md           - Guía completa de arquitectura
-    📄 RESTRUCTURE_SUMMARY.md - Resumen de cambios realizados
-    📄 QUICK_START.md         - Guía rápida de uso
-    📄 VISUAL_MAP.md          - Este archivo (mapa visual)
-    📄 MODULAR_ARCHITECTURE.md- Sistema híbrido de módulos
-
-    ⭐ = Barrel export (index.js)
-
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         NEXT STEPS                                           │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-    [ ] Crear ejemplo de módulo personalizado
-    [ ] Implementar componentes auth/
-    [ ] Migrar código legacy (si existe)
-    [ ] Crear tests para nueva estructura
-    [ ] Actualizar README.md principal
-
-
-✨ Estructura jerárquica implementada exitosamente - Dic 2025 ✨
+```
+┌──────────────────────────────────────────┐
+│            Frontend                       │
+│  React 19 · Vite 7 · TailwindCSS 4      │
+│  framer-motion · lucide-react · date-fns │
+│  Context API · react-router-dom v7       │
+├──────────────────────────────────────────┤
+│            Comunicación                   │
+│  fetchAPI (REST) · Laravel Echo (WS)     │
+│  Sanctum (Bearer) · Reverb (WebSocket)   │
+├──────────────────────────────────────────┤
+│            Backend                        │
+│  Laravel 12 · PHP 8.2 · MySQL           │
+│  Sanctum · Reverb · Pail                 │
+│  48 Controllers · 87 Modelos · 13 Events │
+└──────────────────────────────────────────┘
 ```

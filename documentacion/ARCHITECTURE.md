@@ -1,326 +1,167 @@
-# Estructura del Proyecto SENTINEL 3.0
+# SENTINEL 3.0 Frontend - Arquitectura
 
-## 📁 Estructura de Directorios
+## Visión General
+
+SENTINEL 3.0 es un ERP multi-tenant con jerarquía **Empresa → Aplicación → Módulo → Submódulo**. El frontend es una SPA en React 19 que consume una API Laravel 12 via Sanctum (Bearer tokens) y recibe eventos en tiempo real via Laravel Reverb (WebSockets).
+
+## Capas de la Arquitectura
 
 ```
-src/
-├── assets/          # Recursos estáticos (imágenes, iconos)
-├── components/      # Componentes reutilizables
-├── config/          # Configuración de la aplicación
-│   └── api.config.js       # Configuración de API y constantes
-├── contexts/        # Context API de React
-│   └── AuthContext.jsx     # Contexto de autenticación
-├── hooks/           # Custom hooks de React
-│   ├── index.js            # Exportaciones centralizadas
-│   ├── useAuth.js          # Hook para autenticación
-│   ├── useEnterprises.js   # Hook para empresas
-│   ├── useApplications.js  # Hook para aplicaciones
-│   └── useLocalStorage.js  # Hook para localStorage
-├── services/        # Servicios y llamadas a API
-│   └── api.js              # Cliente API centralizado
-├── utils/           # Funciones utilitarias
-│   └── caseConverter.js    # Conversión camelCase ↔ snake_case
-├── views/           # Vistas/páginas de la aplicación
-│   └── auth/               # Vistas de autenticación
-├── main.jsx         # Punto de entrada
-└── router.jsx       # Configuración de rutas
+┌─────────────────────────────────────────────────┐
+│  VISTAS (60+ views)                             │
+│  Componentes de página organizados por empresa  │
+├─────────────────────────────────────────────────┤
+│  HOOKS (97+ hooks)                              │
+│  Lógica CRUD, estado, tiempo real               │
+├─────────────────────────────────────────────────┤
+│  CONTEXTOS (7 contexts)                         │
+│  Estado global: Auth, Workspace, Alerts, etc.   │
+├─────────────────────────────────────────────────┤
+│  SERVICIOS                                      │
+│  fetchAPI (auto camelCase↔snake_case) + Echo    │
+├─────────────────────────────────────────────────┤
+│  API Laravel 12 + Sanctum + Reverb              │
+└─────────────────────────────────────────────────┘
 ```
 
-## 🔧 Configuración
+## Sistema Híbrido de Módulos
 
-### Variables de Entorno
+El `ModuleLoader.jsx` implementa un sistema híbrido con 60+ módulos registrados:
 
-Crear archivo `.env.local` en la raíz del proyecto:
+1. **Backend** envía la jerarquía de módulos/submódulos asignados al usuario
+2. **WorkspaceContext** mantiene el estado de navegación actual
+3. **ModuleLoader** busca la ruta en `REGISTERED_MODULES`
+4. **Si existe registro** → renderiza vista custom (lazy-loaded con React.Suspense)
+5. **Si no existe** → renderiza `GenericSubmoduleView` automática
 
-```env
-VITE_API_URL=http://sentinelapi.localhost/api
-```
-
-## 🎯 Servicios API
-
-### Estructura del API Client
-
-El cliente API está organizado en módulos:
+### Registro de Módulos
 
 ```javascript
-import api from "./services/api";
-
-// Autenticación
-await api.auth.login(email, password);
-await api.auth.logout();
-await api.auth.me();
-
-// Empresas
-await api.enterprises.getAll();
-await api.enterprises.getById(id);
-await api.enterprises.getApplications(enterpriseId);
-
-// Aplicaciones
-await api.applications.getAll();
-await api.applications.getById(id);
-
-// Usuarios
-await api.users.getAll();
-await api.users.create(userData);
-await api.users.update(id, userData);
-await api.users.delete(id);
-```
-
-### Características del Cliente API
-
-- ✅ Conversión automática de camelCase a snake_case
-- ✅ Manejo automático de tokens de autenticación
-- ✅ Redirección automática en caso de token inválido (401)
-- ✅ Manejo centralizado de errores
-- ✅ Headers configurados automáticamente
-
-## 🪝 Custom Hooks
-
-### useAuth
-
-Hook para acceder al contexto de autenticación:
-
-```javascript
-import { useAuth } from "./hooks";
-
-function MyComponent() {
-  const { user, login, logout, isAuthenticated } = useAuth();
-
-  // ...
-}
-```
-
-### useEnterprises
-
-Hook para obtener lista de empresas:
-
-```javascript
-import { useEnterprises } from "./hooks";
-
-function EnterpriseList() {
-  const { enterprises, loading, error, refetch } = useEnterprises();
-
-  // ...
-}
-```
-
-### useEnterprise
-
-Hook para obtener una empresa específica:
-
-```javascript
-import { useEnterprise } from "./hooks";
-
-function EnterpriseDetail({ id }) {
-  const { enterprise, loading, error } = useEnterprise(id);
-
-  // ...
-}
-```
-
-### useEnterpriseApplications
-
-Hook para obtener aplicaciones de una empresa:
-
-```javascript
-import { useEnterpriseApplications } from "./hooks";
-
-function ApplicationList({ enterpriseId }) {
-  const { applications, loading, error } =
-    useEnterpriseApplications(enterpriseId);
-
-  // ...
-}
-```
-
-### useLocalStorage
-
-Hook para manejar localStorage con estado reactivo:
-
-```javascript
-import { useLocalStorage } from "./hooks";
-
-function MyComponent() {
-  const [value, setValue] = useLocalStorage("key", "defaultValue");
-
-  // Funciona como useState pero sincronizado con localStorage
-}
-```
-
-## 🔄 Conversión de Casos
-
-El sistema convierte automáticamente entre camelCase (JavaScript) y snake_case (API):
-
-```javascript
-// Frontend (JavaScript)
-const userData = {
-  firstName: "Juan",
-  lastName: "Pérez",
-  emailAddress: "juan@example.com",
-};
-
-// Se convierte automáticamente a snake_case para la API
-// {
-//   first_name: "Juan",
-//   last_name: "Pérez",
-//   email_address: "juan@example.com"
-// }
-```
-
-## 📦 Manejo de Estado
-
-### AuthContext
-
-Gestiona el estado global de autenticación:
-
-- `user`: Usuario actual
-- `isAuthenticated`: Estado de autenticación
-- `currentEnterprise`: Empresa seleccionada
-- `currentApplication`: Aplicación seleccionada
-- `permissions`: Permisos del usuario
-- `loading`: Estado de carga
-
-### Funciones disponibles:
-
-- `login(email, password)`: Iniciar sesión
-- `logout()`: Cerrar sesión
-- `setCurrentEnterprise(enterprise)`: Seleccionar empresa
-- `setCurrentApplication(application)`: Seleccionar aplicación
-- `hasEnterpriseAccess(enterpriseId)`: Verificar acceso a empresa
-- `hasApplicationAccess(enterpriseId, applicationId)`: Verificar acceso a aplicación
-
-## 🎨 Componentes con Hooks
-
-### Ejemplo: Componente con useEnterprises
-
-```javascript
-import React from "react";
-import { useAuth, useEnterprises } from "../../hooks";
-
-function SelectEnterprise() {
-  const { user, setCurrentEnterprise } = useAuth();
-  const { enterprises, loading, error } = useEnterprises();
-
-  if (loading) return <div>Cargando...</div>;
-  if (error) return <div>Error: {error}</div>;
-
-  return (
-    <div>
-      {enterprises.map((enterprise) => (
-        <div
-          key={enterprise.id}
-          onClick={() => setCurrentEnterprise(enterprise)}
-        >
-          {enterprise.name}
-        </div>
-      ))}
-    </div>
-  );
-}
-```
-
-## 🔐 Autenticación
-
-### Flujo de Autenticación
-
-1. Usuario ingresa credenciales
-2. `authAPI.login()` envía petición al backend
-3. Backend devuelve token y datos del usuario
-4. Token se guarda en localStorage
-5. Token se incluye automáticamente en todas las peticiones subsecuentes
-6. Si token es inválido (401), se limpia automáticamente y redirige a login
-
-### Storage Keys
-
-```javascript
-STORAGE_KEYS = {
-  AUTH_TOKEN: "sentinel_token",
-  USER: "sentinel_user",
-  CURRENT_ENTERPRISE: "sentinel_current_enterprise",
-  CURRENT_APPLICATION: "sentinel_current_application",
+const REGISTERED_MODULES = {
+  // Clave: "{empresa}/{app}/{modulo}/{submodulo}"
+  "splendidfarms/inventario/catalogos/articulos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/articulos").then(
+      (module) => ({ default: module.ProductsView }),
+    ),
+  ),
+  // ... 60+ registros más
 };
 ```
 
-## 🚀 Mejoras Implementadas
+## Contextos
 
-1. **Separación de Responsabilidades**: Hooks, servicios y utilidades en archivos separados
-2. **Reutilización**: Hooks personalizados para lógica común
-3. **Type Safety**: Mejor estructura para futura migración a TypeScript
-4. **Mantenibilidad**: Código más limpio y fácil de mantener
-5. **Escalabilidad**: Fácil agregar nuevos endpoints y funcionalidades
-6. **Performance**: Hooks optimizados con useEffect y dependencias correctas
+| Contexto           | Alcance   | Persistencia    | Función                        |
+| ------------------ | --------- | --------------- | ------------------------------ |
+| AuthContext        | Global    | Token en memory | Autenticación Sanctum          |
+| WorkspaceContext   | Workspace | —               | Empresa, app, módulo, permisos |
+| AlertContext       | Global    | —               | Toast notifications            |
+| ConfirmContext     | Global    | —               | Modales de confirmación        |
+| EmpaqueOAContext   | Sesión    | sessionStorage  | Planta empacadora seleccionada |
+| TemporadaOAContext | Sesión    | sessionStorage  | Temporada activa OA            |
+| ThemeContext       | Global    | localStorage    | Tema claro/oscuro              |
 
-## 📚 Agregar Nuevos Endpoints
+## Patrón de Hooks CRUD
 
-### 1. Agregar al servicio API
-
-```javascript
-// services/api.js
-export const nuevaEntidadAPI = {
-  getAll: async () => {
-    return fetchAPI("/nueva-entidad");
-  },
-
-  getById: async (id) => {
-    return fetchAPI(`/nueva-entidad/${id}`);
-  },
-
-  create: async (data) => {
-    return fetchAPI("/nueva-entidad", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-  },
-};
-
-// Exportar en el objeto default
-export default {
-  // ... otros
-  nuevaEntidad: nuevaEntidadAPI,
-};
-```
-
-### 2. Crear hook personalizado
+Cada entidad tiene un hook que encapsula:
 
 ```javascript
-// hooks/useNuevaEntidad.js
-import { useState, useEffect } from "react";
-import { nuevaEntidadAPI } from "../services/api";
-
-export const useNuevaEntidad = () => {
+export const useEntidad = () => {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const fetchItems = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await nuevaEntidadAPI.getAll();
-      setItems(response.data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  // Headers obligatorios para auditoría
+  const contextHeaders = {
+    "X-Enterprise-Slug": "splendidfarms",
+    "X-Application-Slug": "inventario",
+    "X-Module-Slug": "catalogos",
+    "X-Submodule-Slug": "articulos",
   };
 
-  useEffect(() => {
-    fetchItems();
+  // Suscripción a eventos en tiempo real
+  useModuleChannel(
+    {
+      enterprise: "splendidfarms",
+      application: "inventario",
+      module: "catalogos",
+    },
+    "entity.updated",
+    handleRealtimeEvent,
+  );
+
+  // CRUD: fetch, create, update, delete
+  const fetchItems = useCallback(async (params) => {
+    const data = await fetchAPI(endpoint, { headers: contextHeaders });
+    setItems(data.data || []);
   }, []);
 
-  return { items, loading, error, refetch: fetchItems };
+  return { items, loading, fetchItems, createItem, updateItem, deleteItem };
 };
 ```
 
-### 3. Usar en componente
+**Patrón crítico**: Después de crear/actualizar/eliminar, NO actualizar estado local directamente si hay broadcast. Esperar el evento WebSocket para consistencia entre usuarios.
+
+## Conversión Automática de Casos
+
+`fetchAPI()` en `services/api.js` convierte automáticamente:
+
+- **Request**: camelCase → snake_case (excepto FormData)
+- **Response**: snake_case → camelCase
 
 ```javascript
-import { useNuevaEntidad } from "../../hooks/useNuevaEntidad";
-
-function MiComponente() {
-  const { items, loading, error } = useNuevaEntidad();
-
-  // ...
-}
+// Frontend envía: { brandId: 5, isActive: true }
+// Backend recibe: { brand_id: 5, is_active: true }
 ```
+
+**Excepción FormData**: Cuando se usa FormData (ej: upload de imágenes en artículos), la conversión se hace manualmente:
+
+```javascript
+const snakeKey = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+data.append(snakeKey, typeof value === "boolean" ? (value ? "1" : "0") : value);
+```
+
+## Tiempo Real (WebSockets)
+
+Via Laravel Reverb + Echo:
+
+| Canal                                | Eventos                                  |
+| ------------------------------------ | ---------------------------------------- |
+| `App.Models.User.{id}`               | Notificaciones personales                |
+| `module.{enterprise}.{app}.{module}` | CRUD de módulo (created/updated/deleted) |
+| `vacation.{slug}.updated`            | Cambios en vacaciones                    |
+| `enterprise.{id}`                    | Eventos de empresa                       |
+| `presence.enterprise.{id}`           | Usuarios conectados                      |
+
+## Patrones Frontend Importantes
+
+### Quick-Create en Selects
+
+En formularios que refieren catálogos, se incluye un botón `+` para crear un registro inline sin cambiar de vista:
+
+```javascript
+// Ejemplo: Marca en modal de artículos
+<select value={formData.brandId}>
+  {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+</select>
+<button onClick={() => setShowBrandInput(true)}>+</button>
+```
+
+### Endpoint `list` para Dropdowns
+
+Los catálogos exponen un endpoint `/list` que retorna solo (`id`, `code`, `name`) sin paginación para poblar selects ligeros.
+
+### Imágenes con FormData
+
+Los artículos usan `FormData` en lugar de JSON:
+
+- `_method=PUT` para updates (Laravel)
+- Booleans convertidos a `"1"/"0"` (no `"true"/"false"`)
+- Imagen como `data.append("image", file)`
+
+### Notas Técnicas
+
+- **TailwindCSS 4**: Usar `bg-linear-to-r` (NO `bg-gradient-to-r`)
+- **Confirmaciones**: `useConfirm()` del ConfirmContext, NUNCA `window.confirm()`
+- **Alertas**: `useAlert()` del AlertContext
+- **Fechas**: `date-fns` para formateo
+- **Iconos**: `lucide-react` + `DynamicIcon` para renderizado dinámico por nombre
+- **Animaciones**: `framer-motion`

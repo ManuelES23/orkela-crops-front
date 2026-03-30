@@ -103,7 +103,8 @@ export function EtapasView() {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return null;
-    const d = new Date(dateStr + "T00:00:00");
+    const raw = String(dateStr).split("T")[0];
+    const d = new Date(raw + "T00:00:00");
     return d.toLocaleDateString("es-MX", {
       day: "2-digit",
       month: "short",
@@ -323,6 +324,7 @@ export function EtapasView() {
         lotes={lotes}
         getSuperficieDisponible={getSuperficieDisponible}
         cultivoId={cultivoId}
+        allEtapas={etapas}
       />
     </div>
   );

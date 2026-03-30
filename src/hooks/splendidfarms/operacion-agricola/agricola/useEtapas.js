@@ -18,11 +18,17 @@ export const useEtapas = () => {
 
   const fetchEtapas = useCallback(
     async (loteId = null) => {
+      if (!temporadaActiva?.id) {
+        setEtapas([]);
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({
+          temporada_id: temporadaActiva.id,
+        });
         if (loteId) params.set("lote_id", loteId);
-        if (temporadaActiva?.id) params.set("temporada_id", temporadaActiva.id);
         const qs = params.toString() ? `?${params.toString()}` : "";
         const data = await fetchAPI(`${API_BASE}${qs}`, {
           headers: contextHeaders,
@@ -42,9 +48,8 @@ export const useEtapas = () => {
   }, [fetchEtapas]);
 
   const createEtapa = async (formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
@@ -55,9 +60,8 @@ export const useEtapas = () => {
   };
 
   const updateEtapa = async (id, formData) => {
-    const body = temporadaActiva?.id
-      ? { ...formData, temporada_id: temporadaActiva.id }
-      : formData;
+    if (!temporadaActiva?.id) return;
+    const body = { ...formData, temporada_id: temporadaActiva.id };
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),

@@ -329,36 +329,27 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
   const calculateTotals = () => {
     const details = order?.details || [];
     const subtotal = details.reduce(
-      (sum, d) =>
-        sum +
-        (d.quantity_ordered || d.quantityOrdered || 0) *
-          (d.unit_price || d.unitPrice || 0),
+      (sum, d) => sum + (d.quantityOrdered || 0) * (d.unitPrice || 0),
       0,
     );
     const discount = details.reduce(
       (sum, d) =>
         sum +
-        (d.quantity_ordered || d.quantityOrdered || 0) *
-          (d.unit_price || d.unitPrice || 0) *
-          ((d.discount_percent || d.discountPercent || 0) / 100),
+        (d.quantityOrdered || 0) *
+          (d.unitPrice || 0) *
+          ((d.discountPercent || 0) / 100),
       0,
     );
     const tax = details.reduce((sum, d) => {
-      const lineSubtotal =
-        (d.quantity_ordered || d.quantityOrdered || 0) *
-        (d.unit_price || d.unitPrice || 0);
-      const lineDiscount =
-        lineSubtotal * ((d.discount_percent || d.discountPercent || 0) / 100);
-      return (
-        sum +
-        (lineSubtotal - lineDiscount) * ((d.tax_rate || d.taxRate || 0) / 100)
-      );
+      const lineSubtotal = (d.quantityOrdered || 0) * (d.unitPrice || 0);
+      const lineDiscount = lineSubtotal * ((d.discountPercent || 0) / 100);
+      return sum + (lineSubtotal - lineDiscount) * ((d.taxRate || 0) / 100);
     }, 0);
     return { subtotal, discount, tax, total: subtotal - discount + tax };
   };
 
   const totals = calculateTotals();
-  const currency = order?.currency_code || order?.currencyCode || "MXN";
+  const currency = order?.currencyCode || "MXN";
 
   return (
     <Document>
@@ -382,10 +373,10 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
           <View style={styles.headerRight}>
             <Text style={styles.orderTitle}>ORDEN DE COMPRA</Text>
             <Text style={styles.orderNumber}>
-              {order?.order_number || order?.orderNumber || "OC-000000"}
+              {order?.orderNumber || "OC-000000"}
             </Text>
             <Text style={styles.orderDate}>
-              Fecha: {formatDate(order?.order_date || order?.orderDate)}
+              Fecha: {formatDate(order?.orderDate)}
             </Text>
             <View
               style={[styles.statusBadge, { backgroundColor: statusConfig.bg }]}
@@ -406,19 +397,19 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Razón Social:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.supplier?.business_name || "-"}
+                  {order?.supplier?.businessName || "-"}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Nombre Com.:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.supplier?.trade_name || "-"}
+                  {order?.supplier?.tradeName || "-"}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>RFC:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.supplier?.tax_id || "-"}
+                  {order?.supplier?.taxId || "-"}
                 </Text>
               </View>
               <View style={styles.infoRow}>
@@ -441,13 +432,13 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Fecha Esperada:</Text>
                 <Text style={styles.infoValue}>
-                  {formatDate(order?.expected_date || order?.expectedDate)}
+                  {formatDate(order?.expectedDate)}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Días de Crédito:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.payment_terms ?? order?.paymentTerms ?? 0} días
+                  {order?.paymentTerms ?? 0} días
                 </Text>
               </View>
               <View style={styles.infoRow}>
@@ -457,13 +448,13 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Método Envío:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.shipping_method || order?.shippingMethod || "-"}
+                  {order?.shippingMethod || "-"}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Condiciones:</Text>
                 <Text style={styles.infoValue}>
-                  {order?.payment_conditions || order?.paymentConditions || "-"}
+                  {order?.paymentConditions || "-"}
                 </Text>
               </View>
             </View>
@@ -471,11 +462,11 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
         </View>
 
         {/* Dirección de envío */}
-        {(order?.shipping_address || order?.shippingAddress) && (
+        {order?.shippingAddress && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Dirección de Entrega</Text>
             <Text style={{ fontSize: 9, color: "#374151" }}>
-              {order?.shipping_address || order?.shippingAddress}
+              {order?.shippingAddress}
             </Text>
           </View>
         )}
@@ -506,12 +497,10 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
 
             {/* Filas de productos */}
             {(order?.details || []).map((detail, index) => {
-              const qty =
-                detail.quantity_ordered || detail.quantityOrdered || 0;
-              const price = detail.unit_price || detail.unitPrice || 0;
-              const disc =
-                detail.discount_percent || detail.discountPercent || 0;
-              const tax = detail.tax_rate || detail.taxRate || 0;
+              const qty = detail.quantityOrdered || 0;
+              const price = detail.unitPrice || 0;
+              const disc = detail.discountPercent || 0;
+              const tax = detail.taxRate || 0;
               const subtotal = qty * price;
               const discountAmt = subtotal * (disc / 100);
               const taxAmt = (subtotal - discountAmt) * (tax / 100);
@@ -580,20 +569,15 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
         </View>
 
         {/* Notas */}
-        {(order?.notes ||
-          order?.delivery_instructions ||
-          order?.deliveryInstructions) && (
+        {(order?.notes || order?.deliveryInstructions) && (
           <View style={styles.notesSection}>
             <Text style={styles.notesTitle}>
               Notas / Instrucciones de Entrega
             </Text>
             <Text style={styles.notesText}>
               {order?.notes}
-              {order?.notes &&
-              (order?.delivery_instructions || order?.deliveryInstructions)
-                ? "\n\n"
-                : ""}
-              {order?.delivery_instructions || order?.deliveryInstructions}
+              {order?.notes && order?.deliveryInstructions ? "\n\n" : ""}
+              {order?.deliveryInstructions}
             </Text>
           </View>
         )}
@@ -606,9 +590,7 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
             <View style={styles.signatureBox}>
               <View style={styles.signatureLine} />
               <Text style={styles.signatureName}>
-                {order?.requested_by ||
-                  order?.requestedBy ||
-                  "________________"}
+                {order?.requestedBy || "________________"}
               </Text>
               <Text style={styles.signatureRole}>Solicitado por</Text>
             </View>
@@ -617,9 +599,7 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
             <View style={styles.signatureBox}>
               <View style={styles.signatureLine} />
               <Text style={styles.signatureName}>
-                {order?.department_head ||
-                  order?.departmentHead ||
-                  "________________"}
+                {order?.departmentHead || "________________"}
               </Text>
               <Text style={styles.signatureRole}>
                 Jefe de Área / Departamento
@@ -630,9 +610,7 @@ const PurchaseOrderPDF = ({ order, companyInfo = {} }) => {
             <View style={styles.signatureBox}>
               <View style={styles.signatureLine} />
               <Text style={styles.signatureName}>
-                {order?.authorized_by_name ||
-                  order?.authorizedByName ||
-                  "________________"}
+                {order?.authorizedByName || "________________"}
               </Text>
               <Text style={styles.signatureRole}>Autorizado por</Text>
             </View>

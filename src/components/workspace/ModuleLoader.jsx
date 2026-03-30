@@ -86,6 +86,27 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.LoteView }),
     ),
   ),
+  "splendidfarms/administration/agricola/calibres": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/calibres").then(
+      (module) => ({ default: module.CalibreView }),
+    ),
+  ),
+  "splendidfarms/administration/compras-agricolas/convenios-compra": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/convenios-compra").then(
+      (module) => ({ default: module.ConveniosCompraView }),
+    ),
+  ),
+  "splendidfarms/administration/compras-agricolas/liquidaciones": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/liquidaciones").then(
+      (module) => ({ default: module.LiquidacionesView }),
+    ),
+  ),
+  "splendidfarms/administration/compras-agricolas/tablero-productores": lazy(
+    () =>
+      import("../../views/splendidfarms/administration/agricola/tablero-productores").then(
+        (module) => ({ default: module.TableroProductoresView }),
+      ),
+  ),
 
   // Panel de Administración - Logs
   "admin/logs": lazy(() =>
@@ -100,6 +121,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ProductCategoriesView }),
     ),
   ),
+  "splendidfarms/inventario/catalogos/marcas": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/marcas").then(
+      (module) => ({ default: module.BrandsView }),
+    ),
+  ),
   "splendidfarms/inventario/catalogos/articulos": lazy(() =>
     import("../../views/splendidfarms/inventory/catalogos/articulos").then(
       (module) => ({ default: module.ProductsView }),
@@ -108,6 +134,11 @@ const REGISTERED_MODULES = {
   "splendidfarms/inventario/catalogos/recetas": lazy(() =>
     import("../../views/splendidfarms/inventory/catalogos/recetas").then(
       (module) => ({ default: module.RecetasView }),
+    ),
+  ),
+  "splendidfarms/inventario/catalogos/tipos-carga": lazy(() =>
+    import("../../views/splendidfarms/inventario/catalogos/tipos-carga").then(
+      (module) => ({ default: module.TiposCargaView }),
     ),
   ),
 
@@ -222,6 +253,67 @@ const REGISTERED_MODULES = {
   "splendidfarms/operacion-agricola/agricola/costeo-agricola": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/agricola/costeo-agricola").then(
       (module) => ({ default: module.CosteoAgricolaView }),
+    ),
+  ),
+
+  // Submódulos - Cosecha (Operación Agrícola)
+  "splendidfarms/operacion-agricola/cosecha/salidas-campo": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/cosecha/salidas-campo").then(
+      (module) => ({ default: module.SalidasCampoView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/cosecha/cierres-cosecha": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/cosecha/cierres-cosecha").then(
+      (module) => ({ default: module.CierresCosechaView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/cosecha/ventas-cosecha": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/cosecha/ventas-cosecha").then(
+      (module) => ({ default: module.VentasCosechaView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/cosecha/calidad": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/cosecha/calidad").then(
+      (module) => ({ default: module.CalidadView }),
+    ),
+  ),
+
+  // ==========================================================================
+  // Submódulos - Empaque (Operación Agrícola)
+  // ==========================================================================
+  "splendidfarms/operacion-agricola/empaque/recepciones": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/recepciones").then(
+      (module) => ({ default: module.RecepcionesEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/proceso": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/proceso").then(
+      (module) => ({ default: module.ProcesoEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/produccion": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/produccion").then(
+      (module) => ({ default: module.ProduccionEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/rezaga": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/rezaga").then(
+      (module) => ({ default: module.RezagaEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/embarques": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/embarques").then(
+      (module) => ({ default: module.EmbarquesEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/venta-rezaga": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/venta-rezaga").then(
+      (module) => ({ default: module.VentaRezagaEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/calidad": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/calidad").then(
+      (module) => ({ default: module.CalidadEmpaqueView }),
     ),
   ),
 
