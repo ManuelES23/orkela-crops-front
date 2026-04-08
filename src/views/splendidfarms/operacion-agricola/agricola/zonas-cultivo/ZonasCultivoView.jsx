@@ -32,7 +32,7 @@ const ZonaFormModal = ({ isOpen, onClose, zona, onSave }) => {
     } else {
       setFormData({ nombre: "", ubicacion: "", descripcion: "" });
     }
-  }, [zona]);
+  }, [zona, isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -73,7 +73,7 @@ const ScheduleFormModal = ({ isOpen, onClose, schedule, onSave }) => {
         },
       });
     }
-  }, [schedule]);
+  }, [schedule, isOpen]);
 
   const handleDayChange = (day, field, value) => {
     setFormData({

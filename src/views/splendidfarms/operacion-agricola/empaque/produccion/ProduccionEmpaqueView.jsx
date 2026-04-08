@@ -946,6 +946,8 @@ const ProduccionFormModal = ({
                   </label>
                   <input
                     type='number'
+                    step='1'
+                    min='1'
                     value={formData.totalCajas}
                     onChange={(e) =>
                       setFormData({ ...formData, totalCajas: e.target.value })

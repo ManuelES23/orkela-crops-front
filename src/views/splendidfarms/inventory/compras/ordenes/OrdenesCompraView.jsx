@@ -985,8 +985,8 @@ const OrderFormModal = ({
                         }
                         className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
                         placeholder='0'
-                        min='1'
-                        step='1'
+                        min='0.01'
+                        step='0.01'
                       />
                     </div>
                     {/* Precio */}

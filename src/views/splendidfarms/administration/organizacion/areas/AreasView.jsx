@@ -552,6 +552,7 @@ export const AreasView = () => {
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={assignFormData.areaM2}
                 onChange={(e) =>
                   setAssignFormData({
@@ -596,7 +597,9 @@ export const AreasView = () => {
                 }
                 className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
               />
-              <span className='text-sm text-gray-700 dark:text-gray-300'>Activa</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>
+                Activa
+              </span>
             </label>
             <label className='flex items-center gap-2'>
               <input
@@ -610,7 +613,9 @@ export const AreasView = () => {
                 }
                 className='rounded border-gray-300 dark:border-gray-600 text-amber-600 focus:ring-amber-500'
               />
-              <span className='text-sm text-gray-700 dark:text-gray-300'>Permite Inventario</span>
+              <span className='text-sm text-gray-700 dark:text-gray-300'>
+                Permite Inventario
+              </span>
             </label>
           </div>
 
@@ -745,6 +750,7 @@ export const AreasView = () => {
                             <input
                               type='number'
                               step='0.01'
+                              min='0'
                               value={editingAssignment.areaM2}
                               onChange={(e) =>
                                 setEditingAssignment({

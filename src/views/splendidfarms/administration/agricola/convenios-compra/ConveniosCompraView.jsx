@@ -439,6 +439,7 @@ export const ConveniosCompraView = () => {
                                     <input
                                       type='number'
                                       step='0.01'
+                                      min='0'
                                       value={precioForm.precio_unitario}
                                       onChange={(e) =>
                                         setPrecioForm((p) => ({
@@ -460,6 +461,7 @@ export const ConveniosCompraView = () => {
                                     <input
                                       type='number'
                                       step='0.01'
+                                      min='0'
                                       value={precioForm.precio_caja_empacada}
                                       onChange={(e) =>
                                         setPrecioForm((p) => ({
@@ -478,6 +480,7 @@ export const ConveniosCompraView = () => {
                                     <input
                                       type='number'
                                       step='0.01'
+                                      min='0'
                                       max='100'
                                       value={precioForm.porcentaje_productor}
                                       onChange={(e) =>

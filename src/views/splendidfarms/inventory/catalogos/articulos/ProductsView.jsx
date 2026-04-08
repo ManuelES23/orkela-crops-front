@@ -492,6 +492,8 @@ const ProductFormModal = ({
                     </label>
                     <input
                       type='number'
+                      step='1'
+                      min='0'
                       value={formData.minStock}
                       onChange={(e) =>
                         setFormData({ ...formData, minStock: e.target.value })
@@ -507,6 +509,8 @@ const ProductFormModal = ({
                     </label>
                     <input
                       type='number'
+                      step='1'
+                      min='0'
                       value={formData.maxStock}
                       onChange={(e) =>
                         setFormData({ ...formData, maxStock: e.target.value })
@@ -522,6 +526,8 @@ const ProductFormModal = ({
                     </label>
                     <input
                       type='number'
+                      step='1'
+                      min='0'
                       value={formData.reorderPoint}
                       onChange={(e) =>
                         setFormData({
@@ -545,6 +551,7 @@ const ProductFormModal = ({
                     <input
                       type='number'
                       step='0.01'
+                      min='0'
                       value={formData.costPrice}
                       onChange={(e) =>
                         setFormData({ ...formData, costPrice: e.target.value })
@@ -603,6 +610,7 @@ const ProductFormModal = ({
                       <input
                         type='number'
                         step='0.01'
+                        min='0'
                         value={formData.salePrice}
                         onChange={(e) =>
                           setFormData({

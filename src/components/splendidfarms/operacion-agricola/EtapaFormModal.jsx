@@ -447,6 +447,7 @@ const EtapaFormModal = ({
             <input
               type='number'
               min='1'
+              step='1'
               value={formData.orden}
               onChange={(e) =>
                 setFormData({ ...formData, orden: e.target.value })

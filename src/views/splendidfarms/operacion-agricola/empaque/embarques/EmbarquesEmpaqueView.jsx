@@ -135,7 +135,7 @@ const EmbarqueFormModal = ({
         detalles: [],
       });
     }
-  }, [embarque, entidades]);
+  }, [embarque, entidades, isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -253,6 +253,8 @@ const EmbarqueFormModal = ({
               </label>
               <input
                 type='number'
+                step='1'
+                min='0'
                 value={formData.totalPallets}
                 onChange={(e) =>
                   setFormData({ ...formData, totalPallets: e.target.value })
@@ -266,6 +268,8 @@ const EmbarqueFormModal = ({
               </label>
               <input
                 type='number'
+                step='1'
+                min='0'
                 value={formData.totalCajas}
                 onChange={(e) =>
                   setFormData({ ...formData, totalCajas: e.target.value })
@@ -280,6 +284,7 @@ const EmbarqueFormModal = ({
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.totalPesoKg}
                 onChange={(e) =>
                   setFormData({ ...formData, totalPesoKg: e.target.value })

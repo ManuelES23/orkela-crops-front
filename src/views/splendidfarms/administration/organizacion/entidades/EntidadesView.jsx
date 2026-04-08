@@ -502,6 +502,7 @@ export const EntidadesView = () => {
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.areaM2}
                 onChange={(e) =>
                   setFormData({ ...formData, areaM2: e.target.value })

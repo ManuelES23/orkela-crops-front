@@ -240,6 +240,7 @@ export const CalibreFormModal = ({
                     value={formulario.order}
                     onChange={handleChange}
                     min='0'
+                    step='1'
                     className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
                   />
                 </div>

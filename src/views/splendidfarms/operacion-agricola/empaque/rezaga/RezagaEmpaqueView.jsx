@@ -100,7 +100,7 @@ const RezagaFormModal = ({
         observaciones: "",
       });
     }
-  }, [rezaga]);
+  }, [rezaga, isOpen]);
 
   const handleProcesoChange = (procesoId) => {
     const proceso = procesosEnProceso.find(
@@ -203,6 +203,7 @@ const RezagaFormModal = ({
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.cantidadKg}
                 onChange={(e) =>
                   setFormData({ ...formData, cantidadKg: e.target.value })

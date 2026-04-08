@@ -104,6 +104,7 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
               type='number'
               min='0'
               max={disponible}
+              step='0.01'
               value={cuartoFrio}
               onChange={(e) => setCuartoFrio(e.target.value)}
               className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
@@ -120,6 +121,7 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
               type='number'
               min='0'
               max={disponible}
+              step='0.01'
               value={fresco}
               onChange={(e) => setFresco(e.target.value)}
               className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'

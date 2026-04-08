@@ -91,7 +91,7 @@ const VentaRezagaFormModal = ({
         detalles: [],
       });
     }
-  }, [venta, entidades]);
+  }, [venta, entidades, isOpen]);
 
   // Auto-calculate total
   useEffect(() => {
@@ -193,6 +193,7 @@ const VentaRezagaFormModal = ({
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.totalPesoKg}
                 onChange={(e) =>
                   setFormData({ ...formData, totalPesoKg: e.target.value })
@@ -208,6 +209,7 @@ const VentaRezagaFormModal = ({
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.precioKg}
                 onChange={(e) =>
                   setFormData({ ...formData, precioKg: e.target.value })
@@ -223,6 +225,7 @@ const VentaRezagaFormModal = ({
               <input
                 type='number'
                 step='0.01'
+                min='0'
                 value={formData.montoTotal}
                 readOnly
                 className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed'
