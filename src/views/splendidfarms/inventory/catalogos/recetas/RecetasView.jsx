@@ -1087,7 +1087,10 @@ const RecipeFormModal = ({
                       Opcional
                     </span>
                   </label>
-                  <label className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0' title='Solo se consume en empaques internos'>
+                  <label
+                    className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0'
+                    title='Solo se consume en empaques internos'
+                  >
                     <input
                       type='checkbox'
                       checked={newIngredient.soloInterno}
@@ -1401,7 +1404,10 @@ const RecipeFormModal = ({
                               />
                             </div>
                           </div>
-                          <label className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0' title='Solo se consume en empaques internos'>
+                          <label
+                            className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0'
+                            title='Solo se consume en empaques internos'
+                          >
                             <input
                               type='checkbox'
                               checked={newGroupItem.soloInterno}

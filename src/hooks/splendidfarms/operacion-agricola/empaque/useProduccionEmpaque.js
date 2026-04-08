@@ -105,19 +105,25 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     fetchRecetasEmpaque,
   ]);
 
-  const fetchNextPalletNumber = useCallback(async (entId) => {
-    const eId = entId || entityId;
-    if (!eId) return null;
-    try {
-      const data = await fetchAPI(`${API_BASE}/next-pallet?entity_id=${eId}`, {
-        headers: contextHeaders,
-      });
-      return data.data || null;
-    } catch (err) {
-      console.error("Error obteniendo siguiente pallet:", err);
-      return null;
-    }
-  }, [entityId]);
+  const fetchNextPalletNumber = useCallback(
+    async (entId) => {
+      const eId = entId || entityId;
+      if (!eId) return null;
+      try {
+        const data = await fetchAPI(
+          `${API_BASE}/next-pallet?entity_id=${eId}`,
+          {
+            headers: contextHeaders,
+          },
+        );
+        return data.data || null;
+      } catch (err) {
+        console.error("Error obteniendo siguiente pallet:", err);
+        return null;
+      }
+    },
+    [entityId],
+  );
 
   const fetchColaPallets = useCallback(async () => {
     if (!temporadaId) return [];

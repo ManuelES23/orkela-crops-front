@@ -319,7 +319,9 @@ const ProduccionFormModal = ({
       case 3:
         return true;
       case 4:
-        return !!formData.totalCajas && !!formData.fechaProduccion && !!palletNumber;
+        return (
+          !!formData.totalCajas && !!formData.fechaProduccion && !!palletNumber
+        );
       default:
         return false;
     }
@@ -763,23 +765,24 @@ const ProduccionFormModal = ({
                 {/* Resumen de selecciones */}
                 {!isEditing && (formData.procesoId || formData.recipeId) && (
                   <div className='p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-sm space-y-1'>
-                    {formData.procesoId && (() => {
-                      const proc = procesosEnProceso.find(
-                        (p) => String(p.id) === String(formData.procesoId),
-                      );
-                      const varNombre = getProcesoVariedad(proc);
-                      return (
-                        <p className='text-blue-700 dark:text-blue-300'>
-                          <span className='font-medium'>Proceso:</span>{" "}
-                          {proc?.folioProceso || formData.procesoId}
-                          {varNombre && (
-                            <span className='ml-2 text-green-700 dark:text-green-300'>
-                              · {varNombre}
-                            </span>
-                          )}
-                        </p>
-                      );
-                    })()}
+                    {formData.procesoId &&
+                      (() => {
+                        const proc = procesosEnProceso.find(
+                          (p) => String(p.id) === String(formData.procesoId),
+                        );
+                        const varNombre = getProcesoVariedad(proc);
+                        return (
+                          <p className='text-blue-700 dark:text-blue-300'>
+                            <span className='font-medium'>Proceso:</span>{" "}
+                            {proc?.folioProceso || formData.procesoId}
+                            {varNombre && (
+                              <span className='ml-2 text-green-700 dark:text-green-300'>
+                                · {varNombre}
+                              </span>
+                            )}
+                          </p>
+                        );
+                      })()}
                     {formData.recipeId && (
                       <p className='text-amber-700 dark:text-amber-300'>
                         <span className='font-medium'>Receta:</span>{" "}
@@ -794,7 +797,9 @@ const ProduccionFormModal = ({
                         <span className='font-medium'>Caja:</span>{" "}
                         {Object.entries(selectedGroups)
                           .map(([gk, itemId]) => {
-                            const item = recipeGroups[gk]?.find((i) => i.id === itemId);
+                            const item = recipeGroups[gk]?.find(
+                              (i) => i.id === itemId,
+                            );
                             const brand = item?.product?.brand?.name;
                             const name = item?.product?.name || "";
                             return brand ? `${brand} — ${name}` : name;
@@ -833,7 +838,10 @@ const ProduccionFormModal = ({
                             {cp.numeroPallet}
                           </span>
                           <span className='text-gray-600 dark:text-gray-400 ml-2'>
-                            {cp.totalCajas} cajas · {cp.fechaProduccion ? String(cp.fechaProduccion).split("T")[0] : ""}
+                            {cp.totalCajas} cajas ·{" "}
+                            {cp.fechaProduccion
+                              ? String(cp.fechaProduccion).split("T")[0]
+                              : ""}
                           </span>
                           <span className='text-xs text-amber-600 dark:text-amber-400 ml-2'>
                             (continuar)
@@ -848,17 +856,29 @@ const ProduccionFormModal = ({
                   <div className='p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 flex items-center justify-between'>
                     <div className='flex items-center gap-2 text-sm text-green-700 dark:text-green-300'>
                       <Check className='w-4 h-4' />
-                      <span>Continuando pallet <span className='font-mono font-bold'>{palletPrefix}-{palletNumber}</span></span>
+                      <span>
+                        Continuando pallet{" "}
+                        <span className='font-mono font-bold'>
+                          {palletPrefix}-{palletNumber}
+                        </span>
+                      </span>
                     </div>
                     <button
                       type='button'
                       onClick={() => {
                         setContinuandoCola(false);
-                        setFormData((prev) => ({ ...prev, palletQrId: "", isCola: false }));
+                        setFormData((prev) => ({
+                          ...prev,
+                          palletQrId: "",
+                          isCola: false,
+                        }));
                         if (fetchNextPalletNumber && empaqueActivo?.id) {
-                          fetchNextPalletNumber(empaqueActivo.id).then((res) => {
-                            if (res?.nextNumber) setPalletNumber(res.nextNumber);
-                          });
+                          fetchNextPalletNumber(empaqueActivo.id).then(
+                            (res) => {
+                              if (res?.nextNumber)
+                                setPalletNumber(res.nextNumber);
+                            },
+                          );
                         }
                       }}
                       className='text-xs text-red-600 hover:underline'
@@ -877,7 +897,10 @@ const ProduccionFormModal = ({
                     type='date'
                     value={formData.fechaProduccion}
                     onChange={(e) =>
-                      setFormData({ ...formData, fechaProduccion: e.target.value })
+                      setFormData({
+                        ...formData,
+                        fechaProduccion: e.target.value,
+                      })
                     }
                     className={inputClass}
                     required
@@ -897,7 +920,9 @@ const ProduccionFormModal = ({
                       type='text'
                       value={palletNumber}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                        const val = e.target.value
+                          .replace(/[^0-9]/g, "")
+                          .slice(0, 4);
                         setPalletNumber(val);
                       }}
                       placeholder='0001'
@@ -907,7 +932,9 @@ const ProduccionFormModal = ({
                     />
                     <div className='flex items-center gap-1.5 text-xs text-gray-400'>
                       <QrCode className='w-4 h-4' />
-                      <span>{palletPrefix}-{palletNumber.padStart(4, "0")}</span>
+                      <span>
+                        {palletPrefix}-{palletNumber.padStart(4, "0")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -957,7 +984,8 @@ const ProduccionFormModal = ({
                         Pallet de cola
                       </p>
                       <p className='text-xs text-gray-400'>
-                        Pallet incompleto que se puede continuar al día siguiente
+                        Pallet incompleto que se puede continuar al día
+                        siguiente
                       </p>
                     </div>
                   </div>
@@ -971,7 +999,10 @@ const ProduccionFormModal = ({
                   <textarea
                     value={formData.observaciones}
                     onChange={(e) =>
-                      setFormData({ ...formData, observaciones: e.target.value })
+                      setFormData({
+                        ...formData,
+                        observaciones: e.target.value,
+                      })
                     }
                     rows={3}
                     className={inputClass}
@@ -1045,9 +1076,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     "";
   const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
   const lote =
-    pallet.proceso?.lote?.nombre ||
-    pallet.proceso?.lote?.numeroLote ||
-    "";
+    pallet.proceso?.lote?.nombre || pallet.proceso?.lote?.numeroLote || "";
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
@@ -1425,8 +1454,10 @@ export function ProduccionEmpaqueView() {
                   </thead>
                   <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
                     {filtered.map((p) => {
-                      const sc = statusConfig[p.status] || statusConfig.empacado;
-                      const folio = p.proceso?.folioProceso || p.folioProduccion;
+                      const sc =
+                        statusConfig[p.status] || statusConfig.empacado;
+                      const folio =
+                        p.proceso?.folioProceso || p.folioProduccion;
                       const productor = p.proceso?.productor
                         ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
                         : "—";
@@ -1480,9 +1511,12 @@ export function ProduccionEmpaqueView() {
                             {p.totalCajas}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {parseFloat(p.pesoNetoKg || 0).toLocaleString("es-MX", {
-                              minimumFractionDigits: 1,
-                            })}
+                            {parseFloat(p.pesoNetoKg || 0).toLocaleString(
+                              "es-MX",
+                              {
+                                minimumFractionDigits: 1,
+                              },
+                            )}
                           </td>
                           <td className='px-4 py-3'>
                             <span
@@ -1572,11 +1606,13 @@ export function ProduccionEmpaqueView() {
                 const sc = statusConfig[p.status] || statusConfig.empacado;
                 const folio =
                   p.proceso?.folioProceso || p.folioProduccion || "";
-                const variedad = p.variedad?.nombre || p.proceso?.etapa?.variedad?.nombre || p.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "";
-                const lote =
-                  p.proceso?.lote?.nombre ||
-                  p.proceso?.lote?.numeroLote ||
+                const variedad =
+                  p.variedad?.nombre ||
+                  p.proceso?.etapa?.variedad?.nombre ||
+                  p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
                   "";
+                const lote =
+                  p.proceso?.lote?.nombre || p.proceso?.lote?.numeroLote || "";
                 return (
                   <Card
                     key={p.id}
@@ -1587,9 +1623,7 @@ export function ProduccionEmpaqueView() {
                         <p className='font-mono text-lg font-bold text-cyan-700 dark:text-cyan-400'>
                           {p.numeroPallet || "—"}
                         </p>
-                        <p className='text-xs text-gray-400 mt-0.5'>
-                          {folio}
-                        </p>
+                        <p className='text-xs text-gray-400 mt-0.5'>{folio}</p>
                       </div>
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}

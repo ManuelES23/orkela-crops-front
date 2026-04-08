@@ -449,7 +449,9 @@ export const EntidadesView = () => {
               onChange={(e) =>
                 setFormData({
                   ...formData,
-                  abbreviation: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                  abbreviation: e.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, ""),
                 })
               }
               maxLength={10}
