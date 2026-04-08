@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Sprout,
   FolderOpen,
+  Lock,
 } from "lucide-react";
 import {
   useRecipes,
@@ -214,6 +215,7 @@ const RecipeFormModal = ({
     variedadId: "",
     outputQuantity: 1,
     outputUnitId: "",
+    pesoPieza: "",
     status: "draft",
     version: "1.0",
     notes: "",
@@ -226,6 +228,7 @@ const RecipeFormModal = ({
     wastePercentage: 0,
     costPerUnit: "",
     isOptional: false,
+    soloInterno: false,
   });
   const [saving, setSaving] = useState(false);
   const [groups, setGroups] = useState({});
@@ -236,6 +239,7 @@ const RecipeFormModal = ({
     quantity: "",
     costPerUnit: "",
     wastePercentage: 0,
+    soloInterno: false,
   });
   const [recipeCalibres, setRecipeCalibres] = useState([]);
   const [localCalibres, setLocalCalibres] = useState([]);
@@ -260,6 +264,7 @@ const RecipeFormModal = ({
         variedadId: vId,
         outputQuantity: recipe.outputQuantity || 1,
         outputUnitId: recipe.outputUnitId || recipe.outputUnit?.id || "",
+        pesoPieza: recipe.pesoPieza || "",
         status: recipe.status || "draft",
         version: recipe.version || "1.0",
         notes: recipe.notes || "",
@@ -288,6 +293,7 @@ const RecipeFormModal = ({
             wastePercentage: item.wastePercentage || 0,
             costPerUnit: item.costPerUnit || "",
             isOptional: item.isOptional || false,
+            soloInterno: item.soloInterno || false,
           })),
       );
       // Cargar grupos intercambiables
@@ -305,6 +311,7 @@ const RecipeFormModal = ({
             wastePercentage: item.wastePercentage || 0,
             costPerUnit: item.costPerUnit || "",
             isDefault: item.isDefault ?? false,
+            soloInterno: item.soloInterno || false,
             calibreId: item.calibreId || "",
             calibre: item.calibre || null,
           });
@@ -333,6 +340,7 @@ const RecipeFormModal = ({
         variedadId: "",
         outputQuantity: 1,
         outputUnitId: "",
+        pesoPieza: "",
         status: "draft",
         version: "1.0",
         notes: "",
@@ -360,6 +368,7 @@ const RecipeFormModal = ({
             wastePercentage: ing.wastePercentage || 0,
             costPerUnit: ing.costPerUnit || "",
             isOptional: ing.isOptional || false,
+            soloInterno: ing.soloInterno || false,
             sortOrder: idx,
             groupKey: null,
             isDefault: true,
@@ -372,6 +381,7 @@ const RecipeFormModal = ({
               wastePercentage: item.wastePercentage || 0,
               costPerUnit: item.costPerUnit || "",
               isOptional: false,
+              soloInterno: item.soloInterno || false,
               sortOrder: 1000 + idx,
               groupKey,
               isDefault: item.isDefault ?? false,
@@ -424,6 +434,7 @@ const RecipeFormModal = ({
         wastePercentage: newIngredient.wastePercentage || 0,
         costPerUnit: newIngredient.costPerUnit || "",
         isOptional: newIngredient.isOptional || false,
+        soloInterno: newIngredient.soloInterno || false,
       },
     ]);
     setNewIngredient({
@@ -432,6 +443,7 @@ const RecipeFormModal = ({
       wastePercentage: 0,
       costPerUnit: "",
       isOptional: false,
+      soloInterno: false,
     });
   };
 
@@ -487,6 +499,7 @@ const RecipeFormModal = ({
           wastePercentage: newGroupItem.wastePercentage || 0,
           costPerUnit: newGroupItem.costPerUnit || "",
           isDefault: isFirst,
+          soloInterno: newGroupItem.soloInterno || false,
           calibreId: "",
         },
       ],
@@ -496,6 +509,7 @@ const RecipeFormModal = ({
       quantity: "",
       costPerUnit: "",
       wastePercentage: 0,
+      soloInterno: false,
     });
     setAddingToGroup(null);
   };
@@ -836,6 +850,37 @@ const RecipeFormModal = ({
                     </select>
                   </div>
                 </div>
+                <div className='mt-3'>
+                  <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
+                    Peso por pieza/caja (kg)
+                  </label>
+                  <input
+                    type='number'
+                    step='0.01'
+                    min='0'
+                    value={formData.pesoPieza}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        pesoPieza: e.target.value,
+                      })
+                    }
+                    placeholder='Ej: 4.01 (peso en kg por caja)'
+                    className='w-full px-3 py-2 text-sm border border-amber-200 dark:border-amber-800/50 bg-white dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                  />
+                  {formData.pesoPieza > 0 && formData.outputQuantity > 0 && (
+                    <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
+                      Peso total estimado:{" "}
+                      {(
+                        parseFloat(formData.pesoPieza) *
+                        parseFloat(formData.outputQuantity)
+                      ).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Descripción y Notas compactos */}
@@ -1042,6 +1087,23 @@ const RecipeFormModal = ({
                       Opcional
                     </span>
                   </label>
+                  <label className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0' title='Solo se consume en empaques internos'>
+                    <input
+                      type='checkbox'
+                      checked={newIngredient.soloInterno}
+                      onChange={(e) =>
+                        setNewIngredient({
+                          ...newIngredient,
+                          soloInterno: e.target.checked,
+                        })
+                      }
+                      disabled={!newIngredient.productId}
+                      className='w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500 disabled:opacity-40'
+                    />
+                    <span className='text-xs text-gray-600 dark:text-gray-400'>
+                      Solo interno
+                    </span>
+                  </label>
                   <button
                     type='button'
                     onClick={handleAddIngredient}
@@ -1098,6 +1160,12 @@ const RecipeFormModal = ({
                             {ing.isOptional && (
                               <span className='text-xs px-1 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
                                 Opcional
+                              </span>
+                            )}
+                            {ing.soloInterno && (
+                              <span className='text-xs px-1 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
+                                <Lock className='w-3 h-3' />
+                                Interno
                               </span>
                             )}
                           </div>
@@ -1333,6 +1401,23 @@ const RecipeFormModal = ({
                               />
                             </div>
                           </div>
+                          <label className='flex items-center gap-1.5 pb-2 cursor-pointer shrink-0' title='Solo se consume en empaques internos'>
+                            <input
+                              type='checkbox'
+                              checked={newGroupItem.soloInterno}
+                              onChange={(e) =>
+                                setNewGroupItem({
+                                  ...newGroupItem,
+                                  soloInterno: e.target.checked,
+                                })
+                              }
+                              disabled={!newGroupItem.productId}
+                              className='w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500 disabled:opacity-40'
+                            />
+                            <span className='text-xs text-gray-600 dark:text-gray-400'>
+                              Solo interno
+                            </span>
+                          </label>
                           <button
                             type='button'
                             onClick={() => handleAddGroupItem(groupKey)}
@@ -1398,6 +1483,12 @@ const RecipeFormModal = ({
                                   {item.isDefault && (
                                     <span className='text-xs px-1 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
                                       Default
+                                    </span>
+                                  )}
+                                  {item.soloInterno && (
+                                    <span className='text-xs px-1 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
+                                      <Lock className='w-3 h-3' />
+                                      Interno
                                     </span>
                                   )}
                                 </div>

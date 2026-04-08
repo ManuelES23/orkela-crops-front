@@ -329,10 +329,28 @@ const SalidaFormModal = ({
   const { etapas, loading: etapasLoading, fetchEtapas } = useEtapas();
 
   // Variedades para cuando no hay etapas (productor externo)
-  const { variedades: todasVariedades } = useVariedades();
+  const { variedades: todasVariedades, cargarVariedades } = useVariedades();
 
   // Determinar si el lote seleccionado tiene etapas
   const loteHasEtapas = formData.loteId && !etapasLoading && etapas.length > 0;
+
+  // Cargar variedades cuando el lote no tiene etapas
+  useEffect(() => {
+    if (
+      formData.loteId &&
+      !etapasLoading &&
+      etapas.length === 0 &&
+      todasVariedades.length === 0
+    ) {
+      cargarVariedades();
+    }
+  }, [
+    formData.loteId,
+    etapasLoading,
+    etapas.length,
+    todasVariedades.length,
+    cargarVariedades,
+  ]);
 
   // When loteId changes, re-fetch etapas for that lote
   useEffect(() => {
@@ -1921,20 +1939,22 @@ export function SalidasCampoView() {
       )}
 
       {/* Form Modal */}
-      <SalidaFormModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setSelected(null);
-        }}
-        salida={selected}
-        onSave={handleSave}
-        productores={productores}
-        tiposCarga={tiposCarga}
-        entidadesEmpaque={entidadesEmpaque}
-        cultivoId={cultivoId}
-        onTipoCargaCreated={() => fetchTiposCarga()}
-      />
+      {modalOpen && (
+        <SalidaFormModal
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setSelected(null);
+          }}
+          salida={selected}
+          onSave={handleSave}
+          productores={productores}
+          tiposCarga={tiposCarga}
+          entidadesEmpaque={entidadesEmpaque}
+          cultivoId={cultivoId}
+          onTipoCargaCreated={() => fetchTiposCarga()}
+        />
+      )}
 
       {/* Detail Modal */}
       <SalidaDetailModal

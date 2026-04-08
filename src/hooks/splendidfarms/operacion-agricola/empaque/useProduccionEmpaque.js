@@ -73,6 +73,19 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     }
   }, [cultivoId]);
 
+  const fetchRecipeDetail = useCallback(async (recipeId) => {
+    if (!recipeId) return null;
+    try {
+      const data = await fetchAPI(`${RECIPES_API}/${recipeId}`, {
+        headers: recipeHeaders,
+      });
+      return data.data || data;
+    } catch (err) {
+      console.error("Error cargando detalle de receta:", err);
+      return null;
+    }
+  }, []);
+
   const fetchAll = useCallback(async () => {
     if (!temporadaId) return;
     setLoading(true);
@@ -91,6 +104,35 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     fetchProcesosEnProceso,
     fetchRecetasEmpaque,
   ]);
+
+  const fetchNextPalletNumber = useCallback(async (entId) => {
+    const eId = entId || entityId;
+    if (!eId) return null;
+    try {
+      const data = await fetchAPI(`${API_BASE}/next-pallet?entity_id=${eId}`, {
+        headers: contextHeaders,
+      });
+      return data.data || null;
+    } catch (err) {
+      console.error("Error obteniendo siguiente pallet:", err);
+      return null;
+    }
+  }, [entityId]);
+
+  const fetchColaPallets = useCallback(async () => {
+    if (!temporadaId) return [];
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/cola-pallets?${params}`, {
+        headers: contextHeaders,
+      });
+      return data.data || [];
+    } catch (err) {
+      console.error("Error cargando pallets cola:", err);
+      return [];
+    }
+  }, [temporadaId, entityId]);
 
   const createProduccion = useCallback(
     async (formData) => {
@@ -139,6 +181,9 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     recetasEmpaque,
     loading,
     fetchProducciones,
+    fetchRecipeDetail,
+    fetchNextPalletNumber,
+    fetchColaPallets,
     createProduccion,
     updateProduccion,
     deleteProduccion,

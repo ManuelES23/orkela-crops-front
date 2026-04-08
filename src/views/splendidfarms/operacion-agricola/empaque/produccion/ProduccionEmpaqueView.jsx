@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
   Edit,
@@ -9,7 +9,18 @@ import {
   X,
   Calendar,
   BookOpen,
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  Ruler,
+  Weight,
+  QrCode,
+  AlertTriangle,
+  Printer,
+  Snowflake,
+  BoxSelect,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useProduccionEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
@@ -37,12 +48,17 @@ const statusConfig = {
   },
 };
 
+const getProcesoVariedad = (p) =>
+  p?.etapa?.variedad?.nombre ||
+  p?.recepcion?.salidaCampo?.variedad?.nombre ||
+  "";
+
 const formatProcesoLabel = (p) => {
   const productor = p.productor
     ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
     : "";
   const lote = p.lote?.nombre || "";
-  const variedad = p.etapa?.variedad?.nombre || "";
+  const variedad = getProcesoVariedad(p);
   const parts = [p.folioProceso, productor, lote, variedad].filter(Boolean);
   return parts.join(" · ");
 };
@@ -54,7 +70,12 @@ const ProduccionFormModal = ({
   onSave,
   procesosEnProceso,
   recetasEmpaque = [],
+  fetchRecipeDetail,
+  fetchNextPalletNumber,
+  fetchColaPallets,
+  empaqueActivo,
 }) => {
+  const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     procesoId: "",
     entityId: "",
@@ -63,6 +84,7 @@ const ProduccionFormModal = ({
     turno: "",
     lineaEmpaque: "",
     numeroPallet: "",
+    palletQrId: "",
     totalCajas: "",
     pesoNetoKg: "",
     tipoEmpaque: "",
@@ -70,9 +92,27 @@ const ProduccionFormModal = ({
     calibre: "",
     categoria: "",
     status: "empacado",
+    isCola: false,
     observaciones: "",
   });
   const [saving, setSaving] = useState(false);
+  const [recipeDetail, setRecipeDetail] = useState(null);
+  const [loadingRecipe, setLoadingRecipe] = useState(false);
+  const [colaPallets, setColaPallets] = useState([]);
+  const [palletPrefix, setPalletPrefix] = useState("");
+  const [palletNumber, setPalletNumber] = useState("");
+  const [continuandoCola, setContinuandoCola] = useState(false);
+  const [selectedGroups, setSelectedGroups] = useState({});
+
+  const isEditing = !!produccion;
+
+  const steps = [
+    { label: "Proceso", icon: Package, description: "Seleccionar folio" },
+    { label: "Receta", icon: BookOpen, description: "Elegir receta" },
+    { label: "Tipo Caja", icon: BoxSelect, description: "Elegir alternativas" },
+    { label: "Calibre", icon: Ruler, description: "Seleccionar calibre" },
+    { label: "Detalles", icon: Check, description: "Completar datos" },
+  ];
 
   useEffect(() => {
     if (produccion) {
@@ -86,6 +126,7 @@ const ProduccionFormModal = ({
         turno: produccion.turno || "",
         lineaEmpaque: produccion.lineaEmpaque || "",
         numeroPallet: produccion.numeroPallet || "",
+        palletQrId: produccion.palletQrId || "",
         totalCajas: produccion.totalCajas || "",
         pesoNetoKg: produccion.pesoNetoKg || "",
         tipoEmpaque: produccion.tipoEmpaque || "",
@@ -93,8 +134,24 @@ const ProduccionFormModal = ({
         calibre: produccion.calibre || "",
         categoria: produccion.categoria || "",
         status: produccion.status || "empacado",
+        isCola: produccion.isCola ?? false,
         observaciones: produccion.observaciones || "",
       });
+      // Parse existing pallet number into prefix + number
+      const pallet = produccion.numeroPallet || "";
+      const dashIdx = pallet.lastIndexOf("-");
+      if (dashIdx > 0) {
+        setPalletPrefix(pallet.substring(0, dashIdx));
+        setPalletNumber(pallet.substring(dashIdx + 1));
+      } else {
+        setPalletPrefix(empaqueActivo?.abbreviation || "PLT");
+        setPalletNumber(pallet);
+      }
+      setStep(4);
+      setContinuandoCola(false);
+      if (produccion.recipeId) {
+        loadRecipeDetail(produccion.recipeId);
+      }
     } else {
       setFormData({
         procesoId: "",
@@ -104,6 +161,7 @@ const ProduccionFormModal = ({
         turno: "",
         lineaEmpaque: "",
         numeroPallet: "",
+        palletQrId: "",
         totalCajas: "",
         pesoNetoKg: "",
         tipoEmpaque: "",
@@ -111,39 +169,207 @@ const ProduccionFormModal = ({
         calibre: "",
         categoria: "",
         status: "empacado",
+        isCola: false,
         observaciones: "",
       });
+      setStep(0);
+      setRecipeDetail(null);
+      setPalletPrefix(empaqueActivo?.abbreviation || "PLT");
+      setPalletNumber("");
+      setContinuandoCola(false);
+      setColaPallets([]);
+      setSelectedGroups({});
     }
   }, [produccion]);
+
+  const loadRecipeDetail = async (recipeId) => {
+    if (!recipeId || !fetchRecipeDetail) return;
+    setLoadingRecipe(true);
+    try {
+      const detail = await fetchRecipeDetail(recipeId);
+      setRecipeDetail(detail);
+    } finally {
+      setLoadingRecipe(false);
+    }
+  };
+
+  // Auto-load pallet data when reaching step 4 (Detalles)
+  useEffect(() => {
+    if (step === 4 && !isEditing && empaqueActivo?.id) {
+      const prefix = empaqueActivo.abbreviation || "PLT";
+      setPalletPrefix(prefix);
+      // Load next pallet number
+      if (fetchNextPalletNumber && !continuandoCola) {
+        fetchNextPalletNumber(empaqueActivo.id).then((res) => {
+          if (res?.nextNumber) {
+            setPalletNumber(res.nextNumber);
+          }
+        });
+      }
+      // Load cola pallets
+      if (fetchColaPallets) {
+        fetchColaPallets().then((res) => {
+          setColaPallets(res || []);
+        });
+      }
+    }
+  }, [step, isEditing, empaqueActivo]);
+
+  const handleContinuarCola = (colaPallet) => {
+    setContinuandoCola(true);
+    const pallet = colaPallet.numeroPallet || "";
+    const dashIdx = pallet.lastIndexOf("-");
+    if (dashIdx > 0) {
+      setPalletPrefix(pallet.substring(0, dashIdx));
+      setPalletNumber(pallet.substring(dashIdx + 1));
+    }
+    setFormData((prev) => ({
+      ...prev,
+      numeroPallet: pallet,
+      palletQrId: colaPallet.palletQrId || "",
+      isCola: false, // The continuation is a normal entry reusing the pallet
+    }));
+  };
 
   const handleProcesoChange = (procesoId) => {
     const proceso = procesosEnProceso.find(
       (p) => String(p.id) === String(procesoId),
     );
-    setFormData({ ...formData, procesoId, entityId: proceso?.entityId || "" });
+    setFormData((prev) => ({
+      ...prev,
+      procesoId,
+      entityId: proceso?.entityId || "",
+    }));
   };
 
-  const handleRecipeChange = (recipeId) => {
+  const handleRecipeSelect = async (recipeId) => {
     const recipe = recetasEmpaque.find(
       (r) => String(r.id) === String(recipeId),
     );
-    if (recipe) {
-      setFormData((prev) => ({
-        ...prev,
-        recipeId,
-        tipoEmpaque: recipe.name || prev.tipoEmpaque,
-        etiqueta: recipe.description || prev.etiqueta,
-      }));
+    setFormData((prev) => ({
+      ...prev,
+      recipeId,
+      tipoEmpaque: recipe?.name || prev.tipoEmpaque,
+      etiqueta: recipe?.description || prev.etiqueta,
+      calibre: "",
+    }));
+    if (recipeId) {
+      await loadRecipeDetail(recipeId);
     } else {
-      setFormData((prev) => ({ ...prev, recipeId }));
+      setRecipeDetail(null);
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleCalibreSelect = (calibreNombre) => {
+    setFormData((prev) => ({ ...prev, calibre: calibreNombre }));
+  };
+
+  const recipeCalibresList = useMemo(() => {
+    if (!recipeDetail?.recipeCalibres) return [];
+    return recipeDetail.recipeCalibres.map((rc) => ({
+      id: rc.calibreId || rc.calibre?.id,
+      nombre: rc.calibre?.nombre || "",
+      valor: rc.calibre?.valor || "",
+    }));
+  }, [recipeDetail]);
+
+  const recipeGroups = useMemo(() => {
+    if (!recipeDetail?.items) return {};
+    const groups = {};
+    recipeDetail.items.forEach((item) => {
+      if (item.groupKey) {
+        if (!groups[item.groupKey]) groups[item.groupKey] = [];
+        groups[item.groupKey].push(item);
+      }
+    });
+    return groups;
+  }, [recipeDetail]);
+
+  const hasGroups = Object.keys(recipeGroups).length > 0;
+
+  // Auto-select default alternatives when recipe loads
+  useEffect(() => {
+    if (recipeDetail?.items) {
+      const defaults = {};
+      recipeDetail.items.forEach((item) => {
+        if (item.groupKey && item.isDefault) {
+          defaults[item.groupKey] = item.id;
+        }
+      });
+      setSelectedGroups(defaults);
+    }
+  }, [recipeDetail]);
+
+  const pesoPieza = recipeDetail?.pesoPieza
+    ? parseFloat(recipeDetail.pesoPieza)
+    : 0;
+  const pesoEstimado =
+    pesoPieza > 0 && formData.totalCajas
+      ? (pesoPieza * parseInt(formData.totalCajas || 0)).toFixed(2)
+      : null;
+
+  const canGoNext = () => {
+    switch (step) {
+      case 0:
+        return !!formData.procesoId;
+      case 1:
+        return true;
+      case 2:
+        return true;
+      case 3:
+        return true;
+      case 4:
+        return !!formData.totalCajas && !!formData.fechaProduccion && !!palletNumber;
+      default:
+        return false;
+    }
+  };
+
+  const handleNext = () => {
+    if (step < 4 && canGoNext()) {
+      if (step === 1 && !formData.recipeId) {
+        setStep(4);
+      } else if (step === 1 && !hasGroups && recipeCalibresList.length === 0) {
+        setStep(4);
+      } else if (step === 1 && !hasGroups) {
+        setStep(3);
+      } else if (step === 2 && recipeCalibresList.length === 0) {
+        setStep(4);
+      } else {
+        setStep(step + 1);
+      }
+    }
+  };
+
+  const handleBack = () => {
+    if (step > 0) {
+      if (step === 4 && !formData.recipeId) {
+        setStep(1);
+      } else if (step === 4 && recipeCalibresList.length === 0 && !hasGroups) {
+        setStep(1);
+      } else if (step === 4 && recipeCalibresList.length === 0) {
+        setStep(2);
+      } else if (step === 3 && !hasGroups) {
+        setStep(1);
+      } else {
+        setStep(step - 1);
+      }
+    }
+  };
+
+  const handleSubmit = async () => {
     setSaving(true);
     try {
-      await onSave(formData);
+      const composedPallet = `${palletPrefix}-${palletNumber.padStart(4, "0")}`;
+      const submitData = {
+        ...formData,
+        numeroPallet: composedPallet,
+      };
+      // Auto-calculate pesoNetoKg if empty and we have estimation
+      if (!submitData.pesoNetoKg && pesoEstimado) {
+        submitData.pesoNetoKg = pesoEstimado;
+      }
+      await onSave(submitData);
       onClose();
     } finally {
       setSaving(false);
@@ -152,6 +378,9 @@ const ProduccionFormModal = ({
 
   if (!isOpen) return null;
 
+  const inputClass =
+    "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 transition-colors";
+
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
       <motion.div
@@ -159,9 +388,10 @@ const ProduccionFormModal = ({
         animate={{ opacity: 1, scale: 1 }}
         className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]'
       >
+        {/* Header */}
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700'>
           <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
-            {produccion ? "Editar Producción" : "Nueva Producción"}
+            {isEditing ? "Editar Producción" : "Nueva Producción"}
           </h2>
           <button
             onClick={onClose}
@@ -170,234 +400,775 @@ const ProduccionFormModal = ({
             <X className='w-6 h-6' />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className='p-6 space-y-4 overflow-y-auto'>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Folio (Proceso en curso) <span className='text-red-500'>*</span>
-            </label>
-            <select
-              value={formData.procesoId}
-              onChange={(e) => handleProcesoChange(e.target.value)}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              required
-            >
-              <option value=''>Seleccionar folio...</option>
-              {procesosEnProceso.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {formatProcesoLabel(p)}
-                </option>
-              ))}
-            </select>
+
+        {/* Stepper indicator */}
+        {!isEditing && (
+          <div className='px-6 pt-4 pb-2'>
+            <div className='flex items-center justify-between'>
+              {steps.map((s, i) => {
+                const Icon = s.icon;
+                const isActive = i === step;
+                const isCompleted = i < step;
+                const isSkipped =
+                  (i === 2 && (!formData.recipeId || !hasGroups)) ||
+                  (i === 3 &&
+                    (!formData.recipeId || recipeCalibresList.length === 0));
+                return (
+                  <div
+                    key={i}
+                    className='flex items-center flex-1 last:flex-none'
+                  >
+                    <div className='flex flex-col items-center'>
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                          isActive
+                            ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
+                            : isCompleted
+                              ? "bg-green-500 text-white"
+                              : isSkipped
+                                ? "bg-gray-200 dark:bg-gray-600 text-gray-400"
+                                : "bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400"
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check className='w-5 h-5' />
+                        ) : (
+                          <Icon className='w-5 h-5' />
+                        )}
+                      </div>
+                      <span
+                        className={`text-xs mt-1 font-medium ${
+                          isActive
+                            ? "text-blue-600 dark:text-blue-400"
+                            : isCompleted
+                              ? "text-green-600 dark:text-green-400"
+                              : "text-gray-400"
+                        }`}
+                      >
+                        {s.label}
+                      </span>
+                    </div>
+                    {i < steps.length - 1 && (
+                      <div
+                        className={`flex-1 h-0.5 mx-2 -mt-4 ${
+                          i < step
+                            ? "bg-green-400"
+                            : "bg-gray-200 dark:bg-gray-600"
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          {recetasEmpaque.length > 0 && (
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                <BookOpen className='inline w-4 h-4 mr-1 -mt-0.5' />
-                Receta de Empaque
-              </label>
-              <select
-                value={formData.recipeId}
-                onChange={(e) => handleRecipeChange(e.target.value)}
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
+        )}
+
+        {/* Body */}
+        <div className='p-6 overflow-y-auto flex-1'>
+          <AnimatePresence mode='wait'>
+            {/* Step 0: Proceso */}
+            {step === 0 && (
+              <motion.div
+                key='step0'
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className='space-y-4'
               >
-                <option value=''>Sin receta (manual)</option>
-                {recetasEmpaque.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.code} — {r.name}
-                    {r.variedad ? ` · ${r.variedad.nombre}` : ""}
-                  </option>
+                <div className='text-center mb-4'>
+                  <Package className='w-12 h-12 mx-auto text-blue-500 mb-2' />
+                  <h3 className='text-lg font-semibold text-gray-800 dark:text-white'>
+                    Selecciona el proceso en curso
+                  </h3>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Elige el folio del proceso que está en piso
+                  </p>
+                </div>
+                <div className='space-y-2'>
+                  {procesosEnProceso.length === 0 ? (
+                    <div className='text-center py-8 text-gray-400'>
+                      No hay procesos en curso
+                    </div>
+                  ) : (
+                    procesosEnProceso.map((p) => (
+                      <button
+                        key={p.id}
+                        type='button'
+                        onClick={() => {
+                          handleProcesoChange(String(p.id));
+                          handleNext();
+                        }}
+                        className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
+                          String(formData.procesoId) === String(p.id)
+                            ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                            : "border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-700"
+                        }`}
+                      >
+                        <span className='font-mono text-sm font-bold text-blue-600 dark:text-blue-400'>
+                          {p.folioProceso}
+                        </span>
+                        <span className='text-sm text-gray-600 dark:text-gray-300 ml-2'>
+                          {p.productor
+                            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
+                            : ""}
+                          {p.lote ? ` · ${p.lote.nombre}` : ""}
+                          {getProcesoVariedad(p)
+                            ? ` · ${getProcesoVariedad(p)}`
+                            : ""}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 1: Receta */}
+            {step === 1 && (
+              <motion.div
+                key='step1'
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className='space-y-4'
+              >
+                <div className='text-center mb-4'>
+                  <BookOpen className='w-12 h-12 mx-auto text-amber-500 mb-2' />
+                  <h3 className='text-lg font-semibold text-gray-800 dark:text-white'>
+                    Selecciona la receta de empaque
+                  </h3>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    La receta define tipo empaque, peso por caja y calibres
+                    disponibles
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => {
+                    handleRecipeSelect("");
+                    setStep(4);
+                  }}
+                  className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
+                    !formData.recipeId
+                      ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
+                      : "border-gray-200 dark:border-gray-600 hover:border-amber-300"
+                  }`}
+                >
+                  <span className='text-sm text-gray-600 dark:text-gray-300'>
+                    Sin receta (captura manual)
+                  </span>
+                </button>
+                {loadingRecipe && (
+                  <div className='text-center py-4 text-sm text-gray-400'>
+                    Cargando detalle de receta...
+                  </div>
+                )}
+                <div className='space-y-2'>
+                  {recetasEmpaque.map((r) => (
+                    <button
+                      key={r.id}
+                      type='button'
+                      onClick={() => handleRecipeSelect(String(r.id))}
+                      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
+                        String(formData.recipeId) === String(r.id)
+                          ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
+                          : "border-gray-200 dark:border-gray-600 hover:border-amber-300 dark:hover:border-amber-700"
+                      }`}
+                    >
+                      <div className='flex items-center justify-between'>
+                        <div>
+                          <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
+                            {r.code}
+                          </span>
+                          <span className='text-sm text-gray-700 dark:text-gray-300 ml-2'>
+                            {r.name}
+                          </span>
+                          {r.variedad && (
+                            <span className='text-xs text-gray-400 ml-2'>
+                              · {r.variedad.nombre}
+                            </span>
+                          )}
+                        </div>
+                        {r.pesoPieza > 0 && (
+                          <span className='text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1'>
+                            <Weight className='w-3 h-3' />
+                            {parseFloat(r.pesoPieza).toLocaleString(
+                              "es-MX",
+                            )}{" "}
+                            kg/caja
+                          </span>
+                        )}
+                      </div>
+                      {r.outputQuantity && (
+                        <p className='text-xs text-gray-400 mt-1'>
+                          {r.outputQuantity}{" "}
+                          {r.outputUnit?.abbreviation || "pzs"}
+                        </p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 2: Tipo Caja (alternativas de receta) */}
+            {step === 2 && (
+              <motion.div
+                key='step2'
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className='space-y-4'
+              >
+                <div className='text-center mb-4'>
+                  <BoxSelect className='w-12 h-12 mx-auto text-teal-500 mb-2' />
+                  <h3 className='text-lg font-semibold text-gray-800 dark:text-white'>
+                    Selecciona el tipo de caja
+                  </h3>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Mismo tipo de caja, diferente marca
+                  </p>
+                </div>
+                {Object.entries(recipeGroups).map(([groupKey, items]) => (
+                  <div key={groupKey} className='space-y-2'>
+                    <h4 className='text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide'>
+                      {groupKey}
+                    </h4>
+                    <div className='grid grid-cols-1 gap-2'>
+                      {items.map((item) => {
+                        const isSelected = selectedGroups[groupKey] === item.id;
+                        const brandName = item.product?.brand?.name;
+                        return (
+                          <button
+                            key={item.id}
+                            type='button'
+                            onClick={() =>
+                              setSelectedGroups((prev) => ({
+                                ...prev,
+                                [groupKey]: item.id,
+                              }))
+                            }
+                            className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
+                              isSelected
+                                ? "border-teal-500 bg-teal-50 dark:bg-teal-900/20"
+                                : "border-gray-200 dark:border-gray-600 hover:border-teal-300 dark:hover:border-teal-700"
+                            }`}
+                          >
+                            <div className='flex items-center justify-between'>
+                              <div className='flex items-center gap-3'>
+                                {isSelected && (
+                                  <Check className='w-5 h-5 text-teal-600 dark:text-teal-400 flex-shrink-0' />
+                                )}
+                                <div>
+                                  {brandName && (
+                                    <span className='block text-base font-bold text-gray-900 dark:text-white'>
+                                      {brandName}
+                                    </span>
+                                  )}
+                                  <span className='text-sm text-gray-600 dark:text-gray-300'>
+                                    {item.product?.name || "—"}
+                                  </span>
+                                  {item.product?.code && (
+                                    <span className='text-xs text-gray-400 ml-2 font-mono'>
+                                      {item.product.code}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              {item.isDefault && (
+                                <span className='text-xs bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full flex-shrink-0'>
+                                  Predeterminado
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
-              </select>
-              {formData.recipeId && (
-                <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
-                  Al seleccionar una receta se prellenan tipo empaque y etiqueta
-                </p>
-              )}
-            </div>
-          )}
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Fecha <span className='text-red-500'>*</span>
-              </label>
-              <input
-                type='date'
-                value={formData.fechaProduccion}
-                onChange={(e) =>
-                  setFormData({ ...formData, fechaProduccion: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                required
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Turno
-              </label>
-              <input
-                type='text'
-                value={formData.turno}
-                onChange={(e) =>
-                  setFormData({ ...formData, turno: e.target.value })
-                }
-                placeholder='Ej: Matutino'
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Línea de empaque
-              </label>
-              <input
-                type='text'
-                value={formData.lineaEmpaque}
-                onChange={(e) =>
-                  setFormData({ ...formData, lineaEmpaque: e.target.value })
-                }
-                placeholder='Ej: Línea 1'
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                No. Pallet
-              </label>
-              <input
-                type='text'
-                value={formData.numeroPallet}
-                onChange={(e) =>
-                  setFormData({ ...formData, numeroPallet: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Total Cajas <span className='text-red-500'>*</span>
-              </label>
-              <input
-                type='number'
-                value={formData.totalCajas}
-                onChange={(e) =>
-                  setFormData({ ...formData, totalCajas: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                required
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Peso neto (kg)
-              </label>
-              <input
-                type='number'
-                step='0.01'
-                value={formData.pesoNetoKg}
-                onChange={(e) =>
-                  setFormData({ ...formData, pesoNetoKg: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Tipo Empaque
-              </label>
-              <input
-                type='text'
-                value={formData.tipoEmpaque}
-                onChange={(e) =>
-                  setFormData({ ...formData, tipoEmpaque: e.target.value })
-                }
-                placeholder='Ej: Clamshell, Flat'
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Etiqueta
-              </label>
-              <input
-                type='text'
-                value={formData.etiqueta}
-                onChange={(e) =>
-                  setFormData({ ...formData, etiqueta: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Calibre
-              </label>
-              <input
-                type='text'
-                value={formData.calibre}
-                onChange={(e) =>
-                  setFormData({ ...formData, calibre: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Categoría
-              </label>
-              <input
-                type='text'
-                value={formData.categoria}
-                onChange={(e) =>
-                  setFormData({ ...formData, categoria: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Estado
-              </label>
-              <select
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({ ...formData, status: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              </motion.div>
+            )}
+
+            {/* Step 3: Calibre */}
+            {step === 3 && (
+              <motion.div
+                key='step3'
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className='space-y-4'
               >
-                <option value='empacado'>Empacado</option>
-                <option value='en_almacen'>En Almacén</option>
-                <option value='embarcado'>Embarcado</option>
-              </select>
-            </div>
-          </div>
+                <div className='text-center mb-4'>
+                  <Ruler className='w-12 h-12 mx-auto text-purple-500 mb-2' />
+                  <h3 className='text-lg font-semibold text-gray-800 dark:text-white'>
+                    Selecciona el calibre
+                  </h3>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Calibres configurados en la receta seleccionada
+                  </p>
+                </div>
+                {recipeCalibresList.length === 0 ? (
+                  <div className='text-center py-8 text-gray-400'>
+                    <p>Esta receta no tiene calibres configurados</p>
+                    <button
+                      type='button'
+                      onClick={() => setStep(4)}
+                      className='mt-4 text-blue-600 hover:underline text-sm'
+                    >
+                      Continuar sin calibre
+                    </button>
+                  </div>
+                ) : (
+                  <div className='grid grid-cols-2 gap-3'>
+                    {recipeCalibresList.map((c) => (
+                      <button
+                        key={c.id}
+                        type='button'
+                        onClick={() => {
+                          handleCalibreSelect(c.valor || c.nombre);
+                          setStep(4);
+                        }}
+                        className={`text-center px-4 py-4 rounded-lg border-2 transition-all ${
+                          formData.calibre === (c.valor || c.nombre)
+                            ? "border-purple-500 bg-purple-50 dark:bg-purple-900/20"
+                            : "border-gray-200 dark:border-gray-600 hover:border-purple-300 dark:hover:border-purple-700"
+                        }`}
+                      >
+                        <span className='text-lg font-bold text-gray-800 dark:text-white'>
+                          {c.valor || c.nombre}
+                        </span>
+                        {c.nombre && c.valor && c.nombre !== c.valor && (
+                          <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                            {c.nombre}
+                          </p>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* Step 4: Detalles */}
+            {step === 4 && (
+              <motion.div
+                key='step4'
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className='space-y-4'
+              >
+                {/* Resumen de selecciones */}
+                {!isEditing && (formData.procesoId || formData.recipeId) && (
+                  <div className='p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-sm space-y-1'>
+                    {formData.procesoId && (() => {
+                      const proc = procesosEnProceso.find(
+                        (p) => String(p.id) === String(formData.procesoId),
+                      );
+                      const varNombre = getProcesoVariedad(proc);
+                      return (
+                        <p className='text-blue-700 dark:text-blue-300'>
+                          <span className='font-medium'>Proceso:</span>{" "}
+                          {proc?.folioProceso || formData.procesoId}
+                          {varNombre && (
+                            <span className='ml-2 text-green-700 dark:text-green-300'>
+                              · {varNombre}
+                            </span>
+                          )}
+                        </p>
+                      );
+                    })()}
+                    {formData.recipeId && (
+                      <p className='text-amber-700 dark:text-amber-300'>
+                        <span className='font-medium'>Receta:</span>{" "}
+                        {recetasEmpaque.find(
+                          (r) => String(r.id) === String(formData.recipeId),
+                        )?.name || ""}
+                        {pesoPieza > 0 && ` · ${pesoPieza} kg/caja`}
+                      </p>
+                    )}
+                    {hasGroups && Object.entries(selectedGroups).length > 0 && (
+                      <p className='text-teal-700 dark:text-teal-300'>
+                        <span className='font-medium'>Caja:</span>{" "}
+                        {Object.entries(selectedGroups)
+                          .map(([gk, itemId]) => {
+                            const item = recipeGroups[gk]?.find((i) => i.id === itemId);
+                            const brand = item?.product?.brand?.name;
+                            const name = item?.product?.name || "";
+                            return brand ? `${brand} — ${name}` : name;
+                          })
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                    )}
+                    {formData.calibre && (
+                      <p className='text-purple-700 dark:text-purple-300'>
+                        <span className='font-medium'>Calibre:</span>{" "}
+                        {formData.calibre}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Cola pallets disponibles */}
+                {!isEditing && colaPallets.length > 0 && !continuandoCola && (
+                  <div className='p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'>
+                    <div className='flex items-center gap-2 mb-2'>
+                      <AlertTriangle className='w-4 h-4 text-amber-600 dark:text-amber-400' />
+                      <span className='text-sm font-medium text-amber-700 dark:text-amber-300'>
+                        Pallets cola disponibles para continuar
+                      </span>
+                    </div>
+                    <div className='space-y-1'>
+                      {colaPallets.map((cp) => (
+                        <button
+                          key={cp.id}
+                          type='button'
+                          onClick={() => handleContinuarCola(cp)}
+                          className='w-full text-left px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors text-sm'
+                        >
+                          <span className='font-mono font-bold text-amber-700 dark:text-amber-300'>
+                            {cp.numeroPallet}
+                          </span>
+                          <span className='text-gray-600 dark:text-gray-400 ml-2'>
+                            {cp.totalCajas} cajas · {cp.fechaProduccion ? String(cp.fechaProduccion).split("T")[0] : ""}
+                          </span>
+                          <span className='text-xs text-amber-600 dark:text-amber-400 ml-2'>
+                            (continuar)
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {continuandoCola && (
+                  <div className='p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 flex items-center justify-between'>
+                    <div className='flex items-center gap-2 text-sm text-green-700 dark:text-green-300'>
+                      <Check className='w-4 h-4' />
+                      <span>Continuando pallet <span className='font-mono font-bold'>{palletPrefix}-{palletNumber}</span></span>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => {
+                        setContinuandoCola(false);
+                        setFormData((prev) => ({ ...prev, palletQrId: "", isCola: false }));
+                        if (fetchNextPalletNumber && empaqueActivo?.id) {
+                          fetchNextPalletNumber(empaqueActivo.id).then((res) => {
+                            if (res?.nextNumber) setPalletNumber(res.nextNumber);
+                          });
+                        }
+                      }}
+                      className='text-xs text-red-600 hover:underline'
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+
+                {/* Fecha */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Fecha de producción <span className='text-red-500'>*</span>
+                  </label>
+                  <input
+                    type='date'
+                    value={formData.fechaProduccion}
+                    onChange={(e) =>
+                      setFormData({ ...formData, fechaProduccion: e.target.value })
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                {/* Número de Pallet */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    No. Pallet <span className='text-red-500'>*</span>
+                  </label>
+                  <div className='flex items-center gap-2'>
+                    <span className='px-3 py-2.5 bg-gray-100 dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg text-sm font-mono font-bold text-gray-700 dark:text-gray-200'>
+                      {palletPrefix}-
+                    </span>
+                    <input
+                      type='text'
+                      value={palletNumber}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                        setPalletNumber(val);
+                      }}
+                      placeholder='0001'
+                      maxLength={4}
+                      className={`${inputClass} font-mono text-center w-28`}
+                      disabled={continuandoCola}
+                    />
+                    <div className='flex items-center gap-1.5 text-xs text-gray-400'>
+                      <QrCode className='w-4 h-4' />
+                      <span>{palletPrefix}-{palletNumber.padStart(4, "0")}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total Cajas */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Total Cajas <span className='text-red-500'>*</span>
+                  </label>
+                  <input
+                    type='number'
+                    value={formData.totalCajas}
+                    onChange={(e) =>
+                      setFormData({ ...formData, totalCajas: e.target.value })
+                    }
+                    className={inputClass}
+                    required
+                  />
+                  {pesoEstimado && (
+                    <p className='mt-1 text-xs text-green-600 dark:text-green-400 flex items-center gap-1'>
+                      <Weight className='w-3 h-3' />
+                      Peso estimado:{" "}
+                      {parseFloat(pesoEstimado).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                      })}{" "}
+                      kg ({pesoPieza} kg × {formData.totalCajas} cajas)
+                    </p>
+                  )}
+                </div>
+
+                {/* Cola toggle */}
+                {!continuandoCola && (
+                  <div className='flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50'>
+                    <label className='relative inline-flex items-center cursor-pointer'>
+                      <input
+                        type='checkbox'
+                        checked={formData.isCola}
+                        onChange={(e) =>
+                          setFormData({ ...formData, isCola: e.target.checked })
+                        }
+                        className='sr-only peer'
+                      />
+                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-amber-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                    <div>
+                      <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                        Pallet de cola
+                      </p>
+                      <p className='text-xs text-gray-400'>
+                        Pallet incompleto que se puede continuar al día siguiente
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Observaciones */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Observaciones
+                  </label>
+                  <textarea
+                    value={formData.observaciones}
+                    onChange={(e) =>
+                      setFormData({ ...formData, observaciones: e.target.value })
+                    }
+                    rows={3}
+                    className={inputClass}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Footer */}
+        <div className='flex items-center justify-between gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Observaciones
-            </label>
-            <textarea
-              value={formData.observaciones}
-              onChange={(e) =>
-                setFormData({ ...formData, observaciones: e.target.value })
-              }
-              rows={3}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+            {step > 0 && !isEditing && (
+              <button
+                type='button'
+                onClick={handleBack}
+                className='flex items-center gap-1 px-4 py-2.5 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors font-medium'
+              >
+                <ChevronLeft className='w-4 h-4' /> Atrás
+              </button>
+            )}
+          </div>
+          <div className='flex items-center gap-3'>
+            <button
+              type='button'
+              onClick={onClose}
+              disabled={saving}
+              className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
+            >
+              Cancelar
+            </button>
+            {step < 4 && !isEditing ? (
+              <button
+                type='button'
+                onClick={handleNext}
+                disabled={!canGoNext()}
+                className='flex items-center gap-1 px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+              >
+                Siguiente <ChevronRight className='w-4 h-4' />
+              </button>
+            ) : (
+              <button
+                type='button'
+                onClick={handleSubmit}
+                disabled={saving || !canGoNext()}
+                className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+              >
+                {saving
+                  ? "Guardando..."
+                  : isEditing
+                    ? "Actualizar"
+                    : "Registrar"}
+              </button>
+            )}
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+// 58mm thermal printer QR label
+const PalletQRPrintModal = ({ pallet, onClose }) => {
+  const printRef = useRef(null);
+
+  const variedad =
+    pallet.variedad?.nombre ||
+    pallet.proceso?.etapa?.variedad?.nombre ||
+    pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+    "";
+  const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
+  const lote =
+    pallet.proceso?.lote?.nombre ||
+    pallet.proceso?.lote?.numeroLote ||
+    "";
+  const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
+
+  const handlePrint = () => {
+    const printContent = printRef.current;
+    if (!printContent) return;
+    const printWindow = window.open("", "_blank", "width=250,height=400");
+    if (!printWindow) return;
+    printWindow.document.write(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pallet ${pallet.numeroPallet}</title>
+<style>
+  @page { size: 58mm auto; margin: 2mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 54mm; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; }
+  .label { display: flex; flex-direction: column; align-items: center; padding: 2mm 1mm; }
+  .qr { margin: 2mm 0; }
+  .pallet-num { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 1mm; letter-spacing: 1px; }
+  .info { width: 100%; border-top: 1px dashed #000; padding-top: 1.5mm; margin-top: 1mm; }
+  .row { display: flex; justify-content: space-between; margin-bottom: 0.5mm; }
+  .row-label { font-weight: bold; font-size: 8pt; }
+  .row-value { font-size: 8pt; text-align: right; max-width: 60%; }
+  .cajas { font-size: 16pt; font-weight: bold; text-align: center; margin-top: 1mm; border: 1px solid #000; padding: 1mm 3mm; }
+</style></head><body>
+<div class="label">
+  <div class="pallet-num">${pallet.numeroPallet || "—"}</div>
+  <div class="qr">${printContent.querySelector(".qr-container").innerHTML}</div>
+  <div class="info">
+    ${variedad ? `<div class="row"><span class="row-label">Variedad:</span><span class="row-value">${variedad}</span></div>` : ""}
+    ${lote ? `<div class="row"><span class="row-label">Lote:</span><span class="row-value">${lote}</span></div>` : ""}
+    ${folio ? `<div class="row"><span class="row-label">Folio:</span><span class="row-value">${folio}</span></div>` : ""}
+  </div>
+  <div class="cajas">${pallet.totalCajas || 0} cajas</div>
+</div>
+</body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 300);
+  };
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+      >
+        <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
+          <h3 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+            <QrCode className='w-5 h-5 text-cyan-600' />
+            Etiqueta Pallet
+          </h3>
+          <button
+            onClick={onClose}
+            className='p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg'
+          >
+            <X className='w-5 h-5' />
+          </button>
+        </div>
+
+        {/* Preview */}
+        <div className='p-6 flex flex-col items-center' ref={printRef}>
+          <p className='text-xl font-bold font-mono tracking-wider mb-3'>
+            {pallet.numeroPallet || "—"}
+          </p>
+          <div className='qr-container'>
+            <QRCodeSVG
+              value={qrValue}
+              size={140}
+              level='M'
+              includeMargin={false}
             />
           </div>
-        </form>
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+          <div className='w-full mt-4 space-y-1.5 text-sm border-t border-dashed border-gray-300 dark:border-gray-600 pt-3'>
+            {variedad && (
+              <div className='flex justify-between'>
+                <span className='font-medium text-gray-600 dark:text-gray-400'>
+                  Variedad:
+                </span>
+                <span className='text-gray-900 dark:text-white'>
+                  {variedad}
+                </span>
+              </div>
+            )}
+            {lote && (
+              <div className='flex justify-between'>
+                <span className='font-medium text-gray-600 dark:text-gray-400'>
+                  Lote:
+                </span>
+                <span className='text-gray-900 dark:text-white'>{lote}</span>
+              </div>
+            )}
+            {folio && (
+              <div className='flex justify-between'>
+                <span className='font-medium text-gray-600 dark:text-gray-400'>
+                  Folio:
+                </span>
+                <span className='text-gray-900 dark:text-white'>{folio}</span>
+              </div>
+            )}
+          </div>
+          <div className='mt-3 text-3xl font-bold text-center border border-gray-800 dark:border-gray-200 rounded px-4 py-1'>
+            {pallet.totalCajas || 0}{" "}
+            <span className='text-sm font-normal'>cajas</span>
+          </div>
+        </div>
+
+        <div className='flex gap-3 p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
-            type='button'
             onClick={onClose}
-            disabled={saving}
-            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
+            className='flex-1 px-4 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
           >
-            Cancelar
+            Cerrar
           </button>
           <button
-            onClick={handleSubmit}
-            disabled={saving}
-            className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+            onClick={handlePrint}
+            className='flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors font-medium'
           >
-            {saving ? "Guardando..." : produccion ? "Actualizar" : "Registrar"}
+            <Printer className='w-4 h-4' />
+            Imprimir
           </button>
         </div>
       </motion.div>
@@ -413,6 +1184,9 @@ export function ProduccionEmpaqueView() {
     procesosEnProceso,
     recetasEmpaque,
     loading,
+    fetchRecipeDetail,
+    fetchNextPalletNumber,
+    fetchColaPallets,
     createProduccion,
     updateProduccion,
     deleteProduccion,
@@ -427,9 +1201,12 @@ export function ProduccionEmpaqueView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
+  const [modalKey, setModalKey] = useState(0);
+  const [activeTab, setActiveTab] = useState("produccion");
 
   const handleCreate = () => {
     setSelected(null);
+    setModalKey((k) => k + 1);
     setModalOpen(true);
   };
   const handleEdit = (p) => {
@@ -478,6 +1255,32 @@ export function ProduccionEmpaqueView() {
     0,
   );
 
+  // Cuarto Frío: pallets producidos no embarcados
+  const cuartoFrio = useMemo(() => {
+    return producciones.filter((p) => p.status !== "embarcado");
+  }, [producciones]);
+
+  const cuartoFrioFiltered = cuartoFrio.filter((p) => {
+    const term = search.toLowerCase();
+    if (!term) return true;
+    const folio = p.proceso?.folioProceso || p.folioProduccion || "";
+    const productor = p.proceso?.productor
+      ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`
+      : "";
+    return (
+      folio.toLowerCase().includes(term) ||
+      productor.toLowerCase().includes(term) ||
+      p.numeroPallet?.toLowerCase().includes(term)
+    );
+  });
+
+  const cuartoFrioCajas = cuartoFrio.reduce(
+    (a, p) => a + (parseInt(p.totalCajas) || 0),
+    0,
+  );
+
+  const [printingPallet, setPrintingPallet] = useState(null);
+
   if (!temporadaActiva)
     return (
       <div className='container mx-auto px-4 md:px-6 py-6'>
@@ -522,6 +1325,37 @@ export function ProduccionEmpaqueView() {
         </button>
       </div>
 
+      {/* Tabs */}
+      <div className='flex gap-1 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl'>
+        <button
+          onClick={() => setActiveTab("produccion")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center ${
+            activeTab === "produccion"
+              ? "bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-sm"
+              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          }`}
+        >
+          <Package className='w-4 h-4' />
+          Producción
+        </button>
+        <button
+          onClick={() => setActiveTab("cuartofrio")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center ${
+            activeTab === "cuartofrio"
+              ? "bg-white dark:bg-gray-800 text-cyan-600 dark:text-cyan-400 shadow-sm"
+              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          }`}
+        >
+          <Snowflake className='w-4 h-4' />
+          Cuarto Frío
+          {cuartoFrio.length > 0 && (
+            <span className='ml-1 px-1.5 py-0.5 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 rounded-full text-xs font-bold'>
+              {cuartoFrio.length}
+            </span>
+          )}
+        </button>
+      </div>
+
       <Card className='p-4'>
         <div className='relative'>
           <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
@@ -535,143 +1369,350 @@ export function ProduccionEmpaqueView() {
         </div>
       </Card>
 
-      {filtered.length === 0 ? (
-        <Card className='p-12 text-center'>
-          <Package className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
-          <p className='text-gray-500 dark:text-gray-400'>
-            {search ? "Sin resultados" : "No hay producción registrada"}
-          </p>
-        </Card>
-      ) : (
-        <Card className='overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Folio
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Productor
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Receta
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Fecha
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Pallet
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Tipo Empaque
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Etiqueta
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Cajas
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Peso (kg)
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Estado
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {filtered.map((p) => {
-                  const sc = statusConfig[p.status] || statusConfig.empacado;
-                  const folio = p.proceso?.folioProceso || p.folioProduccion;
-                  const productor = p.proceso?.productor
-                    ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
-                    : "—";
-                  return (
-                    <tr
-                      key={p.id}
-                      className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                    >
-                      <td className='px-4 py-3 font-mono text-sm font-medium text-blue-600 dark:text-blue-400'>
-                        {folio}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {productor}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {p.recipe ? (
-                          <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                            <BookOpen className='w-3 h-3' />
-                            {p.recipe.code}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                        {p.fechaProduccion
-                          ? String(p.fechaProduccion).split("T")[0]
-                          : "—"}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {p.numeroPallet || "—"}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {p.tipoEmpaque || "—"}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {p.etiqueta || "—"}
-                      </td>
-                      <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                        {p.totalCajas}
-                      </td>
-                      <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                        {parseFloat(p.pesoNetoKg || 0).toLocaleString("es-MX", {
-                          minimumFractionDigits: 1,
-                        })}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                        >
-                          {sc.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-right'>
-                        <div className='flex items-center justify-end gap-1'>
-                          <button
-                            onClick={() => handleEdit(p)}
-                            className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(p)}
-                            className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
+      {/* Tab: Producción */}
+      {activeTab === "produccion" && (
+        <>
+          {filtered.length === 0 ? (
+            <Card className='p-12 text-center'>
+              <Package className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+              <p className='text-gray-500 dark:text-gray-400'>
+                {search ? "Sin resultados" : "No hay producción registrada"}
+              </p>
+            </Card>
+          ) : (
+            <Card className='overflow-hidden'>
+              <div className='overflow-x-auto'>
+                <table className='w-full text-sm'>
+                  <thead>
+                    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Folio
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Productor
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Variedad
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Receta
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Fecha
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Pallet
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Tipo Empaque
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Etiqueta
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Cajas
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Peso (kg)
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Estado
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Acciones
+                      </th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                    {filtered.map((p) => {
+                      const sc = statusConfig[p.status] || statusConfig.empacado;
+                      const folio = p.proceso?.folioProceso || p.folioProduccion;
+                      const productor = p.proceso?.productor
+                        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+                        : "—";
+                      return (
+                        <tr
+                          key={p.id}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                        >
+                          <td className='px-4 py-3 font-mono text-sm font-medium text-blue-600 dark:text-blue-400'>
+                            {folio}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {productor}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.variedad?.nombre || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.recipe ? (
+                              <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                <BookOpen className='w-3 h-3' />
+                                {p.recipe.code}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td className='px-4 py-3 text-gray-900 dark:text-white'>
+                            {p.fechaProduccion
+                              ? String(p.fechaProduccion).split("T")[0]
+                              : "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            <div className='flex items-center gap-1.5'>
+                              <span>{p.numeroPallet || "—"}</span>
+                              {p.isCola && (
+                                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                  <AlertTriangle className='w-3 h-3' />
+                                  Cola
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.tipoEmpaque || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {p.etiqueta || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
+                            {p.totalCajas}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                            {parseFloat(p.pesoNetoKg || 0).toLocaleString("es-MX", {
+                              minimumFractionDigits: 1,
+                            })}
+                          </td>
+                          <td className='px-4 py-3'>
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                            >
+                              {sc.label}
+                            </span>
+                          </td>
+                          <td className='px-4 py-3 text-right'>
+                            <div className='flex items-center justify-end gap-1'>
+                              <button
+                                onClick={() => handleEdit(p)}
+                                className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
+                              >
+                                <Edit className='w-4 h-4' />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(p)}
+                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                              >
+                                <Trash2 className='w-4 h-4' />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+        </>
+      )}
+
+      {/* Tab: Cuarto Frío */}
+      {activeTab === "cuartofrio" && (
+        <>
+          {/* Summary cards */}
+          <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
+            <Card className='p-4 text-center'>
+              <p className='text-2xl font-bold text-cyan-600 dark:text-cyan-400'>
+                {cuartoFrio.length}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                Pallets en stock
+              </p>
+            </Card>
+            <Card className='p-4 text-center'>
+              <p className='text-2xl font-bold text-blue-600 dark:text-blue-400'>
+                {cuartoFrioCajas.toLocaleString()}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                Total cajas
+              </p>
+            </Card>
+            <Card className='p-4 text-center'>
+              <p className='text-2xl font-bold text-green-600 dark:text-green-400'>
+                {cuartoFrio.filter((p) => p.status === "empacado").length}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                Empacados
+              </p>
+            </Card>
+            <Card className='p-4 text-center'>
+              <p className='text-2xl font-bold text-emerald-600 dark:text-emerald-400'>
+                {cuartoFrio.filter((p) => p.status === "en_almacen").length}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                En almacén
+              </p>
+            </Card>
           </div>
-        </Card>
+
+          {cuartoFrioFiltered.length === 0 ? (
+            <Card className='p-12 text-center'>
+              <Snowflake className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+              <p className='text-gray-500 dark:text-gray-400'>
+                {search
+                  ? "Sin resultados en cuarto frío"
+                  : "No hay pallets en cuarto frío"}
+              </p>
+            </Card>
+          ) : (
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+              {cuartoFrioFiltered.map((p) => {
+                const sc = statusConfig[p.status] || statusConfig.empacado;
+                const folio =
+                  p.proceso?.folioProceso || p.folioProduccion || "";
+                const variedad = p.variedad?.nombre || p.proceso?.etapa?.variedad?.nombre || p.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "";
+                const lote =
+                  p.proceso?.lote?.nombre ||
+                  p.proceso?.lote?.numeroLote ||
+                  "";
+                return (
+                  <Card
+                    key={p.id}
+                    className='p-4 hover:shadow-lg transition-shadow border border-gray-100 dark:border-gray-700'
+                  >
+                    <div className='flex items-start justify-between mb-3'>
+                      <div>
+                        <p className='font-mono text-lg font-bold text-cyan-700 dark:text-cyan-400'>
+                          {p.numeroPallet || "—"}
+                        </p>
+                        <p className='text-xs text-gray-400 mt-0.5'>
+                          {folio}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                      >
+                        {sc.label}
+                      </span>
+                    </div>
+                    <div className='space-y-1.5 text-sm'>
+                      {variedad && (
+                        <div className='flex justify-between'>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Variedad
+                          </span>
+                          <span className='font-medium text-gray-800 dark:text-gray-200'>
+                            {variedad}
+                          </span>
+                        </div>
+                      )}
+                      {lote && (
+                        <div className='flex justify-between'>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Lote
+                          </span>
+                          <span className='font-medium text-gray-800 dark:text-gray-200'>
+                            {lote}
+                          </span>
+                        </div>
+                      )}
+                      <div className='flex justify-between'>
+                        <span className='text-gray-500 dark:text-gray-400'>
+                          Cajas
+                        </span>
+                        <span className='font-bold text-gray-900 dark:text-white'>
+                          {p.totalCajas}
+                        </span>
+                      </div>
+                      <div className='flex justify-between'>
+                        <span className='text-gray-500 dark:text-gray-400'>
+                          Peso
+                        </span>
+                        <span className='text-gray-800 dark:text-gray-200'>
+                          {parseFloat(p.pesoNetoKg || 0).toLocaleString(
+                            "es-MX",
+                            { minimumFractionDigits: 1 },
+                          )}{" "}
+                          kg
+                        </span>
+                      </div>
+                      <div className='flex justify-between'>
+                        <span className='text-gray-500 dark:text-gray-400'>
+                          Fecha
+                        </span>
+                        <span className='text-gray-800 dark:text-gray-200'>
+                          {p.fechaProduccion
+                            ? String(p.fechaProduccion).split("T")[0]
+                            : "—"}
+                        </span>
+                      </div>
+                      {p.tipoEmpaque && (
+                        <div className='flex justify-between'>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Empaque
+                          </span>
+                          <span className='text-gray-800 dark:text-gray-200'>
+                            {p.tipoEmpaque}
+                          </span>
+                        </div>
+                      )}
+                      {p.calibre && (
+                        <div className='flex justify-between'>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            Calibre
+                          </span>
+                          <span className='text-gray-800 dark:text-gray-200'>
+                            {p.calibre}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className='flex items-center gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-700'>
+                      {p.isCola && (
+                        <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                          <AlertTriangle className='w-3 h-3' />
+                          Cola
+                        </span>
+                      )}
+                      <div className='flex-1' />
+                      <button
+                        onClick={() => setPrintingPallet(p)}
+                        className='flex items-center gap-1.5 px-3 py-1.5 bg-cyan-50 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 rounded-lg text-sm font-medium transition-colors'
+                      >
+                        <Printer className='w-4 h-4' />
+                        Imprimir QR
+                      </button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* QR Print Modal (58mm thermal) */}
+      {printingPallet && (
+        <PalletQRPrintModal
+          pallet={printingPallet}
+          onClose={() => setPrintingPallet(null)}
+        />
       )}
 
       <ProduccionFormModal
+        key={modalKey}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         produccion={selected}
         onSave={handleSave}
         procesosEnProceso={procesosEnProceso}
         recetasEmpaque={recetasEmpaque}
+        fetchRecipeDetail={fetchRecipeDetail}
+        fetchNextPalletNumber={fetchNextPalletNumber}
+        fetchColaPallets={fetchColaPallets}
+        empaqueActivo={empaqueActivo}
       />
     </div>
   );

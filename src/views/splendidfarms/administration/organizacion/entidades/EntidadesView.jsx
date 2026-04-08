@@ -25,6 +25,7 @@ export const EntidadesView = () => {
     branchId: "",
     entityTypeId: "",
     code: "",
+    abbreviation: "",
     name: "",
     description: "",
     location: "",
@@ -90,6 +91,7 @@ export const EntidadesView = () => {
       branchId: entity.branchId || entity.branch_id || "",
       entityTypeId: entity.entityTypeId || entity.entity_type_id || "",
       code: entity.code || "",
+      abbreviation: entity.abbreviation || "",
       name: entity.name || "",
       description: entity.description || "",
       location: entity.location || "",
@@ -116,6 +118,7 @@ export const EntidadesView = () => {
       branchId: "",
       entityTypeId: "",
       code: "",
+      abbreviation: "",
       name: "",
       description: "",
       location: "",
@@ -431,6 +434,33 @@ export const EntidadesView = () => {
                 required
               />
             </div>
+          </div>
+
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Abreviatura{" "}
+              <span className='text-xs text-gray-500 dark:text-gray-400'>
+                (para pallets, ej: EMP)
+              </span>
+            </label>
+            <input
+              type='text'
+              value={formData.abbreviation}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  abbreviation: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                })
+              }
+              maxLength={10}
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+              placeholder='EMP'
+            />
+            {formData.abbreviation && (
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                Pallet ejemplo: {formData.abbreviation}-0001
+              </p>
+            )}
           </div>
 
           <div>
