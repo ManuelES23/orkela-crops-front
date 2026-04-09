@@ -35,6 +35,7 @@ const TransferenciaFormModal = ({
   movement,
   products,
   movementTypes,
+  accessibleEntities,
   onSave,
 }) => {
   const [formData, setFormData] = useState({
@@ -144,15 +145,6 @@ const TransferenciaFormModal = ({
     }
   };
 
-  // Ubicaciones de ejemplo (en producción vendrían de un API)
-  const warehouses = [
-    { id: 1, name: "Almacén Principal" },
-    { id: 2, name: "Almacén Secundario" },
-    { id: 3, name: "Bodega Campo 1" },
-    { id: 4, name: "Bodega Campo 2" },
-    { id: 5, name: "Punto de Venta" },
-  ];
-
   if (!isOpen) return null;
 
   return (
@@ -252,9 +244,9 @@ const TransferenciaFormModal = ({
                   required
                 >
                   <option value=''>-- Seleccionar ubicación --</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
+                  {accessibleEntities.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name} {e.isOwn ? "" : `(${e.ownerEnterprise})`}
                     </option>
                   ))}
                 </select>
@@ -277,9 +269,9 @@ const TransferenciaFormModal = ({
                   required
                 >
                   <option value=''>-- Seleccionar ubicación --</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
+                  {accessibleEntities.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name} {e.isOwn ? "" : `(${e.ownerEnterprise})`}
                     </option>
                   ))}
                 </select>
@@ -428,8 +420,10 @@ const TransferenciaFormModal = ({
 export function TransferenciasView() {
   const {
     movements,
+    accessibleEntities,
     loading,
     fetchMovements,
+    fetchAccessibleEntities,
     createMovement,
     updateMovement,
     deleteMovement,
@@ -458,6 +452,12 @@ export function TransferenciasView() {
     () => transferTypes.map((t) => t.id),
     [transferTypes],
   );
+
+  // Cargar entidades accesibles al montar
+  useEffect(() => {
+    fetchAccessibleEntities();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Cargar movimientos cuando tengamos los tipos de transferencia
   useEffect(() => {
@@ -523,6 +523,16 @@ export function TransferenciasView() {
 
     return matchesSearch && matchesStatus;
   });
+
+  // Helper para nombre de entidad
+  const getEntityName = (entityId) => {
+    if (!entityId) return "—";
+    // Intentar desde accessibleEntities
+    const entity = accessibleEntities.find((e) => e.id == entityId);
+    if (entity) return entity.name;
+    // Intentar desde datos del movimiento (sourceEntity/destinationEntity del backend)
+    return `Entidad #${entityId}`;
+  };
 
   const getStatusBadge = (status) => {
     const badges = {
@@ -630,7 +640,8 @@ export function TransferenciasView() {
                   <td className='px-4 py-3 text-red-600'>
                     <div className='flex items-center gap-1'>
                       <MapPin className='w-3 h-3' />
-                      Ubicación {movement.sourceEntityId}
+                      {movement.sourceEntity?.name ||
+                        getEntityName(movement.sourceEntityId)}
                     </div>
                   </td>
                   <td className='px-4 py-3 text-center text-gray-400'>
@@ -639,7 +650,8 @@ export function TransferenciasView() {
                   <td className='px-4 py-3 text-green-600'>
                     <div className='flex items-center gap-1'>
                       <MapPin className='w-3 h-3' />
-                      Ubicación {movement.destinationEntityId}
+                      {movement.destinationEntity?.name ||
+                        getEntityName(movement.destinationEntityId)}
                     </div>
                   </td>
                   <td className='px-4 py-3 text-center'>
@@ -704,7 +716,9 @@ export function TransferenciasView() {
         {filteredMovements.length === 0 && (
           <div className='p-12 text-center'>
             <ArrowLeftRight className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>No hay transferencias registradas</p>
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay transferencias registradas
+            </p>
           </div>
         )}
       </Card>
@@ -716,6 +730,7 @@ export function TransferenciasView() {
         movement={selectedMovement}
         products={products}
         movementTypes={movementTypes}
+        accessibleEntities={accessibleEntities}
         onSave={handleSave}
       />
     </div>

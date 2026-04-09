@@ -18,6 +18,7 @@ import {
   FileText,
   Activity,
   ClipboardCheck,
+  ArrowRightLeft,
 } from "lucide-react";
 
 const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
@@ -81,6 +82,12 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       path: "/admin/approval-config",
       icon: ClipboardCheck,
       description: "Flujos de aprobación",
+    },
+    {
+      title: "Acceso Entidades",
+      path: "/admin/entity-access",
+      icon: ArrowRightLeft,
+      description: "Almacenes compartidos entre empresas",
     },
     {
       title: "Configuración",

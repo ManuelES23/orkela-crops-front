@@ -31,6 +31,7 @@ import AdminSubmodules from "./views/admin/Submodules";
 import AdminPermissions from "./views/admin/Permissions";
 import AdminSettings from "./views/admin/Settings";
 import AdminApprovalConfig from "./views/admin/ApprovalConfig";
+import AdminEntityAccess from "./views/admin/EntityAccess";
 import { LogsView } from "./views/admin/logs";
 import SubmodulePermissionTypes from "./views/admin/SubmodulePermissionTypes";
 
@@ -187,6 +188,10 @@ const router = createBrowserRouter([
       {
         path: "approval-config",
         element: <AdminApprovalConfig />,
+      },
+      {
+        path: "entity-access",
+        element: <AdminEntityAccess />,
       },
     ],
   },

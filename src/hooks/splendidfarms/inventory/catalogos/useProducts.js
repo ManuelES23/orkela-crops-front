@@ -1,24 +1,24 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar productos/artículos del inventario
  * Usa fetchAPI centralizado para manejo consistente de auth y errores
  * Incluye soporte para tiempo real via WebSockets
+ * Soporta múltiples empresas dinámicamente via WorkspaceContext
  */
 export const useProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Headers de contexto para logging del backend
-  const contextHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "catalogos",
-    "X-Submodule-Slug": "articulos",
-  };
+  const { enterpriseSlug, getBaseUrl, getContextHeaders, getChannelConfig } =
+    useInventoryContext();
+
+  const BASE_URL = getBaseUrl("catalogos", "articulos");
+  const contextHeaders = getContextHeaders("catalogos", "articulos");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -53,11 +53,7 @@ export const useProducts = () => {
 
   // Suscribirse a eventos del módulo inventario/catalogos
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "catalogos",
-    },
+    getChannelConfig("catalogos"),
     "product.updated",
     handleRealtimeEvent,
   );
@@ -74,7 +70,7 @@ export const useProducts = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/catalogos/articulos${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: contextHeaders });
       const productsData = data.data || [];
@@ -92,10 +88,9 @@ export const useProducts = () => {
 
   const fetchProduct = useCallback(async (id) => {
     try {
-      const data = await fetchAPI(
-        `/splendidfarms/inventario/catalogos/articulos/${id}`,
-        { headers: contextHeaders },
-      );
+      const data = await fetchAPI(`${BASE_URL}/${id}`, {
+        headers: contextHeaders,
+      });
       return data.data || data;
     } catch (err) {
       console.error("Error al cargar producto:", err);
@@ -106,14 +101,11 @@ export const useProducts = () => {
   const createProduct = useCallback(async (productData) => {
     const isFormData = productData instanceof FormData;
 
-    const data = await fetchAPI(
-      "/splendidfarms/inventario/catalogos/articulos",
-      {
-        method: "POST",
-        headers: isFormData ? contextHeaders : contextHeaders,
-        body: isFormData ? productData : JSON.stringify(productData),
-      },
-    );
+    const data = await fetchAPI(BASE_URL, {
+      method: "POST",
+      headers: isFormData ? contextHeaders : contextHeaders,
+      body: isFormData ? productData : JSON.stringify(productData),
+    });
 
     // Si no hay WebSocket activo, actualizar localmente
     if (data.data && !data.broadcasted) {
@@ -130,14 +122,11 @@ export const useProducts = () => {
       productData.append("_method", "PUT");
     }
 
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/articulos/${id}`,
-      {
-        method: isFormData ? "POST" : "PUT",
-        headers: contextHeaders,
-        body: isFormData ? productData : JSON.stringify(productData),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: isFormData ? "POST" : "PUT",
+      headers: contextHeaders,
+      body: isFormData ? productData : JSON.stringify(productData),
+    });
 
     // Si no hay WebSocket activo, actualizar localmente
     if (data.data && !data.broadcasted) {
@@ -150,13 +139,10 @@ export const useProducts = () => {
   }, []);
 
   const deleteProduct = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/articulos/${id}`,
-      {
-        method: "DELETE",
-        headers: contextHeaders,
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
 
     // Si no hay WebSocket activo, actualizar localmente
     if (!data.broadcasted) {
@@ -169,7 +155,7 @@ export const useProducts = () => {
   const fetchProductStock = useCallback(async (id, params = {}) => {
     try {
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/catalogos/articulos/${id}/stock${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}/${id}/stock${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: contextHeaders });
       return data.data || data;
@@ -177,6 +163,60 @@ export const useProducts = () => {
       console.error("Error al cargar stock:", err);
       throw err;
     }
+  }, []);
+
+  /**
+   * Obtener artículos disponibles para importar desde otras empresas
+   */
+  const fetchAvailableImports = useCallback(async (params = {}) => {
+    try {
+      const queryString = new URLSearchParams(params).toString();
+      const endpoint = `${BASE_URL}/available-import${queryString ? `?${queryString}` : ""}`;
+
+      const data = await fetchAPI(endpoint, { headers: contextHeaders });
+      return data.data || [];
+    } catch (err) {
+      console.error("Error al cargar artículos disponibles:", err);
+      throw err;
+    }
+  }, []);
+
+  /**
+   * Importar (vincular) artículos de otras empresas a la empresa actual
+   */
+  const importProducts = useCallback(async (productIds) => {
+    const data = await fetchAPI(`${BASE_URL}/import`, {
+      method: "POST",
+      headers: contextHeaders,
+      body: JSON.stringify({ productIds }),
+    });
+
+    if (data.data) {
+      setProducts((prev) => {
+        const newProducts = data.data.filter(
+          (np) => !prev.find((p) => p.id === np.id),
+        );
+        return [...prev, ...newProducts].sort((a, b) =>
+          (a.name || "").localeCompare(b.name || ""),
+        );
+      });
+    }
+
+    return data;
+  }, []);
+
+  /**
+   * Desvincular un artículo de la empresa actual
+   */
+  const unlinkProduct = useCallback(async (id) => {
+    const data = await fetchAPI(`${BASE_URL}/${id}/unlink`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
+
+    setProducts((prev) => prev.filter((p) => p.id !== id));
+
+    return data;
   }, []);
 
   return {
@@ -189,6 +229,10 @@ export const useProducts = () => {
     updateProduct,
     deleteProduct,
     fetchProductStock,
+    fetchAvailableImports,
+    importProducts,
+    unlinkProduct,
+    enterpriseSlug,
   };
 };
 

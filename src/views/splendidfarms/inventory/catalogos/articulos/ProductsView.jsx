@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Plus, Edit, Trash2, Package, X } from "lucide-react";
+import { Plus, Edit, Trash2, Package, X, Download, Check } from "lucide-react";
 import {
   useProducts,
   useProductCategories,
@@ -8,6 +8,7 @@ import {
   useBrands,
 } from "../../../../../hooks/splendidfarms/inventory/catalogos";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
   Card,
@@ -16,6 +17,7 @@ import {
   SearchBar,
   DynamicIcon,
   LoadingScreen,
+  Modal,
 } from "../../../../../components/sistema";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -671,6 +673,176 @@ const ProductFormModal = ({
   );
 };
 
+// ── Modal de importación de productos desde otras empresas ────────────
+const ImportProductsModal = ({ isOpen, onClose, onImport, fetchAvailable }) => {
+  const [available, setAvailable] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelected([]);
+      setSearch("");
+      loadAvailable();
+    }
+  }, [isOpen]);
+
+  const loadAvailable = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchAvailable();
+      setAvailable(data || []);
+    } catch {
+      setAvailable([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleSelect = (id) => {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleAll = () => {
+    const filtered = filteredAvailable.map((p) => p.id);
+    const allSelected = filtered.every((id) => selected.includes(id));
+    setSelected(
+      allSelected
+        ? selected.filter((id) => !filtered.includes(id))
+        : [...new Set([...selected, ...filtered])],
+    );
+  };
+
+  const handleImport = async () => {
+    if (selected.length === 0) return;
+    try {
+      setImporting(true);
+      await onImport(selected);
+      onClose();
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const filteredAvailable = available.filter(
+    (p) =>
+      p.name?.toLowerCase().includes(search.toLowerCase()) ||
+      p.code?.toLowerCase().includes(search.toLowerCase()) ||
+      p.sku?.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title='Importar Artículos'
+      size='lg'
+    >
+      <div className='space-y-4'>
+        <p className='text-sm text-gray-600 dark:text-gray-400'>
+          Selecciona los artículos de otras empresas que deseas usar en esta
+          empresa.
+        </p>
+
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder='Buscar por nombre, código o SKU...'
+        />
+
+        {loading ? (
+          <div className='flex justify-center py-8'>
+            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600' />
+          </div>
+        ) : filteredAvailable.length === 0 ? (
+          <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
+            <Package className='w-12 h-12 mx-auto mb-2 opacity-50' />
+            <p>No hay artículos disponibles para importar</p>
+          </div>
+        ) : (
+          <>
+            <div className='flex items-center justify-between text-sm text-gray-500 dark:text-gray-400'>
+              <button
+                type='button'
+                onClick={toggleAll}
+                className='text-blue-600 hover:text-blue-700 dark:text-blue-400 font-medium'
+              >
+                {filteredAvailable.every((p) => selected.includes(p.id))
+                  ? "Deseleccionar todos"
+                  : "Seleccionar todos"}
+              </button>
+              <span>{selected.length} seleccionados</span>
+            </div>
+
+            <div className='max-h-[400px] overflow-y-auto border dark:border-gray-700 rounded-lg divide-y dark:divide-gray-700'>
+              {filteredAvailable.map((product) => (
+                <label
+                  key={product.id}
+                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${
+                    selected.includes(product.id)
+                      ? "bg-blue-50 dark:bg-blue-900/20"
+                      : ""
+                  }`}
+                >
+                  <input
+                    type='checkbox'
+                    checked={selected.includes(product.id)}
+                    onChange={() => toggleSelect(product.id)}
+                    className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                  />
+                  <div className='flex-1 min-w-0'>
+                    <div className='flex items-center gap-2'>
+                      <span className='font-medium text-gray-900 dark:text-white truncate'>
+                        {product.name}
+                      </span>
+                      <span className='text-xs text-gray-500 dark:text-gray-400 font-mono'>
+                        {product.code}
+                      </span>
+                    </div>
+                    {product.usedBy && product.usedBy.length > 0 && (
+                      <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                        Usado por: {product.usedBy.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                  <span className='text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded'>
+                    {product.category?.name || "Sin categoría"}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className='flex justify-end gap-3 pt-2'>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors'
+          >
+            Cancelar
+          </button>
+          <button
+            type='button'
+            onClick={handleImport}
+            disabled={selected.length === 0 || importing}
+            className='flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
+          >
+            <Check className='w-4 h-4' />
+            {importing
+              ? "Importando..."
+              : `Importar ${selected.length > 0 ? `(${selected.length})` : ""}`}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
 export function ProductsView() {
   const {
     products,
@@ -680,14 +852,19 @@ export function ProductsView() {
     createProduct,
     updateProduct,
     deleteProduct,
+    fetchAvailableImports,
+    importProducts,
+    enterpriseSlug,
   } = useProducts();
   const { categories } = useProductCategories();
   const { units } = useUnitsOfMeasure();
   const { brands: brandsList, createBrand } = useBrands();
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();
+  const alert = useAlert();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({
@@ -731,6 +908,16 @@ export function ProductsView() {
     return await createBrand(brandData);
   };
 
+  const handleImportProducts = async (productIds) => {
+    const result = await importProducts(productIds);
+    if (result) {
+      alert.success(
+        `${result.imported ?? productIds.length} artículo(s) importados correctamente`,
+      );
+      fetchProducts({ activeOnly: filters.activeOnly });
+    }
+  };
+
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -771,13 +958,22 @@ export function ProductsView() {
           </div>
         </div>
 
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' />
-          Nuevo Artículo
-        </button>
+        <div className='flex items-center gap-3'>
+          <button
+            onClick={() => setImportModalOpen(true)}
+            className='flex items-center gap-2 px-5 py-3 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl shadow-lg shadow-green-600/20 transition-all hover:shadow-xl hover:shadow-green-600/30 hover:-translate-y-0.5'
+          >
+            <Download className='w-5 h-5' />
+            Importar
+          </button>
+          <button
+            onClick={handleCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' />
+            Nuevo Artículo
+          </button>
+        </div>
       </div>
 
       {/* Toolbar */}
@@ -983,6 +1179,13 @@ export function ProductsView() {
         brands={brandsList}
         onSave={handleSave}
         onCreateBrand={handleCreateBrand}
+      />
+
+      <ImportProductsModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onImport={handleImportProducts}
+        fetchAvailable={fetchAvailableImports}
       />
     </div>
   );

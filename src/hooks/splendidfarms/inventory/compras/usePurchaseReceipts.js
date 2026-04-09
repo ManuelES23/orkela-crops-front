@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar recepciones de mercancía
@@ -17,13 +18,14 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
     total: 0,
   });
 
-  // Headers de contexto para logging del backend
-  const getContextHeaders = () => ({
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "compras",
-    "X-Submodule-Slug": "recepciones",
-  });
+  const {
+    getBaseUrl,
+    getContextHeaders: makeHeaders,
+    getChannelConfig,
+  } = useInventoryContext();
+
+  const BASE_URL = getBaseUrl("compras", "recepciones");
+  const getContextHeaders = () => makeHeaders("compras", "recepciones");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -56,13 +58,8 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
     }
   }, []);
 
-  // Suscribirse a eventos del módulo compras
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "compras",
-    },
+    getChannelConfig("compras"),
     "purchase-receipt.updated",
     handleRealtimeEvent,
   );
@@ -79,7 +76,7 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
         ...params,
       }).toString();
 
-      const endpoint = `/splendidfarms/inventario/compras/recepciones?${queryString}`;
+      const endpoint = `${BASE_URL}?${queryString}`;
 
       const response = await fetchAPI(endpoint, {
         headers: getContextHeaders(),
@@ -112,10 +109,9 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
   // Obtener recepción por ID
   const getReceipt = useCallback(async (id) => {
     try {
-      const response = await fetchAPI(
-        `/splendidfarms/inventario/compras/recepciones/${id}`,
-        { headers: getContextHeaders() },
-      );
+      const response = await fetchAPI(`${BASE_URL}/${id}`, {
+        headers: getContextHeaders(),
+      });
       return response.data || response;
     } catch (err) {
       console.error("Error al cargar recepción:", err);
@@ -125,14 +121,11 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Crear recepción
   const createReceipt = useCallback(async (receiptData) => {
-    const response = await fetchAPI(
-      "/splendidfarms/inventario/compras/recepciones",
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify(receiptData),
-      },
-    );
+    const response = await fetchAPI(BASE_URL, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify(receiptData),
+    });
 
     if (response.data) {
       setReceipts((prev) => [response.data, ...prev]);
@@ -143,14 +136,11 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Crear recepción desde orden de compra
   const createFromOrder = useCallback(async (orderId, receiptData = {}) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/from-order/${orderId}`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify(receiptData),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/from-order/${orderId}`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify(receiptData),
+    });
 
     if (response.data) {
       setReceipts((prev) => [response.data, ...prev]);
@@ -161,14 +151,11 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Actualizar recepción
   const updateReceipt = useCallback(async (id, receiptData) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${id}`,
-      {
-        method: "PUT",
-        headers: getContextHeaders(),
-        body: JSON.stringify(receiptData),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: getContextHeaders(),
+      body: JSON.stringify(receiptData),
+    });
 
     if (response.data) {
       setReceipts((prev) =>
@@ -181,7 +168,7 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Eliminar recepción
   const deleteReceipt = useCallback(async (id) => {
-    await fetchAPI(`/splendidfarms/inventario/compras/recepciones/${id}`, {
+    await fetchAPI(`${BASE_URL}/${id}`, {
       method: "DELETE",
       headers: getContextHeaders(),
     });
@@ -193,13 +180,10 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Enviar a validación
   const submitReceipt = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${id}/submit`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/submit`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setReceipts((prev) =>
@@ -212,13 +196,10 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Completar recepción (actualiza inventario)
   const completeReceipt = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${id}/complete`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/complete`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setReceipts((prev) =>
@@ -231,14 +212,11 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Cancelar recepción
   const cancelReceipt = useCallback(async (id, reason) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${id}/cancel`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify({ reason }),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/cancel`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ reason }),
+    });
 
     setReceipts((prev) => prev.filter((r) => r.id !== id));
     return response.data;
@@ -248,21 +226,18 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Agregar detalle
   const addDetail = useCallback(async (receiptId, detailData) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${receiptId}/details`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify(detailData),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${receiptId}/details`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify(detailData),
+    });
     return response.data;
   }, []);
 
   // Actualizar detalle
   const updateDetail = useCallback(async (receiptId, detailId, detailData) => {
     const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${receiptId}/details/${detailId}`,
+      `${BASE_URL}/${receiptId}/details/${detailId}`,
       {
         method: "PUT",
         headers: getContextHeaders(),
@@ -274,13 +249,10 @@ export const usePurchaseReceipts = (autoLoad = true, initialFilters = {}) => {
 
   // Eliminar detalle
   const deleteDetail = useCallback(async (receiptId, detailId) => {
-    await fetchAPI(
-      `/splendidfarms/inventario/compras/recepciones/${receiptId}/details/${detailId}`,
-      {
-        method: "DELETE",
-        headers: getContextHeaders(),
-      },
-    );
+    await fetchAPI(`${BASE_URL}/${receiptId}/details/${detailId}`, {
+      method: "DELETE",
+      headers: getContextHeaders(),
+    });
   }, []);
 
   // Auto-cargar al montar

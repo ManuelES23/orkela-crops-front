@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar tipos de movimiento de inventario
@@ -12,13 +13,11 @@ export const useMovementTypes = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Headers de contexto para logging del backend
-  const contextHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "catalogos",
-    "X-Submodule-Slug": "tipos-movimiento",
-  };
+  const { getBaseUrl, getContextHeaders, getChannelConfig } =
+    useInventoryContext();
+
+  const BASE_URL = getBaseUrl("catalogos", "tipos-movimiento");
+  const contextHeaders = getContextHeaders("catalogos", "tipos-movimiento");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -51,13 +50,8 @@ export const useMovementTypes = () => {
     }
   }, []);
 
-  // Suscribirse a eventos del modulo inventario/catalogos
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "catalogos",
-    },
+    getChannelConfig("catalogos"),
     "movementType.updated",
     handleRealtimeEvent,
   );
@@ -74,7 +68,7 @@ export const useMovementTypes = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/catalogos/tipos-movimiento${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: contextHeaders });
       const typesData = data.data || [];
@@ -115,14 +109,11 @@ export const useMovementTypes = () => {
   }, [fetchMovementTypes]);
 
   const createMovementType = useCallback(async (typeData) => {
-    const data = await fetchAPI(
-      "/splendidfarms/inventario/catalogos/tipos-movimiento",
-      {
-        method: "POST",
-        headers: contextHeaders,
-        body: JSON.stringify(typeData),
-      },
-    );
+    const data = await fetchAPI(BASE_URL, {
+      method: "POST",
+      headers: contextHeaders,
+      body: JSON.stringify(typeData),
+    });
 
     if (data.data && !data.broadcasted) {
       setMovementTypes((prev) => [...prev, data.data]);
@@ -132,14 +123,11 @@ export const useMovementTypes = () => {
   }, []);
 
   const updateMovementType = useCallback(async (id, typeData) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/tipos-movimiento/${id}`,
-      {
-        method: "PUT",
-        headers: contextHeaders,
-        body: JSON.stringify(typeData),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: contextHeaders,
+      body: JSON.stringify(typeData),
+    });
 
     if (data.data && !data.broadcasted) {
       setMovementTypes((prev) =>
@@ -151,13 +139,10 @@ export const useMovementTypes = () => {
   }, []);
 
   const deleteMovementType = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/tipos-movimiento/${id}`,
-      {
-        method: "DELETE",
-        headers: contextHeaders,
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
 
     if (!data.broadcasted) {
       setMovementTypes((prev) => prev.filter((t) => t.id !== id));

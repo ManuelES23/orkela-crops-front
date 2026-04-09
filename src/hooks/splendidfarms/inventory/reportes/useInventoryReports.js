@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar reportes de inventario
@@ -18,13 +19,15 @@ export const useInventoryReports = () => {
   const [alerts, setAlerts] = useState([]);
   const [productKardex, setProductKardex] = useState([]);
 
-  // Headers de contexto para logging del backend
-  const getContextHeaders = (submodule = "stock") => ({
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "reportes",
-    "X-Submodule-Slug": submodule,
-  });
+  const {
+    enterpriseSlug,
+    getContextHeaders: makeHeaders,
+    getChannelConfig,
+  } = useInventoryContext();
+
+  const BASE_URL = `/${enterpriseSlug}/inventario/reportes`;
+  const getContextHeaders = (submodule = "stock") =>
+    makeHeaders("reportes", submodule);
 
   // Handler para eventos en tiempo real (cuando hay nuevos movimientos, actualizar reportes)
   const handleRealtimeEvent = useCallback((event) => {
@@ -40,13 +43,8 @@ export const useInventoryReports = () => {
     }
   }, []);
 
-  // Suscribirse a eventos del módulo inventario/operaciones para detectar cambios
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "operaciones",
-    },
+    getChannelConfig("operaciones"),
     "movement.updated",
     handleRealtimeEvent,
   );
@@ -58,7 +56,7 @@ export const useInventoryReports = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/reportes/stock${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}/stock${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("stock"),
@@ -84,7 +82,7 @@ export const useInventoryReports = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/reportes/movimientos${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}/movimientos${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("movimientos"),
@@ -110,7 +108,7 @@ export const useInventoryReports = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/reportes/valorizado${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}/valorizado${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("valorizado"),
@@ -135,12 +133,9 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const result = await fetchAPI(
-        "/splendidfarms/inventario/reportes/alertas",
-        {
-          headers: getContextHeaders("stock"),
-        },
-      );
+      const result = await fetchAPI(`${BASE_URL}/alertas`, {
+        headers: getContextHeaders("stock"),
+      });
 
       const data = result?.data || result || [];
       setAlerts(Array.isArray(data) ? data : []);
@@ -162,7 +157,7 @@ export const useInventoryReports = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/reportes/kardex/${productId}${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}/kardex/${productId}${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("movimientos"),

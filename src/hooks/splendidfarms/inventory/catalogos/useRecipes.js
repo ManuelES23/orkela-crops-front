@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar recetas (BOM - Bill of Materials)
@@ -12,15 +13,11 @@ export const useRecipes = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Headers de contexto para logging del backend
-  const contextHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "catalogos",
-    "X-Submodule-Slug": "recetas",
-  };
+  const { getBaseUrl, getContextHeaders, getChannelConfig } =
+    useInventoryContext();
 
-  const API_BASE = "/splendidfarms/inventario/catalogos/recetas";
+  const API_BASE = getBaseUrl("catalogos", "recetas");
+  const contextHeaders = getContextHeaders("catalogos", "recetas");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -51,11 +48,7 @@ export const useRecipes = () => {
 
   // Suscribirse a eventos del módulo inventario/catalogos
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "catalogos",
-    },
+    getChannelConfig("catalogos"),
     "recipe.updated",
     handleRealtimeEvent,
   );

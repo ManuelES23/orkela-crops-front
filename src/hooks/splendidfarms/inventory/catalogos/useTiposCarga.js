@@ -1,18 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI } from "../../../../services/api";
-
-const API_BASE = "/splendidfarms/inventario/catalogos/tipos-carga";
-
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
-  "X-Application-Slug": "inventario",
-  "X-Module-Slug": "catalogos",
-  "X-Submodule-Slug": "tipos-carga",
-};
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 export const useTiposCarga = (cultivoId = null) => {
   const [tiposCarga, setTiposCarga] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  const { getBaseUrl, getContextHeaders } = useInventoryContext();
+
+  const API_BASE = getBaseUrl("catalogos", "tipos-carga");
+  const contextHeaders = getContextHeaders("catalogos", "tipos-carga");
 
   const fetchTiposCarga = useCallback(
     async (overrideCultivoId = null) => {

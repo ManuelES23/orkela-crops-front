@@ -193,6 +193,82 @@ const REGISTERED_MODULES = {
     ),
   ),
 
+  // ── Splendid by Porvenir / Inventario (reutiliza vistas de SF) ──
+  // Catálogos
+  "splendidbyporvenir/inventario/catalogos/categorias": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/categorias").then(
+      (module) => ({ default: module.ProductCategoriesView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/catalogos/marcas": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/marcas").then(
+      (module) => ({ default: module.BrandsView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/catalogos/articulos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/articulos").then(
+      (module) => ({ default: module.ProductsView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/catalogos/recetas": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/recetas").then(
+      (module) => ({ default: module.RecetasView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/catalogos/tipos-carga": lazy(() =>
+    import("../../views/splendidfarms/inventario/catalogos/tipos-carga").then(
+      (module) => ({ default: module.TiposCargaView }),
+    ),
+  ),
+  // Operaciones
+  "splendidbyporvenir/inventario/operaciones/entradas": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/entradas").then(
+      (module) => ({ default: module.EntradasView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/operaciones/salidas": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/salidas").then(
+      (module) => ({ default: module.SalidasView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/operaciones/transferencias": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/transferencias").then(
+      (module) => ({ default: module.TransferenciasView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/operaciones/ajustes": lazy(() =>
+    import("../../views/splendidfarms/inventory/operaciones/ajustes").then(
+      (module) => ({ default: module.AjustesView }),
+    ),
+  ),
+  // Reportes
+  "splendidbyporvenir/inventario/reportes/stock": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/stock").then(
+      (module) => ({ default: module.StockView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/reportes/movimientos": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/movimientos").then(
+      (module) => ({ default: module.MovimientosView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/reportes/valorizado": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/valorizado").then(
+      (module) => ({ default: module.ValorizadoView }),
+    ),
+  ),
+  // Compras
+  "splendidbyporvenir/inventario/compras/ordenes-compra": lazy(() =>
+    import("../../views/splendidfarms/inventory/compras/ordenes").then(
+      (module) => ({ default: module.OrdenesCompraView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/compras/recepciones": lazy(() =>
+    import("../../views/splendidfarms/inventory/compras/recepciones").then(
+      (module) => ({ default: module.RecepcionesView }),
+    ),
+  ),
+
   // Submódulos - Splendid Farms / Administration / Catálogos / Proveedores
   "splendidfarms/administration/catalogos/proveedores": lazy(() =>
     import("../../views/splendidfarms/administration/catalogos/proveedores").then(

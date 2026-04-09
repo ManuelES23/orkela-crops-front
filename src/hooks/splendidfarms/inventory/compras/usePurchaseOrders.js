@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar órdenes de compra
@@ -17,13 +18,14 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
     total: 0,
   });
 
-  // Headers de contexto para logging del backend
-  const getContextHeaders = () => ({
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "compras",
-    "X-Submodule-Slug": "ordenes-compra",
-  });
+  const {
+    getBaseUrl,
+    getContextHeaders: makeHeaders,
+    getChannelConfig,
+  } = useInventoryContext();
+
+  const BASE_URL = getBaseUrl("compras", "ordenes");
+  const getContextHeaders = () => makeHeaders("compras", "ordenes-compra");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -59,13 +61,8 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
     }
   }, []);
 
-  // Suscribirse a eventos del módulo compras
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "compras",
-    },
+    getChannelConfig("compras"),
     "purchase-order.updated",
     handleRealtimeEvent,
   );
@@ -82,7 +79,7 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
         ...params,
       }).toString();
 
-      const endpoint = `/splendidfarms/inventario/compras/ordenes?${queryString}`;
+      const endpoint = `${BASE_URL}?${queryString}`;
 
       const response = await fetchAPI(endpoint, {
         headers: getContextHeaders(),
@@ -117,10 +114,9 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
   // Obtener orden por ID
   const getOrder = useCallback(async (id) => {
     try {
-      const response = await fetchAPI(
-        `/splendidfarms/inventario/compras/ordenes/${id}`,
-        { headers: getContextHeaders() },
-      );
+      const response = await fetchAPI(`${BASE_URL}/${id}`, {
+        headers: getContextHeaders(),
+      });
       return response.data || response;
     } catch (err) {
       console.error("Error al cargar orden de compra:", err);
@@ -130,14 +126,11 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Crear orden de compra
   const createOrder = useCallback(async (orderData) => {
-    const response = await fetchAPI(
-      "/splendidfarms/inventario/compras/ordenes",
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify(orderData),
-      },
-    );
+    const response = await fetchAPI(BASE_URL, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify(orderData),
+    });
 
     if (response.data) {
       setOrders((prev) => [response.data, ...prev]);
@@ -148,14 +141,11 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Actualizar orden de compra
   const updateOrder = useCallback(async (id, orderData) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}`,
-      {
-        method: "PUT",
-        headers: getContextHeaders(),
-        body: JSON.stringify(orderData),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: getContextHeaders(),
+      body: JSON.stringify(orderData),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -168,7 +158,7 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Eliminar orden de compra
   const deleteOrder = useCallback(async (id) => {
-    await fetchAPI(`/splendidfarms/inventario/compras/ordenes/${id}`, {
+    await fetchAPI(`${BASE_URL}/${id}`, {
       method: "DELETE",
       headers: getContextHeaders(),
     });
@@ -180,13 +170,10 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Enviar a aprobación
   const submitOrder = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/submit`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/submit`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -199,13 +186,10 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Aprobar orden
   const approveOrder = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/approve`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/approve`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -218,14 +202,11 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Rechazar orden
   const rejectOrder = useCallback(async (id, reason) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/reject`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify({ reason }),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/reject`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ reason }),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -238,13 +219,10 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Enviar al proveedor
   const sendOrder = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/send`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/send`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -257,14 +235,11 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Confirmar recepción del proveedor
   const confirmOrder = useCallback(async (id, confirmedDate = null) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/confirm`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify({ confirmedDate }),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/confirm`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ confirmedDate }),
+    });
 
     if (response.data) {
       setOrders((prev) =>
@@ -277,14 +252,11 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Cancelar orden
   const cancelOrder = useCallback(async (id, reason) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/cancel`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify({ reason }),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/cancel`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ reason }),
+    });
 
     setOrders((prev) => prev.filter((o) => o.id !== id));
     return response.data;
@@ -292,13 +264,10 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Duplicar orden
   const duplicateOrder = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/duplicate`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/duplicate`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (response.data) {
       setOrders((prev) => [response.data, ...prev]);
@@ -309,10 +278,9 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Obtener items pendientes de recibir
   const getPendingItems = useCallback(async (id) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${id}/pending-items`,
-      { headers: getContextHeaders() },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${id}/pending-items`, {
+      headers: getContextHeaders(),
+    });
     return response.data || [];
   }, []);
 
@@ -320,21 +288,18 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Agregar detalle
   const addDetail = useCallback(async (orderId, detailData) => {
-    const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${orderId}/details`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify(detailData),
-      },
-    );
+    const response = await fetchAPI(`${BASE_URL}/${orderId}/details`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify(detailData),
+    });
     return response.data;
   }, []);
 
   // Actualizar detalle
   const updateDetail = useCallback(async (orderId, detailId, detailData) => {
     const response = await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${orderId}/details/${detailId}`,
+      `${BASE_URL}/${orderId}/details/${detailId}`,
       {
         method: "PUT",
         headers: getContextHeaders(),
@@ -346,13 +311,10 @@ export const usePurchaseOrders = (autoLoad = true, initialFilters = {}) => {
 
   // Eliminar detalle
   const deleteDetail = useCallback(async (orderId, detailId) => {
-    await fetchAPI(
-      `/splendidfarms/inventario/compras/ordenes/${orderId}/details/${detailId}`,
-      {
-        method: "DELETE",
-        headers: getContextHeaders(),
-      },
-    );
+    await fetchAPI(`${BASE_URL}/${orderId}/details/${detailId}`, {
+      method: "DELETE",
+      headers: getContextHeaders(),
+    });
   }, []);
 
   // Auto-cargar al montar

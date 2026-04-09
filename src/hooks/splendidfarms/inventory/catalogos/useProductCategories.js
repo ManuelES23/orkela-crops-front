@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar categorías de productos
@@ -13,13 +14,11 @@ export const useProductCategories = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Headers de contexto para logging del backend
-  const contextHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "catalogos",
-    "X-Submodule-Slug": "categorias",
-  };
+  const { getBaseUrl, getContextHeaders, getChannelConfig } =
+    useInventoryContext();
+
+  const BASE_URL = getBaseUrl("catalogos", "categorias");
+  const contextHeaders = getContextHeaders("catalogos", "categorias");
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -54,11 +53,7 @@ export const useProductCategories = () => {
 
   // Suscribirse a eventos del módulo inventario/catalogos
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "catalogos",
-    },
+    getChannelConfig("catalogos"),
     "category.updated",
     handleRealtimeEvent,
   );
@@ -79,7 +74,7 @@ export const useProductCategories = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/catalogos/categorias${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: contextHeaders });
       const categoriesData = data.data || [];
@@ -98,10 +93,9 @@ export const useProductCategories = () => {
   const fetchCategoryTree = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await fetchAPI(
-        "/splendidfarms/inventario/catalogos/categorias/tree",
-        { headers: contextHeaders },
-      );
+      const data = await fetchAPI(`${BASE_URL}/tree`, {
+        headers: contextHeaders,
+      });
 
       const treeData = data.data || [];
       setCategoryTree(treeData);
@@ -116,10 +110,9 @@ export const useProductCategories = () => {
 
   const fetchCategory = useCallback(async (id) => {
     try {
-      const data = await fetchAPI(
-        `/splendidfarms/inventario/catalogos/categorias/${id}`,
-        { headers: contextHeaders },
-      );
+      const data = await fetchAPI(`${BASE_URL}/${id}`, {
+        headers: contextHeaders,
+      });
       return data.data || data;
     } catch (err) {
       console.error("Error al cargar categoría:", err);
@@ -128,14 +121,11 @@ export const useProductCategories = () => {
   }, []);
 
   const createCategory = useCallback(async (categoryData) => {
-    const data = await fetchAPI(
-      "/splendidfarms/inventario/catalogos/categorias",
-      {
-        method: "POST",
-        headers: contextHeaders,
-        body: JSON.stringify(categoryData),
-      },
-    );
+    const data = await fetchAPI(BASE_URL, {
+      method: "POST",
+      headers: contextHeaders,
+      body: JSON.stringify(categoryData),
+    });
 
     if (data.data && !data.broadcasted) {
       setCategories((prev) => [...prev, data.data]);
@@ -145,14 +135,11 @@ export const useProductCategories = () => {
   }, []);
 
   const updateCategory = useCallback(async (id, categoryData) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/categorias/${id}`,
-      {
-        method: "PUT",
-        headers: contextHeaders,
-        body: JSON.stringify(categoryData),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: contextHeaders,
+      body: JSON.stringify(categoryData),
+    });
 
     if (data.data && !data.broadcasted) {
       setCategories((prev) =>
@@ -164,13 +151,10 @@ export const useProductCategories = () => {
   }, []);
 
   const deleteCategory = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/categorias/${id}`,
-      {
-        method: "DELETE",
-        headers: contextHeaders,
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
 
     if (!data.broadcasted) {
       setCategories((prev) => prev.filter((c) => c.id !== id));

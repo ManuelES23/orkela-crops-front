@@ -1,18 +1,18 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 export const useBrands = () => {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const contextHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "catalogos",
-    "X-Submodule-Slug": "marcas",
-  };
+  const { getBaseUrl, getContextHeaders, getChannelConfig } =
+    useInventoryContext();
+
+  const BASE_URL = getBaseUrl("catalogos", "marcas");
+  const contextHeaders = getContextHeaders("catalogos", "marcas");
 
   const handleRealtimeEvent = useCallback((event) => {
     const { action, data } = event;
@@ -38,11 +38,7 @@ export const useBrands = () => {
   }, []);
 
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "catalogos",
-    },
+    getChannelConfig("catalogos"),
     "brand.updated",
     handleRealtimeEvent,
   );
@@ -58,7 +54,7 @@ export const useBrands = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/catalogos/marcas${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: contextHeaders });
       const brandsData = data.data || [];
@@ -76,10 +72,9 @@ export const useBrands = () => {
 
   const fetchBrandsList = useCallback(async () => {
     try {
-      const data = await fetchAPI(
-        "/splendidfarms/inventario/catalogos/marcas/list",
-        { headers: contextHeaders },
-      );
+      const data = await fetchAPI(`${BASE_URL}/list`, {
+        headers: contextHeaders,
+      });
       return data.data || [];
     } catch (err) {
       console.error("Error al cargar lista de marcas:", err);
@@ -88,7 +83,7 @@ export const useBrands = () => {
   }, []);
 
   const createBrand = useCallback(async (brandData) => {
-    const data = await fetchAPI("/splendidfarms/inventario/catalogos/marcas", {
+    const data = await fetchAPI(BASE_URL, {
       method: "POST",
       headers: contextHeaders,
       body: JSON.stringify(brandData),
@@ -102,14 +97,11 @@ export const useBrands = () => {
   }, []);
 
   const updateBrand = useCallback(async (id, brandData) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/marcas/${id}`,
-      {
-        method: "PUT",
-        headers: contextHeaders,
-        body: JSON.stringify(brandData),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: contextHeaders,
+      body: JSON.stringify(brandData),
+    });
 
     if (data.data && !data.broadcasted) {
       setBrands((prev) =>
@@ -121,13 +113,10 @@ export const useBrands = () => {
   }, []);
 
   const deleteBrand = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/catalogos/marcas/${id}`,
-      {
-        method: "DELETE",
-        headers: contextHeaders,
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
 
     if (!data.broadcasted) {
       setBrands((prev) => prev.filter((b) => b.id !== id));

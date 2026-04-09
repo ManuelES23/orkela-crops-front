@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useInventoryContext } from "../../../shared/useInventoryContext";
 
 /**
  * Hook para gestionar movimientos de inventario
@@ -10,16 +11,19 @@ import { useModuleChannel } from "../../../sistema/useEcho";
  */
 export const useInventoryMovements = () => {
   const [movements, setMovements] = useState([]);
+  const [accessibleEntities, setAccessibleEntities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Headers de contexto para logging del backend
-  const getContextHeaders = (submodule = "movimientos") => ({
-    "X-Enterprise-Slug": "splendidfarms",
-    "X-Application-Slug": "inventario",
-    "X-Module-Slug": "operaciones",
-    "X-Submodule-Slug": submodule,
-  });
+  const {
+    getBaseUrl,
+    getContextHeaders: makeHeaders,
+    getChannelConfig,
+  } = useInventoryContext();
+
+  const BASE_URL = getBaseUrl("operaciones", "movimientos");
+  const getContextHeaders = (submodule = "movimientos") =>
+    makeHeaders("operaciones", submodule);
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -57,13 +61,8 @@ export const useInventoryMovements = () => {
     }
   }, []);
 
-  // Suscribirse a eventos del modulo inventario/operaciones
   useModuleChannel(
-    {
-      enterprise: "splendidfarms",
-      application: "inventario",
-      module: "operaciones",
-    },
+    getChannelConfig("operaciones"),
     "movement.updated",
     handleRealtimeEvent,
   );
@@ -74,7 +73,7 @@ export const useInventoryMovements = () => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/inventario/operaciones/movimientos${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `${BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const data = await fetchAPI(endpoint, { headers: getContextHeaders() });
       const movementsData = data.data?.data || data.data || [];
@@ -92,10 +91,9 @@ export const useInventoryMovements = () => {
 
   const fetchMovement = useCallback(async (id) => {
     try {
-      const data = await fetchAPI(
-        `/splendidfarms/inventario/operaciones/movimientos/${id}`,
-        { headers: getContextHeaders() },
-      );
+      const data = await fetchAPI(`${BASE_URL}/${id}`, {
+        headers: getContextHeaders(),
+      });
       return data.data || data;
     } catch (err) {
       console.error("Error al cargar movimiento:", err);
@@ -105,14 +103,11 @@ export const useInventoryMovements = () => {
 
   const createMovement = useCallback(
     async (movementData, submodule = "movimientos") => {
-      const data = await fetchAPI(
-        "/splendidfarms/inventario/operaciones/movimientos",
-        {
-          method: "POST",
-          headers: getContextHeaders(submodule),
-          body: JSON.stringify(movementData),
-        },
-      );
+      const data = await fetchAPI(BASE_URL, {
+        method: "POST",
+        headers: getContextHeaders(submodule),
+        body: JSON.stringify(movementData),
+      });
 
       if (data.data && !data.broadcasted) {
         setMovements((prev) => [data.data, ...prev]);
@@ -124,14 +119,11 @@ export const useInventoryMovements = () => {
   );
 
   const updateMovement = useCallback(async (id, movementData) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/operaciones/movimientos/${id}`,
-      {
-        method: "PUT",
-        headers: getContextHeaders(),
-        body: JSON.stringify(movementData),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "PUT",
+      headers: getContextHeaders(),
+      body: JSON.stringify(movementData),
+    });
 
     if (data.data && !data.broadcasted) {
       setMovements((prev) =>
@@ -143,13 +135,10 @@ export const useInventoryMovements = () => {
   }, []);
 
   const deleteMovement = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/operaciones/movimientos/${id}`,
-      {
-        method: "DELETE",
-        headers: getContextHeaders(),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}`, {
+      method: "DELETE",
+      headers: getContextHeaders(),
+    });
 
     if (!data.broadcasted) {
       setMovements((prev) => prev.filter((m) => m.id !== id));
@@ -159,13 +148,10 @@ export const useInventoryMovements = () => {
   }, []);
 
   const approveMovement = useCallback(async (id) => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/operaciones/movimientos/${id}/approve`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}/approve`, {
+      method: "POST",
+      headers: getContextHeaders(),
+    });
 
     if (data.data && !data.broadcasted) {
       setMovements((prev) =>
@@ -179,14 +165,11 @@ export const useInventoryMovements = () => {
   }, []);
 
   const cancelMovement = useCallback(async (id, reason = "") => {
-    const data = await fetchAPI(
-      `/splendidfarms/inventario/operaciones/movimientos/${id}/cancel`,
-      {
-        method: "POST",
-        headers: getContextHeaders(),
-        body: JSON.stringify({ reason }),
-      },
-    );
+    const data = await fetchAPI(`${BASE_URL}/${id}/cancel`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ reason }),
+    });
 
     if (data.data && !data.broadcasted) {
       setMovements((prev) =>
@@ -220,8 +203,41 @@ export const useInventoryMovements = () => {
     [fetchMovements],
   );
 
+  /**
+   * Cargar entidades accesibles para selects de origen/destino
+   */
+  const fetchAccessibleEntities = useCallback(async () => {
+    try {
+      const url = getBaseUrl("operaciones", "entidades-accesibles");
+      const data = await fetchAPI(url, { headers: getContextHeaders() });
+      const entitiesData = data.data || [];
+      setAccessibleEntities(entitiesData);
+      return entitiesData;
+    } catch (err) {
+      console.error("Error al cargar entidades accesibles:", err);
+      return [];
+    }
+  }, []);
+
+  /**
+   * Consultar stock de una entidad específica
+   */
+  const fetchEntityStock = useCallback(async (entityId, params = {}) => {
+    try {
+      const queryString = new URLSearchParams(params).toString();
+      const url = getBaseUrl("operaciones", `entidades/${entityId}/stock`);
+      const endpoint = `${url}${queryString ? `?${queryString}` : ""}`;
+      const data = await fetchAPI(endpoint, { headers: getContextHeaders() });
+      return data.data || [];
+    } catch (err) {
+      console.error("Error al consultar stock:", err);
+      throw err;
+    }
+  }, []);
+
   return {
     movements,
+    accessibleEntities,
     loading,
     error,
     fetchMovements,
@@ -235,6 +251,8 @@ export const useInventoryMovements = () => {
     fetchExits,
     fetchTransfers,
     fetchAdjustments,
+    fetchAccessibleEntities,
+    fetchEntityStock,
   };
 };
 
