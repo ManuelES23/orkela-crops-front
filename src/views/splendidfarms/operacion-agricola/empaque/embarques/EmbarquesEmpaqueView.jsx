@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo, Fragment } from "react";
+﻿import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -20,10 +20,17 @@ import {
   MapPin,
   Thermometer,
   Hash,
+  QrCode,
+  ScanLine,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
 } from "lucide-react";
 import {
   useEmbarquesEmpaque,
   useConsignatarios,
+  usePreEmbarques,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
@@ -416,6 +423,443 @@ const PalletPickerModal = ({
             Cancelar
           </button>
         </div>
+      </motion.div>
+    </div>
+  );
+};
+/* ======= PRE-EMBARQUE SCANNER MODAL ======= */
+const preEmbarqueStatusConfig = {
+  abierto: {
+    label: "Abierto",
+    bg: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+  },
+  completado: {
+    label: "Completado",
+    bg: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+  },
+  cancelado: {
+    label: "Cancelado",
+    bg: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
+  },
+};
+
+const PreEmbarqueScannerModal = ({
+  isOpen,
+  preEmbarqueId,
+  onClose,
+  hookRef,
+  onCreated,
+}) => {
+  const [qrInput, setQrInput] = useState("");
+  const [preEmbarque, setPreEmbarque] = useState(null);
+  const [loadingData, setLoadingData] = useState(false);
+  const [scanLog, setScanLog] = useState([]);
+  const inputRef = useRef(null);
+
+  // Setup phase state (when no preEmbarqueId)
+  const [setupForm, setSetupForm] = useState({ espaciosCaja: 22, observaciones: "" });
+  const [creating, setCreating] = useState(false);
+  const [activeId, setActiveId] = useState(preEmbarqueId);
+
+  const isSetupPhase = !activeId;
+
+  const loadData = useCallback(async () => {
+    const idToLoad = activeId;
+    if (!idToLoad) return;
+    setLoadingData(true);
+    try {
+      const data = await hookRef.current.fetchPreEmbarque(idToLoad);
+      setPreEmbarque(data);
+    } catch (err) {
+      console.error("Error al cargar pre-embarque:", err);
+    } finally {
+      setLoadingData(false);
+    }
+  }, [activeId, hookRef]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveId(preEmbarqueId);
+      setScanLog([]);
+      setSetupForm({ espaciosCaja: 22, observaciones: "" });
+      setCreating(false);
+    }
+    if (!isOpen) {
+      setPreEmbarque(null);
+      setQrInput("");
+      setActiveId(null);
+    }
+  }, [isOpen, preEmbarqueId]);
+
+  useEffect(() => {
+    if (isOpen && activeId) {
+      loadData();
+    }
+  }, [isOpen, activeId, loadData]);
+
+  useEffect(() => {
+    if (isOpen && !loadingData && !isSetupPhase) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen, loadingData, isSetupPhase]);
+
+  const handleCreate = async () => {
+    setCreating(true);
+    try {
+      const result = await hookRef.current.createPreEmbarque(setupForm);
+      if (result?.data) {
+        setActiveId(result.data.id);
+        onCreated?.();
+      }
+    } catch (err) {
+      console.error("Error al crear pre-embarque:", err);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const { posiciones, pallets } = useMemo(() => {
+    if (!preEmbarque?.detalles)
+      return { posiciones: new Map(), pallets: [] };
+    const pos = new Map();
+    const pals = [];
+    preEmbarque.detalles.forEach((d) => {
+      const prod = d.produccion;
+      if (prod) {
+        const prodId = prod.id || d.produccionId;
+        pos.set(prodId, d.posicionCarga);
+        pals.push(prod);
+      }
+    });
+    return { posiciones: pos, pallets: pals };
+  }, [preEmbarque]);
+
+  const handleScan = async (e) => {
+    e.preventDefault();
+    const code = qrInput.trim();
+    if (!code || !activeId) return;
+    setQrInput("");
+
+    try {
+      const result = await hookRef.current.scanPallet(activeId, code);
+      const palletName =
+        result.data?.pallet?.numeroPallet ||
+        result.data?.pallet?.numero_pallet ||
+        "";
+      setScanLog((prev) => [
+        {
+          time: new Date(),
+          success: true,
+          message: result.message,
+          pallet: palletName,
+          position: result.data?.posicion,
+        },
+        ...prev,
+      ]);
+      await loadData();
+    } catch (err) {
+      setScanLog((prev) => [
+        {
+          time: new Date(),
+          success: false,
+          message: err.message || "Error al escanear",
+          qr: code,
+        },
+        ...prev,
+      ]);
+    }
+
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const handleRemove = async (produccionId) => {
+    if (!activeId) return;
+    try {
+      await hookRef.current.removePallet(activeId, produccionId);
+      await loadData();
+    } catch (err) {
+      console.error("Error al remover pallet:", err);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const totalEscaneados = preEmbarque?.detalles?.length || 0;
+  const totalEspacios = preEmbarque?.espaciosCaja || 22;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full h-[97vh] max-w-[98vw] flex flex-col overflow-hidden'
+      >
+        {/* Header */}
+        <div className='p-5 border-b border-gray-100 dark:border-gray-700 bg-linear-to-r from-purple-50/80 to-indigo-50/50 dark:from-gray-800 dark:to-gray-750'>
+          <div className='flex items-center justify-between'>
+            <div className='flex items-center gap-3'>
+              <div className='p-2 bg-purple-100 dark:bg-purple-900/40 rounded-lg'>
+                <QrCode className='w-6 h-6 text-purple-600 dark:text-purple-400' />
+              </div>
+              <div>
+                <h2 className='text-xl font-bold text-gray-800 dark:text-white'>
+                  Escaner Pre-Embarque
+                </h2>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                  {isSetupPhase
+                    ? "Configura el pre-embarque antes de escanear"
+                    : `${preEmbarque?.folioPreEmbarque || "Cargando..."} · ${totalEscaneados} de ${totalEspacios} posiciones`}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+            >
+              <X className='w-5 h-5' />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className='flex-1 overflow-y-auto p-6 min-h-0 space-y-5'>
+          {/* SETUP PHASE - configure before creating */}
+          {isSetupPhase ? (
+            <motion.div
+              key='setup'
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className='max-w-lg mx-auto space-y-6 py-8'
+            >
+              <div className='text-center mb-6'>
+                <div className='w-16 h-16 bg-purple-100 dark:bg-purple-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4'>
+                  <QrCode className='w-8 h-8 text-purple-600 dark:text-purple-400' />
+                </div>
+                <h3 className='text-lg font-bold text-gray-800 dark:text-white'>
+                  Configurar Pre-Embarque
+                </h3>
+                <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
+                  Define los espacios del trailer antes de empezar a escanear
+                </p>
+              </div>
+
+              <div className='space-y-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Espacios en Caja (trailer)
+                  </label>
+                  <input
+                    type='number'
+                    min='1'
+                    max='50'
+                    value={setupForm.espaciosCaja}
+                    onChange={(e) =>
+                      setSetupForm((f) => ({
+                        ...f,
+                        espaciosCaja: parseInt(e.target.value) || 22,
+                      }))
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-purple-500 transition-colors'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Observaciones (opcional)
+                  </label>
+                  <textarea
+                    value={setupForm.observaciones}
+                    onChange={(e) =>
+                      setSetupForm((f) => ({
+                        ...f,
+                        observaciones: e.target.value,
+                      }))
+                    }
+                    rows={3}
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-purple-500 transition-colors resize-none'
+                    placeholder='Notas sobre este pre-embarque...'
+                  />
+                </div>
+              </div>
+
+              <div className='flex gap-3 pt-2'>
+                <button
+                  onClick={onClose}
+                  className='flex-1 px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleCreate}
+                  disabled={creating}
+                  className='flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-linear-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-purple-600/20'
+                >
+                  {creating ? (
+                    "Creando..."
+                  ) : (
+                    <>
+                      <ScanLine className='w-4 h-4' /> Crear y Escanear
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          ) : loadingData && !preEmbarque ? (
+            <div className='flex items-center justify-center py-16'>
+              <div className='text-center'>
+                <div className='animate-spin w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-3' />
+                <span className='text-gray-400'>Cargando pre-embarque...</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* QR Input */}
+              <form onSubmit={handleScan} className='max-w-2xl mx-auto'>
+                <div className='flex gap-3'>
+                  <div className='flex-1 relative'>
+                    <ScanLine className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-400' />
+                    <input
+                      ref={inputRef}
+                      value={qrInput}
+                      onChange={(e) => setQrInput(e.target.value)}
+                      placeholder='Escanear QR del pallet o escribir codigo...'
+                      className='w-full pl-11 pr-4 py-3 border-2 border-purple-300 dark:border-purple-600 dark:bg-gray-700 dark:text-white rounded-xl text-base font-mono focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors'
+                      autoFocus
+                      disabled={
+                        totalEscaneados >= totalEspacios ||
+                        preEmbarque?.status !== "abierto"
+                      }
+                    />
+                  </div>
+                  <button
+                    type='submit'
+                    disabled={
+                      !qrInput.trim() ||
+                      hookRef.current?.scanning ||
+                      totalEscaneados >= totalEspacios
+                    }
+                    className='px-6 py-3 bg-linear-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-xl transition-all font-medium disabled:opacity-50 shadow-lg shadow-purple-600/20 flex items-center gap-2'
+                  >
+                    <QrCode className='w-5 h-5' /> Escanear
+                  </button>
+                </div>
+                {totalEscaneados >= totalEspacios && (
+                  <p className='text-sm text-amber-600 dark:text-amber-400 mt-2 text-center font-medium'>
+                    Pre-embarque lleno — No hay mas posiciones disponibles
+                  </p>
+                )}
+              </form>
+
+              {/* Scan Log */}
+              {scanLog.length > 0 && (
+                <div className='max-w-2xl mx-auto'>
+                  <h4 className='text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2'>
+                    Historial de escaneo
+                  </h4>
+                  <div className='max-h-32 overflow-y-auto space-y-1'>
+                    {scanLog.map((log, i) => (
+                      <div
+                        key={i}
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${
+                          log.success
+                            ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300"
+                            : "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300"
+                        }`}
+                      >
+                        {log.success ? (
+                          <CheckCircle2 className='w-4 h-4 flex-shrink-0' />
+                        ) : (
+                          <XCircle className='w-4 h-4 flex-shrink-0' />
+                        )}
+                        <span className='text-xs font-mono text-gray-400 dark:text-gray-500'>
+                          {log.time.toLocaleTimeString()}
+                        </span>
+                        <span className='flex-1 truncate'>{log.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Truck Croquis */}
+              <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-5'>
+                <TruckCroquis
+                  espacios={totalEspacios}
+                  posiciones={posiciones}
+                  pallets={pallets}
+                  onClickSpace={null}
+                  onRemovePallet={handleRemove}
+                />
+              </div>
+
+              {/* Scanned pallets summary */}
+              {posiciones.size > 0 && (
+                <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden'>
+                  <div className='px-4 py-2.5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/30 flex items-center justify-between'>
+                    <h4 className='text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider'>
+                      Pallets Escaneados
+                    </h4>
+                    <span className='text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full font-medium'>
+                      {posiciones.size}
+                    </span>
+                  </div>
+                  <div className='max-h-32 overflow-y-auto'>
+                    <div className='flex flex-wrap gap-2 p-3'>
+                      {[...posiciones.entries()]
+                        .sort((a, b) => a[1] - b[1])
+                        .map(([prodId, pos]) => {
+                          const p = pallets.find((x) => x.id === prodId);
+                          if (!p) return null;
+                          return (
+                            <div
+                              key={prodId}
+                              className='flex items-center gap-2 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800/40 rounded-lg px-3 py-1.5 text-xs'
+                            >
+                              <span className='font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-800/40 px-1.5 py-0.5 rounded'>
+                                P{pos}
+                              </span>
+                              <span className='font-mono font-semibold text-gray-700 dark:text-gray-300'>
+                                {p.numeroPallet}
+                              </span>
+                              <span className='text-gray-500 dark:text-gray-400 hidden sm:inline'>
+                                {getVariedad(p)}
+                              </span>
+                              <button
+                                type='button'
+                                onClick={() => handleRemove(prodId)}
+                                className='ml-1 p-0.5 text-red-400 hover:text-red-600 rounded transition-colors'
+                                title='Quitar'
+                              >
+                                <X className='w-3 h-3' />
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer - only when scanning */}
+        {!isSetupPhase && (
+          <div className='flex items-center justify-between p-5 border-t border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-700/50'>
+            <div className='text-sm text-gray-500 dark:text-gray-400'>
+              <span className='font-medium'>
+                {totalEscaneados}
+              </span>{" "}
+              pallets escaneados
+            </div>
+            <button
+              onClick={onClose}
+              className='px-6 py-2.5 bg-linear-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-lg transition-all font-medium shadow-lg shadow-purple-600/20'
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
       </motion.div>
     </div>
   );
@@ -1701,7 +2145,7 @@ const EmbarquesEmpaqueView = () => {
   const { empaqueActivo } = useEmpaqueOA();
   const { temporadaActiva } = useTemporadaOA();
   const alert = useAlert();
-  const { confirmDelete } = useConfirm();
+  const { confirmDelete, confirmAction } = useConfirm();
 
   const entityId = empaqueActivo?.id;
   const temporadaId = temporadaActiva?.id;
@@ -1721,9 +2165,33 @@ const EmbarquesEmpaqueView = () => {
     createConsignatario,
   } = useConsignatarios();
 
+  const preEmbarquesHook = usePreEmbarques(temporadaId, entityId);
+  const {
+    preEmbarques,
+    loading: loadingPre,
+    fetchPreEmbarques,
+    createPreEmbarque,
+    deletePreEmbarque,
+  } = preEmbarquesHook;
+
+  // Keep a ref to hook for scanner modal
+  const hookRef = useRef(preEmbarquesHook);
+  hookRef.current = preEmbarquesHook;
+
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+
+  // Pre-embarque state
+  const [activeTab, setActiveTab] = useState("embarques");
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannerPreEmbarqueId, setScannerPreEmbarqueId] = useState(null);
+
+  useEffect(() => {
+    if (activeTab === "preembarques" && entityId && temporadaId) {
+      fetchPreEmbarques();
+    }
+  }, [activeTab, entityId, temporadaId, fetchPreEmbarques]);
 
   const filtered = useMemo(() => {
     if (!search) return embarques;
@@ -1761,6 +2229,51 @@ const EmbarquesEmpaqueView = () => {
     }
   };
 
+  const handleCreatePreEmbarque = () => {
+    setScannerPreEmbarqueId(null);
+    setShowScanner(true);
+  };
+
+  const handleOpenScanner = (preEmbarqueId) => {
+    setScannerPreEmbarqueId(preEmbarqueId);
+    setShowScanner(true);
+  };
+
+  const handleCloseScanner = () => {
+    setShowScanner(false);
+    setScannerPreEmbarqueId(null);
+    fetchPreEmbarques();
+  };
+
+  const handleDeletePreEmbarque = async (id) => {
+    const ok = await confirmDelete("¿Cancelar este pre-embarque?");
+    if (!ok) return;
+    try {
+      await deletePreEmbarque(id);
+      alert.success("Pre-embarque cancelado");
+      fetchPreEmbarques();
+    } catch (err) {
+      alert.error(err.message || "Error al cancelar");
+    }
+  };
+
+  const handleCompletarPreEmbarque = async (preEmb) => {
+    try {
+      const datos = await preEmbarquesHook.convertirDatos(preEmb.id);
+      if (!datos) return;
+      // Mark as completed and open embarque form
+      await preEmbarquesHook.completarPreEmbarque(preEmb.id);
+      fetchPreEmbarques();
+      // Open embarque form with pre-filled data
+      setShowModal(true);
+      alert.success(
+        `Pre-embarque ${preEmb.folioPreEmbarque} completado. Ahora completa los datos del embarque.`,
+      );
+    } catch (err) {
+      alert.error(err.message || "Error al completar pre-embarque");
+    }
+  };
+
   if (!entityId) {
     return (
       <div className='flex flex-col items-center justify-center h-64 text-gray-400'>
@@ -1783,30 +2296,68 @@ const EmbarquesEmpaqueView = () => {
               Embarques
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              {filtered.length} embarques registrados
+              {activeTab === "embarques"
+                ? `${filtered.length} embarques registrados`
+                : `${preEmbarques.length} pre-embarques`}
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' /> Nuevo Embarque
-        </button>
+        <div className='flex items-center gap-3'>
+          {activeTab === "preembarques" && (
+            <button
+              onClick={handleCreatePreEmbarque}
+              className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-xl shadow-lg shadow-purple-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+            >
+              <QrCode className='w-5 h-5' /> Nuevo Pre-Embarque
+            </button>
+          )}
+          {activeTab === "embarques" && (
+            <button
+              onClick={() => setShowModal(true)}
+              className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+            >
+              <Plus className='w-5 h-5' /> Nuevo Embarque
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* SEARCH */}
-      <div className='relative max-w-md'>
-        <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder='Buscar por folio, manifiesto, cliente...'
-          className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
-        />
+      {/* TABS */}
+      <div className='flex gap-1 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl max-w-md'>
+        {[
+          { key: "embarques", label: "Embarques", icon: Truck },
+          { key: "preembarques", label: "Pre-Embarques", icon: QrCode },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              activeTab === tab.key
+                ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm"
+                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+            }`}
+          >
+            <tab.icon className='w-4 h-4' /> {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* TABLE */}
+      {/* SEARCH - only for embarques */}
+      {activeTab === "embarques" && (
+        <div className='relative max-w-md'>
+          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder='Buscar por folio, manifiesto, cliente...'
+            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+          />
+        </div>
+      )}
+
+      {/* TABLE - EMBARQUES */}
+      {activeTab === "embarques" && (
+        <>
       {loading ? (
         <div className='text-center py-16 text-gray-400'>
           <div className='w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3' />
@@ -1978,8 +2529,129 @@ const EmbarquesEmpaqueView = () => {
           </div>
         </Card>
       )}
+        </>
+      )}
 
-      {/* MODAL */}
+      {/* PRE-EMBARQUES LIST */}
+      {activeTab === "preembarques" && (
+        <>
+          {loadingPre ? (
+            <div className='text-center py-16 text-gray-400'>
+              <div className='w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3' />
+              Cargando pre-embarques...
+            </div>
+          ) : preEmbarques.length === 0 ? (
+            <Card className='p-12'>
+              <div className='text-center text-gray-400'>
+                <QrCode className='w-12 h-12 mx-auto mb-3 opacity-40' />
+                <p className='font-medium'>No hay pre-embarques</p>
+                <p className='text-sm mt-1'>
+                  Crea uno para escanear pallets con QR
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+              {preEmbarques.map((pe) => {
+                const sc =
+                  preEmbarqueStatusConfig[pe.status] ||
+                  preEmbarqueStatusConfig.abierto;
+                const escaneados = pe.detallesCount || pe.detalles?.length || 0;
+                const pct =
+                  pe.espaciosCaja > 0
+                    ? Math.round((escaneados / pe.espaciosCaja) * 100)
+                    : 0;
+                return (
+                  <motion.div
+                    key={pe.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                  >
+                    <Card className='p-5 hover:shadow-lg transition-shadow'>
+                      <div className='flex items-start justify-between mb-3'>
+                        <div>
+                          <h3 className='font-bold text-gray-800 dark:text-white text-lg'>
+                            {pe.folioPreEmbarque}
+                          </h3>
+                          <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                            {new Date(pe.createdAt).toLocaleDateString()} ·{" "}
+                            {pe.creator?.name || ""}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
+                        >
+                          {sc.label}
+                        </span>
+                      </div>
+
+                      {/* Progress */}
+                      <div className='mb-4'>
+                        <div className='flex items-center justify-between text-sm mb-1'>
+                          <span className='text-gray-500 dark:text-gray-400'>
+                            {escaneados} / {pe.espaciosCaja} pallets
+                          </span>
+                          <span className='font-bold text-gray-700 dark:text-gray-300'>
+                            {pct}%
+                          </span>
+                        </div>
+                        <div className='h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden'>
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              pct >= 80
+                                ? "bg-green-500"
+                                : pct >= 50
+                                  ? "bg-blue-500"
+                                  : "bg-purple-500"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className='flex items-center gap-2'>
+                        {pe.status === "abierto" && (
+                          <>
+                            <button
+                              onClick={() => handleOpenScanner(pe.id)}
+                              className='flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors text-sm font-medium'
+                            >
+                              <ScanLine className='w-4 h-4' /> Escanear
+                            </button>
+                            {escaneados > 0 && (
+                              <button
+                                onClick={() => handleCompletarPreEmbarque(pe)}
+                                className='flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors text-sm font-medium'
+                              >
+                                <ArrowRight className='w-4 h-4' /> Completar
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDeletePreEmbarque(pe.id)}
+                              className='p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                              title='Cancelar pre-embarque'
+                            >
+                              <Trash2 className='w-4 h-4' />
+                            </button>
+                          </>
+                        )}
+                        {pe.status === "completado" && (
+                          <span className='text-sm text-green-600 dark:text-green-400 flex items-center gap-1'>
+                            <Check className='w-4 h-4' /> Convertido a embarque
+                          </span>
+                        )}
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* EMBARQUE MODAL */}
       <AnimatePresence>
         {showModal && (
           <EmbarqueFormModal
@@ -1992,6 +2664,19 @@ const EmbarquesEmpaqueView = () => {
             consignatarios={consignatarios}
             onLoadConsignatarios={fetchConsignatarios}
             onCreateConsignatario={createConsignatario}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* PRE-EMBARQUE SCANNER MODAL */}
+      <AnimatePresence>
+        {showScanner && (
+          <PreEmbarqueScannerModal
+            isOpen={showScanner}
+            preEmbarqueId={scannerPreEmbarqueId}
+            onClose={handleCloseScanner}
+            hookRef={hookRef}
+            onCreated={fetchPreEmbarques}
           />
         )}
       </AnimatePresence>
