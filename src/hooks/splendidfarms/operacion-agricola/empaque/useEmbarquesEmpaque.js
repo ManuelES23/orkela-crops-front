@@ -12,7 +12,9 @@ const contextHeaders = {
 
 export const useEmbarquesEmpaque = (temporadaId, entityId) => {
   const [embarques, setEmbarques] = useState([]);
+  const [palletsDisponibles, setPalletsDisponibles] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingPallets, setLoadingPallets] = useState(false);
 
   const fetchEmbarques = useCallback(async () => {
     if (!temporadaId) return;
@@ -32,17 +34,35 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
     }
   }, [temporadaId, entityId]);
 
+  const fetchPalletsDisponibles = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      setLoadingPallets(true);
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/pallets-disponibles?${params}`, {
+        headers: contextHeaders,
+      });
+      setPalletsDisponibles(data.data || []);
+    } catch (err) {
+      console.error("Error cargando pallets disponibles:", err);
+      setPalletsDisponibles([]);
+    } finally {
+      setLoadingPallets(false);
+    }
+  }, [temporadaId, entityId]);
+
   const createEmbarque = useCallback(
     async (formData) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
-        body: JSON.stringify({ ...formData, temporadaId }),
+        body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchEmbarques();
       return data;
     },
-    [temporadaId, fetchEmbarques],
+    [temporadaId, entityId, fetchEmbarques],
   );
 
   const updateEmbarque = useCallback(
@@ -75,8 +95,11 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
 
   return {
     embarques,
+    palletsDisponibles,
     loading,
+    loadingPallets,
     fetchEmbarques,
+    fetchPalletsDisponibles,
     createEmbarque,
     updateEmbarque,
     deleteEmbarque,

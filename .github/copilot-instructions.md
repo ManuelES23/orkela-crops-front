@@ -1,5 +1,19 @@
 # SENTINEL 3.0 Frontend - Copilot Instructions
 
+## Regla Obligatoria: Verificación Post-Cambio
+
+**Después de CADA cambio de código, SIEMPRE ejecutar verificación:**
+
+```bash
+# Verificar que el build compila sin errores
+npm run build
+```
+
+- Si hay errores de build, **corregirlos inmediatamente** antes de responder al usuario.
+- Si el build falla por imports rotos, variables no definidas, JSX inválido, etc., arreglar hasta que compile limpio.
+- También usar `get_errors` del IDE para detectar errores de lint/tipo en los archivos modificados.
+- NO dar por terminado un cambio sin haber validado que `npm run build` pasa exitosamente.
+
 ## Arquitectura
 
 Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → Submódulo**. React 19 + Vite 7 + TailwindCSS 4, conecta a backend Laravel 12 + Sanctum.
@@ -9,9 +23,9 @@ Sistema multi-tenant con jerarquía: **Empresa → Aplicación → Módulo → S
 | Recurso     | Cantidad |
 | ----------- | -------- |
 | Contextos   | 7        |
-| Hooks       | 97+      |
-| Vistas      | 60+      |
-| Componentes | 30+      |
+| Hooks       | 107+     |
+| Vistas      | 89+      |
+| Componentes | 57+      |
 
 ## Patrones Críticos
 
@@ -242,6 +256,15 @@ import {
 
 // Todos filtran por entityId (planta empacadora)
 // Todos incluyen contextHeaders con X-Enterprise-Slug, etc.
+
+// useProduccionEmpaque incluye Cuarto Frío:
+const {
+  producciones,
+  loading,
+  toggleCuartoFrio,      // (id) => toggle en_cuarto_frio individual
+  toggleCuartoFrioMasivo, // (ids[], enCuartoFrio) => toggle masivo
+  // ... CRUD habitual
+} = useProduccionEmpaque(entityId);
 ```
 
 ## Contextos Disponibles
@@ -350,34 +373,40 @@ useVacationChannel("grupoesplendido", (event) => {
 | `/api/splendidfarms/operacion-agricola/*` | Operación agrícola + cosecha + empaque    |
 | `/api/checador/*`                         | Checador público (sin auth)               |
 
-## Vistas Implementadas (60+)
+## Vistas Implementadas (89+)
 
 ### Sistema
 
 - **ProfileView** - Perfil con tabs: info personal, pendientes, vacaciones, seguridad
 
+### Admin
+
+- Dashboard, Enterprises, Applications, Modules, Submodules, Users, Permissions
+- **EntityAccess** - Acceso cruzado de entidades entre empresas (compartir bodegas/plantas)
+- ApprovalConfig, SubmodulePermissionTypes, Settings, Logs
+
 ### Splendid Farms - Administración
 
-- Agricola: cultivos, ciclos-agrícolas, temporadas, variedades, tipos-variedad, productores, zonas-cultivo, lotes
+- Agrícola: cultivos, ciclos-agrícolas, temporadas, variedades, tipos-variedad, productores, zonas-cultivo, lotes, calibres
 - Organización: sucursales, tipos-entidades, entidades, áreas
-- Catálogos: proveedores
+- Catálogos: proveedores, convenios-compra, liquidaciones, tablero-productores
 
 ### Splendid Farms - Inventario
 
-- Catálogos: categorías (tree), artículos (con marca FK y quick-create), recetas (BOM), tipos-carga
-- Operaciones: entradas, salidas, transferencias, ajustes, movimientos
+- Catálogos: categorías (tree), artículos (con marca FK y quick-create), recetas (BOM), tipos-carga, tipos-movimiento
+- Operaciones: entradas, salidas, transferencias (con entidades accesibles cross-enterprise), ajustes, movimientos
 - Compras: órdenes de compra (flujo estados), recepciones
 - Reportes: stock, movimientos, valorizado
 
 ### Splendid Farms - Contabilidad
 
-- CxP: cuentas por pagar
+- CxP: cuentas por pagar (pagos + aplicaciones)
 
 ### Splendid Farms - Operación Agrícola
 
-- Agrícola: productores, zonas-cultivo, lotes, etapas, plan-siembra, visitas-campo, aplicaciones, requisiciones, costeo
+- Agrícola: productores, zonas-cultivo, lotes, etapas, plan-siembra, visitas-campo, aplicaciones, requisiciones, costeo, diagnóstico IA
 - Cosecha: salidas-campo, cierres-cosecha, ventas-cosecha, calidad
-- **Empaque (7 fases)**: recepciones, proceso, producción, rezaga, embarques, venta-rezaga, calidad
+- **Empaque (7 fases)**: recepciones, proceso, producción (+ cuarto frío con toggle y tabla exportable), rezaga, embarques, venta-rezaga, calidad
 
 ### Grupo Espléndido - RH
 
@@ -393,6 +422,130 @@ npm run dev          # Servidor Vite :5173
 npm run build        # Producción
 npm run lint         # ESLint
 ```
+
+## Skills Disponibles
+
+| Skill | Archivo | Uso |
+|-------|---------|-----|
+| Frontend Design Quality | `.github/skills/frontend-design-quality/SKILL.md` | Patrones UI, accesibilidad, dark mode, animaciones |
+| React View Workflow | `.github/skills/react-view-workflow/SKILL.md` | Crear vistas y hooks CRUD completos paso a paso |
+
+## Estándares de Calidad Visual
+
+### Reglas de Diseño (Obligatorias)
+
+```jsx
+// ✅ SIEMPRE dark mode en todos los elementos
+// bg-white dark:bg-gray-800 | text-gray-900 dark:text-white
+// border-gray-200 dark:border-gray-700
+
+// ✅ SIEMPRE responsive mobile-first
+// grid-cols-1 sm:grid-cols-2 lg:grid-cols-3
+
+// ✅ SIEMPRE estados vacíos con ícono + CTA
+// ✅ SIEMPRE loading states (LoadingScreen o skeleton)
+// ✅ SIEMPRE hover/focus states en elementos interactivos
+// ✅ SIEMPRE animaciones con framer-motion (no CSS transitions abruptas)
+
+// ❌ NUNCA olvidar variantes dark: en componentes nuevos
+// ❌ NUNCA usar window.confirm() → usar useConfirm()
+// ❌ NUNCA usar alert() → usar useAlert()
+// ❌ NUNCA usar emojis en UI → usar iconos lucide-react
+```
+
+### Paleta de Colores Estándar
+
+```jsx
+// Acciones principales:     blue-600 / hover:blue-700
+// Éxito/Confirmar:          emerald-600 / hover:emerald-700
+// Peligro/Eliminar:         red-600 / hover:red-700
+// Advertencia:              amber-500 / hover:amber-600
+// Fondos página:            bg-gray-50 dark:bg-gray-900
+// Fondos tarjeta:           bg-white dark:bg-gray-800
+// Bordes:                   border-gray-200 dark:border-gray-700
+// Focus rings:              focus:ring-2 focus:ring-blue-500
+```
+
+### Componentes de Tabla Estándar
+
+```jsx
+// ✅ Headers: text-xs font-semibold uppercase tracking-wider
+// ✅ Celdas: text-sm con hover:bg-gray-50 dark:hover:bg-gray-700/50
+// ✅ Contenedor: overflow-x-auto rounded-xl border
+// ✅ Acciones: iconos Edit + Trash2 con hover coloreado
+```
+
+### Formularios en Modales
+
+```jsx
+// ✅ Labels: text-sm font-medium text-gray-700 dark:text-gray-300
+// ✅ Inputs: rounded-lg focus:ring-2 focus:ring-blue-500
+// ✅ Grid: grid-cols-1 md:grid-cols-2 gap-4
+// ✅ Footer: flex justify-end gap-3 pt-4 border-t
+// ✅ Botón submit: disabled + texto "Guardando..." durante loading
+```
+
+### Reglas de Accesibilidad
+
+```jsx
+// ✅ SIEMPRE labels asociados a inputs (htmlFor + id)
+// ✅ SIEMPRE aria-label en botones de solo ícono
+// ✅ SIEMPRE title en botones de acción
+// ✅ SIEMPRE focus:outline visible (focus:ring-2)
+// ✅ SIEMPRE alt en imágenes
+```
+
+## Estándares de Código React
+
+### Reglas de Hooks (Obligatorias)
+
+```jsx
+// ✅ SIEMPRE useCallback para funciones pasadas como props o en deps
+// ✅ SIEMPRE headers X- en peticiones API
+// ✅ SIEMPRE manejar errores en try/catch
+// ✅ SIEMPRE limpiar estados al cerrar modales
+
+// ❌ NUNCA actualizar estado local después de CRUD → esperar broadcast
+// ❌ NUNCA hacer fetch sin loading state
+// ❌ NUNCA console.log en producción (usar condicional)
+```
+
+### Reglas de Performance Frontend
+
+```jsx
+// ✅ SIEMPRE lazy loading para vistas (React.lazy + Suspense)
+// ✅ SIEMPRE useMemo/useCallback para cálculos costosos
+// ✅ SIEMPRE keys estables en listas (item.id, no index)
+// ✅ SIEMPRE debounce en búsquedas (300-500ms)
+
+// ❌ NUNCA re-renders innecesarios por estado en componente padre
+// ❌ NUNCA importar la librería completa (import { Search } from 'lucide-react')
+// ❌ NUNCA crear funciones inline en renders costosos
+```
+
+## Checklist de Code Review Frontend
+
+### Diseño Visual
+- [ ] ¿Dark mode completo en todos los elementos?
+- [ ] ¿Responsive: mobile, tablet, desktop?
+- [ ] ¿Empty state con ícono + CTA?
+- [ ] ¿Loading state visible?
+- [ ] ¿Hover/focus states en interactivos?
+- [ ] ¿Colores consistentes con la paleta?
+
+### Código
+- [ ] ¿useCallback en funciones de deps?
+- [ ] ¿Headers X- en peticiones?
+- [ ] ¿useConfirm() en vez de window.confirm()?
+- [ ] ¿useAlert() en vez de alert()?
+- [ ] ¿Errores manejados con try/catch?
+- [ ] ¿Keys estables en listas (no index)?
+
+### Accesibilidad
+- [ ] ¿Labels en formularios (htmlFor)?
+- [ ] ¿aria-label en botones de ícono?
+- [ ] ¿Focus visible (ring)?
+- [ ] ¿Alt en imágenes?
 
 ## Notas Técnicas
 
@@ -426,7 +579,7 @@ src/
 │   ├── splendidfarms/          # Componentes específicos SF
 │   ├── splendidbyporvenir/     # Componentes SxP (placeholder)
 │   └── workspace/              # Layout workspace
-│       ├── ModuleLoader.jsx    # Carga dinámica de módulos (60+ registros)
+        ├── ModuleLoader.jsx    # Carga dinámica de módulos (89+ registros)
 │       └── UserTopbar.jsx      # Topbar con notificaciones
 ├── contexts/
 │   ├── AuthContext.jsx
@@ -438,34 +591,34 @@ src/
 │   └── ThemeContext.jsx
 ├── hooks/
 │   ├── index.js                # Re-exporta todos los hooks
-│   ├── admin/                  # useAdminSchedules, useEnterprises, etc.
+│   ├── admin/                  # useAdminSchedules, useEnterprises, useEntityAccess, etc.
 │   ├── sistema/                # useNotifications, useProfile, useEcho, etc.
 │   ├── workspace/              # useWorkspaceNavigation
 │   ├── grupoesplendido/rh/     # useEmployees, useVacations, etc.
 │   └── splendidfarms/
 │       ├── administration/
-│       │   ├── agricola/       # useCultivos, useTemporadas, etc.
+│       │   ├── agricola/       # useCultivos, useTemporadas, useCalibres, etc.
 │       │   └── organizacion/   # useBranches, useEntities, etc.
 │       ├── inventory/
 │       │   ├── catalogos/      # useBrands, useProducts, useRecipes, etc.
-│       │   ├── operaciones/    # useInventoryMovements
+│       │   ├── operaciones/    # useInventoryMovements (+ entidades accesibles)
 │       │   └── compras/        # usePurchaseOrders, usePurchaseReceipts
 │       └── operacion-agricola/
 │           ├── agricola/       # useVisitasCampo, useRequisiciones, etc.
 │           ├── cosecha/        # useSalidasCampo, useCierresCosecha, etc.
-│           └── empaque/        # 7 hooks de empaque
+│           └── empaque/        # 7 hooks de empaque (+ toggleCuartoFrio)
 ├── services/
 │   ├── api.js                  # fetchAPI con conversión automática
 │   └── echo.js                 # Configuración Laravel Echo
 ├── views/
 │   ├── sistema/ProfileView.jsx
-│   ├── admin/logs/
+│   ├── admin/                  # 11 vistas admin (+ EntityAccess, logs/)
 │   ├── grupoesplendido/rh/     # 9 vistas RH
 │   └── splendidfarms/
-│       ├── administration/     # 13 vistas
-│       ├── inventory/          # 13 vistas
+│       ├── administration/     # 21 vistas
+│       ├── inventory/          # 20 vistas
 │       ├── accounting/         # 1 vista
-│       └── operacion-agricola/ # 20 vistas (agrícola + cosecha + empaque)
+│       └── operacion-agricola/ # 24 vistas (agrícola + cosecha + empaque)
 └── layouts/
     ├── LayoutAdmin.jsx
     └── LayoutUser.jsx
@@ -473,12 +626,18 @@ src/
 
 ## Checklist Nuevos Módulos
 
-1. Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx))
-2. Crear vista en `src/views/{empresa}/{app}/{modulo}/{submodulo}/`
-3. Crear hook CRUD en `src/hooks/{empresa}/{app}/{modulo}/`
-4. Exportar con named export desde `index.js`
-5. Agregar hook de canal si requiere tiempo real
-6. Incluir headers X- en todas las peticiones
-7. Usar `useConfirm()` en lugar de `window.confirm()`
-8. Usar `useAlert()` para notificaciones toast
-9. Booleans en FormData: usar `"1"/"0"`, no `"true"/"false"`
+1. [ ] Registrar en `REGISTERED_MODULES` ([ModuleLoader.jsx](../src/components/workspace/ModuleLoader.jsx))
+2. [ ] Crear vista en `src/views/{empresa}/{app}/{modulo}/{submodulo}/`
+3. [ ] Crear hook CRUD en `src/hooks/{empresa}/{app}/{modulo}/`
+4. [ ] Exportar con named export desde `index.js`
+5. [ ] Agregar hook de canal si requiere tiempo real
+6. [ ] Incluir headers X- en todas las peticiones
+7. [ ] Usar `useConfirm()` en lugar de `window.confirm()`
+8. [ ] Usar `useAlert()` para notificaciones toast
+9. [ ] Booleans en FormData: usar `"1"/"0"`, no `"true"/"false"`
+10. [ ] Dark mode completo en todos los elementos
+11. [ ] Empty state con ícono y CTA
+12. [ ] Loading state con `<LoadingScreen />`
+13. [ ] Responsive (mobile-first)
+14. [ ] Animación de entrada con `motion.div`
+15. [ ] Accesibilidad: labels, aria-labels, focus rings

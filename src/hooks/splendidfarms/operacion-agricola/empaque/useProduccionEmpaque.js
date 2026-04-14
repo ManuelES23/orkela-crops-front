@@ -177,6 +177,31 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     [fetchProducciones],
   );
 
+  const toggleCuartoFrio = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/toggle-cuarto-frio`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const toggleCuartoFrioMasivo = useCallback(
+    async (ids, enCuartoFrio) => {
+      const data = await fetchAPI(`${API_BASE}/toggle-cuarto-frio-masivo`, {
+        method: "POST",
+        body: JSON.stringify({ ids, en_cuarto_frio: enCuartoFrio }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -193,5 +218,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     createProduccion,
     updateProduccion,
     deleteProduccion,
+    toggleCuartoFrio,
+    toggleCuartoFrioMasivo,
   };
 };

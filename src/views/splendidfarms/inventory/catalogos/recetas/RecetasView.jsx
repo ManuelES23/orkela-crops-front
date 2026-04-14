@@ -20,6 +20,7 @@ import {
   Sprout,
   FolderOpen,
   Lock,
+  Copy,
 } from "lucide-react";
 import {
   useRecipes,
@@ -196,6 +197,7 @@ const RecipeFormModal = ({
   isOpen,
   onClose,
   recipe,
+  isTemplate,
   categories,
   products,
   units,
@@ -644,7 +646,7 @@ const RecipeFormModal = ({
           <div className='flex items-center gap-3'>
             <ChefHat className='w-6 h-6 text-white/80' />
             <h2 className='text-xl font-bold text-white'>
-              {recipe ? "Editar Receta" : "Nueva Receta"}
+              {isTemplate ? "Nueva Receta desde Plantilla" : recipe ? "Editar Receta" : "Nueva Receta"}
             </h2>
           </div>
           <p className='text-sm text-white/70 mt-0.5 ml-9'>
@@ -2660,7 +2662,7 @@ const RecipeDetailModal = ({
 
 // ── Componente de tarjeta de receta ─────────────────────────
 
-const RecipeCard = ({ recipe, onView, onEdit, onDelete }) => {
+const RecipeCard = ({ recipe, onView, onEdit, onDelete, onUseTemplate }) => {
   const statusCfg = STATUS_CONFIG[recipe.status] || STATUS_CONFIG.draft;
   const typeCfg = recipe.recipeType
     ? RECIPE_TYPE_CONFIG[recipe.recipeType]
@@ -2776,6 +2778,13 @@ const RecipeCard = ({ recipe, onView, onEdit, onDelete }) => {
           <Eye className='w-4 h-4' />
         </button>
         <button
+          onClick={() => onUseTemplate?.(recipe)}
+          className='p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors'
+          title='Usar como plantilla'
+        >
+          <Copy className='w-4 h-4' />
+        </button>
+        <button
           onClick={() => onEdit(recipe)}
           className='p-1.5 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-colors'
           title='Editar'
@@ -2796,7 +2805,7 @@ const RecipeCard = ({ recipe, onView, onEdit, onDelete }) => {
 
 // ── Grid agrupado por Cultivo / Variedad ────────────────────
 
-const RecipeGroupedGrid = ({ recipes, onView, onEdit, onDelete }) => {
+const RecipeGroupedGrid = ({ recipes, onView, onEdit, onDelete, onUseTemplate }) => {
   const [collapsedGroups, setCollapsedGroups] = useState({});
 
   const toggleGroup = (key) =>
@@ -2890,6 +2899,7 @@ const RecipeGroupedGrid = ({ recipes, onView, onEdit, onDelete }) => {
                     onView={onView}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onUseTemplate={onUseTemplate}
                   />
                 ))}
               </div>
@@ -2936,6 +2946,7 @@ const RecetasView = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [templateRecipe, setTemplateRecipe] = useState(null);
   const [detailRecipe, setDetailRecipe] = useState(null);
 
   // Filtrar recetas
@@ -2954,6 +2965,7 @@ const RecetasView = () => {
 
   const handleCreate = () => {
     setSelectedRecipe(null);
+    setTemplateRecipe(null);
     setIsFormOpen(true);
   };
 
@@ -2961,9 +2973,27 @@ const RecetasView = () => {
     try {
       const full = await fetchRecipe(recipe.id);
       setSelectedRecipe(full);
+      setTemplateRecipe(null);
       setIsFormOpen(true);
     } catch {
       alert.error("Error al cargar la receta para editar");
+    }
+  };
+
+  const handleUseTemplate = async (recipe) => {
+    try {
+      const full = await fetchRecipe(recipe.id);
+      // Pass as template: pre-fill form data but create a NEW recipe
+      setSelectedRecipe(null);
+      setTemplateRecipe({
+        ...full,
+        name: `${full.name} (copia)`,
+        status: "draft",
+        version: "1.0",
+      });
+      setIsFormOpen(true);
+    } catch {
+      alert.error("Error al cargar la receta como plantilla");
     }
   };
 
@@ -3159,14 +3189,19 @@ const RecetasView = () => {
           onView={handleView}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onUseTemplate={handleUseTemplate}
         />
       )}
 
       {/* Modales */}
       <RecipeFormModal
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        recipe={selectedRecipe}
+        onClose={() => {
+          setIsFormOpen(false);
+          setTemplateRecipe(null);
+        }}
+        recipe={selectedRecipe || templateRecipe}
+        isTemplate={!!templateRecipe}
         categories={categories}
         products={products}
         units={units}

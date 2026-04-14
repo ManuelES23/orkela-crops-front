@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect, useMemo, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -10,9 +10,21 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Package,
+  Check,
+  Building2,
+  Users,
+  MapPin,
+  Thermometer,
+  Hash,
 } from "lucide-react";
-import { useEmbarquesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
-import { useEntidadesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
+import {
+  useEmbarquesEmpaque,
+  useConsignatarios,
+} from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -34,7 +46,7 @@ const statusConfig = {
     bg: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
   },
   en_transito: {
-    label: "En Tránsito",
+    label: "En Transito",
     bg: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300",
   },
   entregado: {
@@ -49,7 +61,7 @@ const statusConfig = {
 
 const tipoVentaConfig = {
   exportacion: {
-    label: "Exportación",
+    label: "Exportacion",
     bg: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300",
   },
   nacional: {
@@ -58,355 +70,470 @@ const tipoVentaConfig = {
   },
 };
 
-const EmbarqueFormModal = ({
-  isOpen,
-  onClose,
-  embarque,
-  onSave,
-  entidades,
+const getVariedad = (p) =>
+  p.variedad?.nombre ||
+  p.proceso?.etapa?.variedad?.nombre ||
+  p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  "";
+const getProductor = (p) => {
+  const prod = p.proceso?.productor;
+  return prod ? `${prod.nombre} ${prod.apellido}`.trim() : "";
+};
+const getLote = (p) => {
+  const l = p.proceso?.lote;
+  return l?.nombre || l?.numeroLote || "";
+};
+/* ======= CROQUIS DEL CAMION (HORIZONTAL) ======= */
+const TruckCroquis = ({
+  espacios,
+  posiciones,
+  pallets,
+  onClickSpace,
+  onRemovePallet,
 }) => {
-  const [formData, setFormData] = useState({
-    entityId: "",
-    tipoVenta: "exportacion",
-    cliente: "",
-    destino: "",
-    fechaEmbarque: new Date().toISOString().split("T")[0],
-    totalPallets: "",
-    totalCajas: "",
-    totalPesoKg: "",
-    transportista: "",
-    vehiculo: "",
-    chofer: "",
-    numeroContenedor: "",
-    sello: "",
-    temperatura: "",
-    status: "programado",
-    observaciones: "",
-    detalles: [],
-  });
-  const [saving, setSaving] = useState(false);
+  const cols = Math.ceil(espacios / 2);
+  // Numbering goes column by column: top row = 1,3,5... bottom row = 2,4,6...
+  const rows = [
+    Array.from({ length: cols }, (_, i) => i * 2 + 1).filter((p) => p <= espacios),
+    Array.from({ length: cols }, (_, i) => i * 2 + 2).filter((p) => p <= espacios),
+  ];
+
+  const posToPallet = useMemo(() => {
+    const m = new Map();
+    posiciones.forEach((pos, palletId) => {
+      const pallet = pallets.find((p) => p.id === palletId);
+      if (pallet) m.set(pos, pallet);
+    });
+    return m;
+  }, [posiciones, pallets]);
+
+  const assigned = posiciones.size;
+  const pct = espacios > 0 ? Math.round((assigned / espacios) * 100) : 0;
+
+  return (
+    <div className='flex flex-col gap-5'>
+      {/* Header + Legend */}
+      <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3'>
+        <div className='flex items-center gap-3'>
+          <div className='p-2.5 bg-linear-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/25'>
+            <Truck className='w-5 h-5 text-white' />
+          </div>
+          <div>
+            <h4 className='text-base font-bold text-gray-800 dark:text-white'>
+              Croquis de Carga
+            </h4>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              {assigned} de {espacios} posiciones asignadas · Clic en posicion vacia para asignar pallet
+            </p>
+          </div>
+        </div>
+        <div className='flex items-center gap-4'>
+          <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
+            <div className='w-5 h-5 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-md' />
+            <span>Disponible</span>
+          </div>
+          <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
+            <div className='w-5 h-5 bg-blue-100 dark:bg-blue-900/40 border-2 border-blue-400 dark:border-blue-500 rounded-md' />
+            <span>Asignado</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Progress bar */}
+      <div>
+        <div className='flex items-center justify-between text-sm mb-2'>
+          <span className='text-gray-600 dark:text-gray-400 font-medium'>
+            Capacidad del trailer
+          </span>
+          <span
+            className={`font-bold text-base ${pct >= 80 ? "text-green-600 dark:text-green-400" : pct >= 50 ? "text-blue-600 dark:text-blue-400" : "text-gray-500 dark:text-gray-400"}`}
+          >
+            {pct}%
+          </span>
+        </div>
+        <div className='h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden'>
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className={`h-full rounded-full ${pct >= 80 ? "bg-linear-to-r from-green-400 to-emerald-500" : pct >= 50 ? "bg-linear-to-r from-blue-400 to-indigo-500" : "bg-linear-to-r from-gray-300 to-gray-400 dark:from-gray-500 dark:to-gray-400"}`}
+          />
+        </div>
+      </div>
+
+      {/* Horizontal Truck */}
+      <div className='flex items-stretch gap-0 w-full overflow-x-auto pb-3'>
+        {/* Cab */}
+        <div className='flex-shrink-0 flex items-center'>
+          <div className='w-20 bg-linear-to-r from-gray-200 to-gray-300 dark:from-gray-600 dark:to-gray-700 rounded-l-3xl border-2 border-r-0 border-gray-300 dark:border-gray-600 flex flex-col items-center justify-center self-stretch gap-1'>
+            <Truck className='w-7 h-7 text-gray-500 dark:text-gray-400' />
+            <span className='text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider'>Cab</span>
+          </div>
+        </div>
+
+        {/* Trailer body */}
+        <div className='flex-1 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800/80 shadow-inner overflow-hidden'>
+          <div className='overflow-x-auto'>
+            <div className='min-w-fit'>
+              {rows.map((row, rowIdx) => (
+                <div
+                  key={rowIdx}
+                  className={`flex ${rowIdx === 0 ? "border-b-2 border-gray-300 dark:border-gray-600" : ""}`}
+                >
+                  {row.map((pos) => {
+                    const pallet = posToPallet.get(pos);
+                    return (
+                      <motion.div
+                        key={pos}
+                        whileHover={!pallet ? { scale: 1.02 } : {}}
+                        whileTap={!pallet ? { scale: 0.97 } : {}}
+                        onClick={() => !pallet && onClickSpace?.(pos)}
+                        className={`group relative flex flex-col items-center justify-center min-w-[130px] w-[130px] h-[110px] border-r border-gray-200 dark:border-gray-700 last:border-r-0 transition-all duration-200 ${
+                          pallet
+                            ? "bg-linear-to-br from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/20 ring-inset ring-1 ring-blue-200 dark:ring-blue-800"
+                            : "hover:bg-blue-50/60 dark:hover:bg-blue-900/20 cursor-pointer"
+                        }`}
+                        title={
+                          pallet
+                            ? `Pallet ${pallet.numeroPallet} — ${getVariedad(pallet)}`
+                            : `Clic para asignar posicion ${pos}`
+                        }
+                      >
+                        {/* Position number */}
+                        <span className={`absolute top-1.5 left-2 font-mono font-bold ${pallet ? "text-xs text-blue-400 dark:text-blue-500" : "text-xs text-gray-300 dark:text-gray-600"}`}>
+                          {pos}
+                        </span>
+                        {pallet ? (
+                          <>
+                            <div className='w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-800/50 flex items-center justify-center mb-1.5'>
+                              <Package className='w-5 h-5 text-blue-600 dark:text-blue-400' />
+                            </div>
+                            <span className='font-mono font-bold text-blue-800 dark:text-blue-200 text-sm leading-none'>
+                              {pallet.numeroPallet}
+                            </span>
+                            <span className='text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-[115px] text-center leading-tight mt-1'>
+                              {getVariedad(pallet)}
+                            </span>
+                            <span className='text-[10px] text-gray-400 dark:text-gray-500 mt-0.5'>
+                              {pallet.totalCajas} cajas
+                            </span>
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemovePallet(pallet.id);
+                              }}
+                              className='absolute top-1 right-1 p-1 text-red-400 hover:text-white hover:bg-red-500 rounded-lg transition-all opacity-0 group-hover:opacity-100 shadow-sm'
+                              title='Quitar pallet'
+                            >
+                              <X className='w-3.5 h-3.5' />
+                            </button>
+                          </>
+                        ) : (
+                          <div className='flex flex-col items-center opacity-25 group-hover:opacity-80 transition-all duration-200'>
+                            <div className='w-10 h-10 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center mb-1 group-hover:border-blue-400 dark:group-hover:border-blue-500 transition-colors'>
+                              <Plus className='w-5 h-5 text-gray-400 dark:text-gray-500 group-hover:text-blue-500 transition-colors' />
+                            </div>
+                            <span className='text-xs text-gray-400 dark:text-gray-500 font-medium'>
+                              Vacio
+                            </span>
+                          </div>
+                        )}
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Doors */}
+        <div className='flex-shrink-0 flex flex-col items-center justify-center gap-2'>
+          <div className='w-5 flex-1 max-h-20 bg-linear-to-r from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-500 rounded-r-xl border-2 border-l-0 border-gray-400 dark:border-gray-500' />
+          <div className='w-5 flex-1 max-h-20 bg-linear-to-r from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-500 rounded-r-xl border-2 border-l-0 border-gray-400 dark:border-gray-500' />
+        </div>
+      </div>
+
+      {/* Labels */}
+      <div className='flex justify-between text-xs text-gray-400 dark:text-gray-500 font-semibold tracking-widest uppercase px-20'>
+        <span>Cabina</span>
+        <span>Puertas</span>
+      </div>
+    </div>
+  );
+};
+/* ======= PALLET PICKER MODAL ======= */
+const PalletPickerModal = ({
+  isOpen,
+  position,
+  pallets,
+  assignedIds,
+  onSelect,
+  onClose,
+}) => {
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (embarque) {
-      setFormData({
-        entityId: embarque.entityId || "",
-        tipoVenta: embarque.tipoVenta || "exportacion",
-        cliente: embarque.cliente || "",
-        destino: embarque.destino || "",
-        fechaEmbarque: embarque.fechaEmbarque
-          ? String(embarque.fechaEmbarque).split("T")[0]
-          : "",
-        totalPallets: embarque.totalPallets || "",
-        totalCajas: embarque.totalCajas || "",
-        totalPesoKg: embarque.totalPesoKg || "",
-        transportista: embarque.transportista || "",
-        vehiculo: embarque.vehiculo || "",
-        chofer: embarque.chofer || "",
-        numeroContenedor: embarque.numeroContenedor || "",
-        sello: embarque.sello || "",
-        temperatura: embarque.temperatura || "",
-        status: embarque.status || "programado",
-        observaciones: embarque.observaciones || "",
-        detalles:
-          embarque.detalles?.map((d) => ({
-            produccionId: d.produccionId,
-            cajas: d.cajas,
-            pesoKg: d.pesoKg,
-          })) || [],
-      });
-    } else {
-      setFormData({
-        entityId: entidades[0]?.id || "",
-        tipoVenta: "exportacion",
-        cliente: "",
-        destino: "",
-        fechaEmbarque: new Date().toISOString().split("T")[0],
-        totalPallets: "",
-        totalCajas: "",
-        totalPesoKg: "",
-        transportista: "",
-        vehiculo: "",
-        chofer: "",
-        numeroContenedor: "",
-        sello: "",
-        temperatura: "",
-        status: "programado",
-        observaciones: "",
-        detalles: [],
-      });
-    }
-  }, [embarque, entidades, isOpen]);
+    if (isOpen) setSearch("");
+  }, [isOpen]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  if (!isOpen) return null;
+
+  const available = pallets.filter((p) => !assignedIds.has(p.id));
+  const filtered = available.filter((p) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (
+      (p.numeroPallet || "").toLowerCase().includes(s) ||
+      getVariedad(p).toLowerCase().includes(s) ||
+      getProductor(p).toLowerCase().includes(s) ||
+      String(p.totalCajas || "").includes(s)
+    );
+  });
+
+  return (
+    <div className='fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden'
+      >
+        {/* Header */}
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-750'>
+          <div className='flex items-center justify-between'>
+            <div className='flex items-center gap-3'>
+              <div className='flex items-center justify-center w-10 h-10 bg-blue-100 dark:bg-blue-900/40 rounded-xl'>
+                <span className='text-lg font-bold text-blue-700 dark:text-blue-300'>
+                  {position}
+                </span>
+              </div>
+              <div>
+                <h3 className='text-lg font-bold text-gray-800 dark:text-white'>
+                  Asignar Pallet — Posicion {position}
+                </h3>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                  {available.length} pallets disponibles en cuarto frio
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+              title='Cerrar'
+            >
+              <X className='w-5 h-5 text-gray-500' />
+            </button>
+          </div>
+          {/* Search */}
+          <div className='relative mt-3'>
+            <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Buscar por pallet, variedad, productor...'
+              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              autoFocus
+            />
+          </div>
+        </div>
+
+        {/* Pallet list */}
+        <div className='flex-1 overflow-y-auto min-h-0'>
+          {filtered.length === 0 ? (
+            <div className='flex flex-col items-center justify-center py-12 text-gray-400'>
+              <Package className='w-10 h-10 mb-2 opacity-40' />
+              <p className='text-sm font-medium'>
+                {search
+                  ? "Sin resultados"
+                  : "No hay pallets disponibles"}
+              </p>
+              {search && (
+                <p className='text-xs mt-1'>Intenta con otra busqueda</p>
+              )}
+            </div>
+          ) : (
+            <div className='divide-y divide-gray-100 dark:divide-gray-700'>
+              {filtered.map((p) => (
+                <button
+                  key={p.id}
+                  type='button'
+                  onClick={() => onSelect(p.id)}
+                  className='w-full flex items-center gap-4 px-5 py-3 text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group'
+                >
+                  <div className='flex-shrink-0 w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40 transition-colors'>
+                    <Package className='w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors' />
+                  </div>
+                  <div className='flex-1 min-w-0'>
+                    <div className='flex items-center gap-2'>
+                      <span className='font-mono font-bold text-sm text-gray-800 dark:text-gray-200'>
+                        {p.numeroPallet}
+                      </span>
+                      {p.isCola && (
+                        <span className='text-[10px] bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-full font-medium'>
+                          Cola
+                        </span>
+                      )}
+                    </div>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 truncate'>
+                      {getVariedad(p)}
+                      {getProductor(p) ? ` · ${getProductor(p)}` : ""}
+                      {getLote(p) ? ` · ${getLote(p)}` : ""}
+                    </p>
+                  </div>
+                  <div className='flex-shrink-0 text-right'>
+                    <p className='text-sm font-semibold text-gray-700 dark:text-gray-300'>
+                      {p.totalCajas}{" "}
+                      <span className='text-xs font-normal text-gray-400'>
+                        cajas
+                      </span>
+                    </p>
+                    <p className='text-xs text-gray-500 dark:text-gray-400'>
+                      {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)} kg
+                    </p>
+                  </div>
+                  <ChevronRight className='w-4 h-4 text-gray-300 group-hover:text-blue-400 transition-colors flex-shrink-0' />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className='px-5 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+          <button
+            onClick={onClose}
+            className='w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium text-sm'
+          >
+            Cancelar
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+/* ======= QUICK CONSIGNE MODAL ======= */
+const QuickConsigneModal = ({ isOpen, onClose, onSave }) => {
+  const [form, setForm] = useState({
+    nombre: "",
+    rfcTaxId: "",
+    direccion: "",
+    ciudad: "",
+    pais: "",
+    agenteAduana: "",
+    bodega: "",
+  });
+  const [saving, setSaving] = useState(false);
+  if (!isOpen) return null;
+  const handleSave = async () => {
+    if (!form.nombre) return;
     setSaving(true);
     try {
-      await onSave(formData);
+      await onSave(form);
+      setForm({
+        nombre: "",
+        rfcTaxId: "",
+        direccion: "",
+        ciudad: "",
+        pais: "",
+        agenteAduana: "",
+        bodega: "",
+      });
       onClose();
     } finally {
       setSaving(false);
     }
   };
-
-  if (!isOpen) return null;
-
+  const cls =
+    "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors";
+  const lbl = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1";
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden'
       >
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-teal-50 to-teal-100 dark:from-gray-800 dark:to-gray-700'>
-          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
-            {embarque ? "Editar Embarque" : "Nuevo Embarque"}
-          </h2>
-          <button
-            onClick={onClose}
-            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
-          >
-            <X className='w-6 h-6' />
-          </button>
+        <div className='p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700'>
+          <div className='flex items-center justify-between'>
+            <h3 className='text-lg font-bold text-gray-800 dark:text-white'>
+              Nuevo Consignatario
+            </h3>
+            <button
+              onClick={onClose}
+              className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg'
+            >
+              <X className='w-5 h-5' />
+            </button>
+          </div>
         </div>
-        <form onSubmit={handleSubmit} className='p-6 space-y-4 overflow-y-auto'>
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Planta <span className='text-red-500'>*</span>
-              </label>
-              <select
-                value={formData.entityId}
-                onChange={(e) =>
-                  setFormData({ ...formData, entityId: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-                required
-              >
-                <option value=''>Seleccionar...</option>
-                {entidades.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Tipo Venta <span className='text-red-500'>*</span>
-              </label>
-              <select
-                value={formData.tipoVenta}
-                onChange={(e) =>
-                  setFormData({ ...formData, tipoVenta: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-                required
-              >
-                <option value='exportacion'>Exportación</option>
-                <option value='nacional'>Nacional</option>
-              </select>
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Fecha <span className='text-red-500'>*</span>
-              </label>
+        <div className='p-6 space-y-4'>
+          <div className='grid grid-cols-2 gap-4'>
+            <div className='col-span-2'>
+              <label className={lbl}>Nombre *</label>
               <input
-                type='date'
-                value={formData.fechaEmbarque}
-                onChange={(e) =>
-                  setFormData({ ...formData, fechaEmbarque: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-                required
+                value={form.nombre}
+                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                className={cls}
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Cliente <span className='text-red-500'>*</span>
-              </label>
+              <label className={lbl}>RFC / TAX ID</label>
               <input
-                type='text'
-                value={formData.cliente}
-                onChange={(e) =>
-                  setFormData({ ...formData, cliente: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-                required
-              />
-            </div>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Destino
-              </label>
-              <input
-                type='text'
-                value={formData.destino}
-                onChange={(e) =>
-                  setFormData({ ...formData, destino: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
+                value={form.rfcTaxId}
+                onChange={(e) => setForm({ ...form, rfcTaxId: e.target.value })}
+                className={cls}
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Pallets
-              </label>
+              <label className={lbl}>Ciudad</label>
               <input
-                type='number'
-                step='1'
-                min='0'
-                value={formData.totalPallets}
+                value={form.ciudad}
+                onChange={(e) => setForm({ ...form, ciudad: e.target.value })}
+                className={cls}
+              />
+            </div>
+            <div className='col-span-2'>
+              <label className={lbl}>Direccion</label>
+              <input
+                value={form.direccion}
                 onChange={(e) =>
-                  setFormData({ ...formData, totalPallets: e.target.value })
+                  setForm({ ...form, direccion: e.target.value })
                 }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
+                className={cls}
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Total Cajas
-              </label>
+              <label className={lbl}>Pais</label>
               <input
-                type='number'
-                step='1'
-                min='0'
-                value={formData.totalCajas}
-                onChange={(e) =>
-                  setFormData({ ...formData, totalCajas: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
+                value={form.pais}
+                onChange={(e) => setForm({ ...form, pais: e.target.value })}
+                className={cls}
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Peso Total (kg)
-              </label>
+              <label className={lbl}>Agente de Aduana</label>
               <input
-                type='number'
-                step='0.01'
-                min='0'
-                value={formData.totalPesoKg}
+                value={form.agenteAduana}
                 onChange={(e) =>
-                  setFormData({ ...formData, totalPesoKg: e.target.value })
+                  setForm({ ...form, agenteAduana: e.target.value })
                 }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
+                className={cls}
               />
             </div>
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Transportista
-              </label>
+              <label className={lbl}>Bodega</label>
               <input
-                type='text'
-                value={formData.transportista}
-                onChange={(e) =>
-                  setFormData({ ...formData, transportista: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
+                value={form.bodega}
+                onChange={(e) => setForm({ ...form, bodega: e.target.value })}
+                className={cls}
               />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Vehículo
-              </label>
-              <input
-                type='text'
-                value={formData.vehiculo}
-                onChange={(e) =>
-                  setFormData({ ...formData, vehiculo: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Chofer
-              </label>
-              <input
-                type='text'
-                value={formData.chofer}
-                onChange={(e) =>
-                  setFormData({ ...formData, chofer: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                No. Contenedor
-              </label>
-              <input
-                type='text'
-                value={formData.numeroContenedor}
-                onChange={(e) =>
-                  setFormData({ ...formData, numeroContenedor: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Sello
-              </label>
-              <input
-                type='text'
-                value={formData.sello}
-                onChange={(e) =>
-                  setFormData({ ...formData, sello: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Temperatura (°C)
-              </label>
-              <input
-                type='number'
-                step='0.1'
-                value={formData.temperatura}
-                onChange={(e) =>
-                  setFormData({ ...formData, temperatura: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Estado
-              </label>
-              <select
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({ ...formData, status: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-              >
-                <option value='programado'>Programado</option>
-                <option value='cargando'>Cargando</option>
-                <option value='en_transito'>En Tránsito</option>
-                <option value='entregado'>Entregado</option>
-                <option value='cancelado'>Cancelado</option>
-              </select>
             </div>
           </div>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Observaciones
-            </label>
-            <textarea
-              value={formData.observaciones}
-              onChange={(e) =>
-                setFormData({ ...formData, observaciones: e.target.value })
-              }
-              rows={2}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-            />
-          </div>
-        </form>
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+        </div>
+        <div className='flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <button
-            type='button'
             onClick={onClose}
             disabled={saving}
             className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
@@ -414,125 +541,1231 @@ const EmbarqueFormModal = ({
             Cancelar
           </button>
           <button
-            onClick={handleSubmit}
-            disabled={saving}
-            className='px-6 py-2.5 bg-linear-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-teal-600/20'
+            onClick={handleSave}
+            disabled={saving || !form.nombre}
+            className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
           >
-            {saving ? "Guardando..." : embarque ? "Actualizar" : "Registrar"}
+            {saving ? "Guardando..." : "Crear"}
           </button>
         </div>
       </motion.div>
     </div>
   );
 };
+/* ======= EMBARQUE FORM MODAL ======= */
+const STEPS_CON = [
+  { key: "general", label: "Datos Generales", icon: "FileText" },
+  { key: "consigne", label: "Consignatario", icon: "Users" },
+  { key: "transporte", label: "Transporte", icon: "Truck" },
+  { key: "carga", label: "Carga", icon: "Package" },
+];
 
-export function EmbarquesEmpaqueView() {
-  const { temporadaActiva } = useTemporadaOA();
-  const { empaqueActivo } = useEmpaqueOA();
-  const { embarques, loading, createEmbarque, updateEmbarque, deleteEmbarque } =
-    useEmbarquesEmpaque(temporadaActiva?.id, empaqueActivo?.id);
-  const { entidades } = useEntidadesEmpaque();
-  const { submodule } = useWorkspace();
-  const { confirmDelete } = useConfirm();
-  const alert = useAlert();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState("");
-  const [expandedRow, setExpandedRow] = useState(null);
+const INITIAL_FORM = {
+  generaManifiesto: false,
+  tipoVenta: "exportacion",
+  fechaEmbarque: new Date().toISOString().slice(0, 10),
+  manifiesto: "",
+  factura: "",
+  status: "programado",
+  observaciones: "",
+  empresaRazonSocial: "",
+  empresaRfc: "",
+  empresaDireccion: "",
+  empresaCiudad: "",
+  empresaPais: "",
+  empresaAgenteAduanaMx: "",
+  consignatarioId: "",
+  consigneNombre: "",
+  consigneRfc: "",
+  consigneDireccion: "",
+  consigneCiudad: "",
+  consignePais: "",
+  consigneAgenteAduanaEua: "",
+  consigneBodega: "",
+  cliente: "",
+  destino: "",
+  transportista: "",
+  vehiculo: "",
+  chofer: "",
+  rfcChofer: "",
+  numeroContenedor: "",
+  marcaCaja: "",
+  placaCaja: "",
+  placaTracto: "",
+  marcaTracto: "",
+  scac: "",
+  sello: "",
+  temperatura: "",
+  capacidadVolumen: "",
+  codigoRastreo: "",
+  espaciosCaja: 22,
+};
 
-  const handleCreate = () => {
-    setSelected(null);
-    setModalOpen(true);
+const EmbarqueFormModal = ({
+  isOpen,
+  onClose,
+  onSave,
+  pallets = [],
+  loadingPallets,
+  onLoadPallets,
+  consignatarios = [],
+  onLoadConsignatarios,
+  onCreateConsignatario,
+}) => {
+  const [modo, setModo] = useState(null); // null = elegir, "sin" | "con"
+  const [step, setStep] = useState(0);
+  const [formData, setFormData] = useState({ ...INITIAL_FORM });
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [posiciones, setPosiciones] = useState(new Map());
+  const [saving, setSaving] = useState(false);
+  const [showConsigneModal, setShowConsigneModal] = useState(false);
+  const [pickerPos, setPickerPos] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setModo(null);
+      setStep(0);
+      setFormData({ ...INITIAL_FORM });
+      setSelectedIds(new Set());
+      setPosiciones(new Map());
+      onLoadPallets?.();
+      onLoadConsignatarios?.();
+    }
+  }, [isOpen]);
+
+  const handleField = (field, value) =>
+    setFormData((prev) => ({ ...prev, [field]: value }));
+
+  const handleSelectConsigne = (id) => {
+    const c = consignatarios.find((x) => String(x.id) === String(id));
+    if (c) {
+      setFormData((prev) => ({
+        ...prev,
+        consignatarioId: c.id,
+        consigneNombre: c.nombre || "",
+        consigneRfc: c.rfcTaxId || "",
+        consigneDireccion: c.direccion || "",
+        consigneCiudad: c.ciudad || "",
+        consignePais: c.pais || "",
+        consigneAgenteAduanaEua: c.agenteAduana || "",
+        consigneBodega: c.bodega || "",
+      }));
+    }
   };
-  const handleEdit = (e) => {
-    setSelected(e);
-    setModalOpen(true);
-  };
-  const handleDelete = (e) => {
-    confirmDelete(`Embarque ${e.folioEmbarque}`, async () => {
-      await deleteEmbarque(e.id);
-      alert.success("Embarque eliminado");
+
+  const togglePallet = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        setPosiciones((p) => {
+          const n = new Map(p);
+          n.delete(id);
+          return n;
+        });
+      } else {
+        next.add(id);
+      }
+      return next;
     });
   };
-  const handleSave = async (data) => {
-    if (selected) {
-      await updateEmbarque(selected.id, data);
-      alert.success("Embarque actualizado");
+
+  const toggleAll = () => {
+    if (selectedIds.size === pallets.length) {
+      setSelectedIds(new Set());
+      setPosiciones(new Map());
     } else {
-      await createEmbarque(data);
-      alert.success("Embarque registrado");
+      setSelectedIds(new Set(pallets.map((p) => p.id)));
     }
-    setModalOpen(false);
   };
 
-  const filtered = embarques.filter(
-    (e) =>
-      e.folioEmbarque?.toLowerCase().includes(search.toLowerCase()) ||
-      e.cliente?.toLowerCase().includes(search.toLowerCase()) ||
-      e.destino?.toLowerCase().includes(search.toLowerCase()) ||
-      e.tipoVenta?.toLowerCase().includes(search.toLowerCase()),
-  );
+  const assignPalletToPos = (pos) => {
+    // Check if position is already taken
+    const positionTaken = [...posiciones.values()].includes(pos);
+    if (positionTaken) return;
+    const unassigned = [...selectedIds].filter((id) => !posiciones.has(id));
+    if (unassigned.length === 0) return;
+    setPosiciones((prev) => new Map(prev).set(unassigned[0], pos));
+  };
 
-  if (!temporadaActiva)
+  const removePalletFromPos = (palletId) => {
+    setPosiciones((prev) => {
+      const n = new Map(prev);
+      n.delete(palletId);
+      return n;
+    });
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      n.delete(palletId);
+      return n;
+    });
+  };
+
+  const summary = useMemo(() => {
+    const sel = pallets.filter((p) => selectedIds.has(p.id));
+    return {
+      count: sel.length,
+      cajas: sel.reduce((s, p) => s + (Number(p.totalCajas) || 0), 0),
+      peso: sel.reduce((s, p) => s + (parseFloat(p.pesoNetoKg) || 0), 0),
+    };
+  }, [pallets, selectedIds]);
+
+  const handleSubmit = async () => {
+    if (selectedIds.size === 0) return;
+    setSaving(true);
+    try {
+      const palletsArr = [...selectedIds].map((id) => ({
+        id,
+        posicionCarga: posiciones.get(id) || null,
+      }));
+      await onSave({
+        ...formData,
+        generaManifiesto: modo === "con",
+        pallets: palletsArr,
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const canNext = () => {
+    if (modo === "sin") return selectedIds.size > 0;
+    if (step === 0) return formData.tipoVenta && formData.fechaEmbarque;
+    if (step === 1) return true;
+    if (step === 2) return true;
+    if (step === 3) return selectedIds.size > 0;
+    return true;
+  };
+
+  if (!isOpen) return null;
+
+  const inputClass =
+    "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors";
+  const labelClass =
+    "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1";
+  const totalSteps = modo === "con" ? STEPS_CON.length : 1;
+  return (
+    <>
+      <div className='fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm'>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          className={`bg-white dark:bg-gray-800 rounded-xl shadow-2xl flex flex-col overflow-hidden ${
+            modo
+              ? "w-full h-[97vh] max-w-[98vw]"
+              : "w-full max-w-4xl max-h-[90vh]"
+          }`}
+        >
+          {/* HEADER */}
+          <div className='p-5 border-b border-gray-100 dark:border-gray-700 bg-linear-to-r from-blue-50/80 to-indigo-50/50 dark:from-gray-800 dark:to-gray-750'>
+            <div className='flex items-center justify-between mb-1'>
+              <div className='flex items-center gap-3'>
+                <div className='p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg'>
+                  <Truck className='w-6 h-6 text-blue-600 dark:text-blue-400' />
+                </div>
+                <div>
+                  <h2 className='text-xl font-bold text-gray-800 dark:text-white'>
+                    Nuevo Embarque
+                  </h2>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    {modo === "con"
+                      ? "Con Manifiesto"
+                      : modo === "sin"
+                        ? "Sin Manifiesto"
+                        : "Seleccionar modo"}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={onClose}
+                className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+              >
+                <X className='w-5 h-5' />
+              </button>
+            </div>
+
+            {/* STEPPER - only for "con" mode */}
+            {modo === "con" && (
+              <div className='flex items-center justify-center mt-4 px-8'>
+                {STEPS_CON.map((s, i) => (
+                  <Fragment key={s.key}>
+                    <div className='flex flex-col items-center'>
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                          i < step
+                            ? "bg-green-500 text-white"
+                            : i === step
+                              ? "bg-blue-600 text-white ring-4 ring-blue-200 dark:ring-blue-800"
+                              : "bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400"
+                        }`}
+                      >
+                        {i < step ? <Check className='w-5 h-5' /> : i + 1}
+                      </div>
+                      <span
+                        className={`text-xs mt-1 font-medium ${i <= step ? "text-blue-600 dark:text-blue-400" : "text-gray-400"}`}
+                      >
+                        {s.label}
+                      </span>
+                    </div>
+                    {i < STEPS_CON.length - 1 && (
+                      <div
+                        className={`flex-1 h-0.5 mx-2 -mt-3 ${i < step ? "bg-green-500" : "bg-gray-200 dark:bg-gray-600"}`}
+                      />
+                    )}
+                  </Fragment>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* BODY */}
+          <div className='flex-1 overflow-y-auto p-6 min-h-0'>
+            <AnimatePresence mode='wait'>
+              {/* MODE SELECTION */}
+              {!modo && (
+                <motion.div
+                  key='modo'
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className='space-y-4'
+                >
+                  <p className='text-center text-gray-600 dark:text-gray-300 font-medium'>
+                    ¿Como deseas registrar este embarque?
+                  </p>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto'>
+                    {[
+                      {
+                        key: "sin",
+                        title: "Sin Manifiesto",
+                        desc: "Solo seleccionar pallets para embarcar",
+                        icon: Package,
+                      },
+                      {
+                        key: "con",
+                        title: "Con Manifiesto",
+                        desc: "Incluir datos de empresa, consignatario, transporte y croquis",
+                        icon: FileText,
+                      },
+                    ].map((opt) => (
+                      <button
+                        key={opt.key}
+                        onClick={() => setModo(opt.key)}
+                        className='border-2 rounded-lg px-6 py-5 text-left hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group'
+                      >
+                        <opt.icon className='w-8 h-8 text-blue-500 mb-2 group-hover:scale-110 transition-transform' />
+                        <h4 className='font-bold text-gray-800 dark:text-white'>
+                          {opt.title}
+                        </h4>
+                        <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
+                          {opt.desc}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* SIN MANIFIESTO */}
+              {modo === "sin" && (
+                <motion.div
+                  key='sin'
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className='flex flex-col h-full space-y-4'
+                >
+                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+                    <div>
+                      <label className={labelClass}>Manifiesto</label>
+                      <input
+                        value={formData.manifiesto}
+                        onChange={(e) =>
+                          handleField("manifiesto", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Opcional'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Tipo de Venta *</label>
+                      <div className='flex gap-2'>
+                        {["exportacion", "nacional"].map((tv) => (
+                          <button
+                            key={tv}
+                            type='button'
+                            onClick={() => handleField("tipoVenta", tv)}
+                            className={`flex-1 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${formData.tipoVenta === tv ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300" : "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-gray-400"}`}
+                          >
+                            {tv === "exportacion" ? "Exportacion" : "Nacional"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className={labelClass}>Fecha *</label>
+                      <input
+                        type='date'
+                        value={formData.fechaEmbarque}
+                        onChange={(e) =>
+                          handleField("fechaEmbarque", e.target.value)
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Pallets selection */}
+                  <div className='flex flex-col flex-1 min-h-0'>
+                    <div className='flex items-center justify-between mb-3'>
+                      <h4 className='font-semibold text-gray-800 dark:text-white flex items-center gap-2'>
+                        <Package className='w-5 h-5 text-blue-500' />{" "}
+                        Seleccionar Pallets
+                      </h4>
+                      <div className='flex items-center gap-3 text-sm text-gray-500'>
+                        <span>{summary.count} seleccionados</span>
+                        <span>{summary.cajas} cajas</span>
+                        <span>{summary.peso.toFixed(1)} kg</span>
+                      </div>
+                    </div>
+                    {loadingPallets ? (
+                      <div className='text-center py-8 text-gray-400'>
+                        Cargando pallets...
+                      </div>
+                    ) : pallets.length === 0 ? (
+                      <div className='text-center py-8 text-gray-400'>
+                        No hay pallets disponibles en cuarto frio
+                      </div>
+                    ) : (
+                      <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden flex-1 min-h-0 overflow-y-auto'>
+                        <table className='w-full text-sm'>
+                          <thead className='bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 sticky top-0'>
+                            <tr>
+                              <th className='p-3 w-10'>
+                                <input
+                                  type='checkbox'
+                                  checked={
+                                    pallets.length > 0 &&
+                                    selectedIds.size === pallets.length
+                                  }
+                                  onChange={toggleAll}
+                                  className='rounded border-gray-300'
+                                />
+                              </th>
+                              <th className='p-3 text-left'>Pallet</th>
+                              <th className='p-3 text-left'>Variedad</th>
+                              <th className='p-3 text-left'>Productor</th>
+                              <th className='p-3 text-right'>Cajas</th>
+                              <th className='p-3 text-right'>Peso</th>
+                            </tr>
+                          </thead>
+                          <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                            {pallets.map((p) => (
+                              <tr
+                                key={p.id}
+                                onClick={() => togglePallet(p.id)}
+                                className={`cursor-pointer transition-colors ${selectedIds.has(p.id) ? "bg-blue-50 dark:bg-blue-900/20" : "hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
+                              >
+                                <td className='p-3'>
+                                  <input
+                                    type='checkbox'
+                                    checked={selectedIds.has(p.id)}
+                                    onChange={() => {}}
+                                    className='rounded border-gray-300'
+                                  />
+                                </td>
+                                <td className='p-3 font-medium'>
+                                  {p.numeroPallet}
+                                </td>
+                                <td className='p-3'>{getVariedad(p)}</td>
+                                <td className='p-3'>{getProductor(p)}</td>
+                                <td className='p-3 text-right'>
+                                  {p.totalCajas}
+                                </td>
+                                <td className='p-3 text-right'>
+                                  {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)} kg
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+              {/* CON MANIFIESTO - STEP 0: DATOS GENERALES */}
+              {modo === "con" && step === 0 && (
+                <motion.div
+                  key='con-0'
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -40 }}
+                  transition={{ duration: 0.2 }}
+                  className='space-y-5'
+                >
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                    <div>
+                      <label className={labelClass}>Tipo de Venta *</label>
+                      <div className='flex gap-2'>
+                        {["exportacion", "nacional"].map((tv) => (
+                          <button
+                            key={tv}
+                            type='button'
+                            onClick={() => handleField("tipoVenta", tv)}
+                            className={`flex-1 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${formData.tipoVenta === tv ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300" : "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-gray-400"}`}
+                          >
+                            {tv === "exportacion" ? "Exportacion" : "Nacional"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className={labelClass}>Fecha Embarque *</label>
+                      <input
+                        type='date'
+                        value={formData.fechaEmbarque}
+                        onChange={(e) =>
+                          handleField("fechaEmbarque", e.target.value)
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Manifiesto</label>
+                      <input
+                        value={formData.manifiesto}
+                        onChange={(e) =>
+                          handleField("manifiesto", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='No. Manifiesto'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Factura</label>
+                      <input
+                        value={formData.factura}
+                        onChange={(e) => handleField("factura", e.target.value)}
+                        className={inputClass}
+                        placeholder='No. Factura'
+                      />
+                    </div>
+                  </div>
+
+                  <div className='border-t dark:border-gray-700 pt-4'>
+                    <h4 className='font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3'>
+                      <Building2 className='w-5 h-5 text-blue-500' /> Datos de
+                      la Empresa
+                    </h4>
+                    <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                      <div className='sm:col-span-2'>
+                        <label className={labelClass}>Razon Social</label>
+                        <input
+                          value={formData.empresaRazonSocial}
+                          onChange={(e) =>
+                            handleField("empresaRazonSocial", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='Razon social de la empresa'
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>RFC</label>
+                        <input
+                          value={formData.empresaRfc}
+                          onChange={(e) =>
+                            handleField("empresaRfc", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='RFC de la empresa'
+                        />
+                      </div>
+                      <div className='sm:col-span-2'>
+                        <label className={labelClass}>Direccion</label>
+                        <input
+                          value={formData.empresaDireccion}
+                          onChange={(e) =>
+                            handleField("empresaDireccion", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='Direccion fiscal'
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Ciudad</label>
+                        <input
+                          value={formData.empresaCiudad}
+                          onChange={(e) =>
+                            handleField("empresaCiudad", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='Ciudad'
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Pais</label>
+                        <input
+                          value={formData.empresaPais}
+                          onChange={(e) =>
+                            handleField("empresaPais", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='Ej. Mexico'
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>
+                          Agente de Aduana MX
+                        </label>
+                        <input
+                          value={formData.empresaAgenteAduanaMx}
+                          onChange={(e) =>
+                            handleField("empresaAgenteAduanaMx", e.target.value)
+                          }
+                          className={inputClass}
+                          placeholder='Nombre del agente'
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* CON MANIFIESTO - STEP 1: CONSIGNATARIO */}
+              {modo === "con" && step === 1 && (
+                <motion.div
+                  key='con-1'
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -40 }}
+                  transition={{ duration: 0.2 }}
+                  className='space-y-5'
+                >
+                  <div className='flex items-center gap-3'>
+                    <div className='flex-1'>
+                      <label className={labelClass}>
+                        Seleccionar Consignatario
+                      </label>
+                      <select
+                        value={formData.consignatarioId}
+                        onChange={(e) => handleSelectConsigne(e.target.value)}
+                        className={inputClass}
+                      >
+                        <option value=''>-- Seleccionar --</option>
+                        {consignatarios.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => setShowConsigneModal(true)}
+                      className='mt-6 p-2.5 bg-blue-100 dark:bg-blue-900/40 hover:bg-blue-200 dark:hover:bg-blue-800/40 text-blue-700 dark:text-blue-300 rounded-lg transition-colors'
+                      title='Nuevo Consignatario'
+                    >
+                      <Plus className='w-5 h-5' />
+                    </button>
+                  </div>
+
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                    <div className='sm:col-span-2'>
+                      <label className={labelClass}>Nombre</label>
+                      <input
+                        value={formData.consigneNombre}
+                        onChange={(e) =>
+                          handleField("consigneNombre", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Nombre del consignatario'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>RFC / TAX ID</label>
+                      <input
+                        value={formData.consigneRfc}
+                        onChange={(e) =>
+                          handleField("consigneRfc", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='RFC o TAX ID'
+                      />
+                    </div>
+                    <div className='sm:col-span-2'>
+                      <label className={labelClass}>Direccion</label>
+                      <input
+                        value={formData.consigneDireccion}
+                        onChange={(e) =>
+                          handleField("consigneDireccion", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Direccion del consignatario'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Ciudad</label>
+                      <input
+                        value={formData.consigneCiudad}
+                        onChange={(e) =>
+                          handleField("consigneCiudad", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Ciudad'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Pais</label>
+                      <input
+                        value={formData.consignePais}
+                        onChange={(e) =>
+                          handleField("consignePais", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Ej. Estados Unidos'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Agente de Aduana EUA</label>
+                      <input
+                        value={formData.consigneAgenteAduanaEua}
+                        onChange={(e) =>
+                          handleField("consigneAgenteAduanaEua", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Nombre del agente'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Bodega</label>
+                      <input
+                        value={formData.consigneBodega}
+                        onChange={(e) =>
+                          handleField("consigneBodega", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Bodega destino'
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              {/* CON MANIFIESTO - STEP 2: TRANSPORTE */}
+              {modo === "con" && step === 2 && (
+                <motion.div
+                  key='con-2'
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -40 }}
+                  transition={{ duration: 0.2 }}
+                  className='space-y-5'
+                >
+                  <h4 className='font-semibold text-gray-800 dark:text-white flex items-center gap-2'>
+                    <Truck className='w-5 h-5 text-blue-500' /> Datos de
+                    Transporte
+                  </h4>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                    <div>
+                      <label className={labelClass}>Transportista</label>
+                      <input
+                        value={formData.transportista}
+                        onChange={(e) =>
+                          handleField("transportista", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Nombre de la linea de transporte'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Vehiculo</label>
+                      <input
+                        value={formData.vehiculo}
+                        onChange={(e) =>
+                          handleField("vehiculo", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Tipo o descripcion del vehiculo'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Chofer</label>
+                      <input
+                        value={formData.chofer}
+                        onChange={(e) => handleField("chofer", e.target.value)}
+                        className={inputClass}
+                        placeholder='Nombre del chofer'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>RFC Chofer</label>
+                      <input
+                        value={formData.rfcChofer}
+                        onChange={(e) =>
+                          handleField("rfcChofer", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='RFC del chofer'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>No. Contenedor</label>
+                      <input
+                        value={formData.numeroContenedor}
+                        onChange={(e) =>
+                          handleField("numeroContenedor", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='No. de contenedor'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>SCAC</label>
+                      <input
+                        value={formData.scac}
+                        onChange={(e) => handleField("scac", e.target.value)}
+                        className={inputClass}
+                        placeholder='Codigo SCAC'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Marca Caja</label>
+                      <input
+                        value={formData.marcaCaja}
+                        onChange={(e) =>
+                          handleField("marcaCaja", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Marca de la caja'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Placa Caja</label>
+                      <input
+                        value={formData.placaCaja}
+                        onChange={(e) =>
+                          handleField("placaCaja", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Placa de la caja'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Marca Tracto</label>
+                      <input
+                        value={formData.marcaTracto}
+                        onChange={(e) =>
+                          handleField("marcaTracto", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Marca del tractocamion'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Placa Tracto</label>
+                      <input
+                        value={formData.placaTracto}
+                        onChange={(e) =>
+                          handleField("placaTracto", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Placa del tractocamion'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Sello</label>
+                      <input
+                        value={formData.sello}
+                        onChange={(e) => handleField("sello", e.target.value)}
+                        className={inputClass}
+                        placeholder='No. de sello'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Temperatura (°F)</label>
+                      <input
+                        type='number'
+                        value={formData.temperatura}
+                        onChange={(e) =>
+                          handleField("temperatura", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Ej. 34'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Capacidad / Volumen</label>
+                      <input
+                        value={formData.capacidadVolumen}
+                        onChange={(e) =>
+                          handleField("capacidadVolumen", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Capacidad del vehiculo'
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* CON MANIFIESTO - STEP 3: CARGA + CROQUIS */}
+              {modo === "con" && step === 3 && (
+                <motion.div
+                  key='con-3'
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -40 }}
+                  transition={{ duration: 0.2 }}
+                  className='flex flex-col space-y-4'
+                >
+                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+                    <div>
+                      <label className={labelClass}>Codigo de Rastreo</label>
+                      <input
+                        value={formData.codigoRastreo}
+                        onChange={(e) =>
+                          handleField("codigoRastreo", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Codigo o numero de rastreo'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Espacios en Caja</label>
+                      <input
+                        type='number'
+                        min='1'
+                        max='50'
+                        value={formData.espaciosCaja}
+                        onChange={(e) =>
+                          handleField(
+                            "espaciosCaja",
+                            parseInt(e.target.value) || 22,
+                          )
+                        }
+                        className={inputClass}
+                        placeholder='22'
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Observaciones</label>
+                      <input
+                        value={formData.observaciones}
+                        onChange={(e) =>
+                          handleField("observaciones", e.target.value)
+                        }
+                        className={inputClass}
+                        placeholder='Notas adicionales'
+                      />
+                    </div>
+                  </div>
+
+                  {/* Summary Stats */}
+                  <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
+                    <div className='flex items-center gap-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl px-4 py-3 border border-blue-100 dark:border-blue-800/30'>
+                      <div className='p-2 bg-blue-100 dark:bg-blue-800/40 rounded-lg'>
+                        <Package className='w-4 h-4 text-blue-600 dark:text-blue-400' />
+                      </div>
+                      <div>
+                        <p className='text-[11px] text-blue-600 dark:text-blue-400 font-medium uppercase tracking-wider'>Pallets</p>
+                        <p className='text-lg font-bold text-blue-700 dark:text-blue-300'>{summary.count}</p>
+                      </div>
+                    </div>
+                    <div className='flex items-center gap-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl px-4 py-3 border border-emerald-100 dark:border-emerald-800/30'>
+                      <div className='p-2 bg-emerald-100 dark:bg-emerald-800/40 rounded-lg'>
+                        <Hash className='w-4 h-4 text-emerald-600 dark:text-emerald-400' />
+                      </div>
+                      <div>
+                        <p className='text-[11px] text-emerald-600 dark:text-emerald-400 font-medium uppercase tracking-wider'>Cajas</p>
+                        <p className='text-lg font-bold text-emerald-700 dark:text-emerald-300'>{summary.cajas}</p>
+                      </div>
+                    </div>
+                    <div className='flex items-center gap-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl px-4 py-3 border border-amber-100 dark:border-amber-800/30'>
+                      <div className='p-2 bg-amber-100 dark:bg-amber-800/40 rounded-lg'>
+                        <Truck className='w-4 h-4 text-amber-600 dark:text-amber-400' />
+                      </div>
+                      <div>
+                        <p className='text-[11px] text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider'>Peso</p>
+                        <p className='text-lg font-bold text-amber-700 dark:text-amber-300'>{summary.peso.toFixed(1)} <span className='text-xs font-normal'>kg</span></p>
+                      </div>
+                    </div>
+                    <div className='flex items-center gap-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl px-4 py-3 border border-indigo-100 dark:border-indigo-800/30'>
+                      <div className='p-2 bg-indigo-100 dark:bg-indigo-800/40 rounded-lg'>
+                        <MapPin className='w-4 h-4 text-indigo-600 dark:text-indigo-400' />
+                      </div>
+                      <div>
+                        <p className='text-[11px] text-indigo-600 dark:text-indigo-400 font-medium uppercase tracking-wider'>Posiciones</p>
+                        <p className='text-lg font-bold text-indigo-700 dark:text-indigo-300'>{posiciones.size}<span className='text-sm font-normal text-gray-400'>/{formData.espaciosCaja}</span></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Full-width Truck Croquis */}
+                  <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-5'>
+                    {loadingPallets ? (
+                      <div className='flex items-center justify-center py-12'>
+                        <div className='text-center'>
+                          <div className='animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2' />
+                          <span className='text-sm text-gray-400'>Cargando pallets...</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <TruckCroquis
+                        espacios={formData.espaciosCaja}
+                        posiciones={posiciones}
+                        pallets={pallets}
+                        onClickSpace={(pos) => setPickerPos(pos)}
+                        onRemovePallet={removePalletFromPos}
+                      />
+                    )}
+                  </div>
+
+                  {/* Pallets Asignados - compact summary */}
+                  {posiciones.size > 0 && (
+                    <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden'>
+                      <div className='px-4 py-2.5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/30 flex items-center justify-between'>
+                        <h4 className='text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider'>Pallets Asignados</h4>
+                        <span className='text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-medium'>{posiciones.size}</span>
+                      </div>
+                      <div className='max-h-32 overflow-y-auto'>
+                        <div className='flex flex-wrap gap-2 p-3'>
+                          {[...posiciones.entries()].sort((a, b) => a[1] - b[1]).map(([palletId, pos]) => {
+                            const p = pallets.find(x => x.id === palletId);
+                            if (!p) return null;
+                            return (
+                              <div key={palletId} className='flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 rounded-lg px-3 py-1.5 text-xs'>
+                                <span className='font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-800/40 px-1.5 py-0.5 rounded'>P{pos}</span>
+                                <span className='font-mono font-semibold text-gray-700 dark:text-gray-300'>{p.numeroPallet}</span>
+                                <span className='text-gray-500 dark:text-gray-400 hidden sm:inline'>{getVariedad(p)}</span>
+                                <button type='button' onClick={() => removePalletFromPos(palletId)} className='ml-1 p-0.5 text-red-400 hover:text-red-600 rounded transition-colors' title='Quitar'>
+                                  <X className='w-3 h-3' />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Pallet Picker Modal */}
+                  <AnimatePresence>
+                    {pickerPos !== null && (
+                      <PalletPickerModal
+                        isOpen={pickerPos !== null}
+                        position={pickerPos}
+                        pallets={pallets}
+                        assignedIds={new Set(posiciones.keys())}
+                        onSelect={(palletId) => {
+                          setPosiciones(prev => new Map(prev).set(palletId, pickerPos));
+                          setSelectedIds(prev => new Set(prev).add(palletId));
+                          setPickerPos(null);
+                        }}
+                        onClose={() => setPickerPos(null)}
+                      />
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* FOOTER */}
+          {modo && (
+            <div className='flex items-center justify-between p-5 border-t border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-700/50'>
+              <div>
+                {((modo === "con" && step > 0) || modo === "sin") && (
+                  <button
+                    onClick={() =>
+                      modo === "con" && step > 0
+                        ? setStep(step - 1)
+                        : setModo(null)
+                    }
+                    className='flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
+                  >
+                    <ChevronLeft className='w-4 h-4' /> Atras
+                  </button>
+                )}
+                {modo === "con" && step === 0 && (
+                  <button
+                    onClick={() => setModo(null)}
+                    className='flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
+                  >
+                    <ChevronLeft className='w-4 h-4' /> Atras
+                  </button>
+                )}
+              </div>
+              <div className='flex items-center gap-3'>
+                <button
+                  onClick={onClose}
+                  className='px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
+                >
+                  Cancelar
+                </button>
+                {modo === "con" && step < STEPS_CON.length - 1 ? (
+                  <button
+                    onClick={() => setStep(step + 1)}
+                    disabled={!canNext()}
+                    className='flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+                  >
+                    Siguiente <ChevronRight className='w-4 h-4' />
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleSubmit}
+                    disabled={saving || selectedIds.size === 0}
+                    className='flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+                  >
+                    {saving ? (
+                      "Guardando..."
+                    ) : (
+                      <>
+                        <Check className='w-4 h-4' /> Registrar Embarque
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </motion.div>
+      </div>
+      <QuickConsigneModal
+        isOpen={showConsigneModal}
+        onClose={() => setShowConsigneModal(false)}
+        onSave={async (d) => {
+          await onCreateConsignatario?.(d);
+          onLoadConsignatarios?.();
+        }}
+      />
+    </>
+  );
+};
+/* ======= MAIN VIEW ======= */
+const EmbarquesEmpaqueView = () => {
+  const { empaqueActivo } = useEmpaqueOA();
+  const { temporadaActiva } = useTemporadaOA();
+  const alert = useAlert();
+  const { confirmDelete } = useConfirm();
+
+  const entityId = empaqueActivo?.id;
+  const temporadaId = temporadaActiva?.id;
+
+  const {
+    embarques,
+    palletsDisponibles,
+    loading,
+    loadingPallets,
+    fetchPalletsDisponibles,
+    createEmbarque,
+    deleteEmbarque,
+  } = useEmbarquesEmpaque(temporadaId, entityId);
+  const {
+    consignatarios,
+    fetchList: fetchConsignatarios,
+    createConsignatario,
+  } = useConsignatarios();
+
+  const [showModal, setShowModal] = useState(false);
+  const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
+
+  const filtered = useMemo(() => {
+    if (!search) return embarques;
+    const s = search.toLowerCase();
+    return embarques.filter(
+      (e) =>
+        (e.folioEmbarque || "").toLowerCase().includes(s) ||
+        (e.manifiesto || "").toLowerCase().includes(s) ||
+        (e.cliente || "").toLowerCase().includes(s) ||
+        (e.destino || "").toLowerCase().includes(s) ||
+        (e.consigneNombre || "").toLowerCase().includes(s),
+    );
+  }, [embarques, search]);
+
+  const handleCreate = async (formData) => {
+    try {
+      await createEmbarque(formData);
+      alert.success("Embarque registrado exitosamente");
+    } catch (err) {
+      alert.error(err.message || "Error al registrar embarque");
+      throw err;
+    }
+  };
+
+  const handleDelete = async (id) => {
+    const ok = await confirmDelete(
+      "¿Eliminar este embarque? Los pallets volveran a estar disponibles.",
+    );
+    if (!ok) return;
+    try {
+      await deleteEmbarque(id);
+      alert.success("Embarque eliminado");
+    } catch (err) {
+      alert.error(err.message || "Error al eliminar");
+    }
+  };
+
+  if (!entityId) {
     return (
-      <div className='container mx-auto px-4 md:px-6 py-6'>
-        <Card className='p-12 text-center'>
-          <Calendar className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
-          <p className='text-gray-500 dark:text-gray-400'>
-            Selecciona una temporada
-          </p>
-        </Card>
+      <div className='flex flex-col items-center justify-center h-64 text-gray-400'>
+        <Building2 className='w-12 h-12 mb-3' />
+        <p className='font-medium'>Selecciona una planta empacadora</p>
       </div>
     );
-  if (loading && embarques.length === 0)
-    return <LoadingScreen message='Cargando embarques...' />;
+  }
 
   return (
     <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+      {/* HEADER */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-teal-500 to-teal-600 rounded-xl shadow-lg shadow-teal-500/25'>
-            <DynamicIcon
-              name={submodule?.icon || "Truck"}
-              className='w-8 h-8 text-white'
-            />
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+            <Truck className='w-8 h-8 text-white' />
           </div>
           <div>
             <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-              {submodule?.name || "Embarques"}
+              Embarques
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              {embarques.length} embarques
+              {filtered.length} embarques registrados
             </p>
           </div>
         </div>
         <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white rounded-xl shadow-lg shadow-teal-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+          onClick={() => setShowModal(true)}
+          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
         >
           <Plus className='w-5 h-5' /> Nuevo Embarque
         </button>
       </div>
 
-      <Card className='p-4'>
-        <div className='relative'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-          <input
-            type='text'
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder='Buscar por folio, cliente, destino, tipo...'
-            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-teal-500'
-          />
-        </div>
-      </Card>
+      {/* SEARCH */}
+      <div className='relative max-w-md'>
+        <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder='Buscar por folio, manifiesto, cliente...'
+          className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+        />
+      </div>
 
-      {filtered.length === 0 ? (
-        <Card className='p-12 text-center'>
-          <Truck className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
-          <p className='text-gray-500 dark:text-gray-400'>
-            {search ? "Sin resultados" : "No hay embarques registrados"}
-          </p>
+      {/* TABLE */}
+      {loading ? (
+        <div className='text-center py-16 text-gray-400'>
+          <div className='w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3' />
+          Cargando embarques...
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className='p-12'>
+          <div className='text-center text-gray-400'>
+            <Truck className='w-12 h-12 mx-auto mb-3 opacity-40' />
+            <p className='font-medium'>
+              {search ? "Sin resultados" : "No hay embarques registrados"}
+            </p>
+          </div>
         </Card>
       ) : (
         <Card className='overflow-hidden'>
@@ -540,32 +1773,32 @@ export function EmbarquesEmpaqueView() {
             <table className='w-full text-sm'>
               <thead>
                 <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 w-8'></th>
+                  <th className='px-4 py-3 w-10' />
                   <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                     Folio
+                  </th>
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                    Manifiesto
                   </th>
                   <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                     Tipo
                   </th>
                   <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Cliente
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Destino
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                     Fecha
                   </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                    Consigne
+                  </th>
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
                     Pallets
                   </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
                     Cajas
                   </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Estado
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                    Status
                   </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
                     Acciones
                   </th>
                 </tr>
@@ -575,121 +1808,115 @@ export function EmbarquesEmpaqueView() {
                   const sc = statusConfig[e.status] || statusConfig.programado;
                   const tc =
                     tipoVentaConfig[e.tipoVenta] || tipoVentaConfig.exportacion;
-                  const isExpanded = expandedRow === e.id;
+                  const isExpanded = expandedId === e.id;
                   return (
-                    <>
-                      <tr
-                        key={e.id}
-                        className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                      >
+                    <Fragment key={e.id}>
+                      <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
                         <td className='px-4 py-3'>
-                          {e.detalles?.length > 0 && (
-                            <button
-                              onClick={() =>
-                                setExpandedRow(isExpanded ? null : e.id)
-                              }
-                              className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded'
-                            >
-                              {isExpanded ? (
-                                <ChevronUp className='w-4 h-4' />
-                              ) : (
-                                <ChevronDown className='w-4 h-4' />
-                              )}
-                            </button>
-                          )}
+                          <button
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : e.id)
+                            }
+                            className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors'
+                          >
+                            {isExpanded ? (
+                              <ChevronUp className='w-4 h-4 text-gray-500' />
+                            ) : (
+                              <ChevronDown className='w-4 h-4 text-gray-500' />
+                            )}
+                          </button>
                         </td>
-                        <td className='px-4 py-3 font-mono text-sm font-medium text-teal-600 dark:text-teal-400'>
+                        <td className='px-4 py-3 font-medium text-blue-600 dark:text-blue-400'>
                           {e.folioEmbarque}
+                        </td>
+                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                          {e.manifiesto || (
+                            <span className='text-gray-400 italic'>
+                              Sin manifiesto
+                            </span>
+                          )}
                         </td>
                         <td className='px-4 py-3'>
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
+                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
                           >
                             {tc.label}
                           </span>
                         </td>
-                        <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                          {e.cliente}
+                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                          {e.fechaEmbarque}
                         </td>
-                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300 max-w-[150px] truncate'>
-                          {e.destino || "—"}
+                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                          {e.consigneNombre || "--"}
                         </td>
-                        <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                          {e.fechaEmbarque
-                            ? String(e.fechaEmbarque).split("T")[0]
-                            : "—"}
+                        <td className='px-4 py-3 text-center font-semibold text-gray-700 dark:text-gray-300'>
+                          {e.totalPallets}
                         </td>
-                        <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                          {e.totalPallets || 0}
+                        <td className='px-4 py-3 text-center text-gray-700 dark:text-gray-300'>
+                          {e.totalCajas}
                         </td>
-                        <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                          {e.totalCajas || 0}
-                        </td>
-                        <td className='px-4 py-3'>
+                        <td className='px-4 py-3 text-center'>
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
                           >
                             {sc.label}
                           </span>
                         </td>
-                        <td className='px-4 py-3 text-right'>
-                          <div className='flex items-center justify-end gap-1'>
-                            <button
-                              onClick={() => handleEdit(e)}
-                              className='p-1.5 hover:bg-teal-100 dark:hover:bg-teal-900 rounded-lg text-teal-600'
-                            >
-                              <Edit className='w-4 h-4' />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(e)}
-                              className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                            >
-                              <Trash2 className='w-4 h-4' />
-                            </button>
-                          </div>
+                        <td className='px-4 py-3 text-center'>
+                          <button
+                            onClick={() => handleDelete(e.id)}
+                            className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                            title='Eliminar'
+                          >
+                            <Trash2 className='w-4 h-4' />
+                          </button>
                         </td>
                       </tr>
+
+                      {/* EXPANDED ROW */}
                       {isExpanded && e.detalles?.length > 0 && (
-                        <tr key={`${e.id}-details`}>
-                          <td
-                            colSpan={10}
-                            className='px-8 py-3 bg-teal-50/50 dark:bg-teal-900/10'
-                          >
-                            <table className='w-full text-xs'>
-                              <thead>
-                                <tr className='text-left text-gray-500 dark:text-gray-400'>
-                                  <th className='pb-1'>Producción</th>
-                                  <th className='pb-1 text-right'>Cajas</th>
-                                  <th className='pb-1 text-right'>Peso (kg)</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {e.detalles.map((d, i) => (
-                                  <tr
-                                    key={i}
-                                    className='border-t border-teal-100 dark:border-teal-800'
-                                  >
-                                    <td className='py-1 font-mono'>
-                                      {d.produccion?.folioProduccion ||
-                                        `ID: ${d.produccionId}`}
-                                    </td>
-                                    <td className='py-1 text-right'>
-                                      {d.cajas}
-                                    </td>
-                                    <td className='py-1 text-right'>
-                                      {parseFloat(d.pesoKg || 0).toLocaleString(
-                                        "es-MX",
-                                        { minimumFractionDigits: 1 },
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                        <tr>
+                          <td colSpan='10' className='p-0'>
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
+                            >
+                              <div className='p-4'>
+                                <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2'>
+                                  Detalle de pallets
+                                </h5>
+                                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
+                                  {e.detalles.map((d) => (
+                                    <div
+                                      key={d.id}
+                                      className='flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-100 dark:border-gray-700 text-xs'
+                                    >
+                                      <div>
+                                        <span className='font-bold text-blue-600 dark:text-blue-400'>
+                                          {d.numeroPallet}
+                                        </span>
+                                        {d.posicionCarga && (
+                                          <span className='ml-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold'>
+                                            P{d.posicionCarga}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className='text-right text-gray-500'>
+                                        <span>{d.variedad || "--"}</span> ·{" "}
+                                        <span>{d.cajas} cj</span> ·{" "}
+                                        <span>{d.pesoKg} kg</span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </motion.div>
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -698,15 +1925,24 @@ export function EmbarquesEmpaqueView() {
         </Card>
       )}
 
-      <EmbarqueFormModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        embarque={selected}
-        onSave={handleSave}
-        entidades={entidades}
-      />
+      {/* MODAL */}
+      <AnimatePresence>
+        {showModal && (
+          <EmbarqueFormModal
+            isOpen={showModal}
+            onClose={() => setShowModal(false)}
+            onSave={handleCreate}
+            pallets={palletsDisponibles}
+            loadingPallets={loadingPallets}
+            onLoadPallets={fetchPalletsDisponibles}
+            consignatarios={consignatarios}
+            onLoadConsignatarios={fetchConsignatarios}
+            onCreateConsignatario={createConsignatario}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
-}
+};
 
 export default EmbarquesEmpaqueView;

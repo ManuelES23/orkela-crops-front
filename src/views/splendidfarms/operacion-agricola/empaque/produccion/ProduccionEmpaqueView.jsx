@@ -19,6 +19,10 @@ import {
   Printer,
   Snowflake,
   BoxSelect,
+  Download,
+  FileSpreadsheet,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useProduccionEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -1221,6 +1225,8 @@ export function ProduccionEmpaqueView() {
     createProduccion,
     updateProduccion,
     deleteProduccion,
+    toggleCuartoFrio,
+    toggleCuartoFrioMasivo,
   } = useProduccionEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
@@ -1234,6 +1240,8 @@ export function ProduccionEmpaqueView() {
   const [search, setSearch] = useState("");
   const [modalKey, setModalKey] = useState(0);
   const [activeTab, setActiveTab] = useState("produccion");
+  const [selectedPallets, setSelectedPallets] = useState([]);
+  const [cfFilter, setCfFilter] = useState("all"); // all | in | out
 
   const handleCreate = () => {
     setSelected(null);
@@ -1286,12 +1294,16 @@ export function ProduccionEmpaqueView() {
     0,
   );
 
-  // Cuarto Frío: pallets producidos no embarcados
+  // Cuarto Frío: pallets no embarcados (empacado o en_almacen)
   const cuartoFrio = useMemo(() => {
     return producciones.filter((p) => p.status !== "embarcado");
   }, [producciones]);
 
   const cuartoFrioFiltered = cuartoFrio.filter((p) => {
+    // Filtro por estado cuarto frío
+    if (cfFilter === "in" && !p.enCuartoFrio) return false;
+    if (cfFilter === "out" && p.enCuartoFrio) return false;
+
     const term = search.toLowerCase();
     if (!term) return true;
     const folio = p.proceso?.folioProceso || p.folioProduccion || "";
@@ -1309,6 +1321,183 @@ export function ProduccionEmpaqueView() {
     (a, p) => a + (parseInt(p.totalCajas) || 0),
     0,
   );
+
+  const cuartoFrioEnFrio = cuartoFrio.filter((p) => p.enCuartoFrio).length;
+  const cuartoFrioFuera = cuartoFrio.filter((p) => !p.enCuartoFrio).length;
+
+  const handleToggleCF = async (pallet) => {
+    try {
+      const res = await toggleCuartoFrio(pallet.id);
+      alert.success(res.message || "Estado actualizado");
+    } catch (err) {
+      alert.error(err.message || "Error al cambiar estado");
+    }
+  };
+
+  const handleBulkToggle = async (enCuartoFrio) => {
+    if (selectedPallets.length === 0) {
+      alert.warning("Selecciona al menos un pallet");
+      return;
+    }
+    try {
+      const res = await toggleCuartoFrioMasivo(selectedPallets, enCuartoFrio);
+      alert.success(res.message || "Pallets actualizados");
+      setSelectedPallets([]);
+    } catch (err) {
+      alert.error(err.message || "Error al actualizar pallets");
+    }
+  };
+
+  const togglePalletSelection = (id) => {
+    setSelectedPallets((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleAllPallets = () => {
+    if (selectedPallets.length === cuartoFrioFiltered.length) {
+      setSelectedPallets([]);
+    } else {
+      setSelectedPallets(cuartoFrioFiltered.map((p) => p.id));
+    }
+  };
+
+  // --- Export helpers ---
+  const buildCFRows = () =>
+    cuartoFrioFiltered.map((p) => {
+      const folio = p.proceso?.folioProceso || p.folioProduccion || "";
+      const productor = p.proceso?.productor
+        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+        : "";
+      const variedad =
+        p.variedad?.nombre ||
+        p.proceso?.etapa?.variedad?.nombre ||
+        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+        "";
+      const lote = p.proceso?.lote?.nombre || p.proceso?.lote?.numeroLote || "";
+      const sc = statusConfig[p.status] || statusConfig.empacado;
+      return {
+        pallet: p.numeroPallet || "",
+        folio,
+        productor,
+        variedad,
+        lote,
+        tipoEmpaque: p.tipoEmpaque || "",
+        etiqueta: p.etiqueta || "",
+        calibre: p.calibre || "",
+        cajas: p.totalCajas || 0,
+        peso: parseFloat(p.pesoNetoKg || 0),
+        fecha: p.fechaProduccion ? String(p.fechaProduccion).split("T")[0] : "",
+        estado: sc.label,
+        enCuartoFrio: p.enCuartoFrio ? "Sí" : "No",
+        cola: p.isCola ? "Sí" : "",
+      };
+    });
+
+  const exportCSV = () => {
+    const rows = buildCFRows();
+    const headers = [
+      "Pallet",
+      "Folio",
+      "Productor",
+      "Variedad",
+      "Lote",
+      "Tipo Empaque",
+      "Etiqueta",
+      "Calibre",
+      "Cajas",
+      "Peso (kg)",
+      "Fecha",
+      "Estado",
+      "En Cuarto Frío",
+      "Cola",
+    ];
+    const csv = [
+      headers.join(","),
+      ...rows.map((r) =>
+        [
+          r.pallet,
+          r.folio,
+          `"${r.productor}"`,
+          r.variedad,
+          r.lote,
+          r.tipoEmpaque,
+          r.etiqueta,
+          r.calibre,
+          r.cajas,
+          r.peso,
+          r.fecha,
+          r.estado,
+          r.enCuartoFrio,
+          r.cola,
+        ].join(","),
+      ),
+    ].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cuarto_frio_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPDF = () => {
+    const rows = buildCFRows();
+    const headers = [
+      "Pallet",
+      "Folio",
+      "Variedad",
+      "Lote",
+      "Empaque",
+      "Calibre",
+      "Cajas",
+      "Peso",
+      "Fecha",
+      "Estado",
+      "C.Frío",
+    ];
+    const printWindow = window.open("", "_blank");
+    const totalCJ = rows.reduce((a, r) => a + r.cajas, 0);
+    const totalPE = rows.reduce((a, r) => a + r.peso, 0);
+    printWindow.document
+      .write(`<!DOCTYPE html><html><head><title>Cuarto Frío</title>
+      <style>
+        body{font-family:Arial,sans-serif;margin:20px;font-size:11px}
+        h2{text-align:center;margin-bottom:4px}
+        .meta{text-align:center;color:#666;margin-bottom:12px;font-size:10px}
+        table{width:100%;border-collapse:collapse}
+        th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
+        th{background:#f3f4f6;font-weight:600}
+        td.num{text-align:right}
+        tfoot td{font-weight:700;background:#f9fafb}
+        .si{color:#059669} .no{color:#dc2626}
+        @media print{@page{size:landscape;margin:10mm}}
+      </style></head><body>
+      <h2>Reporte Cuarto Frío</h2>
+      <div class="meta">${new Date().toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" })} · ${rows.length} pallets</div>
+      <table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+      ${rows
+        .map(
+          (r) => `<tr>
+        <td>${r.pallet}</td><td>${r.folio}</td><td>${r.variedad}</td><td>${r.lote}</td>
+        <td>${r.tipoEmpaque}</td><td>${r.calibre}</td><td class="num">${r.cajas}</td>
+        <td class="num">${r.peso.toFixed(1)}</td><td>${r.fecha}</td><td>${r.estado}</td>
+        <td class="${r.enCuartoFrio === "Sí" ? "si" : "no"}">${r.enCuartoFrio}</td>
+      </tr>`,
+        )
+        .join("")}
+      </tbody><tfoot><tr>
+        <td colspan="6" style="text-align:right">Totales</td>
+        <td class="num">${totalCJ.toLocaleString()}</td>
+        <td class="num">${totalPE.toFixed(1)}</td>
+        <td colspan="3"></td>
+      </tr></tfoot></table></body></html>`);
+    printWindow.document.close();
+    printWindow.print();
+  };
 
   const [printingPallet, setPrintingPallet] = useState(null);
 
@@ -1564,7 +1753,7 @@ export function ProduccionEmpaqueView() {
                 {cuartoFrio.length}
               </p>
               <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                Pallets en stock
+                Pallets totales
               </p>
             </Card>
             <Card className='p-4 text-center'>
@@ -1577,21 +1766,80 @@ export function ProduccionEmpaqueView() {
             </Card>
             <Card className='p-4 text-center'>
               <p className='text-2xl font-bold text-green-600 dark:text-green-400'>
-                {cuartoFrio.filter((p) => p.status === "empacado").length}
+                {cuartoFrioEnFrio}
               </p>
               <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                Empacados
+                En cuarto frío
               </p>
             </Card>
             <Card className='p-4 text-center'>
-              <p className='text-2xl font-bold text-emerald-600 dark:text-emerald-400'>
-                {cuartoFrio.filter((p) => p.status === "en_almacen").length}
+              <p className='text-2xl font-bold text-amber-600 dark:text-amber-400'>
+                {cuartoFrioFuera}
               </p>
               <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                En almacén
+                Fuera de cuarto frío
               </p>
             </Card>
           </div>
+
+          {/* Toolbar */}
+          <Card className='p-3'>
+            <div className='flex flex-wrap items-center gap-3'>
+              {/* Filtro cuarto frío */}
+              <select
+                value={cfFilter}
+                onChange={(e) => setCfFilter(e.target.value)}
+                className='px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-white text-sm'
+              >
+                <option value='all'>Todos</option>
+                <option value='in'>En cuarto frío</option>
+                <option value='out'>Fuera de cuarto frío</option>
+              </select>
+
+              {/* Acciones masivas */}
+              {selectedPallets.length > 0 && (
+                <div className='flex items-center gap-2 ml-auto'>
+                  <span className='text-sm text-gray-500 dark:text-gray-400'>
+                    {selectedPallets.length} seleccionado(s)
+                  </span>
+                  <button
+                    onClick={() => handleBulkToggle(true)}
+                    className='flex items-center gap-1 px-3 py-1.5 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-200 dark:hover:bg-cyan-900/50 rounded-lg text-sm font-medium transition-colors'
+                  >
+                    <Snowflake className='w-3.5 h-3.5' /> Ingresar
+                  </button>
+                  <button
+                    onClick={() => handleBulkToggle(false)}
+                    className='flex items-center gap-1 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/50 rounded-lg text-sm font-medium transition-colors'
+                  >
+                    <ToggleRight className='w-3.5 h-3.5' /> Retirar
+                  </button>
+                </div>
+              )}
+
+              {/* Export */}
+              <div
+                className={`flex items-center gap-2 ${selectedPallets.length === 0 ? "ml-auto" : ""}`}
+              >
+                <button
+                  onClick={exportCSV}
+                  disabled={cuartoFrioFiltered.length === 0}
+                  className='flex items-center gap-1 px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50'
+                  title='Exportar a CSV/Excel'
+                >
+                  <FileSpreadsheet className='w-3.5 h-3.5' /> Excel
+                </button>
+                <button
+                  onClick={exportPDF}
+                  disabled={cuartoFrioFiltered.length === 0}
+                  className='flex items-center gap-1 px-3 py-1.5 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50'
+                  title='Exportar a PDF'
+                >
+                  <Download className='w-3.5 h-3.5' /> PDF
+                </button>
+              </div>
+            </div>
+          </Card>
 
           {cuartoFrioFiltered.length === 0 ? (
             <Card className='p-12 text-center'>
@@ -1603,128 +1851,206 @@ export function ProduccionEmpaqueView() {
               </p>
             </Card>
           ) : (
-            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
-              {cuartoFrioFiltered.map((p) => {
-                const sc = statusConfig[p.status] || statusConfig.empacado;
-                const folio =
-                  p.proceso?.folioProceso || p.folioProduccion || "";
-                const variedad =
-                  p.variedad?.nombre ||
-                  p.proceso?.etapa?.variedad?.nombre ||
-                  p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-                  "";
-                const lote =
-                  p.proceso?.lote?.nombre || p.proceso?.lote?.numeroLote || "";
-                return (
-                  <Card
-                    key={p.id}
-                    className='p-4 hover:shadow-lg transition-shadow border border-gray-100 dark:border-gray-700'
-                  >
-                    <div className='flex items-start justify-between mb-3'>
-                      <div>
-                        <p className='font-mono text-lg font-bold text-cyan-700 dark:text-cyan-400'>
-                          {p.numeroPallet || "—"}
-                        </p>
-                        <p className='text-xs text-gray-400 mt-0.5'>{folio}</p>
-                      </div>
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+            <Card className='overflow-hidden'>
+              <div className='overflow-x-auto'>
+                <table className='w-full text-sm'>
+                  <thead>
+                    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                      <th className='px-3 py-3 w-10'>
+                        <input
+                          type='checkbox'
+                          checked={
+                            selectedPallets.length ===
+                              cuartoFrioFiltered.length &&
+                            cuartoFrioFiltered.length > 0
+                          }
+                          onChange={toggleAllPallets}
+                          className='rounded border-gray-300 text-cyan-600 focus:ring-cyan-500'
+                        />
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Pallet
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Folio
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Productor
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Variedad
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Lote
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Empaque
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Calibre
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Cajas
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Peso (kg)
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Fecha
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                        C. Frío
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Acciones
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                    {cuartoFrioFiltered.map((p) => {
+                      const sc =
+                        statusConfig[p.status] || statusConfig.empacado;
+                      const folio =
+                        p.proceso?.folioProceso || p.folioProduccion || "";
+                      const productor = p.proceso?.productor
+                        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+                        : "";
+                      const variedad =
+                        p.variedad?.nombre ||
+                        p.proceso?.etapa?.variedad?.nombre ||
+                        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+                        "";
+                      const lote =
+                        p.proceso?.lote?.nombre ||
+                        p.proceso?.lote?.numeroLote ||
+                        "";
+                      return (
+                        <tr
+                          key={p.id}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                        >
+                          <td className='px-3 py-2.5'>
+                            <input
+                              type='checkbox'
+                              checked={selectedPallets.includes(p.id)}
+                              onChange={() => togglePalletSelection(p.id)}
+                              className='rounded border-gray-300 text-cyan-600 focus:ring-cyan-500'
+                            />
+                          </td>
+                          <td className='px-3 py-2.5'>
+                            <div className='flex items-center gap-1.5'>
+                              <span className='font-mono font-bold text-cyan-700 dark:text-cyan-400'>
+                                {p.numeroPallet || "—"}
+                              </span>
+                              {p.isCola && (
+                                <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-[10px] font-medium'>
+                                  <AlertTriangle className='w-2.5 h-2.5' /> Cola
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className='px-3 py-2.5 font-mono text-xs text-blue-600 dark:text-blue-400'>
+                            {folio}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {productor || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {variedad || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {lote || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {p.tipoEmpaque || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {p.calibre || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
+                            {p.totalCajas}
+                          </td>
+                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                            {parseFloat(p.pesoNetoKg || 0).toLocaleString(
+                              "es-MX",
+                              { minimumFractionDigits: 1 },
+                            )}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {p.fechaProduccion
+                              ? String(p.fechaProduccion).split("T")[0]
+                              : "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-center'>
+                            <button
+                              onClick={() => handleToggleCF(p)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                                p.enCuartoFrio
+                                  ? "bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-300 dark:hover:bg-cyan-900/50"
+                                  : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-gray-600"
+                              }`}
+                              title={
+                                p.enCuartoFrio
+                                  ? "Retirar de cuarto frío"
+                                  : "Ingresar a cuarto frío"
+                              }
+                            >
+                              {p.enCuartoFrio ? (
+                                <>
+                                  <Snowflake className='w-3.5 h-3.5' /> Sí
+                                </>
+                              ) : (
+                                <>
+                                  <ToggleLeft className='w-3.5 h-3.5' /> No
+                                </>
+                              )}
+                            </button>
+                          </td>
+                          <td className='px-3 py-2.5 text-right'>
+                            <button
+                              onClick={() => setPrintingPallet(p)}
+                              className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
+                              title='Imprimir QR'
+                            >
+                              <Printer className='w-4 h-4' />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className='bg-gray-50 dark:bg-gray-700/50 font-medium'>
+                      <td
+                        colSpan={8}
+                        className='px-3 py-2.5 text-right text-gray-600 dark:text-gray-300'
                       >
-                        {sc.label}
-                      </span>
-                    </div>
-                    <div className='space-y-1.5 text-sm'>
-                      {variedad && (
-                        <div className='flex justify-between'>
-                          <span className='text-gray-500 dark:text-gray-400'>
-                            Variedad
-                          </span>
-                          <span className='font-medium text-gray-800 dark:text-gray-200'>
-                            {variedad}
-                          </span>
-                        </div>
-                      )}
-                      {lote && (
-                        <div className='flex justify-between'>
-                          <span className='text-gray-500 dark:text-gray-400'>
-                            Lote
-                          </span>
-                          <span className='font-medium text-gray-800 dark:text-gray-200'>
-                            {lote}
-                          </span>
-                        </div>
-                      )}
-                      <div className='flex justify-between'>
-                        <span className='text-gray-500 dark:text-gray-400'>
-                          Cajas
-                        </span>
-                        <span className='font-bold text-gray-900 dark:text-white'>
-                          {p.totalCajas}
-                        </span>
-                      </div>
-                      <div className='flex justify-between'>
-                        <span className='text-gray-500 dark:text-gray-400'>
-                          Peso
-                        </span>
-                        <span className='text-gray-800 dark:text-gray-200'>
-                          {parseFloat(p.pesoNetoKg || 0).toLocaleString(
-                            "es-MX",
-                            { minimumFractionDigits: 1 },
-                          )}{" "}
-                          kg
-                        </span>
-                      </div>
-                      <div className='flex justify-between'>
-                        <span className='text-gray-500 dark:text-gray-400'>
-                          Fecha
-                        </span>
-                        <span className='text-gray-800 dark:text-gray-200'>
-                          {p.fechaProduccion
-                            ? String(p.fechaProduccion).split("T")[0]
-                            : "—"}
-                        </span>
-                      </div>
-                      {p.tipoEmpaque && (
-                        <div className='flex justify-between'>
-                          <span className='text-gray-500 dark:text-gray-400'>
-                            Empaque
-                          </span>
-                          <span className='text-gray-800 dark:text-gray-200'>
-                            {p.tipoEmpaque}
-                          </span>
-                        </div>
-                      )}
-                      {p.calibre && (
-                        <div className='flex justify-between'>
-                          <span className='text-gray-500 dark:text-gray-400'>
-                            Calibre
-                          </span>
-                          <span className='text-gray-800 dark:text-gray-200'>
-                            {p.calibre}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className='flex items-center gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-700'>
-                      {p.isCola && (
-                        <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                          <AlertTriangle className='w-3 h-3' />
-                          Cola
-                        </span>
-                      )}
-                      <div className='flex-1' />
-                      <button
-                        onClick={() => setPrintingPallet(p)}
-                        className='flex items-center gap-1.5 px-3 py-1.5 bg-cyan-50 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 rounded-lg text-sm font-medium transition-colors'
-                      >
-                        <Printer className='w-4 h-4' />
-                        Imprimir QR
-                      </button>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
+                        Totales ({cuartoFrioFiltered.length} pallets)
+                      </td>
+                      <td className='px-3 py-2.5 text-right text-gray-900 dark:text-white'>
+                        {cuartoFrioFiltered
+                          .reduce(
+                            (a, p) => a + (parseInt(p.totalCajas) || 0),
+                            0,
+                          )
+                          .toLocaleString()}
+                      </td>
+                      <td className='px-3 py-2.5 text-right text-gray-900 dark:text-white'>
+                        {cuartoFrioFiltered
+                          .reduce(
+                            (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
+                            0,
+                          )
+                          .toLocaleString("es-MX", {
+                            minimumFractionDigits: 1,
+                          })}
+                      </td>
+                      <td colSpan={3}></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </Card>
           )}
         </>
       )}
