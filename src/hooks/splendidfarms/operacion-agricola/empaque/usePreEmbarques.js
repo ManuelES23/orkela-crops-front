@@ -88,13 +88,10 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   }, []);
 
   const completarPreEmbarque = useCallback(async (preEmbarqueId) => {
-    const data = await fetchAPI(
-      `${API_BASE}/${preEmbarqueId}/completar`,
-      {
-        method: "POST",
-        headers: contextHeaders,
-      },
-    );
+    const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/completar`, {
+      method: "POST",
+      headers: contextHeaders,
+    });
     return data;
   }, []);
 

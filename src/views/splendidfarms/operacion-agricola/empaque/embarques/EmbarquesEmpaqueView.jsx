@@ -1,4 +1,11 @@
-﻿import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from "react";
+﻿import {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  Fragment,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -457,7 +464,10 @@ const PreEmbarqueScannerModal = ({
   const inputRef = useRef(null);
 
   // Setup phase state (when no preEmbarqueId)
-  const [setupForm, setSetupForm] = useState({ espaciosCaja: 22, observaciones: "" });
+  const [setupForm, setSetupForm] = useState({
+    espaciosCaja: 22,
+    observaciones: "",
+  });
   const [creating, setCreating] = useState(false);
   const [activeId, setActiveId] = useState(preEmbarqueId);
 
@@ -519,8 +529,7 @@ const PreEmbarqueScannerModal = ({
   };
 
   const { posiciones, pallets } = useMemo(() => {
-    if (!preEmbarque?.detalles)
-      return { posiciones: new Map(), pallets: [] };
+    if (!preEmbarque?.detalles) return { posiciones: new Map(), pallets: [] };
     const pos = new Map();
     const pals = [];
     preEmbarque.detalles.forEach((d) => {
@@ -847,10 +856,8 @@ const PreEmbarqueScannerModal = ({
         {!isSetupPhase && (
           <div className='flex items-center justify-between p-5 border-t border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-700/50'>
             <div className='text-sm text-gray-500 dark:text-gray-400'>
-              <span className='font-medium'>
-                {totalEscaneados}
-              </span>{" "}
-              pallets escaneados
+              <span className='font-medium'>{totalEscaneados}</span> pallets
+              escaneados
             </div>
             <button
               onClick={onClose}
@@ -2358,177 +2365,179 @@ const EmbarquesEmpaqueView = () => {
       {/* TABLE - EMBARQUES */}
       {activeTab === "embarques" && (
         <>
-      {loading ? (
-        <div className='text-center py-16 text-gray-400'>
-          <div className='w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3' />
-          Cargando embarques...
-        </div>
-      ) : filtered.length === 0 ? (
-        <Card className='p-12'>
-          <div className='text-center text-gray-400'>
-            <Truck className='w-12 h-12 mx-auto mb-3 opacity-40' />
-            <p className='font-medium'>
-              {search ? "Sin resultados" : "No hay embarques registrados"}
-            </p>
-          </div>
-        </Card>
-      ) : (
-        <Card className='overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 w-10' />
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Folio
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Manifiesto
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Tipo
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Fecha
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Consigne
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                    Pallets
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                    Cajas
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                    Status
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {filtered.map((e) => {
-                  const sc = statusConfig[e.status] || statusConfig.programado;
-                  const tc =
-                    tipoVentaConfig[e.tipoVenta] || tipoVentaConfig.exportacion;
-                  const isExpanded = expandedId === e.id;
-                  return (
-                    <Fragment key={e.id}>
-                      <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
-                        <td className='px-4 py-3'>
-                          <button
-                            onClick={() =>
-                              setExpandedId(isExpanded ? null : e.id)
-                            }
-                            className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors'
-                          >
-                            {isExpanded ? (
-                              <ChevronUp className='w-4 h-4 text-gray-500' />
-                            ) : (
-                              <ChevronDown className='w-4 h-4 text-gray-500' />
-                            )}
-                          </button>
-                        </td>
-                        <td className='px-4 py-3 font-medium text-blue-600 dark:text-blue-400'>
-                          {e.folioEmbarque}
-                        </td>
-                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                          {e.manifiesto || (
-                            <span className='text-gray-400 italic'>
-                              Sin manifiesto
-                            </span>
-                          )}
-                        </td>
-                        <td className='px-4 py-3'>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
-                          >
-                            {tc.label}
-                          </span>
-                        </td>
-                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                          {e.fechaEmbarque}
-                        </td>
-                        <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                          {e.consigneNombre || "--"}
-                        </td>
-                        <td className='px-4 py-3 text-center font-semibold text-gray-700 dark:text-gray-300'>
-                          {e.totalPallets}
-                        </td>
-                        <td className='px-4 py-3 text-center text-gray-700 dark:text-gray-300'>
-                          {e.totalCajas}
-                        </td>
-                        <td className='px-4 py-3 text-center'>
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
-                          >
-                            {sc.label}
-                          </span>
-                        </td>
-                        <td className='px-4 py-3 text-center'>
-                          <button
-                            onClick={() => handleDelete(e.id)}
-                            className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
-                            title='Eliminar'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </td>
-                      </tr>
+          {loading ? (
+            <div className='text-center py-16 text-gray-400'>
+              <div className='w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3' />
+              Cargando embarques...
+            </div>
+          ) : filtered.length === 0 ? (
+            <Card className='p-12'>
+              <div className='text-center text-gray-400'>
+                <Truck className='w-12 h-12 mx-auto mb-3 opacity-40' />
+                <p className='font-medium'>
+                  {search ? "Sin resultados" : "No hay embarques registrados"}
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <Card className='overflow-hidden'>
+              <div className='overflow-x-auto'>
+                <table className='w-full text-sm'>
+                  <thead>
+                    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                      <th className='px-4 py-3 w-10' />
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Folio
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Manifiesto
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Tipo
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Fecha
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Consigne
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                        Pallets
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                        Cajas
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                        Status
+                      </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                        Acciones
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                    {filtered.map((e) => {
+                      const sc =
+                        statusConfig[e.status] || statusConfig.programado;
+                      const tc =
+                        tipoVentaConfig[e.tipoVenta] ||
+                        tipoVentaConfig.exportacion;
+                      const isExpanded = expandedId === e.id;
+                      return (
+                        <Fragment key={e.id}>
+                          <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
+                            <td className='px-4 py-3'>
+                              <button
+                                onClick={() =>
+                                  setExpandedId(isExpanded ? null : e.id)
+                                }
+                                className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors'
+                              >
+                                {isExpanded ? (
+                                  <ChevronUp className='w-4 h-4 text-gray-500' />
+                                ) : (
+                                  <ChevronDown className='w-4 h-4 text-gray-500' />
+                                )}
+                              </button>
+                            </td>
+                            <td className='px-4 py-3 font-medium text-blue-600 dark:text-blue-400'>
+                              {e.folioEmbarque}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {e.manifiesto || (
+                                <span className='text-gray-400 italic'>
+                                  Sin manifiesto
+                                </span>
+                              )}
+                            </td>
+                            <td className='px-4 py-3'>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
+                              >
+                                {tc.label}
+                              </span>
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {e.fechaEmbarque}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {e.consigneNombre || "--"}
+                            </td>
+                            <td className='px-4 py-3 text-center font-semibold text-gray-700 dark:text-gray-300'>
+                              {e.totalPallets}
+                            </td>
+                            <td className='px-4 py-3 text-center text-gray-700 dark:text-gray-300'>
+                              {e.totalCajas}
+                            </td>
+                            <td className='px-4 py-3 text-center'>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
+                              >
+                                {sc.label}
+                              </span>
+                            </td>
+                            <td className='px-4 py-3 text-center'>
+                              <button
+                                onClick={() => handleDelete(e.id)}
+                                className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                                title='Eliminar'
+                              >
+                                <Trash2 className='w-4 h-4' />
+                              </button>
+                            </td>
+                          </tr>
 
-                      {/* EXPANDED ROW */}
-                      {isExpanded && e.detalles?.length > 0 && (
-                        <tr>
-                          <td colSpan='10' className='p-0'>
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: "auto", opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
-                            >
-                              <div className='p-4'>
-                                <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2'>
-                                  Detalle de pallets
-                                </h5>
-                                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
-                                  {e.detalles.map((d) => (
-                                    <div
-                                      key={d.id}
-                                      className='flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-100 dark:border-gray-700 text-xs'
-                                    >
-                                      <div>
-                                        <span className='font-bold text-blue-600 dark:text-blue-400'>
-                                          {d.numeroPallet}
-                                        </span>
-                                        {d.posicionCarga && (
-                                          <span className='ml-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold'>
-                                            P{d.posicionCarga}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className='text-right text-gray-500'>
-                                        <span>{d.variedad || "--"}</span> ·{" "}
-                                        <span>{d.cajas} cj</span> ·{" "}
-                                        <span>{d.pesoKg} kg</span>
-                                      </div>
+                          {/* EXPANDED ROW */}
+                          {isExpanded && e.detalles?.length > 0 && (
+                            <tr>
+                              <td colSpan='10' className='p-0'>
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
+                                >
+                                  <div className='p-4'>
+                                    <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2'>
+                                      Detalle de pallets
+                                    </h5>
+                                    <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
+                                      {e.detalles.map((d) => (
+                                        <div
+                                          key={d.id}
+                                          className='flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-100 dark:border-gray-700 text-xs'
+                                        >
+                                          <div>
+                                            <span className='font-bold text-blue-600 dark:text-blue-400'>
+                                              {d.numeroPallet}
+                                            </span>
+                                            {d.posicionCarga && (
+                                              <span className='ml-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold'>
+                                                P{d.posicionCarga}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className='text-right text-gray-500'>
+                                            <span>{d.variedad || "--"}</span> ·{" "}
+                                            <span>{d.cajas} cj</span> ·{" "}
+                                            <span>{d.pesoKg} kg</span>
+                                          </div>
+                                        </div>
+                                      ))}
                                     </div>
-                                  ))}
-                                </div>
-                              </div>
-                            </motion.div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+                                  </div>
+                                </motion.div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
         </>
       )}
 
