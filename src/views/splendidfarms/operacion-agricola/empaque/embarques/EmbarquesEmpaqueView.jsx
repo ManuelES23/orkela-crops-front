@@ -680,7 +680,9 @@ const PreEmbarqueScannerModal = ({
       );
       setCameraReady(true);
     } catch (err) {
-      alert?.error?.("No se pudo acceder a la cámara: " + (err?.message || err));
+      alert?.error?.(
+        "No se pudo acceder a la cámara: " + (err?.message || err),
+      );
       setCameraMode(false);
       scannerRef.current = null;
     }
@@ -849,10 +851,13 @@ const PreEmbarqueScannerModal = ({
                   <div className='flex items-start gap-3'>
                     <QrCode className='w-5 h-5 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0' />
                     <div className='text-sm text-purple-800 dark:text-purple-300'>
-                      <p className='font-medium mb-1'>Escaneando pallets de Producción / Cuarto Frío</p>
+                      <p className='font-medium mb-1'>
+                        Escaneando pallets de Producción / Cuarto Frío
+                      </p>
                       <p className='text-purple-600 dark:text-purple-400'>
-                        Usa la lectora/PDA, la cámara del celular, o escribe el código manualmente.
-                        Cada pallet escaneado se asigna automáticamente a la siguiente posición.
+                        Usa la lectora/PDA, la cámara del celular, o escribe el
+                        código manualmente. Cada pallet escaneado se asigna
+                        automáticamente a la siguiente posición.
                       </p>
                     </div>
                   </div>
@@ -863,11 +868,13 @@ const PreEmbarqueScannerModal = ({
               <div className='max-w-2xl mx-auto flex items-center justify-center gap-2'>
                 <button
                   type='button'
-                  onClick={() => { setCameraMode(false); }}
+                  onClick={() => {
+                    setCameraMode(false);
+                  }}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                     !cameraMode
-                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                      ? "bg-purple-600 text-white shadow-lg shadow-purple-600/20"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
                   }`}
                 >
                   <Keyboard className='w-4 h-4' /> PDA / Manual
@@ -878,8 +885,8 @@ const PreEmbarqueScannerModal = ({
                   disabled={totalEscaneados >= totalEspacios}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-50 ${
                     cameraMode
-                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                      ? "bg-purple-600 text-white shadow-lg shadow-purple-600/20"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
                   }`}
                 >
                   <Camera className='w-4 h-4' /> Cámara Celular
@@ -895,13 +902,16 @@ const PreEmbarqueScannerModal = ({
                       <div className='absolute inset-0 flex items-center justify-center bg-gray-900/80'>
                         <div className='text-center'>
                           <div className='animate-spin w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-3' />
-                          <span className='text-white text-sm'>Iniciando cámara...</span>
+                          <span className='text-white text-sm'>
+                            Iniciando cámara...
+                          </span>
                         </div>
                       </div>
                     )}
                     {scanningQr && (
                       <div className='absolute top-3 right-3 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-full animate-pulse flex items-center gap-1.5'>
-                        <div className='w-2 h-2 bg-white rounded-full' /> Procesando...
+                        <div className='w-2 h-2 bg-white rounded-full' />{" "}
+                        Procesando...
                       </div>
                     )}
                   </div>
@@ -916,13 +926,15 @@ const PreEmbarqueScannerModal = ({
                 <form onSubmit={handleScan} className='max-w-2xl mx-auto'>
                   <div className='flex gap-3'>
                     <div className='flex-1 relative'>
-                      <ScanLine className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${scanningQr ? 'text-amber-500 animate-pulse' : 'text-purple-400'}`} />
+                      <ScanLine
+                        className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${scanningQr ? "text-amber-500 animate-pulse" : "text-purple-400"}`}
+                      />
                       <input
                         ref={inputRef}
                         value={qrInput}
                         onChange={(e) => setQrInput(e.target.value)}
                         placeholder='Escanear QR del pallet o escribir codigo...'
-                        className={`w-full pl-11 pr-4 py-3 border-2 ${scanningQr ? 'border-amber-400 dark:border-amber-500' : 'border-purple-300 dark:border-purple-600'} dark:bg-gray-700 dark:text-white rounded-xl text-base font-mono focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors`}
+                        className={`w-full pl-11 pr-4 py-3 border-2 ${scanningQr ? "border-amber-400 dark:border-amber-500" : "border-purple-300 dark:border-purple-600"} dark:bg-gray-700 dark:text-white rounded-xl text-base font-mono focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors`}
                         autoFocus
                         disabled={
                           scanningQr ||
@@ -938,13 +950,11 @@ const PreEmbarqueScannerModal = ({
                     </div>
                     <button
                       type='submit'
-                      disabled={
-                        scanningQr ||
-                        totalEscaneados >= totalEspacios
-                      }
+                      disabled={scanningQr || totalEscaneados >= totalEspacios}
                       className='px-6 py-3 bg-linear-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-xl transition-all font-medium disabled:opacity-50 shadow-lg shadow-purple-600/20 flex items-center gap-2'
                     >
-                      <QrCode className='w-5 h-5' /> {scanningQr ? 'Escaneando...' : 'Escanear'}
+                      <QrCode className='w-5 h-5' />{" "}
+                      {scanningQr ? "Escaneando..." : "Escanear"}
                     </button>
                   </div>
                   {totalEscaneados >= totalEspacios && (
@@ -968,7 +978,9 @@ const PreEmbarqueScannerModal = ({
                 <div className='w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden'>
                   <div
                     className='h-full bg-linear-to-r from-purple-500 to-purple-600 rounded-full transition-all duration-500'
-                    style={{ width: `${Math.min((totalEscaneados / totalEspacios) * 100, 100)}%` }}
+                    style={{
+                      width: `${Math.min((totalEscaneados / totalEspacios) * 100, 100)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -1031,11 +1043,21 @@ const PreEmbarqueScannerModal = ({
                     <table className='w-full text-xs'>
                       <thead className='bg-gray-50 dark:bg-gray-700/40 sticky top-0'>
                         <tr>
-                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>Pos</th>
-                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>Pallet</th>
-                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden sm:table-cell'>Variedad</th>
-                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden md:table-cell'>Productor</th>
-                          <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>Cajas</th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                            Pos
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                            Pallet
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden sm:table-cell'>
+                            Variedad
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden md:table-cell'>
+                            Productor
+                          </th>
+                          <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>
+                            Cajas
+                          </th>
                           <th className='px-3 py-1.5 text-center font-semibold text-gray-500 dark:text-gray-400 w-8'></th>
                         </tr>
                       </thead>
@@ -1046,7 +1068,10 @@ const PreEmbarqueScannerModal = ({
                             const p = pallets.find((x) => x.id === prodId);
                             if (!p) return null;
                             return (
-                              <tr key={prodId} className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
+                              <tr
+                                key={prodId}
+                                className='hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                              >
                                 <td className='px-3 py-1.5'>
                                   <span className='font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-800/40 px-1.5 py-0.5 rounded text-[10px]'>
                                     P{pos}
