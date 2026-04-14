@@ -94,8 +94,12 @@ const TruckCroquis = ({
   const cols = Math.ceil(espacios / 2);
   // Numbering goes column by column: top row = 1,3,5... bottom row = 2,4,6...
   const rows = [
-    Array.from({ length: cols }, (_, i) => i * 2 + 1).filter((p) => p <= espacios),
-    Array.from({ length: cols }, (_, i) => i * 2 + 2).filter((p) => p <= espacios),
+    Array.from({ length: cols }, (_, i) => i * 2 + 1).filter(
+      (p) => p <= espacios,
+    ),
+    Array.from({ length: cols }, (_, i) => i * 2 + 2).filter(
+      (p) => p <= espacios,
+    ),
   ];
 
   const posToPallet = useMemo(() => {
@@ -123,7 +127,8 @@ const TruckCroquis = ({
               Croquis de Carga
             </h4>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
-              {assigned} de {espacios} posiciones asignadas · Clic en posicion vacia para asignar pallet
+              {assigned} de {espacios} posiciones asignadas · Clic en posicion
+              vacia para asignar pallet
             </p>
           </div>
         </div>
@@ -167,7 +172,9 @@ const TruckCroquis = ({
         <div className='flex-shrink-0 flex items-center'>
           <div className='w-20 bg-linear-to-r from-gray-200 to-gray-300 dark:from-gray-600 dark:to-gray-700 rounded-l-3xl border-2 border-r-0 border-gray-300 dark:border-gray-600 flex flex-col items-center justify-center self-stretch gap-1'>
             <Truck className='w-7 h-7 text-gray-500 dark:text-gray-400' />
-            <span className='text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider'>Cab</span>
+            <span className='text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider'>
+              Cab
+            </span>
           </div>
         </div>
 
@@ -200,7 +207,9 @@ const TruckCroquis = ({
                         }
                       >
                         {/* Position number */}
-                        <span className={`absolute top-1.5 left-2 font-mono font-bold ${pallet ? "text-xs text-blue-400 dark:text-blue-500" : "text-xs text-gray-300 dark:text-gray-600"}`}>
+                        <span
+                          className={`absolute top-1.5 left-2 font-mono font-bold ${pallet ? "text-xs text-blue-400 dark:text-blue-500" : "text-xs text-gray-300 dark:text-gray-600"}`}
+                        >
                           {pos}
                         </span>
                         {pallet ? (
@@ -345,9 +354,7 @@ const PalletPickerModal = ({
             <div className='flex flex-col items-center justify-center py-12 text-gray-400'>
               <Package className='w-10 h-10 mb-2 opacity-40' />
               <p className='text-sm font-medium'>
-                {search
-                  ? "Sin resultados"
-                  : "No hay pallets disponibles"}
+                {search ? "Sin resultados" : "No hay pallets disponibles"}
               </p>
               {search && (
                 <p className='text-xs mt-1'>Intenta con otra busqueda</p>
@@ -984,7 +991,8 @@ const EmbarqueFormModal = ({
                                   {p.totalCajas}
                                 </td>
                                 <td className='p-3 text-right'>
-                                  {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)} kg
+                                  {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)}{" "}
+                                  kg
                                 </td>
                               </tr>
                             ))}
@@ -1468,8 +1476,12 @@ const EmbarqueFormModal = ({
                         <Package className='w-4 h-4 text-blue-600 dark:text-blue-400' />
                       </div>
                       <div>
-                        <p className='text-[11px] text-blue-600 dark:text-blue-400 font-medium uppercase tracking-wider'>Pallets</p>
-                        <p className='text-lg font-bold text-blue-700 dark:text-blue-300'>{summary.count}</p>
+                        <p className='text-[11px] text-blue-600 dark:text-blue-400 font-medium uppercase tracking-wider'>
+                          Pallets
+                        </p>
+                        <p className='text-lg font-bold text-blue-700 dark:text-blue-300'>
+                          {summary.count}
+                        </p>
                       </div>
                     </div>
                     <div className='flex items-center gap-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl px-4 py-3 border border-emerald-100 dark:border-emerald-800/30'>
@@ -1477,8 +1489,12 @@ const EmbarqueFormModal = ({
                         <Hash className='w-4 h-4 text-emerald-600 dark:text-emerald-400' />
                       </div>
                       <div>
-                        <p className='text-[11px] text-emerald-600 dark:text-emerald-400 font-medium uppercase tracking-wider'>Cajas</p>
-                        <p className='text-lg font-bold text-emerald-700 dark:text-emerald-300'>{summary.cajas}</p>
+                        <p className='text-[11px] text-emerald-600 dark:text-emerald-400 font-medium uppercase tracking-wider'>
+                          Cajas
+                        </p>
+                        <p className='text-lg font-bold text-emerald-700 dark:text-emerald-300'>
+                          {summary.cajas}
+                        </p>
                       </div>
                     </div>
                     <div className='flex items-center gap-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl px-4 py-3 border border-amber-100 dark:border-amber-800/30'>
@@ -1486,8 +1502,13 @@ const EmbarqueFormModal = ({
                         <Truck className='w-4 h-4 text-amber-600 dark:text-amber-400' />
                       </div>
                       <div>
-                        <p className='text-[11px] text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider'>Peso</p>
-                        <p className='text-lg font-bold text-amber-700 dark:text-amber-300'>{summary.peso.toFixed(1)} <span className='text-xs font-normal'>kg</span></p>
+                        <p className='text-[11px] text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider'>
+                          Peso
+                        </p>
+                        <p className='text-lg font-bold text-amber-700 dark:text-amber-300'>
+                          {summary.peso.toFixed(1)}{" "}
+                          <span className='text-xs font-normal'>kg</span>
+                        </p>
                       </div>
                     </div>
                     <div className='flex items-center gap-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl px-4 py-3 border border-indigo-100 dark:border-indigo-800/30'>
@@ -1495,8 +1516,15 @@ const EmbarqueFormModal = ({
                         <MapPin className='w-4 h-4 text-indigo-600 dark:text-indigo-400' />
                       </div>
                       <div>
-                        <p className='text-[11px] text-indigo-600 dark:text-indigo-400 font-medium uppercase tracking-wider'>Posiciones</p>
-                        <p className='text-lg font-bold text-indigo-700 dark:text-indigo-300'>{posiciones.size}<span className='text-sm font-normal text-gray-400'>/{formData.espaciosCaja}</span></p>
+                        <p className='text-[11px] text-indigo-600 dark:text-indigo-400 font-medium uppercase tracking-wider'>
+                          Posiciones
+                        </p>
+                        <p className='text-lg font-bold text-indigo-700 dark:text-indigo-300'>
+                          {posiciones.size}
+                          <span className='text-sm font-normal text-gray-400'>
+                            /{formData.espaciosCaja}
+                          </span>
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1507,7 +1535,9 @@ const EmbarqueFormModal = ({
                       <div className='flex items-center justify-center py-12'>
                         <div className='text-center'>
                           <div className='animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2' />
-                          <span className='text-sm text-gray-400'>Cargando pallets...</span>
+                          <span className='text-sm text-gray-400'>
+                            Cargando pallets...
+                          </span>
                         </div>
                       </div>
                     ) : (
@@ -1525,25 +1555,47 @@ const EmbarqueFormModal = ({
                   {posiciones.size > 0 && (
                     <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden'>
                       <div className='px-4 py-2.5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/30 flex items-center justify-between'>
-                        <h4 className='text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider'>Pallets Asignados</h4>
-                        <span className='text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-medium'>{posiciones.size}</span>
+                        <h4 className='text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider'>
+                          Pallets Asignados
+                        </h4>
+                        <span className='text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-medium'>
+                          {posiciones.size}
+                        </span>
                       </div>
                       <div className='max-h-32 overflow-y-auto'>
                         <div className='flex flex-wrap gap-2 p-3'>
-                          {[...posiciones.entries()].sort((a, b) => a[1] - b[1]).map(([palletId, pos]) => {
-                            const p = pallets.find(x => x.id === palletId);
-                            if (!p) return null;
-                            return (
-                              <div key={palletId} className='flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 rounded-lg px-3 py-1.5 text-xs'>
-                                <span className='font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-800/40 px-1.5 py-0.5 rounded'>P{pos}</span>
-                                <span className='font-mono font-semibold text-gray-700 dark:text-gray-300'>{p.numeroPallet}</span>
-                                <span className='text-gray-500 dark:text-gray-400 hidden sm:inline'>{getVariedad(p)}</span>
-                                <button type='button' onClick={() => removePalletFromPos(palletId)} className='ml-1 p-0.5 text-red-400 hover:text-red-600 rounded transition-colors' title='Quitar'>
-                                  <X className='w-3 h-3' />
-                                </button>
-                              </div>
-                            );
-                          })}
+                          {[...posiciones.entries()]
+                            .sort((a, b) => a[1] - b[1])
+                            .map(([palletId, pos]) => {
+                              const p = pallets.find((x) => x.id === palletId);
+                              if (!p) return null;
+                              return (
+                                <div
+                                  key={palletId}
+                                  className='flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 rounded-lg px-3 py-1.5 text-xs'
+                                >
+                                  <span className='font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-800/40 px-1.5 py-0.5 rounded'>
+                                    P{pos}
+                                  </span>
+                                  <span className='font-mono font-semibold text-gray-700 dark:text-gray-300'>
+                                    {p.numeroPallet}
+                                  </span>
+                                  <span className='text-gray-500 dark:text-gray-400 hidden sm:inline'>
+                                    {getVariedad(p)}
+                                  </span>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      removePalletFromPos(palletId)
+                                    }
+                                    className='ml-1 p-0.5 text-red-400 hover:text-red-600 rounded transition-colors'
+                                    title='Quitar'
+                                  >
+                                    <X className='w-3 h-3' />
+                                  </button>
+                                </div>
+                              );
+                            })}
                         </div>
                       </div>
                     </div>
@@ -1558,8 +1610,10 @@ const EmbarqueFormModal = ({
                         pallets={pallets}
                         assignedIds={new Set(posiciones.keys())}
                         onSelect={(palletId) => {
-                          setPosiciones(prev => new Map(prev).set(palletId, pickerPos));
-                          setSelectedIds(prev => new Set(prev).add(palletId));
+                          setPosiciones((prev) =>
+                            new Map(prev).set(palletId, pickerPos),
+                          );
+                          setSelectedIds((prev) => new Set(prev).add(palletId));
                           setPickerPos(null);
                         }}
                         onClose={() => setPickerPos(null)}

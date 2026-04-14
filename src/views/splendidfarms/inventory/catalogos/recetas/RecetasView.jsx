@@ -646,7 +646,11 @@ const RecipeFormModal = ({
           <div className='flex items-center gap-3'>
             <ChefHat className='w-6 h-6 text-white/80' />
             <h2 className='text-xl font-bold text-white'>
-              {isTemplate ? "Nueva Receta desde Plantilla" : recipe ? "Editar Receta" : "Nueva Receta"}
+              {isTemplate
+                ? "Nueva Receta desde Plantilla"
+                : recipe
+                  ? "Editar Receta"
+                  : "Nueva Receta"}
             </h2>
           </div>
           <p className='text-sm text-white/70 mt-0.5 ml-9'>
@@ -2805,7 +2809,13 @@ const RecipeCard = ({ recipe, onView, onEdit, onDelete, onUseTemplate }) => {
 
 // ── Grid agrupado por Cultivo / Variedad ────────────────────
 
-const RecipeGroupedGrid = ({ recipes, onView, onEdit, onDelete, onUseTemplate }) => {
+const RecipeGroupedGrid = ({
+  recipes,
+  onView,
+  onEdit,
+  onDelete,
+  onUseTemplate,
+}) => {
   const [collapsedGroups, setCollapsedGroups] = useState({});
 
   const toggleGroup = (key) =>
