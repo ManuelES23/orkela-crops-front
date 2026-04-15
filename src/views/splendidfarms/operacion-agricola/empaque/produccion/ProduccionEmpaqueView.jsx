@@ -1088,30 +1088,30 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const handlePrint = () => {
     const printContent = printRef.current;
     if (!printContent) return;
-    const printWindow = window.open("", "_blank", "width=250,height=400");
+    const printWindow = window.open("", "_blank", "width=250,height=250");
     if (!printWindow) return;
     printWindow.document.write(`<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Pallet ${pallet.numeroPallet}</title>
 <style>
-  @page { size: 58mm auto; margin: 2mm; }
+  @page { size: 58mm 58mm; margin: 1.5mm; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { width: 54mm; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; }
-  .label { display: flex; flex-direction: column; align-items: center; padding: 2mm 1mm; }
-  .qr { margin: 2mm 0; }
-  .pallet-num { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 1mm; letter-spacing: 1px; }
-  .info { width: 100%; border-top: 1px dashed #000; padding-top: 1.5mm; margin-top: 1mm; }
-  .row { display: flex; justify-content: space-between; margin-bottom: 0.5mm; }
-  .row-label { font-weight: bold; font-size: 8pt; }
-  .row-value { font-size: 8pt; text-align: right; max-width: 60%; }
-  .cajas { font-size: 16pt; font-weight: bold; text-align: center; margin-top: 1mm; border: 1px solid #000; padding: 1mm 3mm; }
+  body { width: 55mm; height: 55mm; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; overflow: hidden; }
+  .label { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 55mm; height: 55mm; padding: 1mm; }
+  .pallet-num { font-size: 12pt; font-weight: bold; text-align: center; letter-spacing: 0.5px; margin-bottom: 0.5mm; }
+  .qr { margin: 1mm 0; }
+  .qr svg { width: 28mm !important; height: 28mm !important; }
+  .info { width: 100%; border-top: 1px dashed #000; padding-top: 1mm; margin-top: 0.5mm; font-size: 7pt; }
+  .row { display: flex; justify-content: space-between; line-height: 1.3; }
+  .row-label { font-weight: bold; }
+  .row-value { text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cajas { font-size: 11pt; font-weight: bold; text-align: center; margin-top: 0.5mm; border: 1px solid #000; padding: 0.5mm 2mm; }
 </style></head><body>
 <div class="label">
   <div class="pallet-num">${pallet.numeroPallet || "—"}</div>
   <div class="qr">${printContent.querySelector(".qr-container").innerHTML}</div>
   <div class="info">
-    ${variedad ? `<div class="row"><span class="row-label">Variedad:</span><span class="row-value">${variedad}</span></div>` : ""}
+    ${variedad ? `<div class="row"><span class="row-label">Var:</span><span class="row-value">${variedad}</span></div>` : ""}
     ${lote ? `<div class="row"><span class="row-label">Lote:</span><span class="row-value">${lote}</span></div>` : ""}
-    ${folio ? `<div class="row"><span class="row-label">Folio:</span><span class="row-value">${folio}</span></div>` : ""}
   </div>
   <div class="cajas">${pallet.totalCajas || 0} cajas</div>
 </div>

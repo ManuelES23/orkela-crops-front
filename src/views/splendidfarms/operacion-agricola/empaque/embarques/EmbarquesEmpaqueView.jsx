@@ -933,7 +933,12 @@ const PreEmbarqueScannerModal = ({
                         ref={inputRef}
                         value={qrInput}
                         onChange={(e) => setQrInput(e.target.value)}
-                        placeholder='Escanear QR del pallet o escribir codigo...'
+                        inputMode='none'
+                        autoComplete='off'
+                        autoCorrect='off'
+                        autoCapitalize='off'
+                        spellCheck={false}
+                        placeholder='Esperando lectura PDA...'
                         className={`w-full pl-11 pr-4 py-3 border-2 ${scanningQr ? "border-amber-400 dark:border-amber-500" : "border-purple-300 dark:border-purple-600"} dark:bg-gray-700 dark:text-white rounded-xl text-base font-mono focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors`}
                         autoFocus
                         disabled={
