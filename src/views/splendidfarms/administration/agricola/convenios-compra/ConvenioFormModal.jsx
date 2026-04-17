@@ -1,7 +1,16 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { X, Handshake, Loader2 } from "lucide-react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  X,
+  Handshake,
+  Loader2,
+  Plus,
+  Trash2,
+  Package,
+  DollarSign,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
+import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 
 export const ConvenioFormModal = ({
   convenio,
@@ -21,6 +30,8 @@ export const ConvenioFormModal = ({
     productor_id: convenio?.productor_id || "",
     variedad_id: convenio?.variedad_id || "",
     modalidad: convenio?.modalidad || "compra_directa",
+    calculo_por_kilos:
+      convenio?.calculo_por_kilos || convenio?.calculoPorKilos || false,
     status: convenio?.status || "borrador",
     fecha_inicio:
       convenio?.fecha_inicio?.split("T")[0] ||
@@ -29,6 +40,78 @@ export const ConvenioFormModal = ({
     porcentaje_rezaga: convenio?.porcentaje_rezaga || "",
     notas: convenio?.notas || "",
   });
+
+  // ─── Tipos de carga & precios ─────────────────────
+  const [tiposCargaCatalogo, setTiposCargaCatalogo] = useState([]);
+  const [cargandoTipos, setCargandoTipos] = useState(false);
+  const [precios, setPrecios] = useState(
+    esEdicion && convenio?.precios?.length
+      ? convenio.precios.map((p) => ({
+          id: p.id,
+          tipo_carga_id: p.tipo_carga_id || "",
+          precio_unitario: p.precio_unitario || "",
+          precio_caja_empacada: p.precio_caja_empacada || "",
+          porcentaje_productor: p.porcentaje_productor || "",
+          vigencia_inicio:
+            p.vigencia_inicio?.split("T")[0] ||
+            new Date().toISOString().split("T")[0],
+          vigencia_fin: p.vigencia_fin?.split("T")[0] || "",
+          notas: p.notas || "",
+        }))
+      : [],
+  );
+
+  const cargarTiposCarga = useCallback(async (cId) => {
+    if (!cId) {
+      setTiposCargaCatalogo([]);
+      return;
+    }
+    try {
+      setCargandoTipos(true);
+      const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+      const resp = await fetch(
+        `${API_URL}/splendidfarms/inventario/catalogos/tipos-carga?cultivo_id=${cId}&is_active=true`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        },
+      );
+      const json = await resp.json();
+      setTiposCargaCatalogo(json.data || []);
+    } catch {
+      setTiposCargaCatalogo([]);
+    } finally {
+      setCargandoTipos(false);
+    }
+  }, []);
+
+  const agregarPrecio = () => {
+    setPrecios((prev) => [
+      ...prev,
+      {
+        tipo_carga_id: "",
+        precio_unitario: "",
+        precio_caja_empacada: "",
+        porcentaje_productor: "",
+        vigencia_inicio:
+          form.fecha_inicio || new Date().toISOString().split("T")[0],
+        vigencia_fin: form.fecha_fin || "",
+        notas: "",
+      },
+    ]);
+  };
+
+  const actualizarPrecio = (index, field, value) => {
+    setPrecios((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)),
+    );
+  };
+
+  const eliminarPrecio = (index) => {
+    setPrecios((prev) => prev.filter((_, i) => i !== index));
+  };
 
   // Cultivo auto-filled from temporada
   const cultivoDeTemporada = useMemo(() => {
@@ -46,6 +129,11 @@ export const ConvenioFormModal = ({
   }, [form.temporada_id, temporadas, cultivos]);
 
   const cultivoId = cultivoDeTemporada?.id || "";
+
+  // Cargar tipos de carga cuando cambia el cultivo
+  useEffect(() => {
+    cargarTiposCarga(cultivoId);
+  }, [cultivoId, cargarTiposCarga]);
 
   const variedadesFiltradas = useMemo(() => {
     if (!cultivoId) return [];
@@ -110,12 +198,25 @@ export const ConvenioFormModal = ({
     if (guardando) return;
     setGuardando(true);
     try {
-      await onGuardar({
+      const payload = {
         ...form,
         variedad_id: form.variedad_id || null,
         fecha_fin: form.fecha_fin || null,
         porcentaje_rezaga: form.porcentaje_rezaga || 0,
-      });
+      };
+      // Solo enviar precios al crear (no en edición, ahí se manejan inline)
+      if (!esEdicion && precios.length > 0) {
+        payload.precios = precios.map((p) => ({
+          tipo_carga_id: p.tipo_carga_id || null,
+          precio_unitario: p.precio_unitario || null,
+          precio_caja_empacada: p.precio_caja_empacada || null,
+          porcentaje_productor: p.porcentaje_productor || null,
+          vigencia_inicio: p.vigencia_inicio,
+          vigencia_fin: p.vigencia_fin || null,
+          notas: p.notas || null,
+        }));
+      }
+      await onGuardar(payload);
     } catch {
       // error handled by parent
     } finally {
@@ -267,6 +368,27 @@ export const ConvenioFormModal = ({
             </div>
           </div>
 
+          {/* Cálculo por Kilos */}
+          <div>
+            <label className='flex items-center gap-2 cursor-pointer select-none'>
+              <input
+                type='checkbox'
+                checked={form.calculo_por_kilos}
+                onChange={(e) =>
+                  handleChange("calculo_por_kilos", e.target.checked)
+                }
+                className='w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 dark:border-gray-600'
+              />
+              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                Cálculo por Kilos
+              </span>
+            </label>
+            <p className='text-xs text-gray-400 mt-1 ml-7'>
+              Los importes se calculan con el peso de báscula industrial en
+              lugar de por unidades/cajas
+            </p>
+          </div>
+
           {/* Status (solo en edición) */}
           {esEdicion && (
             <div>
@@ -348,11 +470,218 @@ export const ConvenioFormModal = ({
             <textarea
               value={form.notas}
               onChange={(e) => handleChange("notas", e.target.value)}
-              rows={3}
+              rows={2}
               className='w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
               placeholder='Observaciones del convenio...'
             />
           </div>
+
+          {/* ─── Precios por Tipo de Carga ─────────────────── */}
+          {cultivoId && (
+            <div className='border-t border-gray-200 dark:border-gray-700 pt-4'>
+              <div className='flex items-center justify-between mb-3'>
+                <h4 className='text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2'>
+                  <DollarSign className='h-4 w-4 text-emerald-500' />
+                  Precios por Tipo de Carga
+                  {form.modalidad === "compra_directa" && (
+                    <span className='text-xs text-gray-400 font-normal'>
+                      (requerido)
+                    </span>
+                  )}
+                </h4>
+                <button
+                  type='button'
+                  onClick={agregarPrecio}
+                  disabled={cargandoTipos}
+                  className='flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50'
+                >
+                  <Plus className='h-3 w-3' />
+                  Agregar
+                </button>
+              </div>
+
+              {cargandoTipos ? (
+                <div className='flex items-center gap-2 py-2 text-sm text-gray-400'>
+                  <Loader2 className='h-4 w-4 animate-spin' />
+                  Cargando tipos de carga...
+                </div>
+              ) : precios.length === 0 ? (
+                <p className='text-xs text-gray-400 italic py-2'>
+                  {form.modalidad === "compra_directa"
+                    ? "Agrega al menos un tipo de carga con su precio para compra directa"
+                    : "Sin precios definidos (puedes agregarlos después)"}
+                </p>
+              ) : (
+                <div className='space-y-3'>
+                  {precios.map((precio, idx) => {
+                    const tcSeleccionado = tiposCargaCatalogo.find(
+                      (t) => String(t.id) === String(precio.tipo_carga_id),
+                    );
+                    return (
+                      <div
+                        key={idx}
+                        className='rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-600 dark:bg-gray-700/50'
+                      >
+                        <div className='flex items-start justify-between mb-2'>
+                          <span className='text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1'>
+                            <Package className='h-3 w-3' />
+                            Precio #{idx + 1}
+                          </span>
+                          <button
+                            type='button'
+                            onClick={() => eliminarPrecio(idx)}
+                            className='p-0.5 text-gray-400 hover:text-red-500'
+                            title='Eliminar precio'
+                          >
+                            <Trash2 className='h-3.5 w-3.5' />
+                          </button>
+                        </div>
+                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                          {/* Tipo de carga */}
+                          <div>
+                            <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                              Tipo de Carga
+                              {form.modalidad === "compra_directa" && (
+                                <span className='text-red-500 ml-0.5'>*</span>
+                              )}
+                            </label>
+                            <select
+                              value={precio.tipo_carga_id}
+                              onChange={(e) =>
+                                actualizarPrecio(
+                                  idx,
+                                  "tipo_carga_id",
+                                  e.target.value,
+                                )
+                              }
+                              className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                            >
+                              <option value=''>— Seleccionar —</option>
+                              {tiposCargaCatalogo.map((tc) => (
+                                <option key={tc.id} value={tc.id}>
+                                  {tc.nombre}
+                                  {tc.peso_estimado_kg
+                                    ? ` (${tc.peso_estimado_kg} kg)`
+                                    : ""}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* Precio */}
+                          {form.modalidad === "compra_directa" ? (
+                            <div>
+                              <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                                {tcSeleccionado
+                                  ? `Precio por ${tcSeleccionado.nombre}`
+                                  : "Precio por unidad"}
+                                <span className='text-red-500 ml-0.5'>*</span>
+                              </label>
+                              <input
+                                type='number'
+                                step='0.01'
+                                min='0'
+                                value={precio.precio_unitario}
+                                onChange={(e) =>
+                                  actualizarPrecio(
+                                    idx,
+                                    "precio_unitario",
+                                    e.target.value,
+                                  )
+                                }
+                                className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                                placeholder='$ 0.00'
+                              />
+                            </div>
+                          ) : (
+                            <>
+                              <div>
+                                <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                                  Precio / Caja Empacada
+                                </label>
+                                <input
+                                  type='number'
+                                  step='0.01'
+                                  min='0'
+                                  value={precio.precio_caja_empacada}
+                                  onChange={(e) =>
+                                    actualizarPrecio(
+                                      idx,
+                                      "precio_caja_empacada",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                                  placeholder='$ 0.00'
+                                />
+                              </div>
+                              <div>
+                                <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                                  % Productor
+                                </label>
+                                <input
+                                  type='number'
+                                  step='0.01'
+                                  min='0'
+                                  max='100'
+                                  value={precio.porcentaje_productor}
+                                  onChange={(e) =>
+                                    actualizarPrecio(
+                                      idx,
+                                      "porcentaje_productor",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                                  placeholder='0.00 %'
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          {/* Vigencia */}
+                          <div>
+                            <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                              Vigencia Inicio
+                            </label>
+                            <input
+                              type='date'
+                              value={precio.vigencia_inicio}
+                              onChange={(e) =>
+                                actualizarPrecio(
+                                  idx,
+                                  "vigencia_inicio",
+                                  e.target.value,
+                                )
+                              }
+                              className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                            />
+                          </div>
+                          <div>
+                            <label className='block text-xs text-gray-500 dark:text-gray-400 mb-0.5'>
+                              Vigencia Fin
+                            </label>
+                            <input
+                              type='date'
+                              value={precio.vigencia_fin}
+                              onChange={(e) =>
+                                actualizarPrecio(
+                                  idx,
+                                  "vigencia_fin",
+                                  e.target.value,
+                                )
+                              }
+                              className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Acciones */}
           <div className='flex gap-3 justify-end pt-2'>

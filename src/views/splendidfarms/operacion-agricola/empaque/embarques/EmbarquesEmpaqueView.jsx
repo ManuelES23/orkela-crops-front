@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  FileDown,
   Package,
   Check,
   Building2,
@@ -42,6 +43,9 @@ import {
   useConsignatarios,
   usePreEmbarques,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { fetchAPI } from "../../../../../services/api";
+import { pdf } from "@react-pdf/renderer";
+import CargoManifestPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CargoManifestPDF";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -468,6 +472,8 @@ const PreEmbarqueScannerModal = ({
   const [scanningQr, setScanningQr] = useState(false);
   const [cameraMode, setCameraMode] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [lastScanResult, setLastScanResult] = useState(null);
+  const lastScanTimerRef = useRef(null);
   const inputRef = useRef(null);
   const scannerRef = useRef(null);
   const scanningRef = useRef(false);
@@ -573,27 +579,31 @@ const PreEmbarqueScannerModal = ({
         result.data?.pallet?.numeroPallet ||
         result.data?.pallet?.numero_pallet ||
         "";
+      const msg = result.message || `Pallet ${palletName} escaneado`;
       setScanLog((prev) => [
         {
           time: new Date(),
           success: true,
-          message: result.message || `Pallet ${palletName} escaneado`,
+          message: msg,
           pallet: palletName,
           position: result.data?.posicion,
         },
         ...prev,
       ]);
+      flashScanResult(true, msg, palletName);
       await loadData();
     } catch (err) {
+      const msg = err.message || "Error al escanear";
       setScanLog((prev) => [
         {
           time: new Date(),
           success: false,
-          message: err.message || "Error al escanear",
+          message: msg,
           qr: code,
         },
         ...prev,
       ]);
+      flashScanResult(false, msg, null);
     } finally {
       setScanningQr(false);
     }
@@ -619,6 +629,13 @@ const PreEmbarqueScannerModal = ({
     }
   };
 
+  // Helper to flash scan result on screen
+  const flashScanResult = useCallback((success, message, pallet) => {
+    if (lastScanTimerRef.current) clearTimeout(lastScanTimerRef.current);
+    setLastScanResult({ success, message, pallet, time: new Date() });
+    lastScanTimerRef.current = setTimeout(() => setLastScanResult(null), 4000);
+  }, []);
+
   // ─── Camera QR Scanner ───
   const handleCameraScan = useCallback(
     async (decodedText) => {
@@ -632,33 +649,37 @@ const PreEmbarqueScannerModal = ({
           result.data?.pallet?.numeroPallet ||
           result.data?.pallet?.numero_pallet ||
           "";
+        const msg = result.message || `Pallet ${palletName} escaneado`;
         setScanLog((prev) => [
           {
             time: new Date(),
             success: true,
-            message: result.message || `Pallet ${palletName} escaneado`,
+            message: msg,
             pallet: palletName,
             position: result.data?.posicion,
           },
           ...prev,
         ]);
+        flashScanResult(true, msg, palletName);
         await loadData();
       } catch (err) {
+        const msg = err.message || "Error al escanear";
         setScanLog((prev) => [
           {
             time: new Date(),
             success: false,
-            message: err.message || "Error al escanear",
+            message: msg,
             qr: code,
           },
           ...prev,
         ]);
+        flashScanResult(false, msg, null);
       } finally {
         scanningRef.current = false;
         setScanningQr(false);
       }
     },
-    [activeId, hookRef, loadData],
+    [activeId, hookRef, loadData, flashScanResult],
   );
 
   // Keep ref updated so camera callback always calls latest version
@@ -707,6 +728,7 @@ const PreEmbarqueScannerModal = ({
     }
     return () => {
       stopCamera();
+      if (lastScanTimerRef.current) clearTimeout(lastScanTimerRef.current);
     };
   }, [cameraMode, activeId]);
 
@@ -895,9 +917,13 @@ const PreEmbarqueScannerModal = ({
 
               {/* Camera Scanner */}
               {cameraMode && (
-                <div className='max-w-md mx-auto'>
+                <div className='max-w-md mx-auto space-y-2'>
                   <div className='relative rounded-xl overflow-hidden border-2 border-purple-400 dark:border-purple-600 bg-black'>
-                    <div id='qr-camera-reader' className='w-full' />
+                    <div
+                      id='qr-camera-reader'
+                      className='w-full'
+                      style={{ maxHeight: "280px" }}
+                    />
                     {!cameraReady && (
                       <div className='absolute inset-0 flex items-center justify-center bg-gray-900/80'>
                         <div className='text-center'>
@@ -915,7 +941,59 @@ const PreEmbarqueScannerModal = ({
                       </div>
                     )}
                   </div>
-                  <p className='text-xs text-center text-gray-500 dark:text-gray-400 mt-2'>
+                  {/* Scan result feedback banner */}
+                  <AnimatePresence>
+                    {lastScanResult && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium shadow-lg ${
+                          lastScanResult.success
+                            ? "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200 border border-green-300 dark:border-green-700"
+                            : "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700"
+                        }`}
+                      >
+                        {lastScanResult.success ? (
+                          <CheckCircle2 className='w-5 h-5 flex-shrink-0' />
+                        ) : (
+                          <XCircle className='w-5 h-5 flex-shrink-0' />
+                        )}
+                        <span className='flex-1'>{lastScanResult.message}</span>
+                        <button
+                          type='button'
+                          onClick={() => setLastScanResult(null)}
+                          className='p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10'
+                        >
+                          <X className='w-3.5 h-3.5' />
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  {/* Compact last scans visible under camera */}
+                  {scanLog.length > 0 && (
+                    <div className='max-h-24 overflow-y-auto space-y-0.5'>
+                      {scanLog.slice(0, 3).map((log, i) => (
+                        <div
+                          key={i}
+                          className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs ${
+                            log.success
+                              ? "text-green-700 dark:text-green-300"
+                              : "text-red-700 dark:text-red-300"
+                          }`}
+                        >
+                          {log.success ? (
+                            <CheckCircle2 className='w-3 h-3 flex-shrink-0' />
+                          ) : (
+                            <XCircle className='w-3 h-3 flex-shrink-0' />
+                          )}
+                          <span className='truncate'>{log.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className='text-xs text-center text-gray-500 dark:text-gray-400'>
                     Apunta la cámara al código QR del pallet
                   </p>
                 </div>
@@ -1334,6 +1412,7 @@ const EmbarqueFormModal = ({
   consignatarios = [],
   onLoadConsignatarios,
   onCreateConsignatario,
+  initialPreEmbarqueData = null,
 }) => {
   const [modo, setModo] = useState(null); // null = elegir, "sin" | "con"
   const [step, setStep] = useState(0);
@@ -1353,11 +1432,59 @@ const EmbarqueFormModal = ({
       setPosiciones(new Map());
       onLoadPallets?.();
       onLoadConsignatarios?.();
+
+      // Pre-load data from pre-embarque if available
+      if (initialPreEmbarqueData) {
+        const {
+          pallets: prePallets,
+          espaciosCaja,
+          observaciones,
+        } = initialPreEmbarqueData;
+        if (prePallets?.length) {
+          const ids = new Set(prePallets.map((p) => p.id));
+          setSelectedIds(ids);
+          const posMap = new Map();
+          prePallets.forEach((p) => {
+            if (p.posicionCarga) posMap.set(p.id, p.posicionCarga);
+          });
+          setPosiciones(posMap);
+        }
+        if (espaciosCaja) {
+          setFormData((prev) => ({
+            ...prev,
+            espaciosCaja,
+            observaciones: observaciones || prev.observaciones,
+          }));
+        }
+      }
     }
   }, [isOpen]);
 
   const handleField = (field, value) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
+
+  const handleSelectModo = async (m) => {
+    setModo(m);
+    if (m === "con") {
+      try {
+        const res = await fetchAPI("/enterprises/splendidfarms/profile");
+        if (res?.data) {
+          const d = res.data;
+          setFormData((prev) => ({
+            ...prev,
+            empresaRazonSocial: d.razonSocial || "",
+            empresaRfc: d.rfc || "",
+            empresaDireccion: d.direccion || "",
+            empresaCiudad: d.ciudad || "",
+            empresaPais: d.pais || "",
+            empresaAgenteAduanaMx: d.agenteAduanaMx || "",
+          }));
+        }
+      } catch {
+        // silently fail - user can fill manually
+      }
+    }
+  };
 
   const handleSelectConsigne = (id) => {
     const c = consignatarios.find((x) => String(x.id) === String(id));
@@ -1574,7 +1701,7 @@ const EmbarqueFormModal = ({
                     ].map((opt) => (
                       <button
                         key={opt.key}
-                        onClick={() => setModo(opt.key)}
+                        onClick={() => handleSelectModo(opt.key)}
                         className='border-2 rounded-lg px-6 py-5 text-left hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group'
                       >
                         <opt.icon className='w-8 h-8 text-blue-500 mb-2 group-hover:scale-110 transition-transform' />
@@ -2451,6 +2578,7 @@ const EmbarquesEmpaqueView = () => {
   hookRef.current = preEmbarquesHook;
 
   const [showModal, setShowModal] = useState(false);
+  const [preEmbarqueData, setPreEmbarqueData] = useState(null);
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState(null);
 
@@ -2501,6 +2629,39 @@ const EmbarquesEmpaqueView = () => {
     }
   };
 
+  const handleDownloadManifiesto = async (embarque) => {
+    try {
+      // Fetch empresa logo URL
+      let empresaLogoUrl = null;
+      try {
+        const res = await fetchAPI("/enterprises/splendidfarms/profile");
+        empresaLogoUrl = res?.data?.logoUrl || null;
+      } catch {
+        // Continue without logo
+      }
+
+      const sentinelLogoUrl = `${window.location.origin}/img/logos/icono-logo.blanco.png`;
+
+      const blob = await pdf(
+        <CargoManifestPDF
+          embarque={embarque}
+          empresaLogoUrl={empresaLogoUrl}
+          sentinelLogoUrl={sentinelLogoUrl}
+        />,
+      ).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Manifiesto_${embarque.manifiesto || embarque.folioEmbarque}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert.error(err.message || "Error al generar manifiesto");
+    }
+  };
+
   const handleCreatePreEmbarque = () => {
     setScannerPreEmbarqueId(null);
     setShowScanner(true);
@@ -2536,7 +2697,8 @@ const EmbarquesEmpaqueView = () => {
       // Mark as completed and open embarque form
       await preEmbarquesHook.completarPreEmbarque(preEmb.id);
       fetchPreEmbarques();
-      // Open embarque form with pre-filled data
+      // Open embarque form with pre-filled pallet data
+      setPreEmbarqueData(datos);
       setShowModal(true);
       alert.success(
         `Pre-embarque ${preEmb.folioPreEmbarque} completado. Ahora completa los datos del embarque.`,
@@ -2585,7 +2747,10 @@ const EmbarquesEmpaqueView = () => {
           )}
           {activeTab === "embarques" && (
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => {
+                setPreEmbarqueData(null);
+                setShowModal(true);
+              }}
               className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
             >
               <Plus className='w-5 h-5' /> Nuevo Embarque
@@ -2742,13 +2907,27 @@ const EmbarquesEmpaqueView = () => {
                               </span>
                             </td>
                             <td className='px-4 py-3 text-center'>
-                              <button
-                                onClick={() => handleDelete(e.id)}
-                                className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
-                                title='Eliminar'
-                              >
-                                <Trash2 className='w-4 h-4' />
-                              </button>
+                              <div className='flex items-center justify-center gap-1'>
+                                {e.tipoVenta === "exportacion" && (
+                                  <button
+                                    onClick={(ev) => {
+                                      ev.stopPropagation();
+                                      handleDownloadManifiesto(e);
+                                    }}
+                                    className='p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
+                                    title='Descargar Manifiesto'
+                                  >
+                                    <FileDown className='w-4 h-4' />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleDelete(e.id)}
+                                  className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                                  title='Eliminar'
+                                >
+                                  <Trash2 className='w-4 h-4' />
+                                </button>
+                              </div>
                             </td>
                           </tr>
 
@@ -2930,7 +3109,10 @@ const EmbarquesEmpaqueView = () => {
         {showModal && (
           <EmbarqueFormModal
             isOpen={showModal}
-            onClose={() => setShowModal(false)}
+            onClose={() => {
+              setShowModal(false);
+              setPreEmbarqueData(null);
+            }}
             onSave={handleCreate}
             pallets={palletsDisponibles}
             loadingPallets={loadingPallets}
@@ -2938,6 +3120,7 @@ const EmbarquesEmpaqueView = () => {
             consignatarios={consignatarios}
             onLoadConsignatarios={fetchConsignatarios}
             onCreateConsignatario={createConsignatario}
+            initialPreEmbarqueData={preEmbarqueData}
           />
         )}
       </AnimatePresence>

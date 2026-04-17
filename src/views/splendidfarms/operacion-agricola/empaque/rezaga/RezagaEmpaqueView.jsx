@@ -1,6 +1,17 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Plus, Edit, Trash2, Trash, Search, X, Calendar } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Plus,
+  Trash2,
+  Trash,
+  Search,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  Leaf,
+  Snowflake,
+  Package,
+} from "lucide-react";
 import { useRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
@@ -12,6 +23,32 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+
+const tipoRezagaConfig = {
+  produccion: {
+    label: "Producción",
+    icon: Package,
+    bg: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
+  },
+  cuarto_frio: {
+    label: "Cuarto Frío",
+    icon: Snowflake,
+    bg: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
+  },
+};
+
+const subtipoRezagaConfig = {
+  hoja: {
+    label: "Hoja",
+    icon: Leaf,
+    bg: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+  },
+  producto: {
+    label: "Producto",
+    icon: Package,
+    bg: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+  },
+};
 
 const statusConfig = {
   pendiente: {
@@ -28,316 +65,388 @@ const statusConfig = {
   },
 };
 
-const tipoRezagaConfig = {
-  descarte: {
-    label: "Descarte",
-    bg: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
-  },
-  merma: {
-    label: "Merma",
-    bg: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
-  },
-  segunda: {
-    label: "Segunda",
-    bg: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  },
-  basura: {
-    label: "Basura",
-    bg: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-  },
-};
+const getProcesoVariedad = (p) => p?.etapa?.variedad?.nombre || "";
 
-const formatProcesoLabel = (p) => {
-  const productor = p.productor
-    ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
-    : "";
-  const lote = p.lote?.nombre || "";
-  const variedad = p.etapa?.variedad?.nombre || "";
-  const parts = [p.folioProceso, productor, lote, variedad].filter(Boolean);
-  return parts.join(" · ");
-};
+const getProcesoCultivo = (p) => p?.etapa?.variedad?.cultivo?.nombre || "";
 
-const RezagaFormModal = ({
-  isOpen,
-  onClose,
-  rezaga,
-  onSave,
-  procesosEnProceso,
-}) => {
+// ---------- Inline form for adding rezaga to a proceso ----------
+const RezagaInlineForm = ({ proceso, onSave, saving }) => {
+  const cultivo = getProcesoCultivo(proceso);
   const [formData, setFormData] = useState({
-    procesoId: "",
-    entityId: "",
-    tipoRezaga: "descarte",
-    fecha: new Date().toISOString().split("T")[0],
+    tipoRezaga: "produccion",
+    subtipoRezaga: "hoja",
     cantidadKg: "",
-    motivo: "",
-    status: "pendiente",
     observaciones: "",
   });
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (rezaga) {
-      setFormData({
-        procesoId: rezaga.procesoId || "",
-        entityId: rezaga.entityId || "",
-        tipoRezaga: rezaga.tipoRezaga || "descarte",
-        fecha: rezaga.fecha ? String(rezaga.fecha).split("T")[0] : "",
-        cantidadKg: rezaga.cantidadKg || "",
-        motivo: rezaga.motivo || "",
-        status: rezaga.status || "pendiente",
-        observaciones: rezaga.observaciones || "",
-      });
-    } else {
-      setFormData({
-        procesoId: "",
-        entityId: "",
-        tipoRezaga: "descarte",
-        fecha: new Date().toISOString().split("T")[0],
-        cantidadKg: "",
-        motivo: "",
-        status: "pendiente",
-        observaciones: "",
-      });
-    }
-  }, [rezaga, isOpen]);
-
-  const handleProcesoChange = (procesoId) => {
-    const proceso = procesosEnProceso.find(
-      (p) => String(p.id) === String(procesoId),
-    );
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.cantidadKg || parseFloat(formData.cantidadKg) <= 0) return;
+    onSave({
+      procesoId: proceso.id,
+      entityId: proceso.entityId,
+      tipoRezaga: formData.tipoRezaga,
+      subtipoRezaga: formData.subtipoRezaga,
+      cantidadKg: formData.cantidadKg,
+      observaciones: formData.observaciones,
+    });
     setFormData({
-      ...formData,
-      procesoId,
-      entityId: proceso?.entityId || "",
+      tipoRezaga: "produccion",
+      subtipoRezaga: "hoja",
+      cantidadKg: "",
+      observaciones: "",
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await onSave(formData);
-      onClose();
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!isOpen) return null;
+  const inputClass =
+    "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm";
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]'
+    <form
+      onSubmit={handleSubmit}
+      className='flex flex-wrap items-end gap-2 mt-3'
+    >
+      <div className='w-36'>
+        <label
+          htmlFor={`origen-${proceso.id}`}
+          className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'
+        >
+          Origen
+        </label>
+        <select
+          id={`origen-${proceso.id}`}
+          value={formData.tipoRezaga}
+          onChange={(e) =>
+            setFormData({ ...formData, tipoRezaga: e.target.value })
+          }
+          className={inputClass}
+        >
+          <option value='produccion'>Producción</option>
+          <option value='cuarto_frio'>Cuarto Frío</option>
+        </select>
+      </div>
+      <div className='w-40'>
+        <label
+          htmlFor={`tipo-${proceso.id}`}
+          className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'
+        >
+          Tipo
+        </label>
+        <select
+          id={`tipo-${proceso.id}`}
+          value={formData.subtipoRezaga}
+          onChange={(e) =>
+            setFormData({ ...formData, subtipoRezaga: e.target.value })
+          }
+          className={inputClass}
+        >
+          <option value='hoja'>Hoja</option>
+          <option value='producto'>
+            Producto{cultivo ? ` (${cultivo})` : ""}
+          </option>
+        </select>
+      </div>
+      <div className='w-28'>
+        <label
+          htmlFor={`cant-${proceso.id}`}
+          className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'
+        >
+          Cantidad (kg)
+        </label>
+        <input
+          id={`cant-${proceso.id}`}
+          type='number'
+          step='0.01'
+          min='0.01'
+          value={formData.cantidadKg}
+          onChange={(e) =>
+            setFormData({ ...formData, cantidadKg: e.target.value })
+          }
+          className={inputClass}
+          required
+        />
+      </div>
+      <div className='flex-1 min-w-[120px]'>
+        <label
+          htmlFor={`obs-${proceso.id}`}
+          className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'
+        >
+          Observaciones
+        </label>
+        <input
+          id={`obs-${proceso.id}`}
+          type='text'
+          value={formData.observaciones}
+          onChange={(e) =>
+            setFormData({ ...formData, observaciones: e.target.value })
+          }
+          className={inputClass}
+          placeholder='Opcional...'
+        />
+      </div>
+      <button
+        type='submit'
+        disabled={saving || !formData.cantidadKg}
+        className='flex items-center gap-1 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 transition-colors'
       >
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-amber-50 to-amber-100 dark:from-gray-800 dark:to-gray-700'>
-          <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
-            {rezaga ? "Editar Rezaga" : "Nueva Rezaga"}
-          </h2>
-          <button
-            onClick={onClose}
-            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
-          >
-            <X className='w-6 h-6' />
-          </button>
-        </div>
-        <form onSubmit={handleSubmit} className='p-6 space-y-4 overflow-y-auto'>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Folio (Proceso en curso) <span className='text-red-500'>*</span>
-            </label>
-            <select
-              value={formData.procesoId}
-              onChange={(e) => handleProcesoChange(e.target.value)}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-              required
-            >
-              <option value=''>Seleccionar folio...</option>
-              {procesosEnProceso.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {formatProcesoLabel(p)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Tipo <span className='text-red-500'>*</span>
-              </label>
-              <select
-                value={formData.tipoRezaga}
-                onChange={(e) =>
-                  setFormData({ ...formData, tipoRezaga: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-                required
-              >
-                <option value='descarte'>Descarte</option>
-                <option value='merma'>Merma</option>
-                <option value='segunda'>Segunda</option>
-                <option value='basura'>Basura</option>
-              </select>
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Fecha <span className='text-red-500'>*</span>
-              </label>
-              <input
-                type='date'
-                value={formData.fecha}
-                onChange={(e) =>
-                  setFormData({ ...formData, fecha: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-                required
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Cantidad (kg) <span className='text-red-500'>*</span>
-              </label>
-              <input
-                type='number'
-                step='0.01'
-                min='0'
-                value={formData.cantidadKg}
-                onChange={(e) =>
-                  setFormData({ ...formData, cantidadKg: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-                required
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Estado
-              </label>
-              <select
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({ ...formData, status: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-              >
-                <option value='pendiente'>Pendiente</option>
-                <option value='vendida'>Vendida</option>
-                <option value='destruida'>Destruida</option>
-              </select>
-            </div>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Motivo
-              </label>
-              <input
-                type='text'
-                value={formData.motivo}
-                onChange={(e) =>
-                  setFormData({ ...formData, motivo: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-              />
-            </div>
-          </div>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Observaciones
-            </label>
-            <textarea
-              value={formData.observaciones}
-              onChange={(e) =>
-                setFormData({ ...formData, observaciones: e.target.value })
-              }
-              rows={3}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-            />
-          </div>
-        </form>
-        <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={saving}
-            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={saving}
-            className='px-6 py-2.5 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-amber-600/20'
-          >
-            {saving ? "Guardando..." : rezaga ? "Actualizar" : "Registrar"}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+        <Plus className='w-4 h-4' />
+        Agregar
+      </button>
+    </form>
   );
 };
 
+// ---------- Proceso card with its rezagas ----------
+const ProcesoRezagaCard = ({
+  proceso,
+  onAddRezaga,
+  onDeleteRezaga,
+  saving,
+}) => {
+  const [expanded, setExpanded] = useState(true);
+  const rezagas = proceso.rezagasDelDia || [];
+  const totalKg = rezagas.reduce(
+    (a, r) => a + (parseFloat(r.cantidadKg) || 0),
+    0,
+  );
+  const productor = proceso.productor
+    ? `${proceso.productor.nombre} ${proceso.productor.apellido || ""}`.trim()
+    : "—";
+  const variedad = getProcesoVariedad(proceso);
+  const cultivo = getProcesoCultivo(proceso);
+
+  return (
+    <Card className='overflow-hidden'>
+      <button
+        type='button'
+        onClick={() => setExpanded(!expanded)}
+        className='w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors text-left'
+      >
+        <div className='flex items-center gap-3'>
+          {expanded ? (
+            <ChevronDown className='w-5 h-5 text-gray-400' />
+          ) : (
+            <ChevronRight className='w-5 h-5 text-gray-400' />
+          )}
+          <div>
+            <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
+              {proceso.folioProceso}
+            </span>
+            <span className='text-sm text-gray-600 dark:text-gray-300 ml-2'>
+              {productor}
+              {variedad ? ` · ${variedad}` : ""}
+              {cultivo ? ` (${cultivo})` : ""}
+            </span>
+          </div>
+        </div>
+        <div className='flex items-center gap-3'>
+          {rezagas.length > 0 && (
+            <span className='text-xs font-medium text-gray-500 dark:text-gray-400'>
+              {rezagas.length} registro{rezagas.length !== 1 ? "s" : ""} ·{" "}
+              {totalKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg
+            </span>
+          )}
+          <span className='text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-medium'>
+            {proceso.pesoEntradaKg || 0} kg entrada
+          </span>
+        </div>
+      </button>
+
+      <AnimatePresence>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className='overflow-hidden'
+          >
+            <div className='px-4 pb-4 border-t border-gray-200 dark:border-gray-700'>
+              {rezagas.length > 0 && (
+                <div className='mt-3 overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead>
+                      <tr className='text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                        <th className='px-3 py-2'>Origen</th>
+                        <th className='px-3 py-2'>Tipo</th>
+                        <th className='px-3 py-2 text-right'>Cantidad (kg)</th>
+                        <th className='px-3 py-2'>Observaciones</th>
+                        <th className='px-3 py-2'>Estado</th>
+                        <th className='px-3 py-2 text-right'>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                      {rezagas.map((r) => {
+                        const tc =
+                          tipoRezagaConfig[r.tipoRezaga] ||
+                          tipoRezagaConfig.produccion;
+                        const sc =
+                          subtipoRezagaConfig[r.subtipoRezaga] ||
+                          subtipoRezagaConfig.hoja;
+                        const st =
+                          statusConfig[r.status] || statusConfig.pendiente;
+                        const TcIcon = tc.icon;
+                        const ScIcon = sc.icon;
+                        return (
+                          <tr
+                            key={r.id}
+                            className='hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                          >
+                            <td className='px-3 py-2'>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
+                              >
+                                <TcIcon className='w-3 h-3' />
+                                {tc.label}
+                              </span>
+                            </td>
+                            <td className='px-3 py-2'>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                              >
+                                <ScIcon className='w-3 h-3' />
+                                {sc.label}
+                              </span>
+                            </td>
+                            <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
+                              {parseFloat(r.cantidadKg || 0).toLocaleString(
+                                "es-MX",
+                                { minimumFractionDigits: 1 },
+                              )}
+                            </td>
+                            <td className='px-3 py-2 text-gray-600 dark:text-gray-400 max-w-[200px] truncate'>
+                              {r.observaciones || "—"}
+                            </td>
+                            <td className='px-3 py-2'>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${st.bg}`}
+                              >
+                                {st.label}
+                              </span>
+                            </td>
+                            <td className='px-3 py-2 text-right'>
+                              <button
+                                onClick={() => onDeleteRezaga(r)}
+                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-red-600'
+                                title='Eliminar rezaga'
+                                aria-label='Eliminar rezaga'
+                              >
+                                <Trash2 className='w-4 h-4' />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <RezagaInlineForm
+                proceso={proceso}
+                onSave={onAddRezaga}
+                saving={saving}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Card>
+  );
+};
+
+// ---------- Main View ----------
 export function RezagaEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
   const {
-    rezagas,
-    procesosEnProceso,
-    loading,
+    procesosDelDia,
+    loadingProcesos,
+    fetchRezagas,
+    fetchProcesosDelDia,
     createRezaga,
-    updateRezaga,
     deleteRezaga,
   } = useRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();
   const alert = useAlert();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [fechaSeleccionada, setFechaSeleccionada] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [search, setSearch] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const handleCreate = () => {
-    setSelected(null);
-    setModalOpen(true);
-  };
-  const handleEdit = (r) => {
-    setSelected(r);
-    setModalOpen(true);
-  };
-  const handleDelete = (r) => {
-    const folio = r.proceso?.folioProceso || r.folioRezaga;
-    confirmDelete(`Rezaga ${folio}`, async () => {
-      await deleteRezaga(r.id);
-      alert.success("Rezaga eliminada");
-    });
-  };
-  const handleSave = async (data) => {
-    if (selected) {
-      await updateRezaga(selected.id, data);
-      alert.success("Rezaga actualizada");
-    } else {
-      await createRezaga(data);
-      alert.success("Rezaga registrada");
+  useEffect(() => {
+    if (temporadaActiva?.id && fechaSeleccionada) {
+      fetchProcesosDelDia(fechaSeleccionada);
     }
-    setModalOpen(false);
-  };
+  }, [
+    temporadaActiva?.id,
+    empaqueActivo?.id,
+    fechaSeleccionada,
+    fetchProcesosDelDia,
+  ]);
 
-  const filtered = rezagas.filter((r) => {
-    const folio = r.proceso?.folioProceso || r.folioRezaga || "";
-    const productor = r.proceso?.productor
-      ? `${r.proceso.productor.nombre} ${r.proceso.productor.apellido || ""}`
-      : "";
+  const handleAddRezaga = useCallback(
+    async (data) => {
+      setSaving(true);
+      try {
+        await createRezaga({
+          ...data,
+          fecha: fechaSeleccionada,
+        });
+        alert.success("Rezaga registrada");
+        fetchProcesosDelDia(fechaSeleccionada);
+        fetchRezagas();
+      } catch {
+        alert.error("Error al registrar rezaga");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [createRezaga, fechaSeleccionada, fetchProcesosDelDia, fetchRezagas, alert],
+  );
+
+  const handleDeleteRezaga = useCallback(
+    (r) => {
+      const folio = r.folioRezaga || r.proceso?.folioProceso || "—";
+      confirmDelete(`Rezaga ${folio}`, async () => {
+        await deleteRezaga(r.id);
+        alert.success("Rezaga eliminada");
+        fetchProcesosDelDia(fechaSeleccionada);
+        fetchRezagas();
+      });
+    },
+    [
+      confirmDelete,
+      deleteRezaga,
+      fetchProcesosDelDia,
+      fetchRezagas,
+      fechaSeleccionada,
+      alert,
+    ],
+  );
+
+  const filteredProcesos = procesosDelDia.filter((p) => {
+    if (!search) return true;
     const term = search.toLowerCase();
+    const folio = (p.folioProceso || "").toLowerCase();
+    const prod = p.productor
+      ? `${p.productor.nombre} ${p.productor.apellido || ""}`.toLowerCase()
+      : "";
+    const variedad = getProcesoVariedad(p).toLowerCase();
     return (
-      folio.toLowerCase().includes(term) ||
-      productor.toLowerCase().includes(term) ||
-      r.tipoRezaga?.toLowerCase().includes(term) ||
-      r.motivo?.toLowerCase().includes(term)
+      folio.includes(term) || prod.includes(term) || variedad.includes(term)
     );
   });
 
-  const totalKg = filtered.reduce(
-    (a, r) => a + (parseFloat(r.cantidadKg) || 0),
+  const totalRezagasKg = procesosDelDia.reduce((acc, p) => {
+    const rezs = p.rezagasDelDia || [];
+    return acc + rezs.reduce((a, r) => a + (parseFloat(r.cantidadKg) || 0), 0);
+  }, 0);
+
+  const totalRezagasCount = procesosDelDia.reduce(
+    (acc, p) => acc + (p.rezagasDelDia?.length || 0),
     0,
   );
 
@@ -352,11 +461,10 @@ export function RezagaEmpaqueView() {
         </Card>
       </div>
     );
-  if (loading && rezagas.length === 0)
-    return <LoadingScreen message='Cargando rezaga...' />;
 
   return (
     <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+      {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
           <div className='p-3 bg-linear-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg shadow-amber-500/25'>
@@ -370,148 +478,97 @@ export function RezagaEmpaqueView() {
               {submodule?.name || "Rezaga"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              {rezagas.length} registros ·{" "}
-              {totalKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg
+              Registro de rezaga por folio procesado
             </p>
           </div>
         </div>
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-xl shadow-lg shadow-amber-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' /> Nueva Rezaga
-        </button>
       </div>
 
+      {/* Date selector + stats */}
       <Card className='p-4'>
-        <div className='relative'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-          <input
-            type='text'
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder='Buscar por folio, productor, tipo, motivo...'
-            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
-          />
+        <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
+          <div className='flex items-center gap-2'>
+            <Calendar className='w-5 h-5 text-amber-600' />
+            <label
+              htmlFor='fechaRezaga'
+              className='text-sm font-medium text-gray-700 dark:text-gray-300'
+            >
+              Fecha:
+            </label>
+            <input
+              id='fechaRezaga'
+              type='date'
+              value={fechaSeleccionada}
+              onChange={(e) => setFechaSeleccionada(e.target.value)}
+              className='px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+            />
+          </div>
+          <div className='flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400'>
+            <span>
+              <strong className='text-gray-900 dark:text-white'>
+                {procesosDelDia.length}
+              </strong>{" "}
+              folios procesados
+            </span>
+            <span>
+              <strong className='text-gray-900 dark:text-white'>
+                {totalRezagasCount}
+              </strong>{" "}
+              rezagas
+            </span>
+            <span>
+              <strong className='text-amber-600 dark:text-amber-400'>
+                {totalRezagasKg.toLocaleString("es-MX", {
+                  minimumFractionDigits: 1,
+                })}
+              </strong>{" "}
+              kg total
+            </span>
+          </div>
+          <div className='flex-1' />
+          <div className='relative w-full sm:w-64'>
+            <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+            <input
+              type='text'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Buscar folio, productor...'
+              className='w-full pl-9 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+            />
+          </div>
         </div>
       </Card>
 
-      {filtered.length === 0 ? (
+      {/* Procesos list */}
+      {loadingProcesos ? (
+        <LoadingScreen message='Cargando folios del día...' />
+      ) : filteredProcesos.length === 0 ? (
         <Card className='p-12 text-center'>
           <Trash className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
           <p className='text-gray-500 dark:text-gray-400'>
-            {search ? "Sin resultados" : "No hay rezaga registrada"}
+            {search
+              ? "Sin resultados para la búsqueda"
+              : "No hay folios procesados en esta fecha"}
           </p>
         </Card>
       ) : (
-        <Card className='overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Folio
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Productor
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Tipo
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Fecha
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Cantidad (kg)
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Motivo
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Estado
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {filtered.map((r) => {
-                  const sc = statusConfig[r.status] || statusConfig.pendiente;
-                  const tc =
-                    tipoRezagaConfig[r.tipoRezaga] || tipoRezagaConfig.descarte;
-                  const folio = r.proceso?.folioProceso || r.folioRezaga;
-                  const productor = r.proceso?.productor
-                    ? `${r.proceso.productor.nombre} ${r.proceso.productor.apellido || ""}`.trim()
-                    : "—";
-                  return (
-                    <tr
-                      key={r.id}
-                      className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                    >
-                      <td className='px-4 py-3 font-mono text-sm font-medium text-amber-600 dark:text-amber-400'>
-                        {folio}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {productor}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
-                        >
-                          {tc.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                        {r.fecha ? String(r.fecha).split("T")[0] : "—"}
-                      </td>
-                      <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                        {parseFloat(r.cantidadKg || 0).toLocaleString("es-MX", {
-                          minimumFractionDigits: 1,
-                        })}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300 max-w-[200px] truncate'>
-                        {r.motivo || "—"}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                        >
-                          {sc.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-right'>
-                        <div className='flex items-center justify-end gap-1'>
-                          <button
-                            onClick={() => handleEdit(r)}
-                            className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900 rounded-lg text-amber-600'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(r)}
-                            className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <div className='space-y-3'>
+          {filteredProcesos.map((p) => (
+            <motion.div
+              key={p.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <ProcesoRezagaCard
+                proceso={p}
+                onAddRezaga={handleAddRezaga}
+                onDeleteRezaga={handleDeleteRezaga}
+                saving={saving}
+              />
+            </motion.div>
+          ))}
+        </div>
       )}
-
-      <RezagaFormModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        rezaga={selected}
-        onSave={handleSave}
-        procesosEnProceso={procesosEnProceso}
-      />
     </div>
   );
 }

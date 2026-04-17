@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Package,
   TrendingUp,
+  ClipboardCheck,
 } from "lucide-react";
 import { useRecepcionesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useEntidadesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
@@ -163,6 +164,12 @@ const RecepcionFormModal = ({
     tipoCargaId: "",
     cantidadRecibida: "",
     pesoRecibidoKg: "",
+    tienePesoBascula: false,
+    pesoBascula: "",
+    folioTicketBascula: "",
+    tieneWeLote: false,
+    claveWe: "",
+    loteOrigen: "",
     vehiculo: "",
     chofer: "",
     esBatanga: false,
@@ -234,6 +241,12 @@ const RecepcionFormModal = ({
         tipoCargaId: recepcion.tipoCargaId || "",
         cantidadRecibida: recepcion.cantidadRecibida || "",
         pesoRecibidoKg: recepcion.pesoRecibidoKg || "",
+        tienePesoBascula: !!recepcion.pesoBascula,
+        pesoBascula: recepcion.pesoBascula || "",
+        folioTicketBascula: recepcion.folioTicketBascula || "",
+        tieneWeLote: !!(recepcion.claveWe || recepcion.loteOrigen),
+        claveWe: recepcion.claveWe || "",
+        loteOrigen: recepcion.loteOrigen || "",
         vehiculo: recepcion.vehiculo || "",
         chofer: recepcion.chofer || "",
         esBatanga: recepcion.esBatanga ?? false,
@@ -254,6 +267,12 @@ const RecepcionFormModal = ({
         tipoCargaId: "",
         cantidadRecibida: "",
         pesoRecibidoKg: "",
+        tienePesoBascula: false,
+        pesoBascula: "",
+        folioTicketBascula: "",
+        tieneWeLote: false,
+        claveWe: "",
+        loteOrigen: "",
         vehiculo: "",
         chofer: "",
         esBatanga: false,
@@ -316,6 +335,17 @@ const RecepcionFormModal = ({
     setSaving(true);
     try {
       const payload = { ...formData };
+      // Strip UI-only toggles, clear values when unchecked
+      delete payload.tienePesoBascula;
+      delete payload.tieneWeLote;
+      if (!formData.tienePesoBascula) {
+        payload.pesoBascula = null;
+        payload.folioTicketBascula = null;
+      }
+      if (!formData.tieneWeLote) {
+        payload.claveWe = null;
+        payload.loteOrigen = null;
+      }
       if (mode === "manual" && pesoCalculado > 0) {
         payload.pesoRecibidoKg = pesoCalculado;
       }
@@ -931,6 +961,126 @@ const RecepcionFormModal = ({
             </>
           )}
 
+          {/* ── Opciones adicionales (ambos modos) ── */}
+          <div className='p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg space-y-3'>
+            <p className='text-sm font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2'>
+              <ClipboardCheck className='w-4 h-4' /> Opciones adicionales
+            </p>
+            <div className='flex flex-wrap gap-x-6 gap-y-3'>
+              <label className='flex items-center gap-2 cursor-pointer select-none'>
+                <input
+                  type='checkbox'
+                  checked={formData.tienePesoBascula}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      tienePesoBascula: e.target.checked,
+                      ...(!e.target.checked && {
+                        pesoBascula: "",
+                        folioTicketBascula: "",
+                      }),
+                    })
+                  }
+                  className='w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600'
+                />
+                <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  Peso Báscula
+                </span>
+              </label>
+              <label className='flex items-center gap-2 cursor-pointer select-none'>
+                <input
+                  type='checkbox'
+                  checked={formData.tieneWeLote}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      tieneWeLote: e.target.checked,
+                      ...(!e.target.checked && { claveWe: "", loteOrigen: "" }),
+                    })
+                  }
+                  className='w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600'
+                />
+                <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  Clave WE y Lote de Origen
+                </span>
+              </label>
+            </div>
+
+            {formData.tienePesoBascula && (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Peso Báscula (kg)
+                  </label>
+                  <input
+                    type='number'
+                    min='0'
+                    step='0.01'
+                    value={formData.pesoBascula}
+                    onChange={(e) =>
+                      setFormData({ ...formData, pesoBascula: e.target.value })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
+                    placeholder='0.00'
+                  />
+                </div>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Folio Ticket Báscula
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.folioTicketBascula}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        folioTicketBascula: e.target.value,
+                      })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
+                    placeholder='Folio del ticket de peso'
+                    maxLength={100}
+                  />
+                </div>
+              </div>
+            )}
+
+            {formData.tieneWeLote && (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Clave WE
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.claveWe}
+                    onChange={(e) =>
+                      setFormData({ ...formData, claveWe: e.target.value })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
+                    placeholder='Clave WE'
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Lote de Origen
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.loteOrigen}
+                    onChange={(e) =>
+                      setFormData({ ...formData, loteOrigen: e.target.value })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
+                    placeholder='Lote de origen'
+                    maxLength={100}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Observaciones in salida mode */}
           {mode === "salida" && (
             <div>
@@ -1136,6 +1286,49 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
                 {recepcion.chofer || "—"}
               </p>
             </div>
+            {recepcion.pesoBascula && (
+              <div>
+                <span className='text-gray-500 dark:text-gray-400'>
+                  Peso Báscula
+                </span>
+                <p className='font-medium text-blue-600 dark:text-blue-400'>
+                  {parseFloat(recepcion.pesoBascula).toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                  })}{" "}
+                  kg
+                </p>
+              </div>
+            )}
+            {recepcion.folioTicketBascula && (
+              <div>
+                <span className='text-gray-500 dark:text-gray-400'>
+                  Folio Ticket Báscula
+                </span>
+                <p className='font-medium text-gray-800 dark:text-white font-mono'>
+                  {recepcion.folioTicketBascula}
+                </p>
+              </div>
+            )}
+            {recepcion.claveWe && (
+              <div>
+                <span className='text-gray-500 dark:text-gray-400'>
+                  Clave WE
+                </span>
+                <p className='font-medium text-gray-800 dark:text-white'>
+                  {recepcion.claveWe}
+                </p>
+              </div>
+            )}
+            {recepcion.loteOrigen && (
+              <div>
+                <span className='text-gray-500 dark:text-gray-400'>
+                  Lote de Origen
+                </span>
+                <p className='font-medium text-gray-800 dark:text-white'>
+                  {recepcion.loteOrigen}
+                </p>
+              </div>
+            )}
           </div>
           {recepcion.observaciones && (
             <>

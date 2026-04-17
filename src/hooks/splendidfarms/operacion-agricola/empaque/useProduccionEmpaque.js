@@ -125,6 +125,25 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     [entityId],
   );
 
+  const fetchNextColaNumber = useCallback(
+    async (entId) => {
+      const eId = entId || entityId;
+      if (!eId) return null;
+      try {
+        const params = new URLSearchParams({ entity_id: eId });
+        if (temporadaId) params.append("temporada_id", temporadaId);
+        const data = await fetchAPI(`${API_BASE}/next-cola?${params}`, {
+          headers: contextHeaders,
+        });
+        return data.data || null;
+      } catch (err) {
+        console.error("Error obteniendo siguiente cola:", err);
+        return null;
+      }
+    },
+    [entityId, temporadaId],
+  );
+
   const fetchColaPallets = useCallback(async () => {
     if (!temporadaId) return [];
     try {
@@ -202,6 +221,28 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     [fetchProducciones],
   );
 
+  const completarCola = useCallback(
+    async (id, formData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/completar-cola`, {
+        method: "POST",
+        body: JSON.stringify(formData),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const buscarPorQr = useCallback(async (qrCode) => {
+    const data = await fetchAPI(`${API_BASE}/buscar-qr`, {
+      method: "POST",
+      body: JSON.stringify({ qr_code: qrCode }),
+      headers: { ...contextHeaders, "Content-Type": "application/json" },
+    });
+    return data;
+  }, []);
+
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -214,11 +255,14 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     fetchProducciones,
     fetchRecipeDetail,
     fetchNextPalletNumber,
+    fetchNextColaNumber,
     fetchColaPallets,
     createProduccion,
     updateProduccion,
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
+    completarCola,
+    buscarPorQr,
   };
 };

@@ -1,4 +1,10 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -11,6 +17,7 @@ import {
   BookOpen,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   Check,
   Ruler,
   Weight,
@@ -23,6 +30,7 @@ import {
   FileSpreadsheet,
   ToggleLeft,
   ToggleRight,
+  ListPlus,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useProduccionEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -72,10 +80,13 @@ const ProduccionFormModal = ({
   onClose,
   produccion,
   onSave,
+  onCompletarCola,
+  completarColaPallet,
   procesosEnProceso,
   recetasEmpaque = [],
   fetchRecipeDetail,
   fetchNextPalletNumber,
+  fetchNextColaNumber,
   fetchColaPallets,
   empaqueActivo,
 }) => {
@@ -90,6 +101,7 @@ const ProduccionFormModal = ({
     numeroPallet: "",
     palletQrId: "",
     totalCajas: "",
+    loteProductoTerminado: "",
     pesoNetoKg: "",
     tipoEmpaque: "",
     etiqueta: "",
@@ -106,9 +118,12 @@ const ProduccionFormModal = ({
   const [palletPrefix, setPalletPrefix] = useState("");
   const [palletNumber, setPalletNumber] = useState("");
   const [continuandoCola, setContinuandoCola] = useState(false);
+  const [continuandoColaPallet, setContinuandoColaPallet] = useState(null);
   const [selectedGroups, setSelectedGroups] = useState({});
+  const [marcarCompleto, setMarcarCompleto] = useState(false);
 
   const isEditing = !!produccion;
+  const isCompletandoCola = !!completarColaPallet;
 
   const steps = [
     { label: "Proceso", icon: Package, description: "Seleccionar folio" },
@@ -132,6 +147,7 @@ const ProduccionFormModal = ({
         numeroPallet: produccion.numeroPallet || "",
         palletQrId: produccion.palletQrId || "",
         totalCajas: produccion.totalCajas || "",
+        loteProductoTerminado: produccion.loteProductoTerminado || "",
         pesoNetoKg: produccion.pesoNetoKg || "",
         tipoEmpaque: produccion.tipoEmpaque || "",
         etiqueta: produccion.etiqueta || "",
@@ -167,6 +183,7 @@ const ProduccionFormModal = ({
         numeroPallet: "",
         palletQrId: "",
         totalCajas: "",
+        loteProductoTerminado: "",
         pesoNetoKg: "",
         tipoEmpaque: "",
         etiqueta: "",
@@ -181,6 +198,7 @@ const ProduccionFormModal = ({
       setPalletPrefix(empaqueActivo?.abbreviation || "PLT");
       setPalletNumber("");
       setContinuandoCola(false);
+      setMarcarCompleto(false);
       setColaPallets([]);
       setSelectedGroups({});
     }
@@ -200,15 +218,21 @@ const ProduccionFormModal = ({
   // Auto-load pallet data when reaching step 4 (Detalles)
   useEffect(() => {
     if (step === 4 && !isEditing && empaqueActivo?.id) {
-      const prefix = empaqueActivo.abbreviation || "PLT";
-      setPalletPrefix(prefix);
-      // Load next pallet number
-      if (fetchNextPalletNumber && !continuandoCola) {
-        fetchNextPalletNumber(empaqueActivo.id).then((res) => {
-          if (res?.nextNumber) {
-            setPalletNumber(res.nextNumber);
-          }
-        });
+      if (formData.isCola) {
+        setPalletPrefix("COLA");
+        if (fetchNextColaNumber && !continuandoCola) {
+          fetchNextColaNumber(empaqueActivo.id).then((res) => {
+            if (res?.nextNumber) setPalletNumber(res.nextNumber);
+          });
+        }
+      } else {
+        const prefix = empaqueActivo.abbreviation || "PLT";
+        setPalletPrefix(prefix);
+        if (fetchNextPalletNumber && !continuandoCola) {
+          fetchNextPalletNumber(empaqueActivo.id).then((res) => {
+            if (res?.nextNumber) setPalletNumber(res.nextNumber);
+          });
+        }
       }
       // Load cola pallets
       if (fetchColaPallets) {
@@ -221,6 +245,7 @@ const ProduccionFormModal = ({
 
   const handleContinuarCola = (colaPallet) => {
     setContinuandoCola(true);
+    setContinuandoColaPallet(colaPallet);
     const pallet = colaPallet.numeroPallet || "";
     const dashIdx = pallet.lastIndexOf("-");
     if (dashIdx > 0) {
@@ -231,19 +256,40 @@ const ProduccionFormModal = ({
       ...prev,
       numeroPallet: pallet,
       palletQrId: colaPallet.palletQrId || "",
-      isCola: false, // The continuation is a normal entry reusing the pallet
+      isCola: false,
     }));
+  };
+
+  const generateLotePT = (proceso) => {
+    if (!proceso) return "";
+    const productorId = String(proceso.productor?.id || 0).padStart(2, "0");
+    const zonaId = String(
+      proceso.lote?.zonaCultivo?.id || proceso.lote?.zonaCultivoId || 0,
+    ).padStart(2, "0");
+    const loteId = String(proceso.lote?.id || 0).padStart(2, "0");
+    const etapaId = String(proceso.etapa?.id || 0).slice(-1);
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 0);
+    const diff = now - startOfYear;
+    const julianDay = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(
+      3,
+      "0",
+    );
+    return `${productorId}${zonaId}${loteId}${etapaId}${julianDay}`;
   };
 
   const handleProcesoChange = (procesoId) => {
     const proceso = procesosEnProceso.find(
       (p) => String(p.id) === String(procesoId),
     );
-    setFormData((prev) => ({
-      ...prev,
+    const updates = {
       procesoId,
       entityId: proceso?.entityId || "",
-    }));
+    };
+    if (!isEditing) {
+      updates.loteProductoTerminado = generateLotePT(proceso);
+    }
+    setFormData((prev) => ({ ...prev, ...updates }));
   };
 
   const handleRecipeSelect = async (recipeId) => {
@@ -323,6 +369,9 @@ const ProduccionFormModal = ({
       case 3:
         return true;
       case 4:
+        if (isCompletandoCola || continuandoCola) {
+          return !!formData.totalCajas && !!formData.fechaProduccion;
+        }
         return (
           !!formData.totalCajas && !!formData.fechaProduccion && !!palletNumber
         );
@@ -366,16 +415,37 @@ const ProduccionFormModal = ({
   const handleSubmit = async () => {
     setSaving(true);
     try {
-      const composedPallet = `${palletPrefix}-${palletNumber.padStart(4, "0")}`;
-      const submitData = {
-        ...formData,
-        numeroPallet: composedPallet,
-      };
-      // Auto-calculate pesoNetoKg if empty and we have estimation
-      if (!submitData.pesoNetoKg && pesoEstimado) {
-        submitData.pesoNetoKg = pesoEstimado;
+      if (isCompletandoCola) {
+        // Completar cola: enviar datos del wizard al endpoint completarCola
+        const submitData = {
+          ...formData,
+          marcarCompleto,
+        };
+        if (!submitData.pesoNetoKg && pesoEstimado) {
+          submitData.pesoNetoKg = pesoEstimado;
+        }
+        await onCompletarCola(completarColaPallet.id, submitData);
+      } else if (continuandoCola && continuandoColaPallet) {
+        // Continuar cola existente: agregar entrada al pallet cola
+        const submitData = {
+          ...formData,
+          marcarCompleto,
+        };
+        if (!submitData.pesoNetoKg && pesoEstimado) {
+          submitData.pesoNetoKg = pesoEstimado;
+        }
+        await onCompletarCola(continuandoColaPallet.id, submitData);
+      } else {
+        const composedPallet = `${palletPrefix}-${palletNumber.padStart(4, "0")}`;
+        const submitData = {
+          ...formData,
+          numeroPallet: composedPallet,
+        };
+        if (!submitData.pesoNetoKg && pesoEstimado) {
+          submitData.pesoNetoKg = pesoEstimado;
+        }
+        await onSave(submitData);
       }
-      await onSave(submitData);
       onClose();
     } finally {
       setSaving(false);
@@ -397,7 +467,11 @@ const ProduccionFormModal = ({
         {/* Header */}
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700'>
           <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
-            {isEditing ? "Editar Producción" : "Nueva Producción"}
+            {isCompletandoCola
+              ? `Completar Cola ${completarColaPallet.numeroPallet}`
+              : isEditing
+                ? "Editar Producción"
+                : "Nueva Producción"}
           </h2>
           <button
             onClick={onClose}
@@ -472,6 +546,133 @@ const ProduccionFormModal = ({
 
         {/* Body */}
         <div className='p-6 overflow-y-auto flex-1'>
+          {/* Cola banner (visible en todos los pasos) */}
+          {isCompletandoCola &&
+            completarColaPallet &&
+            (() => {
+              const getDetalleVariedad = (d) =>
+                d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "";
+              return (
+                <div className='mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 space-y-2'>
+                  <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-300'>
+                      <ListPlus className='w-4 h-4' />
+                      <span>Completando cola</span>
+                      <span className='font-mono font-bold'>
+                        {completarColaPallet.numeroPallet}
+                      </span>
+                      {completarColaPallet.isMixto && (
+                        <span className='px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs font-medium'>
+                          Mixto
+                        </span>
+                      )}
+                    </div>
+                    <div className='text-sm font-bold text-gray-900 dark:text-white'>
+                      {parseInt(completarColaPallet.totalCajas) || 0} cajas
+                    </div>
+                  </div>
+                  {completarColaPallet.detalles &&
+                    completarColaPallet.detalles.length > 0 && (
+                      <div className='space-y-1.5 pt-1'>
+                        <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide'>
+                          Entradas registradas
+                        </p>
+                        {completarColaPallet.detalles.map((d, i) => {
+                          const variedad = getDetalleVariedad(d);
+                          const folio = d.proceso?.folioProceso || "";
+                          const fecha = d.fechaProduccion
+                            ? String(d.fechaProduccion).split("T")[0]
+                            : d.createdAt
+                              ? String(d.createdAt).split("T")[0]
+                              : "";
+                          const tipoEmpaque =
+                            d.tipoEmpaque ||
+                            completarColaPallet.tipoEmpaque ||
+                            "";
+                          const calibre =
+                            d.calibre || completarColaPallet.calibre || "";
+                          const etiqueta = d.etiqueta || "";
+                          const recipeData =
+                            d.recipe || completarColaPallet.recipe || null;
+                          const marca =
+                            recipeData?.outputProduct?.brand?.name || "";
+                          return (
+                            <div
+                              key={d.id || i}
+                              className='p-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 text-xs space-y-0.5'
+                            >
+                              <div className='flex items-center justify-between'>
+                                <div className='flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-200'>
+                                  <span className='text-amber-600 dark:text-amber-400'>
+                                    #{d.numeroEntrada}
+                                  </span>
+                                  {folio && (
+                                    <span className='font-mono text-blue-600 dark:text-blue-400'>
+                                      {folio}
+                                    </span>
+                                  )}
+                                  {variedad && (
+                                    <span className='text-green-600 dark:text-green-400'>
+                                      · {variedad}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className='font-bold text-gray-900 dark:text-white'>
+                                  {d.totalCajas} cajas
+                                </span>
+                              </div>
+                              <div className='flex flex-wrap gap-x-3 gap-y-0.5 text-gray-500 dark:text-gray-400'>
+                                {tipoEmpaque && (
+                                  <span>
+                                    <span className='font-medium text-teal-600 dark:text-teal-400'>
+                                      Caja:
+                                    </span>{" "}
+                                    {tipoEmpaque}
+                                    {etiqueta ? ` — ${etiqueta}` : ""}
+                                  </span>
+                                )}
+                                {marca && (
+                                  <span>
+                                    <span className='font-medium text-indigo-600 dark:text-indigo-400'>
+                                      Marca:
+                                    </span>{" "}
+                                    {marca}
+                                  </span>
+                                )}
+                                {calibre && (
+                                  <span>
+                                    <span className='font-medium text-purple-600 dark:text-purple-400'>
+                                      Calibre:
+                                    </span>{" "}
+                                    {calibre}
+                                  </span>
+                                )}
+                                {fecha && (
+                                  <span>
+                                    <span className='font-medium'>
+                                      Fecha de creación:
+                                    </span>{" "}
+                                    {fecha}
+                                  </span>
+                                )}
+                                {recipeData && (
+                                  <span>
+                                    <span className='font-medium text-amber-600 dark:text-amber-400'>
+                                      Receta:
+                                    </span>{" "}
+                                    {recipeData.name || recipeData.code}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                </div>
+              );
+            })()}
+
           <AnimatePresence mode='wait'>
             {/* Step 0: Proceso */}
             {step === 0 && (
@@ -766,6 +967,48 @@ const ProduccionFormModal = ({
                 exit={{ opacity: 0, x: -20 }}
                 className='space-y-4'
               >
+                {/* Cola progress info */}
+                {isCompletandoCola &&
+                  completarColaPallet &&
+                  (() => {
+                    const cajasAct =
+                      parseInt(completarColaPallet.totalCajas) || 0;
+                    const cajasObjPallet =
+                      parseInt(completarColaPallet.cajasObjetivo) || 0;
+                    const cajasObjReceta = recipeDetail?.outputQuantity
+                      ? parseInt(recipeDetail.outputQuantity)
+                      : 0;
+                    const cajasObj =
+                      cajasObjPallet > 1
+                        ? cajasObjPallet
+                        : cajasObjReceta || cajasObjPallet;
+                    const prog =
+                      cajasObj > 0
+                        ? Math.min((cajasAct / cajasObj) * 100, 100)
+                        : 0;
+                    return (
+                      <div className='p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 space-y-2'>
+                        <div className='flex items-center justify-between text-sm'>
+                          <span className='font-medium text-amber-700 dark:text-amber-300'>
+                            Progreso del pallet
+                          </span>
+                          <span className='font-bold text-gray-900 dark:text-white'>
+                            {cajasAct}
+                            {cajasObj > 0 && ` / ${cajasObj}`} cajas
+                          </span>
+                        </div>
+                        {cajasObj > 0 && (
+                          <div className='w-full h-2.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden'>
+                            <div
+                              className='h-full rounded-full bg-amber-500 transition-all'
+                              style={{ width: `${prog}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                 {/* Resumen de selecciones */}
                 {!isEditing && (formData.procesoId || formData.recipeId) && (
                   <div className='p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-sm space-y-1'>
@@ -822,41 +1065,44 @@ const ProduccionFormModal = ({
                 )}
 
                 {/* Cola pallets disponibles */}
-                {!isEditing && colaPallets.length > 0 && !continuandoCola && (
-                  <div className='p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'>
-                    <div className='flex items-center gap-2 mb-2'>
-                      <AlertTriangle className='w-4 h-4 text-amber-600 dark:text-amber-400' />
-                      <span className='text-sm font-medium text-amber-700 dark:text-amber-300'>
-                        Pallets cola disponibles para continuar
-                      </span>
+                {!isEditing &&
+                  !isCompletandoCola &&
+                  colaPallets.length > 0 &&
+                  !continuandoCola && (
+                    <div className='p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'>
+                      <div className='flex items-center gap-2 mb-2'>
+                        <AlertTriangle className='w-4 h-4 text-amber-600 dark:text-amber-400' />
+                        <span className='text-sm font-medium text-amber-700 dark:text-amber-300'>
+                          Pallets cola disponibles para continuar
+                        </span>
+                      </div>
+                      <div className='space-y-1'>
+                        {colaPallets.map((cp) => (
+                          <button
+                            key={cp.id}
+                            type='button'
+                            onClick={() => handleContinuarCola(cp)}
+                            className='w-full text-left px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors text-sm'
+                          >
+                            <span className='font-mono font-bold text-amber-700 dark:text-amber-300'>
+                              {cp.numeroPallet}
+                            </span>
+                            <span className='text-gray-600 dark:text-gray-400 ml-2'>
+                              {cp.totalCajas} cajas ·{" "}
+                              {cp.fechaProduccion
+                                ? String(cp.fechaProduccion).split("T")[0]
+                                : ""}
+                            </span>
+                            <span className='text-xs text-amber-600 dark:text-amber-400 ml-2'>
+                              (continuar)
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className='space-y-1'>
-                      {colaPallets.map((cp) => (
-                        <button
-                          key={cp.id}
-                          type='button'
-                          onClick={() => handleContinuarCola(cp)}
-                          className='w-full text-left px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors text-sm'
-                        >
-                          <span className='font-mono font-bold text-amber-700 dark:text-amber-300'>
-                            {cp.numeroPallet}
-                          </span>
-                          <span className='text-gray-600 dark:text-gray-400 ml-2'>
-                            {cp.totalCajas} cajas ·{" "}
-                            {cp.fechaProduccion
-                              ? String(cp.fechaProduccion).split("T")[0]
-                              : ""}
-                          </span>
-                          <span className='text-xs text-amber-600 dark:text-amber-400 ml-2'>
-                            (continuar)
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {continuandoCola && (
+                {continuandoCola && !isCompletandoCola && (
                   <div className='p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 flex items-center justify-between'>
                     <div className='flex items-center gap-2 text-sm text-green-700 dark:text-green-300'>
                       <Check className='w-4 h-4' />
@@ -871,6 +1117,7 @@ const ProduccionFormModal = ({
                       type='button'
                       onClick={() => {
                         setContinuandoCola(false);
+                        setContinuandoColaPallet(null);
                         setFormData((prev) => ({
                           ...prev,
                           palletQrId: "",
@@ -912,36 +1159,38 @@ const ProduccionFormModal = ({
                 </div>
 
                 {/* Número de Pallet */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    No. Pallet <span className='text-red-500'>*</span>
-                  </label>
-                  <div className='flex items-center gap-2'>
-                    <span className='px-3 py-2.5 bg-gray-100 dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg text-sm font-mono font-bold text-gray-700 dark:text-gray-200'>
-                      {palletPrefix}-
-                    </span>
-                    <input
-                      type='text'
-                      value={palletNumber}
-                      onChange={(e) => {
-                        const val = e.target.value
-                          .replace(/[^0-9]/g, "")
-                          .slice(0, 4);
-                        setPalletNumber(val);
-                      }}
-                      placeholder='0001'
-                      maxLength={4}
-                      className={`${inputClass} font-mono text-center w-28`}
-                      disabled={continuandoCola}
-                    />
-                    <div className='flex items-center gap-1.5 text-xs text-gray-400'>
-                      <QrCode className='w-4 h-4' />
-                      <span>
-                        {palletPrefix}-{palletNumber.padStart(4, "0")}
+                {!isCompletandoCola && (
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      No. Pallet <span className='text-red-500'>*</span>
+                    </label>
+                    <div className='flex items-center gap-2'>
+                      <span className='px-3 py-2.5 bg-gray-100 dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg text-sm font-mono font-bold text-gray-700 dark:text-gray-200'>
+                        {palletPrefix}-
                       </span>
+                      <input
+                        type='text'
+                        value={palletNumber}
+                        onChange={(e) => {
+                          const val = e.target.value
+                            .replace(/[^0-9]/g, "")
+                            .slice(0, 4);
+                          setPalletNumber(val);
+                        }}
+                        placeholder='0001'
+                        maxLength={4}
+                        className={`${inputClass} font-mono text-center w-28`}
+                        disabled={continuandoCola}
+                      />
+                      <div className='flex items-center gap-1.5 text-xs text-gray-400'>
+                        <QrCode className='w-4 h-4' />
+                        <span>
+                          {palletPrefix}-{palletNumber.padStart(4, "0")}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
                 {/* Total Cajas */}
                 <div>
@@ -971,16 +1220,66 @@ const ProduccionFormModal = ({
                   )}
                 </div>
 
+                {/* Lote de Producto Terminado */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Lote de Producto Terminado
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.loteProductoTerminado || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        loteProductoTerminado: e.target.value,
+                      })
+                    }
+                    className={inputClass}
+                    placeholder='Ej: 0104080066'
+                    maxLength={100}
+                  />
+                  <p className='mt-1 text-xs text-gray-400 dark:text-gray-500'>
+                    Formato sugerido: Productor + Zona + Lote + Etapa + Día
+                    Juliano
+                  </p>
+                </div>
+
                 {/* Cola toggle */}
-                {!continuandoCola && (
+                {!continuandoCola && !isCompletandoCola && (
                   <div className='flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50'>
                     <label className='relative inline-flex items-center cursor-pointer'>
                       <input
                         type='checkbox'
                         checked={formData.isCola}
-                        onChange={(e) =>
-                          setFormData({ ...formData, isCola: e.target.checked })
-                        }
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setFormData({ ...formData, isCola: checked });
+                          if (empaqueActivo?.id) {
+                            if (checked) {
+                              setPalletPrefix("COLA");
+                              if (fetchNextColaNumber) {
+                                fetchNextColaNumber(empaqueActivo.id).then(
+                                  (res) => {
+                                    if (res?.nextNumber)
+                                      setPalletNumber(res.nextNumber);
+                                  },
+                                );
+                              }
+                            } else {
+                              setPalletPrefix(
+                                empaqueActivo.abbreviation || "PLT",
+                              );
+                              if (fetchNextPalletNumber) {
+                                fetchNextPalletNumber(empaqueActivo.id).then(
+                                  (res) => {
+                                    if (res?.nextNumber)
+                                      setPalletNumber(res.nextNumber);
+                                  },
+                                );
+                              }
+                            }
+                          }
+                        }}
                         className='sr-only peer'
                       />
                       <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-amber-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
@@ -992,6 +1291,30 @@ const ProduccionFormModal = ({
                       <p className='text-xs text-gray-400'>
                         Pallet incompleto que se puede continuar al día
                         siguiente
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Marcar completo toggle (completar cola o continuar cola) */}
+                {(isCompletandoCola || continuandoCola) && (
+                  <div className='flex items-center gap-3 p-3 rounded-lg border border-green-200 dark:border-green-700 bg-green-50 dark:bg-green-900/20'>
+                    <label className='relative inline-flex items-center cursor-pointer'>
+                      <input
+                        type='checkbox'
+                        checked={marcarCompleto}
+                        onChange={(e) => setMarcarCompleto(e.target.checked)}
+                        className='sr-only peer'
+                      />
+                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                    </label>
+                    <div>
+                      <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                        Marcar pallet como completo
+                      </p>
+                      <p className='text-xs text-gray-400'>
+                        El pallet dejará de ser cola y ya no podrá recibir más
+                        entradas
                       </p>
                     </div>
                   </div>
@@ -1059,9 +1382,11 @@ const ProduccionFormModal = ({
               >
                 {saving
                   ? "Guardando..."
-                  : isEditing
-                    ? "Actualizar"
-                    : "Registrar"}
+                  : isCompletandoCola || continuandoCola
+                    ? "Agregar a Cola"
+                    : isEditing
+                      ? "Actualizar"
+                      : "Registrar"}
               </button>
             )}
           </div>
@@ -1081,8 +1406,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
   const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
-  const lote =
-    pallet.proceso?.lote?.nombre || pallet.proceso?.lote?.numeroLote || "";
+  const lotePT = pallet.loteProductoTerminado || "";
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
@@ -1111,7 +1435,8 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   <div class="qr">${printContent.querySelector(".qr-container").innerHTML}</div>
   <div class="info">
     ${variedad ? `<div class="row"><span class="row-label">Var:</span><span class="row-value">${variedad}</span></div>` : ""}
-    ${lote ? `<div class="row"><span class="row-label">Lote:</span><span class="row-value">${lote}</span></div>` : ""}
+    ${folio ? `<div class="row"><span class="row-label">Folio:</span><span class="row-value">${folio}</span></div>` : ""}
+    ${lotePT ? `<div class="row"><span class="row-label">Lote PT:</span><span class="row-value">${lotePT}</span></div>` : ""}
   </div>
   <div class="cajas">${pallet.totalCajas || 0} cajas</div>
 </div>
@@ -1168,20 +1493,20 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                 </span>
               </div>
             )}
-            {lote && (
-              <div className='flex justify-between'>
-                <span className='font-medium text-gray-600 dark:text-gray-400'>
-                  Lote:
-                </span>
-                <span className='text-gray-900 dark:text-white'>{lote}</span>
-              </div>
-            )}
             {folio && (
               <div className='flex justify-between'>
                 <span className='font-medium text-gray-600 dark:text-gray-400'>
                   Folio:
                 </span>
                 <span className='text-gray-900 dark:text-white'>{folio}</span>
+              </div>
+            )}
+            {lotePT && (
+              <div className='flex justify-between'>
+                <span className='font-medium text-gray-600 dark:text-gray-400'>
+                  Lote PT:
+                </span>
+                <span className='text-gray-900 dark:text-white'>{lotePT}</span>
               </div>
             )}
           </div>
@@ -1221,12 +1546,14 @@ export function ProduccionEmpaqueView() {
     loading,
     fetchRecipeDetail,
     fetchNextPalletNumber,
+    fetchNextColaNumber,
     fetchColaPallets,
     createProduccion,
     updateProduccion,
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
+    completarCola,
   } = useProduccionEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
@@ -1242,14 +1569,19 @@ export function ProduccionEmpaqueView() {
   const [activeTab, setActiveTab] = useState("produccion");
   const [selectedPallets, setSelectedPallets] = useState([]);
   const [cfFilter, setCfFilter] = useState("all"); // all | in | out
+  const [completarColaPallet, setCompletarColaPallet] = useState(null);
+  const [colaFilter, setColaFilter] = useState("all"); // all | pallets | colas
+  const [expandedRows, setExpandedRows] = useState(new Set());
 
   const handleCreate = () => {
     setSelected(null);
+    setCompletarColaPallet(null);
     setModalKey((k) => k + 1);
     setModalOpen(true);
   };
   const handleEdit = (p) => {
     setSelected(p);
+    setCompletarColaPallet(null);
     setModalOpen(true);
   };
   const handleDelete = (p) => {
@@ -1268,6 +1600,34 @@ export function ProduccionEmpaqueView() {
       alert.success("Producción registrada");
     }
     setModalOpen(false);
+  };
+
+  const handleCompletarCola = async (id, formData) => {
+    try {
+      await completarCola(id, formData);
+      alert.success("Entrada agregada a la cola");
+      setModalOpen(false);
+      setCompletarColaPallet(null);
+    } catch (err) {
+      alert.error(err.message || "Error al completar cola");
+      throw err;
+    }
+  };
+
+  const handleOpenCompletarCola = (p) => {
+    setSelected(null);
+    setCompletarColaPallet(p);
+    setModalKey((k) => k + 1);
+    setModalOpen(true);
+  };
+
+  const toggleRowExpand = (id) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const filtered = producciones.filter((p) => {
@@ -1304,6 +1664,10 @@ export function ProduccionEmpaqueView() {
     if (cfFilter === "in" && !p.enCuartoFrio) return false;
     if (cfFilter === "out" && p.enCuartoFrio) return false;
 
+    // Filtro por tipo (pallet/cola)
+    if (colaFilter === "pallets" && p.isCola) return false;
+    if (colaFilter === "colas" && !p.isCola) return false;
+
     const term = search.toLowerCase();
     if (!term) return true;
     const folio = p.proceso?.folioProceso || p.folioProduccion || "";
@@ -1324,6 +1688,7 @@ export function ProduccionEmpaqueView() {
 
   const cuartoFrioEnFrio = cuartoFrio.filter((p) => p.enCuartoFrio).length;
   const cuartoFrioFuera = cuartoFrio.filter((p) => !p.enCuartoFrio).length;
+  const cuartoFrioColas = cuartoFrio.filter((p) => p.isCola).length;
 
   const handleToggleCF = async (pallet) => {
     try {
@@ -1384,6 +1749,7 @@ export function ProduccionEmpaqueView() {
         lote,
         tipoEmpaque: p.tipoEmpaque || "",
         etiqueta: p.etiqueta || "",
+        loteProductoTerminado: p.loteProductoTerminado || "",
         calibre: p.calibre || "",
         cajas: p.totalCajas || 0,
         peso: parseFloat(p.pesoNetoKg || 0),
@@ -1404,6 +1770,7 @@ export function ProduccionEmpaqueView() {
       "Lote",
       "Tipo Empaque",
       "Etiqueta",
+      "Lote PT",
       "Calibre",
       "Cajas",
       "Peso (kg)",
@@ -1423,6 +1790,7 @@ export function ProduccionEmpaqueView() {
           r.lote,
           r.tipoEmpaque,
           r.etiqueta,
+          r.loteProductoTerminado,
           r.calibre,
           r.cajas,
           r.peso,
@@ -1452,6 +1820,7 @@ export function ProduccionEmpaqueView() {
       "Variedad",
       "Lote",
       "Empaque",
+      "Lote PT",
       "Calibre",
       "Cajas",
       "Peso",
@@ -1483,14 +1852,14 @@ export function ProduccionEmpaqueView() {
         .map(
           (r) => `<tr>
         <td>${r.pallet}</td><td>${r.folio}</td><td>${r.variedad}</td><td>${r.lote}</td>
-        <td>${r.tipoEmpaque}</td><td>${r.calibre}</td><td class="num">${r.cajas}</td>
+        <td>${r.tipoEmpaque}</td><td>${r.loteProductoTerminado}</td><td>${r.calibre}</td><td class="num">${r.cajas}</td>
         <td class="num">${r.peso.toFixed(1)}</td><td>${r.fecha}</td><td>${r.estado}</td>
         <td class="${r.enCuartoFrio === "Sí" ? "si" : "no"}">${r.enCuartoFrio}</td>
       </tr>`,
         )
         .join("")}
       </tbody><tfoot><tr>
-        <td colspan="6" style="text-align:right">Totales</td>
+        <td colspan="7" style="text-align:right">Totales</td>
         <td class="num">${totalCJ.toLocaleString()}</td>
         <td class="num">${totalPE.toFixed(1)}</td>
         <td colspan="3"></td>
@@ -1629,6 +1998,9 @@ export function ProduccionEmpaqueView() {
                       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Etiqueta
                       </th>
+                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Lote PT
+                      </th>
                       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                         Cajas
                       </th>
@@ -1652,87 +2024,207 @@ export function ProduccionEmpaqueView() {
                       const productor = p.proceso?.productor
                         ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
                         : "—";
+                      const hasDetalles = p.detalles && p.detalles.length > 1;
+                      const isExpanded = expandedRows.has(p.id);
                       return (
-                        <tr
-                          key={p.id}
-                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                        >
-                          <td className='px-4 py-3 font-mono text-sm font-medium text-blue-600 dark:text-blue-400'>
-                            {folio}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {productor}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {p.variedad?.nombre || "—"}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {p.recipe ? (
-                              <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                <BookOpen className='w-3 h-3' />
-                                {p.recipe.code}
-                              </span>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                            {p.fechaProduccion
-                              ? String(p.fechaProduccion).split("T")[0]
-                              : "—"}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            <div className='flex items-center gap-1.5'>
-                              <span>{p.numeroPallet || "—"}</span>
-                              {p.isCola && (
-                                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                  <AlertTriangle className='w-3 h-3' />
-                                  Cola
+                        <React.Fragment key={p.id}>
+                          <tr
+                            className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasDetalles ? "cursor-pointer" : ""}`}
+                            onClick={
+                              hasDetalles
+                                ? () => toggleRowExpand(p.id)
+                                : undefined
+                            }
+                          >
+                            <td className='px-4 py-3 font-mono text-sm font-medium text-blue-600 dark:text-blue-400'>
+                              <div className='flex items-center gap-1'>
+                                {hasDetalles && (
+                                  <ChevronDown
+                                    className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                  />
+                                )}
+                                {folio}
+                              </div>
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {productor}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {p.variedad?.nombre || "—"}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {p.recipe ? (
+                                <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                  <BookOpen className='w-3 h-3' />
+                                  {p.recipe.code}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className='px-4 py-3 text-gray-900 dark:text-white'>
+                              {p.fechaProduccion
+                                ? String(p.fechaProduccion).split("T")[0]
+                                : "—"}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              <div className='flex items-center gap-1.5'>
+                                <span>{p.numeroPallet || "—"}</span>
+                                {p.isCola && (
+                                  <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                    <AlertTriangle className='w-3 h-3' />
+                                    Cola
+                                  </span>
+                                )}
+                                {p.isMixto && (
+                                  <span className='inline-flex items-center px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs font-medium'>
+                                    Mixto
+                                  </span>
+                                )}
+                                {hasDetalles && (
+                                  <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
+                                    {p.detalles.length} entradas
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {p.tipoEmpaque || "—"}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {p.etiqueta || "—"}
+                            </td>
+                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                              {p.loteProductoTerminado || "—"}
+                            </td>
+                            <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
+                              {p.totalCajas}
+                              {p.cajasObjetivo > 0 && (
+                                <span className='text-xs text-gray-400 ml-1'>
+                                  / {p.cajasObjetivo}
                                 </span>
                               )}
-                            </div>
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {p.tipoEmpaque || "—"}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {p.etiqueta || "—"}
-                          </td>
-                          <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                            {p.totalCajas}
-                          </td>
-                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {parseFloat(p.pesoNetoKg || 0).toLocaleString(
-                              "es-MX",
-                              {
-                                minimumFractionDigits: 1,
-                              },
-                            )}
-                          </td>
-                          <td className='px-4 py-3'>
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                            >
-                              {sc.label}
-                            </span>
-                          </td>
-                          <td className='px-4 py-3 text-right'>
-                            <div className='flex items-center justify-end gap-1'>
-                              <button
-                                onClick={() => handleEdit(p)}
-                                className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
+                            </td>
+                            <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                              {parseFloat(p.pesoNetoKg || 0).toLocaleString(
+                                "es-MX",
+                                {
+                                  minimumFractionDigits: 1,
+                                },
+                              )}
+                            </td>
+                            <td className='px-4 py-3'>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
                               >
-                                <Edit className='w-4 h-4' />
-                              </button>
-                              <button
-                                onClick={() => handleDelete(p)}
-                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                {sc.label}
+                              </span>
+                            </td>
+                            <td className='px-4 py-3 text-right'>
+                              <div className='flex items-center justify-end gap-1'>
+                                {p.isCola && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenCompletarCola(p);
+                                    }}
+                                    className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
+                                    title='Completar cola'
+                                  >
+                                    <ListPlus className='w-4 h-4' />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleEdit(p);
+                                  }}
+                                  className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
+                                >
+                                  <Edit className='w-4 h-4' />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelete(p);
+                                  }}
+                                  className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                >
+                                  <Trash2 className='w-4 h-4' />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {/* Expandable detail rows */}
+                          {hasDetalles && isExpanded && (
+                            <tr>
+                              <td
+                                colSpan={13}
+                                className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
                               >
-                                <Trash2 className='w-4 h-4' />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
+                                <div className='space-y-1'>
+                                  <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1'>
+                                    Detalle de entradas
+                                  </p>
+                                  <div className='grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-x-4 gap-y-1 text-xs'>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      #
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Proceso
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Productor / Lote
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Fecha
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                      Cajas
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                      Peso (kg)
+                                    </span>
+                                    {p.detalles.map((d) => (
+                                      <React.Fragment key={d.id}>
+                                        <span className='text-gray-600 dark:text-gray-400'>
+                                          {d.numeroEntrada}
+                                        </span>
+                                        <span className='font-mono text-blue-600 dark:text-blue-400'>
+                                          {d.proceso?.folioProceso || "—"}
+                                        </span>
+                                        <span className='text-gray-700 dark:text-gray-300'>
+                                          {d.proceso?.productor
+                                            ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
+                                            : "—"}
+                                          {d.proceso?.lote?.nombre &&
+                                            ` · ${d.proceso.lote.nombre}`}
+                                        </span>
+                                        <span className='text-gray-700 dark:text-gray-300'>
+                                          {d.fechaProduccion
+                                            ? String(d.fechaProduccion).split(
+                                                "T",
+                                              )[0]
+                                            : "—"}
+                                        </span>
+                                        <span className='text-right font-medium text-gray-900 dark:text-white'>
+                                          {d.totalCajas}
+                                        </span>
+                                        <span className='text-right text-gray-700 dark:text-gray-300'>
+                                          {parseFloat(
+                                            d.pesoNetoKg || 0,
+                                          ).toLocaleString("es-MX", {
+                                            minimumFractionDigits: 1,
+                                          })}
+                                        </span>
+                                      </React.Fragment>
+                                    ))}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
@@ -1747,7 +2239,7 @@ export function ProduccionEmpaqueView() {
       {activeTab === "cuartofrio" && (
         <>
           {/* Summary cards */}
-          <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
+          <div className='grid grid-cols-2 md:grid-cols-5 gap-4'>
             <Card className='p-4 text-center'>
               <p className='text-2xl font-bold text-cyan-600 dark:text-cyan-400'>
                 {cuartoFrio.length}
@@ -1780,6 +2272,14 @@ export function ProduccionEmpaqueView() {
                 Fuera de cuarto frío
               </p>
             </Card>
+            <Card className='p-4 text-center'>
+              <p className='text-2xl font-bold text-orange-600 dark:text-orange-400'>
+                {cuartoFrioColas}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                Colas pendientes
+              </p>
+            </Card>
           </div>
 
           {/* Toolbar */}
@@ -1794,6 +2294,17 @@ export function ProduccionEmpaqueView() {
                 <option value='all'>Todos</option>
                 <option value='in'>En cuarto frío</option>
                 <option value='out'>Fuera de cuarto frío</option>
+              </select>
+
+              {/* Filtro colas */}
+              <select
+                value={colaFilter}
+                onChange={(e) => setColaFilter(e.target.value)}
+                className='px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-white text-sm'
+              >
+                <option value='all'>Pallets + Colas</option>
+                <option value='pallets'>Solo pallets</option>
+                <option value='colas'>Solo colas</option>
               </select>
 
               {/* Acciones masivas */}
@@ -1887,6 +2398,9 @@ export function ProduccionEmpaqueView() {
                         Empaque
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Lote PT
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Calibre
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
@@ -1947,6 +2461,11 @@ export function ProduccionEmpaqueView() {
                                   <AlertTriangle className='w-2.5 h-2.5' /> Cola
                                 </span>
                               )}
+                              {p.isMixto && (
+                                <span className='inline-flex items-center px-1 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-[10px] font-medium'>
+                                  Mixto
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td className='px-3 py-2.5 font-mono text-xs text-blue-600 dark:text-blue-400'>
@@ -1963,6 +2482,9 @@ export function ProduccionEmpaqueView() {
                           </td>
                           <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                             {p.tipoEmpaque || "—"}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {p.loteProductoTerminado || "—"}
                           </td>
                           <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                             {p.calibre || "—"}
@@ -2007,13 +2529,24 @@ export function ProduccionEmpaqueView() {
                             </button>
                           </td>
                           <td className='px-3 py-2.5 text-right'>
-                            <button
-                              onClick={() => setPrintingPallet(p)}
-                              className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
-                              title='Imprimir QR'
-                            >
-                              <Printer className='w-4 h-4' />
-                            </button>
+                            <div className='flex items-center justify-end gap-1'>
+                              {p.isCola && (
+                                <button
+                                  onClick={() => handleOpenCompletarCola(p)}
+                                  className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
+                                  title='Completar cola'
+                                >
+                                  <ListPlus className='w-4 h-4' />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => setPrintingPallet(p)}
+                                className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
+                                title='Imprimir QR'
+                              >
+                                <Printer className='w-4 h-4' />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -2066,13 +2599,19 @@ export function ProduccionEmpaqueView() {
       <ProduccionFormModal
         key={modalKey}
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false);
+          setCompletarColaPallet(null);
+        }}
         produccion={selected}
         onSave={handleSave}
+        onCompletarCola={handleCompletarCola}
+        completarColaPallet={completarColaPallet}
         procesosEnProceso={procesosEnProceso}
         recetasEmpaque={recetasEmpaque}
         fetchRecipeDetail={fetchRecipeDetail}
         fetchNextPalletNumber={fetchNextPalletNumber}
+        fetchNextColaNumber={fetchNextColaNumber}
         fetchColaPallets={fetchColaPallets}
         empaqueActivo={empaqueActivo}
       />

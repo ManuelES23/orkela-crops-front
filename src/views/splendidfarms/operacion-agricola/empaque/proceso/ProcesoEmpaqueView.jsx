@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Layers,
@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Box,
   Trash2,
+  Leaf,
 } from "lucide-react";
 import { useProcesoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -210,6 +211,7 @@ export function ProcesoEmpaqueView() {
   const [pisoExpanded, setPisoExpanded] = useState(true);
   const [procesandoExpanded, setProcesandoExpanded] = useState(true);
   const [consumidoExpanded, setConsumidoExpanded] = useState(true);
+  const [expandedFolios, setExpandedFolios] = useState({});
 
   // Filter piso (recepciones con disponible)
   const pisoFiltered = piso.filter(
@@ -240,81 +242,20 @@ export function ProcesoEmpaqueView() {
     0,
   );
 
-  // Build consumido data: procesados (cerrar) + producciones + rezagas from all procesos
-  const consumido = useMemo(() => {
-    const items = [];
-    procesos.forEach((p) => {
-      // Include cerrar results for procesado procesos
-      if (
-        p.status === "procesado" &&
-        (p.cantidadCuartoFrio > 0 || p.cantidadFresco > 0)
-      ) {
-        items.push({
-          id: `proc-${p.id}`,
-          tipo: "Procesado",
-          folioProceso: p.folioProceso,
-          folio: p.folioProceso,
-          fecha: p.fechaProceso,
-          cantidad: `${(p.cantidadCuartoFrio || 0) + (p.cantidadFresco || 0)} uds`,
-          peso: p.pesoEntradaKg
-            ? `${parseFloat(p.pesoEntradaKg).toLocaleString("es-MX")} kg`
-            : "—",
-          detalle: `Cuarto frío: ${p.cantidadCuartoFrio || 0} · Fresco: ${p.cantidadFresco || 0}`,
-          productor: p.productor
-            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
-            : "—",
-        });
-      }
-      (p.producciones || []).forEach((prod) => {
-        items.push({
-          id: `prod-${prod.id}`,
-          tipo: "Producción",
-          folioProceso: p.folioProceso,
-          folio: prod.folioProduccion || "—",
-          fecha: prod.fechaProduccion,
-          cantidad: `${prod.totalCajas || 0} cajas`,
-          peso: prod.pesoNetoKg
-            ? `${parseFloat(prod.pesoNetoKg).toLocaleString("es-MX")} kg`
-            : "—",
-          detalle:
-            [prod.tipoEmpaque, prod.etiqueta, prod.calibre]
-              .filter(Boolean)
-              .join(" · ") || "—",
-          productor: p.productor
-            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
-            : "—",
-        });
-      });
-      (p.rezagas || []).forEach((rez) => {
-        items.push({
-          id: `rez-${rez.id}`,
-          tipo: "Rezaga",
-          folioProceso: p.folioProceso,
-          folio: rez.folioRezaga || "—",
-          fecha: rez.fecha,
-          cantidad: `${parseFloat(rez.cantidadKg || 0).toLocaleString("es-MX")} kg`,
-          peso: "—",
-          detalle:
-            [rez.tipoRezaga, rez.motivo].filter(Boolean).join(" · ") || "—",
-          productor: p.productor
-            ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
-            : "—",
-        });
-      });
-    });
-    // Filter by search
-    if (search) {
-      const term = search.toLowerCase();
-      return items.filter(
-        (i) =>
-          i.folioProceso?.toLowerCase().includes(term) ||
-          i.folio?.toLowerCase().includes(term) ||
-          i.productor?.toLowerCase().includes(term) ||
-          i.detalle?.toLowerCase().includes(term),
-      );
-    }
-    return items;
-  }, [procesos, search]);
+  // Procesos cerrados (consumidos) — folios con desglose
+  const procesados = procesos
+    .filter((p) => p.status === "procesado")
+    .filter(
+      (p) =>
+        !search ||
+        p.folioProceso?.toLowerCase().includes(search.toLowerCase()) ||
+        p.productor?.nombre?.toLowerCase().includes(search.toLowerCase()) ||
+        p.productor?.apellido?.toLowerCase().includes(search.toLowerCase()),
+    );
+
+  const toggleFolioExpanded = (id) => {
+    setExpandedFolios((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleMoverAProceso = async (r) => {
     const ok = await confirm({
@@ -633,7 +574,7 @@ export function ProcesoEmpaqueView() {
         </AnimatePresence>
       </Card>
 
-      {/* ═══════ CONSUMIDO TABLE (producciones + rezagas) ═══════ */}
+      {/* ═══════ CONSUMIDO — FOLIOS CERRADOS CON DESGLOSE ═══════ */}
       <Card className='overflow-hidden'>
         <button
           onClick={() => setConsumidoExpanded(!consumidoExpanded)}
@@ -645,7 +586,7 @@ export function ProcesoEmpaqueView() {
               Consumido
             </h2>
             <span className='px-2.5 py-0.5 bg-emerald-200 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-full text-sm font-medium'>
-              {consumido.length} registros
+              {procesados.length} folios
             </span>
           </div>
           {consumidoExpanded ? (
@@ -663,21 +604,16 @@ export function ProcesoEmpaqueView() {
               exit={{ height: 0 }}
               className='overflow-hidden'
             >
-              {consumido.length === 0 ? (
+              {procesados.length === 0 ? (
                 <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
-                  No hay registros de producción ni rezaga
+                  No hay folios consumidos
                 </div>
               ) : (
                 <div className='overflow-x-auto'>
                   <table className='w-full text-sm'>
                     <thead>
                       <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                          Tipo
-                        </th>
-                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                          Folio Proceso
-                        </th>
+                        <th className='px-4 py-3 w-8' />
                         <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                           Folio
                         </th>
@@ -685,60 +621,368 @@ export function ProcesoEmpaqueView() {
                           Productor
                         </th>
                         <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                          Variedad
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                           Fecha
                         </th>
-                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                          Cantidad
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                          Entrada
                         </th>
-                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                          Detalle
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                          Producción
+                        </th>
+                        <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
+                          Rezaga
                         </th>
                       </tr>
                     </thead>
                     <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                      {consumido.map((item) => (
-                        <tr
-                          key={item.id}
-                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                        >
-                          <td className='px-4 py-3'>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-                                item.tipo === "Producción"
-                                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                                  : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
-                              }`}
+                      {procesados.map((p) => {
+                        const isExp = expandedFolios[p.id];
+                        const totalCajasProd = (p.producciones || []).reduce(
+                          (s, pr) => s + (pr.totalCajas || 0),
+                          0,
+                        );
+                        const totalRezKg = (p.rezagas || []).reduce(
+                          (s, r) => s + (parseFloat(r.cantidadKg) || 0),
+                          0,
+                        );
+                        return (
+                          <Fragment key={p.id}>
+                            <tr
+                              onClick={() => toggleFolioExpanded(p.id)}
+                              className='cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/10 transition-colors'
                             >
-                              {item.tipo === "Producción" ? (
-                                <Box className='w-3 h-3' />
-                              ) : (
-                                <Trash2 className='w-3 h-3' />
-                              )}
-                              {item.tipo}
-                            </span>
-                          </td>
-                          <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
-                            {item.folioProceso}
-                          </td>
-                          <td className='px-4 py-3 font-mono text-sm text-gray-700 dark:text-gray-300'>
-                            {item.folio}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {item.productor}
-                          </td>
-                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                            {item.fecha
-                              ? String(item.fecha).split("T")[0]
-                              : "—"}
-                          </td>
-                          <td className='px-4 py-3 font-medium text-gray-900 dark:text-white'>
-                            {item.cantidad}
-                          </td>
-                          <td className='px-4 py-3 text-gray-500 dark:text-gray-400 text-xs'>
-                            {item.detalle}
-                          </td>
-                        </tr>
-                      ))}
+                              <td className='px-4 py-3'>
+                                {isExp ? (
+                                  <ChevronDown className='w-4 h-4 text-emerald-600' />
+                                ) : (
+                                  <ChevronRight className='w-4 h-4 text-gray-400' />
+                                )}
+                              </td>
+                              <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+                                {p.folioProceso}
+                              </td>
+                              <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                                {p.productor
+                                  ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
+                                  : "—"}
+                              </td>
+                              <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                                {p.etapa?.variedad?.nombre || "—"}
+                              </td>
+                              <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                                {p.fechaProceso
+                                  ? String(p.fechaProceso).split("T")[0]
+                                  : "—"}
+                              </td>
+                              <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
+                                {p.cantidadEntrada || 0} uds
+                                {p.pesoEntradaKg ? (
+                                  <span className='text-xs text-gray-400 ml-1'>
+                                    (
+                                    {parseFloat(p.pesoEntradaKg).toLocaleString(
+                                      "es-MX",
+                                    )}{" "}
+                                    kg)
+                                  </span>
+                                ) : null}
+                              </td>
+                              <td className='px-4 py-3 text-center'>
+                                {(p.producciones?.length || 0) > 0 ? (
+                                  <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'>
+                                    <Box className='w-3 h-3' />
+                                    {p.producciones.length} · {totalCajasProd}{" "}
+                                    cajas
+                                  </span>
+                                ) : (
+                                  <span className='text-xs text-gray-400'>
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                              <td className='px-4 py-3 text-center'>
+                                {(p.rezagas?.length || 0) > 0 ? (
+                                  <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'>
+                                    <Trash2 className='w-3 h-3' />
+                                    {totalRezKg.toLocaleString("es-MX", {
+                                      minimumFractionDigits: 1,
+                                    })}{" "}
+                                    kg
+                                  </span>
+                                ) : (
+                                  <span className='text-xs text-gray-400'>
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+
+                            {/* ── Desglose del folio ── */}
+                            {isExp && (
+                              <tr>
+                                <td colSpan='8' className='p-0'>
+                                  <div className='px-6 py-4 bg-emerald-50/50 dark:bg-gray-800/80 space-y-4 border-t border-dashed border-emerald-200 dark:border-emerald-800/50'>
+                                    {/* Cierre */}
+                                    <div className='flex flex-wrap items-center gap-6 text-sm'>
+                                      <span className='font-semibold text-gray-700 dark:text-gray-300'>
+                                        Cierre:
+                                      </span>
+                                      <span className='flex items-center gap-1.5 text-blue-600 dark:text-blue-400'>
+                                        <Snowflake className='w-4 h-4' />
+                                        {p.cantidadCuartoFrio || 0} Cuarto Frío
+                                      </span>
+                                      <span className='flex items-center gap-1.5 text-amber-600 dark:text-amber-400'>
+                                        <Sun className='w-4 h-4' />
+                                        {p.cantidadFresco || 0} Fresco
+                                      </span>
+                                    </div>
+
+                                    {/* Producción */}
+                                    {p.producciones?.length > 0 && (
+                                      <div>
+                                        <h4 className='text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 flex items-center gap-1.5'>
+                                          <Box className='w-4 h-4' /> Producción
+                                          ({p.producciones.length} pallets ·{" "}
+                                          {totalCajasProd} cajas)
+                                        </h4>
+                                        <div className='overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700'>
+                                          <table className='w-full text-xs'>
+                                            <thead>
+                                              <tr className='bg-white dark:bg-gray-800 text-left'>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Folio
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Pallet #
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                  Cajas
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                  Peso Neto
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Tipo Empaque
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Etiqueta
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Calibre
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-center'>
+                                                  C. Frío
+                                                </th>
+                                              </tr>
+                                            </thead>
+                                            <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                                              {p.producciones.map((prod) => (
+                                                <tr
+                                                  key={prod.id}
+                                                  className='hover:bg-gray-50 dark:hover:bg-gray-700/20'
+                                                >
+                                                  <td className='px-3 py-1.5 font-mono text-blue-600 dark:text-blue-400'>
+                                                    {prod.folioProduccion ||
+                                                      "—"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
+                                                    #{prod.numeroPallet}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-right font-medium text-gray-900 dark:text-white'>
+                                                    {prod.totalCajas || 0}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-right text-gray-700 dark:text-gray-300'>
+                                                    {prod.pesoNetoKg
+                                                      ? `${parseFloat(prod.pesoNetoKg).toLocaleString("es-MX")} kg`
+                                                      : "—"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {prod.tipoEmpaque || "—"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {prod.etiqueta || "—"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {prod.calibre || "—"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-center'>
+                                                    {prod.enCuartoFrio ? (
+                                                      <Snowflake className='w-4 h-4 text-blue-500 mx-auto' />
+                                                    ) : (
+                                                      <span className='text-gray-400'>
+                                                        —
+                                                      </span>
+                                                    )}
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Rezaga */}
+                                    {p.rezagas?.length > 0 && (
+                                      <div>
+                                        <h4 className='text-sm font-semibold text-amber-700 dark:text-amber-300 mb-2 flex items-center gap-1.5'>
+                                          <Trash2 className='w-4 h-4' /> Rezaga
+                                          ({p.rezagas.length} registros ·{" "}
+                                          {totalRezKg.toLocaleString("es-MX", {
+                                            minimumFractionDigits: 1,
+                                          })}{" "}
+                                          kg)
+                                        </h4>
+                                        <div className='overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700'>
+                                          <table className='w-full text-xs'>
+                                            <thead>
+                                              <tr className='bg-white dark:bg-gray-800 text-left'>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Folio
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Origen
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Tipo
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                  Cantidad (kg)
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Observaciones
+                                                </th>
+                                                <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                  Estado
+                                                </th>
+                                              </tr>
+                                            </thead>
+                                            <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                                              {p.rezagas.map((rez) => {
+                                                const origenLabel =
+                                                  rez.tipoRezaga ===
+                                                  "cuarto_frio"
+                                                    ? "Cuarto Frío"
+                                                    : rez.tipoRezaga ===
+                                                        "produccion"
+                                                      ? "Producción"
+                                                      : rez.tipoRezaga || "—";
+                                                const origenBg =
+                                                  rez.tipoRezaga ===
+                                                  "cuarto_frio"
+                                                    ? "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300"
+                                                    : "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
+                                                const OrigenIcon =
+                                                  rez.tipoRezaga ===
+                                                  "cuarto_frio"
+                                                    ? Snowflake
+                                                    : Package;
+                                                const tipoLabel =
+                                                  rez.subtipoRezaga === "hoja"
+                                                    ? "Hoja"
+                                                    : rez.subtipoRezaga ===
+                                                        "producto"
+                                                      ? "Producto"
+                                                      : rez.subtipoRezaga ||
+                                                        "—";
+                                                const tipoBg =
+                                                  rez.subtipoRezaga === "hoja"
+                                                    ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+                                                    : rez.subtipoRezaga ===
+                                                        "producto"
+                                                      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                                      : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
+                                                const TipoIcon =
+                                                  rez.subtipoRezaga === "hoja"
+                                                    ? Leaf
+                                                    : rez.subtipoRezaga ===
+                                                        "producto"
+                                                      ? Package
+                                                      : null;
+                                                const stBg =
+                                                  rez.status === "vendida"
+                                                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                                                    : rez.status === "destruida"
+                                                      ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+                                                      : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300";
+                                                const stLabel =
+                                                  rez.status === "vendida"
+                                                    ? "Vendida"
+                                                    : rez.status === "destruida"
+                                                      ? "Destruida"
+                                                      : "Pendiente";
+                                                return (
+                                                  <tr
+                                                    key={rez.id}
+                                                    className='hover:bg-gray-50 dark:hover:bg-gray-700/20'
+                                                  >
+                                                    <td className='px-3 py-1.5 font-mono text-amber-600 dark:text-amber-400'>
+                                                      {rez.folioRezaga || "—"}
+                                                    </td>
+                                                    <td className='px-3 py-1.5'>
+                                                      <span
+                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${origenBg}`}
+                                                      >
+                                                        <OrigenIcon className='w-3 h-3' />
+                                                        {origenLabel}
+                                                      </span>
+                                                    </td>
+                                                    <td className='px-3 py-1.5'>
+                                                      <span
+                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${tipoBg}`}
+                                                      >
+                                                        {TipoIcon && (
+                                                          <TipoIcon className='w-3 h-3' />
+                                                        )}
+                                                        {tipoLabel}
+                                                      </span>
+                                                    </td>
+                                                    <td className='px-3 py-1.5 text-right font-medium text-gray-900 dark:text-white'>
+                                                      {parseFloat(
+                                                        rez.cantidadKg || 0,
+                                                      ).toLocaleString(
+                                                        "es-MX",
+                                                        {
+                                                          minimumFractionDigits: 1,
+                                                        },
+                                                      )}
+                                                    </td>
+                                                    <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400 max-w-[150px] truncate'>
+                                                      {rez.observaciones || "—"}
+                                                    </td>
+                                                    <td className='px-3 py-1.5'>
+                                                      <span
+                                                        className={`inline-block px-1.5 py-0.5 rounded text-xs font-medium ${stBg}`}
+                                                      >
+                                                        {stLabel}
+                                                      </span>
+                                                    </td>
+                                                  </tr>
+                                                );
+                                              })}
+                                            </tbody>
+                                          </table>
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Sin registros */}
+                                    {!p.producciones?.length &&
+                                      !p.rezagas?.length && (
+                                        <p className='text-sm text-gray-500 dark:text-gray-400 text-center py-2'>
+                                          Sin registros de producción ni rezaga
+                                          para este folio
+                                        </p>
+                                      )}
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -12,6 +12,11 @@ import {
   FileText,
   X,
   Loader2,
+  Scale,
+  Truck,
+  Box,
+  AlertTriangle,
+  Percent,
 } from "lucide-react";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useTableroProductores } from "../../../../../hooks/splendidfarms/administration/agricola/tablero-productores/useTableroProductores";
@@ -27,6 +32,12 @@ const formatMoney = (v) => {
       maximumFractionDigits: 2,
     })
   );
+};
+
+const formatNum = (v, decimals = 2) => {
+  const num = parseFloat(v);
+  if (isNaN(num)) return "0";
+  return num.toLocaleString("es-MX", { maximumFractionDigits: decimals });
 };
 
 const MODALIDAD_LABELS = {
@@ -606,36 +617,42 @@ export const TableroProductoresView = () => {
             </div>
           )}
 
-        {/* Detalle Modal */}
+        {/* Detalle Modal — Estado de Cuenta */}
         {mostrarDetalle && detalleProductor && (
           <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'>
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className='w-full max-w-4xl rounded-xl bg-white shadow-xl dark:bg-gray-800 max-h-[90vh] overflow-y-auto'
+              className='w-full max-w-7xl rounded-xl bg-white shadow-xl dark:bg-gray-800 max-h-[90vh] overflow-y-auto'
             >
-              <div className='flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700'>
+              <div className='flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10'>
                 <div>
                   <h3 className='text-lg font-semibold text-gray-800 dark:text-white flex items-center gap-2'>
                     <FileText className='h-5 w-5 text-indigo-600' />
-                    Reporte del Productor
+                    Estado de Cuenta
                   </h3>
                   <p className='text-sm text-gray-500 dark:text-gray-400'>
                     {detalleProductor.productor?.nombre}{" "}
                     {detalleProductor.productor?.apellido}
+                    {detalleProductor.productor?.rfc && (
+                      <span className='ml-2 font-mono text-xs'>
+                        RFC: {detalleProductor.productor.rfc}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <button
                   onClick={() => setMostrarDetalle(null)}
                   className='rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  aria-label='Cerrar'
                 >
                   <X className='h-5 w-5' />
                 </button>
               </div>
 
               <div className='p-6 space-y-6'>
-                {/* Totals summary */}
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-4'>
+                {/* Resumen general */}
+                <div className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3'>
                   <div className='rounded-lg bg-gray-50 dark:bg-gray-700 p-3 text-center'>
                     <p className='text-xs text-gray-400'>Salidas</p>
                     <p className='text-lg font-bold text-gray-800 dark:text-white'>
@@ -643,11 +660,66 @@ export const TableroProductoresView = () => {
                     </p>
                   </div>
                   <div className='rounded-lg bg-gray-50 dark:bg-gray-700 p-3 text-center'>
-                    <p className='text-xs text-gray-400'>Kilos</p>
+                    <p className='text-xs text-gray-400'>Kg Salidos</p>
                     <p className='text-lg font-bold text-gray-800 dark:text-white'>
-                      {parseFloat(
-                        detalleProductor.totales?.total_kilos || 0,
-                      ).toLocaleString("es-MX", { maximumFractionDigits: 2 })}
+                      {formatNum(detalleProductor.totales?.total_kilos)}
+                    </p>
+                  </div>
+                  <div className='rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3 text-center'>
+                    <div className='flex items-center justify-center gap-1 mb-0.5'>
+                      <Scale className='h-3 w-3 text-blue-500' />
+                      <p className='text-xs text-gray-400'>Recibido</p>
+                    </div>
+                    <p className='text-lg font-bold text-blue-600 dark:text-blue-400'>
+                      {formatNum(detalleProductor.totales?.total_recibido_kg)}{" "}
+                      <span className='text-xs font-normal'>kg</span>
+                    </p>
+                  </div>
+                  <div className='rounded-lg bg-indigo-50 dark:bg-indigo-900/20 p-3 text-center'>
+                    <div className='flex items-center justify-center gap-1 mb-0.5'>
+                      <Box className='h-3 w-3 text-indigo-500' />
+                      <p className='text-xs text-gray-400'>Producido</p>
+                    </div>
+                    <p className='text-lg font-bold text-indigo-600 dark:text-indigo-400'>
+                      {detalleProductor.totales?.total_producido_kg != null ? (
+                        <>
+                          {formatNum(
+                            detalleProductor.totales.total_producido_kg,
+                          )}{" "}
+                          <span className='text-xs font-normal'>kg</span>
+                        </>
+                      ) : (
+                        <>
+                          {formatNum(
+                            detalleProductor.totales?.total_producido_cajas,
+                            0,
+                          )}{" "}
+                          <span className='text-xs font-normal'>cajas</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <div className='rounded-lg bg-cyan-50 dark:bg-cyan-900/20 p-3 text-center'>
+                    <div className='flex items-center justify-center gap-1 mb-0.5'>
+                      <Truck className='h-3 w-3 text-cyan-500' />
+                      <p className='text-xs text-gray-400'>Embarcado</p>
+                    </div>
+                    <p className='text-lg font-bold text-cyan-600 dark:text-cyan-400'>
+                      {formatNum(
+                        detalleProductor.totales?.total_embarcado_cajas,
+                        0,
+                      )}{" "}
+                      <span className='text-xs font-normal'>cajas</span>
+                    </p>
+                  </div>
+                  <div className='rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-center'>
+                    <div className='flex items-center justify-center gap-1 mb-0.5'>
+                      <AlertTriangle className='h-3 w-3 text-amber-500' />
+                      <p className='text-xs text-gray-400'>Rezaga</p>
+                    </div>
+                    <p className='text-lg font-bold text-amber-600 dark:text-amber-400'>
+                      {formatNum(detalleProductor.totales?.total_rezaga_kg)}{" "}
+                      <span className='text-xs font-normal'>kg</span>
                     </p>
                   </div>
                   <div className='rounded-lg bg-gray-50 dark:bg-gray-700 p-3 text-center'>
@@ -663,7 +735,7 @@ export const TableroProductoresView = () => {
                     </p>
                     {detalleProductor.totales?.descuento_rezaga > 0 && (
                       <p className='text-xs text-amber-500'>
-                        Rezaga: -
+                        -
                         {formatMoney(
                           detalleProductor.totales?.descuento_rezaga,
                         )}
@@ -672,118 +744,322 @@ export const TableroProductoresView = () => {
                   </div>
                 </div>
 
-                {/* Convenios with salidas */}
+                {/* Convenios con salidas detalladas */}
                 {(detalleProductor.convenios || []).map((conv, idx) => (
                   <div
                     key={idx}
                     className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden'
                   >
-                    <div className='bg-gray-50 dark:bg-gray-700 px-4 py-3 flex justify-between items-center'>
-                      <div>
+                    {/* Convenio header */}
+                    <div className='bg-gray-50 dark:bg-gray-700 px-4 py-3 flex flex-wrap gap-3 justify-between items-center'>
+                      <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
                         <span className='font-mono font-medium text-sm text-gray-800 dark:text-white'>
                           {conv.convenio?.folio_convenio}
                         </span>
-                        <span className='ml-3 text-xs text-gray-500'>
+                        <span className='text-xs text-gray-500 dark:text-gray-400'>
                           {conv.cultivo}
-                          {conv.variedad ? ` — ${conv.variedad}` : ""} |{" "}
+                          {conv.variedad ? ` — ${conv.variedad}` : ""}
+                        </span>
+                        <span
+                          className={`text-xs rounded-full px-2 py-0.5 ${
+                            conv.convenio?.modalidad === "compra_directa"
+                              ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                              : "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300"
+                          }`}
+                        >
                           {MODALIDAD_LABELS[conv.convenio?.modalidad]}
+                        </span>
+                        {conv.convenio?.calculo_por_kilos && (
+                          <span className='text-xs rounded-full px-2 py-0.5 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'>
+                            <Scale className='h-3 w-3 inline mr-0.5' />
+                            Kilos
+                          </span>
+                        )}
+                        <span className='text-xs text-gray-400 flex items-center gap-1'>
+                          <Percent className='h-3 w-3' />
+                          Rezaga acordada: {conv.convenio?.porcentaje_rezaga}%
                         </span>
                       </div>
                       <span className='font-bold text-emerald-600 dark:text-emerald-400'>
                         {formatMoney(conv.monto_neto)}
                       </span>
                     </div>
+
+                    {/* Tabla de salidas con trazabilidad */}
                     <div className='overflow-x-auto'>
-                      <table className='w-full text-sm'>
-                        <thead>
-                          <tr className='text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
-                            <th className='text-left py-2 px-3'>Folio</th>
-                            <th className='text-left py-2 px-3'>Fecha</th>
-                            <th className='text-left py-2 px-3'>Tipo Carga</th>
-                            <th className='text-left py-2 px-3'>Lote</th>
-                            <th className='text-right py-2 px-3'>Cant.</th>
-                            <th className='text-right py-2 px-3'>Kg</th>
-                            <th className='text-right py-2 px-3'>
-                              Precio Unit.
-                            </th>
-                            <th className='text-right py-2 px-3'>Subtotal</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(conv.salidas || []).map((s, si) => (
-                            <tr
-                              key={si}
-                              className='border-b border-gray-100 dark:border-gray-700/50'
-                            >
-                              <td className='py-1.5 px-3 font-mono text-xs'>
-                                {s.folio_salida}
-                              </td>
-                              <td className='py-1.5 px-3'>{s.fecha}</td>
-                              <td className='py-1.5 px-3'>
-                                {s.tipo_carga || "—"}
-                              </td>
-                              <td className='py-1.5 px-3'>{s.lote || "—"}</td>
-                              <td className='py-1.5 px-3 text-right'>
-                                {s.cantidad}
-                              </td>
-                              <td className='py-1.5 px-3 text-right'>
-                                {parseFloat(s.peso_neto_kg || 0).toLocaleString(
-                                  "es-MX",
-                                  { maximumFractionDigits: 2 },
+                      {(() => {
+                        const esKilos = !!conv.convenio?.calculo_por_kilos;
+                        return (
+                          <table className='w-full text-sm'>
+                            <thead>
+                              <tr className='text-xs border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
+                                {/* Identificación */}
+                                <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Folio
+                                </th>
+                                <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Fecha
+                                </th>
+                                <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  T. Carga
+                                </th>
+                                <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Lote
+                                </th>
+                                <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Cant.
+                                </th>
+                                <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Kg Salido
+                                </th>
+                                {esKilos && (
+                                  <>
+                                    <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                      <span className='flex items-center justify-end gap-1'>
+                                        <Scale className='h-3 w-3' />
+                                        Peso Báscula
+                                      </span>
+                                    </th>
+                                    <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                      Folio Ticket
+                                    </th>
+                                  </>
                                 )}
-                              </td>
-                              <td className='py-1.5 px-3 text-right'>
-                                {formatMoney(s.precio_unitario)}
-                              </td>
-                              <td className='py-1.5 px-3 text-right font-medium'>
-                                {formatMoney(s.subtotal)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                        <tfoot>
-                          <tr className='border-t border-gray-300 dark:border-gray-600 font-medium bg-gray-50 dark:bg-gray-700/50'>
-                            <td colSpan={4} className='py-2 px-3'>
-                              Subtotal
-                            </td>
-                            <td className='py-2 px-3 text-right'>
-                              {conv.total_cantidad}
-                            </td>
-                            <td className='py-2 px-3 text-right'>
-                              {parseFloat(conv.total_kilos || 0).toLocaleString(
-                                "es-MX",
-                                { maximumFractionDigits: 2 },
+                                {/* Trazabilidad */}
+                                <th className='text-right py-2 px-2 text-blue-600 dark:text-blue-400 font-semibold'>
+                                  <span className='flex items-center justify-end gap-1'>
+                                    <Scale className='h-3 w-3' />
+                                    Recibido
+                                  </span>
+                                </th>
+                                <th className='text-right py-2 px-2 text-indigo-600 dark:text-indigo-400 font-semibold'>
+                                  <span className='flex items-center justify-end gap-1'>
+                                    <Box className='h-3 w-3' />
+                                    {esKilos ? "Producido (kg)" : "Producido"}
+                                  </span>
+                                </th>
+                                <th className='text-right py-2 px-2 text-cyan-600 dark:text-cyan-400 font-semibold'>
+                                  <span className='flex items-center justify-end gap-1'>
+                                    <Truck className='h-3 w-3' />
+                                    Embarcado
+                                  </span>
+                                </th>
+                                <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                  <span className='flex items-center justify-end gap-1'>
+                                    <AlertTriangle className='h-3 w-3' />
+                                    Rezaga
+                                  </span>
+                                </th>
+                                {/* Financiero */}
+                                <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  {esKilos ? "$/kg" : "Precio"}
+                                </th>
+                                <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                  Subtotal
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {(conv.salidas || []).map((s, si) => (
+                                <tr
+                                  key={si}
+                                  className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                                >
+                                  <td className='py-1.5 px-2 font-mono text-xs text-gray-700 dark:text-gray-300'>
+                                    {s.folio_salida}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                    {s.fecha}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                    {s.tipo_carga || "—"}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                    {s.lote || "—"}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                    {s.cantidad}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                    {formatNum(s.peso_neto_kg)}
+                                  </td>
+                                  {esKilos && (
+                                    <>
+                                      <td className='py-1.5 px-2 text-right text-emerald-600 dark:text-emerald-400 font-medium'>
+                                        {s.peso_bascula_recepcion
+                                          ? formatNum(s.peso_bascula_recepcion)
+                                          : "—"}{" "}
+                                        <span className='text-xs font-normal opacity-60'>
+                                          kg
+                                        </span>
+                                      </td>
+                                      <td className='py-1.5 px-2 text-xs text-gray-500 dark:text-gray-400 font-mono'>
+                                        {s.folio_ticket_bascula_recepcion ||
+                                          s.folio_ticket_bascula ||
+                                          "—"}
+                                      </td>
+                                    </>
+                                  )}
+                                  {/* Trazabilidad */}
+                                  <td className='py-1.5 px-2 text-right text-blue-600 dark:text-blue-400 font-medium'>
+                                    {formatNum(s.recibido_kg)}{" "}
+                                    <span className='text-xs font-normal opacity-60'>
+                                      kg
+                                    </span>
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-indigo-600 dark:text-indigo-400 font-medium'>
+                                    {esKilos ? (
+                                      <>
+                                        {formatNum(s.producido_kg)}{" "}
+                                        <span className='text-xs font-normal opacity-60'>
+                                          kg
+                                        </span>
+                                      </>
+                                    ) : (
+                                      formatNum(s.producido_cajas, 0)
+                                    )}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-cyan-600 dark:text-cyan-400 font-medium'>
+                                    {formatNum(s.embarcado_cajas, 0)}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
+                                    {formatNum(s.rezaga_kg)}{" "}
+                                    <span className='text-xs font-normal opacity-60'>
+                                      kg
+                                    </span>
+                                  </td>
+                                  {/* Financiero */}
+                                  <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                    {formatMoney(s.precio_unitario)}
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right font-medium text-gray-800 dark:text-white'>
+                                    {formatMoney(s.subtotal)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                            <tfoot>
+                              {/* Subtotales */}
+                              <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-medium bg-gray-50 dark:bg-gray-700/50'>
+                                <td
+                                  colSpan={4}
+                                  className='py-2 px-2 text-gray-600 dark:text-gray-300'
+                                >
+                                  Totales
+                                </td>
+                                <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
+                                  {conv.total_cantidad}
+                                </td>
+                                <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
+                                  {formatNum(conv.total_kilos)} kg
+                                </td>
+                                {esKilos && (
+                                  <>
+                                    <td className='py-2 px-2 text-right text-emerald-600 dark:text-emerald-400'>
+                                      {formatNum(
+                                        (conv.salidas || []).reduce(
+                                          (sum, s) =>
+                                            sum +
+                                            parseFloat(
+                                              s.peso_bascula_recepcion || 0,
+                                            ),
+                                          0,
+                                        ),
+                                      )}{" "}
+                                      kg
+                                    </td>
+                                    <td className='py-2 px-2'></td>
+                                  </>
+                                )}
+                                <td className='py-2 px-2 text-right text-blue-600 dark:text-blue-400'>
+                                  {formatNum(conv.total_recibido_kg)} kg
+                                </td>
+                                <td className='py-2 px-2 text-right text-indigo-600 dark:text-indigo-400'>
+                                  {esKilos ? (
+                                    <>{formatNum(conv.total_producido_kg)} kg</>
+                                  ) : (
+                                    formatNum(conv.total_producido_cajas, 0)
+                                  )}
+                                </td>
+                                <td className='py-2 px-2 text-right text-cyan-600 dark:text-cyan-400'>
+                                  {formatNum(conv.total_embarcado_cajas, 0)}
+                                </td>
+                                <td className='py-2 px-2 text-right text-amber-600 dark:text-amber-400'>
+                                  {formatNum(conv.total_rezaga_kg)} kg
+                                </td>
+                                <td className='py-2 px-2'></td>
+                                <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
+                                  {formatMoney(conv.monto_bruto)}
+                                </td>
+                              </tr>
+                              {/* Resumen de rezaga */}
+                              {conv.porcentaje_real_rezaga > 0 && (
+                                <tr className='bg-amber-50/50 dark:bg-amber-900/10'>
+                                  <td
+                                    colSpan={esKilos ? 14 : 12}
+                                    className='py-2 px-2'
+                                  >
+                                    <div className='flex flex-wrap items-center gap-x-6 gap-y-1 text-xs'>
+                                      <span className='text-gray-500 dark:text-gray-400 font-medium'>
+                                        Análisis de Rezaga:
+                                      </span>
+                                      <span className='text-gray-600 dark:text-gray-300'>
+                                        Acordada:{" "}
+                                        <strong>
+                                          {conv.convenio?.porcentaje_rezaga}%
+                                        </strong>
+                                      </span>
+                                      <span
+                                        className={`font-medium ${conv.excedente_rezaga_pct > 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+                                      >
+                                        Real:{" "}
+                                        <strong>
+                                          {conv.porcentaje_real_rezaga}%
+                                        </strong>
+                                      </span>
+                                      {conv.excedente_rezaga_pct > 0 && (
+                                        <span className='text-red-600 dark:text-red-400 font-medium'>
+                                          Excedente:{" "}
+                                          <strong>
+                                            {conv.excedente_rezaga_pct}%
+                                          </strong>
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
                               )}
-                            </td>
-                            <td className='py-2 px-3'></td>
-                            <td className='py-2 px-3 text-right'>
-                              {formatMoney(conv.monto_bruto)}
-                            </td>
-                          </tr>
-                          {conv.descuento_rezaga > 0 && (
-                            <tr className='text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/10'>
-                              <td
-                                colSpan={7}
-                                className='py-1.5 px-3 text-right text-xs'
-                              >
-                                Descuento Rezaga (
-                                {conv.convenio?.porcentaje_rezaga}%)
-                              </td>
-                              <td className='py-1.5 px-3 text-right text-xs font-medium'>
-                                -{formatMoney(conv.descuento_rezaga)}
-                              </td>
-                            </tr>
-                          )}
-                          <tr className='text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-900/10'>
-                            <td colSpan={7} className='py-2 px-3 text-right'>
-                              Neto
-                            </td>
-                            <td className='py-2 px-3 text-right'>
-                              {formatMoney(conv.monto_neto)}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
+                              {/* Descuento por excedente */}
+                              {conv.descuento_rezaga > 0 && (
+                                <tr className='text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10'>
+                                  <td
+                                    colSpan={esKilos ? 13 : 11}
+                                    className='py-1.5 px-2 text-right text-xs font-medium'
+                                  >
+                                    Descuento por excedente de rezaga (
+                                    {conv.excedente_rezaga_pct}% sobre bruto)
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-xs font-bold'>
+                                    -{formatMoney(conv.descuento_rezaga)}
+                                  </td>
+                                </tr>
+                              )}
+                              {/* Neto */}
+                              <tr className='text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-900/10'>
+                                <td
+                                  colSpan={esKilos ? 13 : 11}
+                                  className='py-2 px-2 text-right text-sm'
+                                >
+                                  Neto a Pagar
+                                </td>
+                                <td className='py-2 px-2 text-right text-sm'>
+                                  {formatMoney(conv.monto_neto)}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}

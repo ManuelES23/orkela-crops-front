@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
-const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
 
 const contextHeaders = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -13,8 +12,9 @@ const contextHeaders = {
 
 export const useRezagaEmpaque = (temporadaId, entityId) => {
   const [rezagas, setRezagas] = useState([]);
-  const [procesosEnProceso, setProcesosEnProceso] = useState([]);
+  const [procesosDelDia, setProcesosDelDia] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingProcesos, setLoadingProcesos] = useState(false);
 
   const fetchRezagas = useCallback(async () => {
     if (!temporadaId) return;
@@ -31,30 +31,39 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     }
   }, [temporadaId, entityId]);
 
-  const fetchProcesosEnProceso = useCallback(async () => {
-    if (!temporadaId) return;
-    try {
-      const params = new URLSearchParams({ temporada_id: temporadaId });
-      if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
-        headers: contextHeaders,
-      });
-      setProcesosEnProceso(data.data || []);
-    } catch (err) {
-      console.error("Error cargando procesos en proceso:", err);
-      setProcesosEnProceso([]);
-    }
-  }, [temporadaId, entityId]);
+  const fetchProcesosDelDia = useCallback(
+    async (fecha) => {
+      if (!temporadaId || !fecha) return;
+      setLoadingProcesos(true);
+      try {
+        const params = new URLSearchParams({
+          temporada_id: temporadaId,
+          fecha,
+        });
+        if (entityId) params.append("entity_id", entityId);
+        const data = await fetchAPI(`${API_BASE}/procesos-del-dia?${params}`, {
+          headers: contextHeaders,
+        });
+        setProcesosDelDia(data.data || []);
+      } catch (err) {
+        console.error("Error cargando procesos del día:", err);
+        setProcesosDelDia([]);
+      } finally {
+        setLoadingProcesos(false);
+      }
+    },
+    [temporadaId, entityId],
+  );
 
   const fetchAll = useCallback(async () => {
     if (!temporadaId) return;
     setLoading(true);
     try {
-      await Promise.all([fetchRezagas(), fetchProcesosEnProceso()]);
+      await fetchRezagas();
     } finally {
       setLoading(false);
     }
-  }, [temporadaId, fetchRezagas, fetchProcesosEnProceso]);
+  }, [temporadaId, fetchRezagas]);
 
   const createRezaga = useCallback(
     async (formData) => {
@@ -63,35 +72,26 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
         body: JSON.stringify({ ...formData, temporadaId }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
-      await fetchRezagas();
       return data;
     },
-    [temporadaId, fetchRezagas],
+    [temporadaId],
   );
 
-  const updateRezaga = useCallback(
-    async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
-      });
-      await fetchRezagas();
-      return data;
-    },
-    [fetchRezagas],
-  );
+  const updateRezaga = useCallback(async (id, formData) => {
+    const data = await fetchAPI(`${API_BASE}/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(formData),
+      headers: { ...contextHeaders, "Content-Type": "application/json" },
+    });
+    return data;
+  }, []);
 
-  const deleteRezaga = useCallback(
-    async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
-        method: "DELETE",
-        headers: contextHeaders,
-      });
-      await fetchRezagas();
-    },
-    [fetchRezagas],
-  );
+  const deleteRezaga = useCallback(async (id) => {
+    await fetchAPI(`${API_BASE}/${id}`, {
+      method: "DELETE",
+      headers: contextHeaders,
+    });
+  }, []);
 
   useEffect(() => {
     fetchAll();
@@ -99,9 +99,11 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
 
   return {
     rezagas,
-    procesosEnProceso,
+    procesosDelDia,
     loading,
+    loadingProcesos,
     fetchRezagas,
+    fetchProcesosDelDia,
     createRezaga,
     updateRezaga,
     deleteRezaga,

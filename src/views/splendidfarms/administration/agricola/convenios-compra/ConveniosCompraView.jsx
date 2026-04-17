@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -12,7 +12,9 @@ import {
   Search,
   X,
   Eye,
+  Package,
 } from "lucide-react";
+import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
@@ -62,6 +64,27 @@ export const ConveniosCompraView = () => {
   const [filtroStatus, setFiltroStatus] = useState("");
   const [filtroModalidad, setFiltroModalidad] = useState("");
   const [filtroTemporada, setFiltroTemporada] = useState("");
+  const [tiposCargaCatalogo, setTiposCargaCatalogo] = useState([]);
+
+  const cargarTiposCarga = useCallback(async (cultivoId) => {
+    if (!cultivoId) return;
+    try {
+      const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+      const resp = await fetch(
+        `${API_URL}/splendidfarms/inventario/catalogos/tipos-carga?cultivo_id=${cultivoId}&is_active=true`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        },
+      );
+      const json = await resp.json();
+      setTiposCargaCatalogo(json.data || []);
+    } catch {
+      setTiposCargaCatalogo([]);
+    }
+  }, []);
 
   useEffect(() => {
     cargarConvenios();
@@ -139,6 +162,8 @@ export const ConveniosCompraView = () => {
   const [precioEditId, setPrecioEditId] = useState(null);
 
   const iniciarNuevoPrecio = (convenioId) => {
+    const conv = convenios.find((c) => c.id === convenioId);
+    if (conv?.cultivo_id) cargarTiposCarga(conv.cultivo_id);
     setPrecioEditId(null);
     setPrecioForm({
       tipo_carga_id: "",
@@ -153,6 +178,8 @@ export const ConveniosCompraView = () => {
   };
 
   const iniciarEditarPrecio = (convenioId, precio) => {
+    const conv = convenios.find((c) => c.id === convenioId);
+    if (conv?.cultivo_id) cargarTiposCarga(conv.cultivo_id);
     setPrecioEditId(precio.id);
     setPrecioForm({
       tipo_carga_id: precio.tipo_carga_id || "",
@@ -203,15 +230,6 @@ export const ConveniosCompraView = () => {
       }
     });
   };
-
-  // Tipos de carga (from convenios precios)
-  const tiposCarga = useMemo(() => {
-    const all = convenios.flatMap((c) =>
-      (c.precios || []).filter((p) => p.tipo_carga).map((p) => p.tipo_carga),
-    );
-    const unique = new Map(all.map((t) => [t.id, t]));
-    return Array.from(unique.values());
-  }, [convenios]);
 
   return (
     <div className='container mx-auto px-4 md:px-6 py-6'>
@@ -357,6 +375,12 @@ export const ConveniosCompraView = () => {
                       <span className='text-xs text-gray-400'>Modalidad</span>
                       <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                         {MODALIDAD_LABELS[convenio.modalidad]}
+                        {(convenio.calculo_por_kilos ||
+                          convenio.calculoPorKilos) && (
+                          <span className='ml-1 inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-900/30 px-2 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300'>
+                            Kilos
+                          </span>
+                        )}
                       </p>
                     </div>
                     <div className='sm:col-span-1'>
@@ -430,11 +454,63 @@ export const ConveniosCompraView = () => {
                         {mostrarPrecioForm === convenio.id && (
                           <div className='mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20'>
                             <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+                              {/* Tipo de Carga */}
+                              <div>
+                                <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
+                                  <Package className='inline h-3 w-3 mr-1' />
+                                  Tipo de Carga
+                                  {convenio.modalidad === "compra_directa" && (
+                                    <span className='text-red-500 ml-0.5'>
+                                      *
+                                    </span>
+                                  )}
+                                </label>
+                                <select
+                                  value={precioForm.tipo_carga_id}
+                                  onChange={(e) =>
+                                    setPrecioForm((p) => ({
+                                      ...p,
+                                      tipo_carga_id: e.target.value,
+                                    }))
+                                  }
+                                  className='w-full rounded border border-gray-300 px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                                  required={
+                                    convenio.modalidad === "compra_directa"
+                                  }
+                                >
+                                  <option value=''>
+                                    {convenio.modalidad === "compra_directa"
+                                      ? "— Seleccionar tipo de carga —"
+                                      : "— General (sin tipo) —"}
+                                  </option>
+                                  {tiposCargaCatalogo.map((tc) => (
+                                    <option key={tc.id} value={tc.id}>
+                                      {tc.nombre}
+                                      {tc.peso_estimado_kg
+                                        ? ` (${tc.peso_estimado_kg} kg)`
+                                        : ""}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
                               {convenio.modalidad === "compra_directa" ? (
                                 <>
                                   <div>
                                     <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
-                                      Precio Unitario
+                                      {(() => {
+                                        const tc = tiposCargaCatalogo.find(
+                                          (t) =>
+                                            String(t.id) ===
+                                            String(precioForm.tipo_carga_id),
+                                        );
+                                        return tc
+                                          ? `Precio por ${tc.nombre}`
+                                          : "Precio por unidad";
+                                      })()}
+                                      <span className='text-red-500 ml-0.5'>
+                                        *
+                                      </span>
                                     </label>
                                     <input
                                       type='number'
@@ -556,7 +632,18 @@ export const ConveniosCompraView = () => {
                                 Cancelar
                               </button>
                               <button
-                                onClick={() => handleGuardarPrecio(convenio.id)}
+                                onClick={() => {
+                                  if (
+                                    convenio.modalidad === "compra_directa" &&
+                                    !precioForm.tipo_carga_id
+                                  ) {
+                                    alert.error(
+                                      "Selecciona un tipo de carga para compra directa",
+                                    );
+                                    return;
+                                  }
+                                  handleGuardarPrecio(convenio.id);
+                                }}
                                 className='rounded-lg bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700'
                               >
                                 {precioEditId ? "Actualizar" : "Agregar"}
@@ -576,9 +663,14 @@ export const ConveniosCompraView = () => {
                               <thead>
                                 <tr className='text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700'>
                                   {convenio.modalidad === "compra_directa" ? (
-                                    <th className='text-left py-2 px-2'>
-                                      Precio Unit.
-                                    </th>
+                                    <>
+                                      <th className='text-left py-2 px-2'>
+                                        Tipo de Carga
+                                      </th>
+                                      <th className='text-left py-2 px-2'>
+                                        Precio
+                                      </th>
+                                    </>
                                   ) : (
                                     <>
                                       <th className='text-left py-2 px-2'>
@@ -589,9 +681,11 @@ export const ConveniosCompraView = () => {
                                       </th>
                                     </>
                                   )}
-                                  <th className='text-left py-2 px-2'>
-                                    Tipo Carga
-                                  </th>
+                                  {convenio.modalidad !== "compra_directa" && (
+                                    <th className='text-left py-2 px-2'>
+                                      Tipo Carga
+                                    </th>
+                                  )}
                                   <th className='text-left py-2 px-2'>
                                     Vigencia
                                   </th>
@@ -611,12 +705,26 @@ export const ConveniosCompraView = () => {
                                     className='border-b border-gray-100 dark:border-gray-700/50'
                                   >
                                     {convenio.modalidad === "compra_directa" ? (
-                                      <td className='py-2 px-2 font-medium text-gray-800 dark:text-white'>
-                                        $
-                                        {Number(
-                                          precio.precio_unitario || 0,
-                                        ).toFixed(2)}
-                                      </td>
+                                      <>
+                                        <td className='py-2 px-2 font-medium text-gray-800 dark:text-white'>
+                                          <span className='inline-flex items-center gap-1.5'>
+                                            <Package className='h-3.5 w-3.5 text-blue-500' />
+                                            {precio.tipo_carga?.nombre ||
+                                              "General"}
+                                          </span>
+                                        </td>
+                                        <td className='py-2 px-2 font-medium text-emerald-700 dark:text-emerald-400'>
+                                          $
+                                          {Number(
+                                            precio.precio_unitario || 0,
+                                          ).toFixed(2)}
+                                          {precio.tipo_carga?.nombre && (
+                                            <span className='text-xs text-gray-400 ml-1'>
+                                              / {precio.tipo_carga.nombre}
+                                            </span>
+                                          )}
+                                        </td>
+                                      </>
                                     ) : (
                                       <>
                                         <td className='py-2 px-2 font-medium text-gray-800 dark:text-white'>
@@ -632,9 +740,6 @@ export const ConveniosCompraView = () => {
                                         </td>
                                       </>
                                     )}
-                                    <td className='py-2 px-2 text-gray-600 dark:text-gray-400'>
-                                      {precio.tipo_carga?.nombre || "General"}
-                                    </td>
                                     <td className='py-2 px-2 text-gray-600 dark:text-gray-400'>
                                       {precio.vigencia_inicio?.split("T")[0]}
                                       {precio.vigencia_fin
