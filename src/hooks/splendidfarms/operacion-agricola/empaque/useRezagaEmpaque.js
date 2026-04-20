@@ -13,8 +13,10 @@ const contextHeaders = {
 export const useRezagaEmpaque = (temporadaId, entityId) => {
   const [rezagas, setRezagas] = useState([]);
   const [procesosDelDia, setProcesosDelDia] = useState([]);
+  const [pendientes, setPendientes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingProcesos, setLoadingProcesos] = useState(false);
+  const [loadingPendientes, setLoadingPendientes] = useState(false);
 
   const fetchRezagas = useCallback(async () => {
     if (!temporadaId) return;
@@ -33,20 +35,20 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
 
   const fetchProcesosDelDia = useCallback(
     async (fecha) => {
-      if (!temporadaId || !fecha) return;
+      if (!temporadaId) return;
       setLoadingProcesos(true);
       try {
         const params = new URLSearchParams({
           temporada_id: temporadaId,
-          fecha,
         });
+        if (fecha) params.append("fecha", fecha);
         if (entityId) params.append("entity_id", entityId);
         const data = await fetchAPI(`${API_BASE}/procesos-del-dia?${params}`, {
           headers: contextHeaders,
         });
         setProcesosDelDia(data.data || []);
       } catch (err) {
-        console.error("Error cargando procesos del día:", err);
+        console.error("Error cargando procesos:", err);
         setProcesosDelDia([]);
       } finally {
         setLoadingProcesos(false);
@@ -64,6 +66,24 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
       setLoading(false);
     }
   }, [temporadaId, fetchRezagas]);
+
+  const fetchPendientes = useCallback(async () => {
+    if (!temporadaId) return;
+    setLoadingPendientes(true);
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/pendientes?${params}`, {
+        headers: contextHeaders,
+      });
+      setPendientes(data.data || []);
+    } catch (err) {
+      console.error("Error cargando pendientes rezaga:", err);
+      setPendientes([]);
+    } finally {
+      setLoadingPendientes(false);
+    }
+  }, [temporadaId, entityId]);
 
   const createRezaga = useCallback(
     async (formData) => {
@@ -100,10 +120,13 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
   return {
     rezagas,
     procesosDelDia,
+    pendientes,
     loading,
     loadingProcesos,
+    loadingPendientes,
     fetchRezagas,
     fetchProcesosDelDia,
+    fetchPendientes,
     createRezaga,
     updateRezaga,
     deleteRezaga,

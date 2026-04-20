@@ -1,0 +1,1254 @@
+import { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Droplets,
+  ArrowRight,
+  Undo2,
+  ChevronDown,
+  ChevronRight,
+  Thermometer,
+  Snowflake,
+  CheckCircle2,
+  AlertTriangle,
+  Trash2,
+  Package,
+  X,
+} from "lucide-react";
+import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
+import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
+import { useConfirm } from "../../../../../contexts/ConfirmContext";
+import { useAlert } from "../../../../../contexts/AlertContext";
+import { Card, LoadingScreen } from "../../../../../components/sistema";
+
+/* ───── Constantes de secciones del pipeline ───── */
+const SECTIONS = [
+  {
+    key: "pendientes",
+    label: "Pendientes de Lavar",
+    icon: Package,
+    color: "amber",
+    bgHeader: "bg-amber-50 dark:bg-amber-900/20",
+    hoverHeader: "hover:bg-amber-100 dark:hover:bg-amber-900/30",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    badgeBg: "bg-amber-200 dark:bg-amber-800",
+    badgeText: "text-amber-800 dark:text-amber-200",
+  },
+  {
+    key: "lavando",
+    label: "Lavando",
+    icon: Droplets,
+    color: "blue",
+    bgHeader: "bg-blue-50 dark:bg-blue-900/20",
+    hoverHeader: "hover:bg-blue-100 dark:hover:bg-blue-900/30",
+    iconColor: "text-blue-600 dark:text-blue-400",
+    badgeBg: "bg-blue-200 dark:bg-blue-800",
+    badgeText: "text-blue-800 dark:text-blue-200",
+  },
+  {
+    key: "lavado",
+    label: "Lavado — Esperando Hidrotérmico",
+    icon: Thermometer,
+    color: "orange",
+    bgHeader: "bg-orange-50 dark:bg-orange-900/20",
+    hoverHeader: "hover:bg-orange-100 dark:hover:bg-orange-900/30",
+    iconColor: "text-orange-600 dark:text-orange-400",
+    badgeBg: "bg-orange-200 dark:bg-orange-800",
+    badgeText: "text-orange-800 dark:text-orange-200",
+    requiresHT: true,
+  },
+  {
+    key: "hidrotermico",
+    label: "Hidrotérmico",
+    icon: Thermometer,
+    color: "red",
+    bgHeader: "bg-red-50 dark:bg-red-900/20",
+    hoverHeader: "hover:bg-red-100 dark:hover:bg-red-900/30",
+    iconColor: "text-red-600 dark:text-red-400",
+    badgeBg: "bg-red-200 dark:bg-red-800",
+    badgeText: "text-red-800 dark:text-red-200",
+    requiresHT: true,
+  },
+  {
+    key: "enfriando",
+    label: "Enfriando",
+    icon: Snowflake,
+    color: "cyan",
+    bgHeader: "bg-cyan-50 dark:bg-cyan-900/20",
+    hoverHeader: "hover:bg-cyan-100 dark:hover:bg-cyan-900/30",
+    iconColor: "text-cyan-600 dark:text-cyan-400",
+    badgeBg: "bg-cyan-200 dark:bg-cyan-800",
+    badgeText: "text-cyan-800 dark:text-cyan-200",
+  },
+  {
+    key: "listoProduccion",
+    label: "Listo para Producción",
+    icon: CheckCircle2,
+    color: "emerald",
+    bgHeader: "bg-emerald-50 dark:bg-emerald-900/20",
+    hoverHeader: "hover:bg-emerald-100 dark:hover:bg-emerald-900/30",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    badgeBg: "bg-emerald-200 dark:bg-emerald-800",
+    badgeText: "text-emerald-800 dark:text-emerald-200",
+  },
+];
+
+/* ───── Modal de Rezaga ───── */
+const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
+  const [form, setForm] = useState({
+    subtipoRezaga: "producto",
+    cantidadKg: "",
+    cantidadUnidades: "",
+    motivo: "",
+    observaciones: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.cantidadKg || parseFloat(form.cantidadKg) <= 0) return;
+    setSaving(true);
+    try {
+      await onSubmit(proceso.id, {
+        subtipoRezaga: form.subtipoRezaga,
+        cantidadKg: parseFloat(form.cantidadKg),
+        cantidadUnidades: form.cantidadUnidades
+          ? parseInt(form.cantidadUnidades)
+          : 0,
+        motivo: form.motivo || null,
+        observaciones: form.observaciones || null,
+      });
+      setForm({
+        subtipoRezaga: "producto",
+        cantidadKg: "",
+        cantidadUnidades: "",
+        motivo: "",
+        observaciones: "",
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !proceso) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-amber-50 to-amber-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
+          <div>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+              <Trash2 className='w-5 h-5 text-amber-600' />
+              Registrar Rezaga
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5 font-mono'>
+              {proceso.folioProceso}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className='p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+          <div className='p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm'>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>Etapa:</span>
+              <span className='font-medium text-gray-800 dark:text-white capitalize'>
+                {proceso.status === "lavando" ? "Lavado" : "Hidrotérmico"}
+              </span>
+            </div>
+            <div className='flex justify-between mt-1'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Productor:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {proceso.productor?.nombre} {proceso.productor?.apellido || ""}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor='subtipoRezaga'
+              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+            >
+              Tipo
+            </label>
+            <select
+              id='subtipoRezaga'
+              value={form.subtipoRezaga}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, subtipoRezaga: e.target.value }))
+              }
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+            >
+              <option value='producto'>Producto</option>
+              <option value='hoja'>Hoja</option>
+            </select>
+          </div>
+
+          <div className='grid grid-cols-2 gap-3'>
+            <div>
+              <label
+                htmlFor='cantidadKg'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Cantidad (kg) *
+              </label>
+              <input
+                id='cantidadKg'
+                type='number'
+                min='0.01'
+                step='0.01'
+                value={form.cantidadKg}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, cantidadKg: e.target.value }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder='0.00'
+                required
+              />
+            </div>
+            <div>
+              <label
+                htmlFor='cantidadUnidades'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Unidades
+              </label>
+              <input
+                id='cantidadUnidades'
+                type='number'
+                min='0'
+                step='1'
+                value={form.cantidadUnidades}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    cantidadUnidades: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder='0'
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor='motivo'
+              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+            >
+              Motivo
+            </label>
+            <input
+              id='motivo'
+              type='text'
+              value={form.motivo}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, motivo: e.target.value }))
+              }
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              placeholder='Motivo de la rezaga'
+              maxLength={500}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor='observaciones'
+              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+            >
+              Observaciones
+            </label>
+            <textarea
+              id='observaciones'
+              value={form.observaciones}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, observaciones: e.target.value }))
+              }
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              rows={2}
+              maxLength={1000}
+            />
+          </div>
+
+          <p className='text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1'>
+            <AlertTriangle className='w-3 h-3' />
+            La rezaga es informativa, no descuenta la cantidad del folio.
+          </p>
+
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={
+                saving || !form.cantidadKg || parseFloat(form.cantidadKg) <= 0
+              }
+              className='px-4 py-2 text-sm text-white bg-amber-600 rounded-lg hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {saving ? "Guardando..." : "Registrar Rezaga"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+/* ───── Modal Completar Etapa (con rezaga opcional) ───── */
+const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
+  const [incluirRezaga, setIncluirRezaga] = useState(false);
+  const [form, setForm] = useState({
+    subtipoRezaga: "producto",
+    rezagaKg: "",
+    rezagaUnidades: "",
+    rezagaMotivo: "",
+    rezagaObservaciones: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const etapaLabel = etapa === "lavado" ? "Lavado" : "Hidrotérmico";
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      let rezagaData = null;
+      if (incluirRezaga && form.rezagaKg && parseFloat(form.rezagaKg) > 0) {
+        rezagaData = {
+          rezagaKg: parseFloat(form.rezagaKg),
+          rezagaUnidades: form.rezagaUnidades
+            ? parseInt(form.rezagaUnidades)
+            : 0,
+          subtipoRezaga: form.subtipoRezaga,
+          rezagaMotivo: form.rezagaMotivo || null,
+          rezagaObservaciones: form.rezagaObservaciones || null,
+        };
+      }
+      await onSubmit(proceso.id, rezagaData);
+      setIncluirRezaga(false);
+      setForm({
+        subtipoRezaga: "producto",
+        rezagaKg: "",
+        rezagaUnidades: "",
+        rezagaMotivo: "",
+        rezagaObservaciones: "",
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !proceso) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-emerald-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
+          <div>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+              <CheckCircle2 className='w-5 h-5 text-emerald-600' />
+              Completar {etapaLabel}
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5 font-mono'>
+              {proceso.folioProceso}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className='p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+          {/* Info del proceso */}
+          <div className='p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg text-sm'>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Productor:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {proceso.productor?.nombre} {proceso.productor?.apellido || ""}
+              </span>
+            </div>
+            <div className='flex justify-between mt-1'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Cantidad:
+              </span>
+              <span className='font-medium text-gray-800 dark:text-white'>
+                {proceso.cantidad} uds
+              </span>
+            </div>
+          </div>
+
+          {/* Toggle rezaga */}
+          <label className='flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
+            <input
+              type='checkbox'
+              checked={incluirRezaga}
+              onChange={(e) => setIncluirRezaga(e.target.checked)}
+              className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+            />
+            <div>
+              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                Registrar rezaga de {etapaLabel.toLowerCase()}
+              </span>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Si no la registras ahora, quedará pendiente en el submódulo de
+                rezaga
+              </p>
+            </div>
+          </label>
+
+          {/* Campos de rezaga (colapsables) */}
+          <AnimatePresence>
+            {incluirRezaga && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className='overflow-hidden space-y-3'
+              >
+                <div>
+                  <label
+                    htmlFor='ce-subtipoRezaga'
+                    className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                  >
+                    Tipo
+                  </label>
+                  <select
+                    id='ce-subtipoRezaga'
+                    value={form.subtipoRezaga}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        subtipoRezaga: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  >
+                    <option value='producto'>Producto</option>
+                    <option value='hoja'>Hoja</option>
+                  </select>
+                </div>
+
+                <div className='grid grid-cols-2 gap-3'>
+                  <div>
+                    <label
+                      htmlFor='ce-rezagaKg'
+                      className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                    >
+                      Cantidad (kg) *
+                    </label>
+                    <input
+                      id='ce-rezagaKg'
+                      type='number'
+                      min='0.01'
+                      step='0.01'
+                      value={form.rezagaKg}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, rezagaKg: e.target.value }))
+                      }
+                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                      placeholder='0.00'
+                      required={incluirRezaga}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor='ce-rezagaUnidades'
+                      className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                    >
+                      Unidades
+                    </label>
+                    <input
+                      id='ce-rezagaUnidades'
+                      type='number'
+                      min='0'
+                      step='1'
+                      value={form.rezagaUnidades}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          rezagaUnidades: e.target.value,
+                        }))
+                      }
+                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                      placeholder='0'
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor='ce-rezagaMotivo'
+                    className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                  >
+                    Motivo
+                  </label>
+                  <input
+                    id='ce-rezagaMotivo'
+                    type='text'
+                    value={form.rezagaMotivo}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, rezagaMotivo: e.target.value }))
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                    placeholder='Motivo de la rezaga'
+                    maxLength={500}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor='ce-rezagaObs'
+                    className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                  >
+                    Observaciones
+                  </label>
+                  <textarea
+                    id='ce-rezagaObs'
+                    value={form.rezagaObservaciones}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        rezagaObservaciones: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                    rows={2}
+                    maxLength={1000}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={
+                saving ||
+                (incluirRezaga &&
+                  (!form.rezagaKg || parseFloat(form.rezagaKg) <= 0))
+              }
+              className='px-4 py-2 text-sm text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {saving
+                ? "Completando..."
+                : incluirRezaga
+                  ? `Completar con Rezaga`
+                  : `Completar ${etapaLabel}`}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+/* ───── Modal para mover a lavado (seleccionar cantidad) ───── */
+const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
+  const [cantidad, setCantidad] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const disponible = recepcion?.cantidadDisponible || 0;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const cant = parseInt(cantidad);
+    if (!cant || cant <= 0 || cant > disponible) return;
+    setSaving(true);
+    try {
+      await onConfirm(recepcion.recepcionId, cant);
+      setCantidad("");
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !recepcion) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
+          <div>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+              <Droplets className='w-5 h-5 text-blue-600' />
+              Mover a Lavado
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5 font-mono'>
+              {recepcion.folio}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className='p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+          <div className='p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm space-y-1'>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Productor:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {recepcion.productor?.nombre}{" "}
+                {recepcion.productor?.apellido || ""}
+              </span>
+            </div>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Disponible:
+              </span>
+              <span className='font-bold text-blue-700 dark:text-blue-300'>
+                {disponible} uds
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor='cantidadLavado'
+              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+            >
+              Cantidad a lavar *
+            </label>
+            <input
+              id='cantidadLavado'
+              type='number'
+              min='1'
+              max={disponible}
+              value={cantidad}
+              onChange={(e) => setCantidad(e.target.value)}
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              placeholder={`Máx: ${disponible}`}
+              required
+              autoFocus
+            />
+          </div>
+
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={
+                saving ||
+                !cantidad ||
+                parseInt(cantidad) <= 0 ||
+                parseInt(cantidad) > disponible
+              }
+              className='px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {saving ? "Moviendo..." : "Mover a Lavado"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+/* ───── Tabla de folios por sección ───── */
+const FolioRow = ({
+  item,
+  sectionKey,
+  onAction,
+  onRezaga,
+  onDevolver,
+  usaHidrotermico,
+}) => {
+  const productor = item.productor
+    ? `${item.productor.nombre} ${item.productor.apellido || ""}`.trim()
+    : "—";
+  const variedad =
+    item.etapa?.variedad?.nombre ||
+    item.recepcion?.salidaCampo?.variedad?.nombre ||
+    "—";
+  const lote = item.lote
+    ? `${item.lote.nombre || ""} ${item.lote.numeroLote || ""}`.trim()
+    : "—";
+  const tipoCarga = item.tipoCarga?.nombre || "—";
+  const cantidad =
+    sectionKey === "pendientes"
+      ? item.cantidadDisponible
+      : item.cantidadEntrada || item.cantidadDisponible;
+  const peso =
+    sectionKey === "pendientes"
+      ? item.pesoDisponibleKg
+      : item.pesoEntradaKg || item.pesoDisponibleKg;
+  const folio =
+    sectionKey === "pendientes" ? item.folio : item.folioProceso || "—";
+
+  return (
+    <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
+      <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+        {folio}
+      </td>
+      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+        {productor}
+      </td>
+      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+        {variedad}
+      </td>
+      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+        {lote}
+      </td>
+      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+        {tipoCarga}
+      </td>
+      <td className='px-4 py-3 text-sm text-right font-medium text-gray-900 dark:text-white'>
+        {cantidad || 0}
+      </td>
+      <td className='px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-400'>
+        {peso
+          ? parseFloat(peso).toLocaleString("es-MX", {
+              minimumFractionDigits: 1,
+            })
+          : "—"}
+      </td>
+      <td className='px-4 py-3 text-right'>
+        <div className='flex items-center justify-end gap-1'>
+          {sectionKey === "pendientes" && (
+            <button
+              onClick={() => onAction(item)}
+              className='p-1.5 rounded-lg text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              title='Mover a lavado'
+              aria-label='Mover a lavado'
+            >
+              <ArrowRight className='w-4 h-4' />
+            </button>
+          )}
+
+          {sectionKey === "lavando" && (
+            <>
+              <button
+                onClick={() => onRezaga(item)}
+                className='p-1.5 rounded-lg text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30'
+                title='Registrar rezaga'
+                aria-label='Registrar rezaga'
+              >
+                <Trash2 className='w-4 h-4' />
+              </button>
+              <button
+                onClick={() => onAction(item)}
+                className='p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/30'
+                title='Completar lavado'
+                aria-label='Completar lavado'
+              >
+                <CheckCircle2 className='w-4 h-4' />
+              </button>
+              <button
+                onClick={() => onDevolver(item)}
+                className='p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
+                title='Devolver a piso'
+                aria-label='Devolver a piso'
+              >
+                <Undo2 className='w-4 h-4' />
+              </button>
+            </>
+          )}
+
+          {sectionKey === "lavado" && usaHidrotermico && (
+            <button
+              onClick={() => onAction(item)}
+              className='p-1.5 rounded-lg text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30'
+              title='Iniciar hidrotérmico'
+              aria-label='Iniciar hidrotérmico'
+            >
+              <Thermometer className='w-4 h-4' />
+            </button>
+          )}
+
+          {sectionKey === "hidrotermico" && (
+            <>
+              <button
+                onClick={() => onRezaga(item)}
+                className='p-1.5 rounded-lg text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30'
+                title='Registrar rezaga'
+                aria-label='Registrar rezaga'
+              >
+                <Trash2 className='w-4 h-4' />
+              </button>
+              <button
+                onClick={() => onAction(item)}
+                className='p-1.5 rounded-lg text-cyan-600 hover:bg-cyan-100 dark:hover:bg-cyan-900/30'
+                title='Completar hidrotérmico'
+                aria-label='Completar hidrotérmico'
+              >
+                <CheckCircle2 className='w-4 h-4' />
+              </button>
+            </>
+          )}
+
+          {sectionKey === "enfriando" && (
+            <button
+              onClick={() => onAction(item)}
+              className='p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/30'
+              title='Marcar como enfriado'
+              aria-label='Marcar como enfriado'
+            >
+              <CheckCircle2 className='w-4 h-4' />
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+};
+
+/* ───── Vista principal ───── */
+const LavadoEmpaqueView = () => {
+  const { temporadaActiva } = useTemporadaOA();
+  const { empaqueActivo } = useEmpaqueOA();
+  const { confirm } = useConfirm();
+  const alert = useAlert();
+
+  const temporadaId = temporadaActiva?.id;
+  const entityId = empaqueActivo?.id;
+
+  const {
+    pendientes,
+    pipeline,
+    usaHidrotermico,
+    loading,
+    fetchAll,
+    moverALavado,
+    completarLavado,
+    iniciarHidrotermico,
+    completarHidrotermico,
+    completarEnfriamiento,
+    registrarRezaga,
+    devolverAPiso,
+  } = useLavadoEmpaque(temporadaId, entityId);
+
+  const [expanded, setExpanded] = useState({
+    pendientes: true,
+    lavando: true,
+    lavado: true,
+    hidrotermico: true,
+    enfriando: true,
+    listoProduccion: true,
+  });
+
+  const [moverModal, setMoverModal] = useState({ open: false, item: null });
+  const [rezagaModal, setRezagaModal] = useState({ open: false, item: null });
+  const [completarModal, setCompletarModal] = useState({
+    open: false,
+    item: null,
+    etapa: null,
+  });
+
+  const toggleSection = useCallback(
+    (key) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] })),
+    [],
+  );
+
+  const getItems = useCallback(
+    (key) => {
+      if (key === "pendientes") return pendientes;
+      return pipeline[key] || [];
+    },
+    [pendientes, pipeline],
+  );
+
+  /* ─── Handlers ─── */
+  const handlePendienteAction = useCallback(
+    (item) => setMoverModal({ open: true, item }),
+    [],
+  );
+
+  const handleMoverConfirm = useCallback(
+    async (recepcionId, cantidad) => {
+      try {
+        const res = await moverALavado(recepcionId, cantidad);
+        alert.success(res.message || "Folio movido a lavado");
+      } catch (err) {
+        alert.error(err.message || "Error al mover a lavado");
+      }
+    },
+    [moverALavado, alert],
+  );
+
+  const handleLavandoAction = useCallback(
+    (item) => setCompletarModal({ open: true, item, etapa: "lavado" }),
+    [],
+  );
+
+  const handleLavadoAction = useCallback(
+    async (item) => {
+      const ok = await confirm({
+        title: "Iniciar Hidrotérmico",
+        message: `¿Iniciar hidrotérmico para ${item.folioProceso}?`,
+        confirmText: "Sí, iniciar",
+        type: "warning",
+      });
+      if (!ok) return;
+      try {
+        const res = await iniciarHidrotermico(item.id);
+        alert.success(res.message || "Hidrotérmico iniciado");
+      } catch (err) {
+        alert.error(err.message || "Error al iniciar hidrotérmico");
+      }
+    },
+    [iniciarHidrotermico, confirm, alert],
+  );
+
+  const handleHidrotermicoAction = useCallback(
+    (item) => setCompletarModal({ open: true, item, etapa: "hidrotermico" }),
+    [],
+  );
+
+  const handleEnfriandoAction = useCallback(
+    async (item) => {
+      const ok = await confirm({
+        title: "Completar Enfriamiento",
+        message: `¿Marcar como enfriado ${item.folioProceso}?`,
+        confirmText: "Sí, marcar",
+        type: "info",
+      });
+      if (!ok) return;
+      try {
+        const res = await completarEnfriamiento(item.id);
+        alert.success(res.message || "Enfriamiento completado");
+      } catch (err) {
+        alert.error(err.message || "Error al completar enfriamiento");
+      }
+    },
+    [completarEnfriamiento, confirm, alert],
+  );
+
+  const handleDevolver = useCallback(
+    async (item) => {
+      const ok = await confirm({
+        title: "Devolver a Piso",
+        message: `¿Devolver folio ${item.folioProceso} a piso?`,
+        confirmText: "Sí, devolver",
+        type: "warning",
+      });
+      if (!ok) return;
+      try {
+        const res = await devolverAPiso(item.id);
+        alert.success(res.message || "Devuelto a piso");
+      } catch (err) {
+        alert.error(err.message || "Error al devolver a piso");
+      }
+    },
+    [devolverAPiso, confirm, alert],
+  );
+
+  const handleRezaga = useCallback(
+    (item) => setRezagaModal({ open: true, item }),
+    [],
+  );
+
+  const handleRezagaSubmit = useCallback(
+    async (procesoId, data) => {
+      try {
+        const res = await registrarRezaga(procesoId, data);
+        alert.success(res.message || "Rezaga registrada");
+      } catch (err) {
+        alert.error(err.message || "Error al registrar rezaga");
+      }
+    },
+    [registrarRezaga, alert],
+  );
+
+  const handleCompletarSubmit = useCallback(
+    async (procesoId, rezagaData) => {
+      const { etapa } = completarModal;
+      try {
+        const fn = etapa === "lavado" ? completarLavado : completarHidrotermico;
+        const res = await fn(procesoId, rezagaData);
+        alert.success(
+          res.message ||
+            `${etapa === "lavado" ? "Lavado" : "Hidrotérmico"} completado`,
+        );
+      } catch (err) {
+        alert.error(err.message || "Error al completar etapa");
+      }
+    },
+    [completarModal, completarLavado, completarHidrotermico, alert],
+  );
+
+  const actionHandlers = {
+    pendientes: handlePendienteAction,
+    lavando: handleLavandoAction,
+    lavado: handleLavadoAction,
+    hidrotermico: handleHidrotermicoAction,
+    enfriando: handleEnfriandoAction,
+    listoProduccion: null,
+  };
+
+  /* ─── Guards ─── */
+  if (!temporadaId || !entityId) {
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <div className='flex items-center justify-center h-64'>
+          <div className='text-center space-y-3'>
+            <AlertTriangle className='w-12 h-12 text-amber-400 mx-auto' />
+            <p className='text-gray-500 dark:text-gray-400'>
+              Selecciona una temporada y planta para ver el módulo de lavado
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading && pendientes.length === 0) return <LoadingScreen />;
+
+  /* ─── Totales rápidos ─── */
+  const totals = {
+    pendientes: pendientes.length,
+    lavando: (pipeline.lavando || []).length,
+    lavado: (pipeline.lavado || []).length,
+    hidrotermico: (pipeline.hidrotermico || []).length,
+    enfriando: (pipeline.enfriando || []).length,
+    listoProduccion: (pipeline.listoProduccion || []).length,
+  };
+
+  const totalPipeline =
+    totals.lavando +
+    totals.lavado +
+    totals.hidrotermico +
+    totals.enfriando +
+    totals.listoProduccion;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className='container mx-auto px-4 md:px-6 py-6 space-y-6'
+    >
+      {/* Header */}
+      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
+        <div className='flex items-center gap-4'>
+          <div className='p-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/25'>
+            <Droplets className='w-8 h-8 text-white' />
+          </div>
+          <div>
+            <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>
+              Lavado
+            </h1>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              {totalPipeline} en pipeline · {totals.pendientes} pendientes
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={fetchAll}
+          disabled={loading}
+          className='px-4 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 disabled:opacity-50'
+        >
+          {loading ? "Cargando..." : "Actualizar"}
+        </button>
+      </div>
+
+      {/* KPI Cards */}
+      <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
+        {SECTIONS.filter((s) => !s.requiresHT || usaHidrotermico).map((s) => {
+          const Icon = s.icon;
+          const count = totals[s.key] || 0;
+          return (
+            <div
+              key={s.key}
+              className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 flex items-center gap-3'
+            >
+              <div className={`p-2 rounded-lg ${s.bgHeader}`}>
+                <Icon className={`w-4 h-4 ${s.iconColor}`} />
+              </div>
+              <div>
+                <p className='text-xl font-bold text-gray-800 dark:text-white'>
+                  {count}
+                </p>
+                <p className='text-xs text-gray-500 dark:text-gray-400 truncate'>
+                  {s.label.split("—")[0].trim()}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Pipeline Sections */}
+      {SECTIONS.filter((s) => !s.requiresHT || usaHidrotermico).map(
+        (section) => {
+          const items = getItems(section.key);
+          const Icon = section.icon;
+          const isExpanded = expanded[section.key];
+
+          return (
+            <Card key={section.key} className='overflow-hidden'>
+              <button
+                onClick={() => toggleSection(section.key)}
+                className={`w-full flex items-center justify-between p-4 ${section.bgHeader} ${section.hoverHeader} transition-colors`}
+              >
+                <div className='flex items-center gap-3'>
+                  <Icon className={`w-5 h-5 ${section.iconColor}`} />
+                  <h2
+                    className={`text-lg font-bold text-${section.color}-800 dark:text-${section.color}-300`}
+                  >
+                    {section.label}
+                  </h2>
+                  <span
+                    className={`px-2.5 py-0.5 ${section.badgeBg} ${section.badgeText} rounded-full text-sm font-medium`}
+                  >
+                    {items.length}
+                  </span>
+                </div>
+                {isExpanded ? (
+                  <ChevronDown className={`w-5 h-5 ${section.iconColor}`} />
+                ) : (
+                  <ChevronRight className={`w-5 h-5 ${section.iconColor}`} />
+                )}
+              </button>
+
+              <AnimatePresence>
+                {isExpanded && (
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: "auto" }}
+                    exit={{ height: 0 }}
+                    className='overflow-hidden'
+                  >
+                    {items.length === 0 ? (
+                      <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
+                        Sin folios en esta etapa
+                      </div>
+                    ) : (
+                      <div className='overflow-x-auto'>
+                        <table className='w-full text-sm'>
+                          <thead>
+                            <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Folio
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Productor
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Variedad
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Lote
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Tipo Carga
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                                Cantidad
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                                Peso (kg)
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                                Acciones
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                            {items.map((item) => (
+                              <FolioRow
+                                key={
+                                  item.id ||
+                                  item.recepcionId ||
+                                  item.recepcion_id
+                                }
+                                item={item}
+                                sectionKey={section.key}
+                                onAction={actionHandlers[section.key]}
+                                onRezaga={handleRezaga}
+                                onDevolver={handleDevolver}
+                                usaHidrotermico={usaHidrotermico}
+                              />
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Card>
+          );
+        },
+      )}
+
+      {/* Modals */}
+      <MoverALavadoModal
+        isOpen={moverModal.open}
+        onClose={() => setMoverModal({ open: false, item: null })}
+        recepcion={moverModal.item}
+        onConfirm={handleMoverConfirm}
+      />
+
+      <RezagaModal
+        isOpen={rezagaModal.open}
+        onClose={() => setRezagaModal({ open: false, item: null })}
+        proceso={rezagaModal.item}
+        onSubmit={handleRezagaSubmit}
+      />
+
+      <CompletarEtapaModal
+        isOpen={completarModal.open}
+        onClose={() =>
+          setCompletarModal({ open: false, item: null, etapa: null })
+        }
+        proceso={completarModal.item}
+        etapa={completarModal.etapa}
+        onSubmit={handleCompletarSubmit}
+      />
+    </motion.div>
+  );
+};
+
+export default LavadoEmpaqueView;

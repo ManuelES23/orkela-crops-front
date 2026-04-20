@@ -2586,6 +2586,10 @@ const EmbarquesEmpaqueView = () => {
   const [activeTab, setActiveTab] = useState("embarques");
   const [showScanner, setShowScanner] = useState(false);
   const [scannerPreEmbarqueId, setScannerPreEmbarqueId] = useState(null);
+  const [collapsedDays, setCollapsedDays] = useState({});
+
+  const toggleDay = (key) =>
+    setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
 
   useEffect(() => {
     if (activeTab === "preembarques" && entityId && temporadaId) {
@@ -2605,6 +2609,47 @@ const EmbarquesEmpaqueView = () => {
         (e.consigneNombre || "").toLowerCase().includes(s),
     );
   }, [embarques, search]);
+
+  const groupedByDay = useMemo(() => {
+    const groups = {};
+    filtered.forEach((e) => {
+      const key = e.fechaEmbarque
+        ? String(e.fechaEmbarque).split("T")[0]
+        : "sin-fecha";
+      (groups[key] ||= []).push(e);
+    });
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const formatDiaGrupo = (key) => {
+    if (key === "sin-fecha") return "Sin fecha";
+    const [y, m, d] = key.split("-");
+    const dias = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+    const meses = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+    const date = new Date(+y, +m - 1, +d);
+    return `${dias[date.getDay()]} ${+d} ${meses[+m - 1]} ${y}`;
+  };
 
   const handleCreate = async (formData) => {
     try {
@@ -2810,177 +2855,416 @@ const EmbarquesEmpaqueView = () => {
               </div>
             </Card>
           ) : (
-            <Card className='overflow-hidden'>
-              <div className='overflow-x-auto'>
-                <table className='w-full text-sm'>
-                  <thead>
-                    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                      <th className='px-4 py-3 w-10' />
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Folio
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Manifiesto
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Tipo
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Fecha
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Consigne
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                        Pallets
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                        Cajas
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                        Status
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-center'>
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                    {filtered.map((e) => {
-                      const sc =
-                        statusConfig[e.status] || statusConfig.programado;
-                      const tc =
-                        tipoVentaConfig[e.tipoVenta] ||
-                        tipoVentaConfig.exportacion;
-                      const isExpanded = expandedId === e.id;
-                      return (
-                        <Fragment key={e.id}>
-                          <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
-                            <td className='px-4 py-3'>
-                              <button
-                                onClick={() =>
-                                  setExpandedId(isExpanded ? null : e.id)
-                                }
-                                className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors'
-                              >
-                                {isExpanded ? (
-                                  <ChevronUp className='w-4 h-4 text-gray-500' />
-                                ) : (
-                                  <ChevronDown className='w-4 h-4 text-gray-500' />
-                                )}
-                              </button>
-                            </td>
-                            <td className='px-4 py-3 font-medium text-blue-600 dark:text-blue-400'>
-                              {e.folioEmbarque}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {e.manifiesto || (
-                                <span className='text-gray-400 italic'>
-                                  Sin manifiesto
-                                </span>
-                              )}
-                            </td>
-                            <td className='px-4 py-3'>
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
-                              >
-                                {tc.label}
-                              </span>
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {e.fechaEmbarque}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {e.consigneNombre || "--"}
-                            </td>
-                            <td className='px-4 py-3 text-center font-semibold text-gray-700 dark:text-gray-300'>
-                              {e.totalPallets}
-                            </td>
-                            <td className='px-4 py-3 text-center text-gray-700 dark:text-gray-300'>
-                              {e.totalCajas}
-                            </td>
-                            <td className='px-4 py-3 text-center'>
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
-                              >
-                                {sc.label}
-                              </span>
-                            </td>
-                            <td className='px-4 py-3 text-center'>
-                              <div className='flex items-center justify-center gap-1'>
-                                {e.tipoVenta === "exportacion" && (
-                                  <button
-                                    onClick={(ev) => {
-                                      ev.stopPropagation();
-                                      handleDownloadManifiesto(e);
-                                    }}
-                                    className='p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
-                                    title='Descargar Manifiesto'
-                                  >
-                                    <FileDown className='w-4 h-4' />
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleDelete(e.id)}
-                                  className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
-                                  title='Eliminar'
-                                >
-                                  <Trash2 className='w-4 h-4' />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
+            <div className='space-y-3'>
+              {groupedByDay.map(([dateKey, items]) => {
+                const isDayCollapsed = collapsedDays[dateKey];
+                const dayPallets = items.reduce(
+                  (a, e) => a + (parseInt(e.totalPallets) || 0),
+                  0,
+                );
+                const dayCajas = items.reduce(
+                  (a, e) => a + (parseInt(e.totalCajas) || 0),
+                  0,
+                );
+                return (
+                  <Card key={dateKey} className='overflow-hidden'>
+                    <button
+                      onClick={() => toggleDay(dateKey)}
+                      className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'
+                    >
+                      <div className='flex items-center gap-3'>
+                        {isDayCollapsed ? (
+                          <ChevronRight className='w-4 h-4 text-gray-400' />
+                        ) : (
+                          <ChevronDown className='w-4 h-4 text-gray-400' />
+                        )}
+                        <span className='font-semibold text-gray-800 dark:text-white text-sm'>
+                          {formatDiaGrupo(dateKey)}
+                        </span>
+                        <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
+                          {items.length} embarque{items.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                      <div className='flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400'>
+                        <span>{dayPallets} pallets</span>
+                        <span className='font-semibold text-blue-600 dark:text-blue-400'>
+                          {dayCajas} cajas
+                        </span>
+                      </div>
+                    </button>
 
-                          {/* EXPANDED ROW */}
-                          {isExpanded && e.detalles?.length > 0 && (
-                            <tr>
-                              <td colSpan='10' className='p-0'>
-                                <motion.div
-                                  initial={{ height: 0, opacity: 0 }}
-                                  animate={{ height: "auto", opacity: 1 }}
-                                  exit={{ height: 0, opacity: 0 }}
-                                  className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
-                                >
-                                  <div className='p-4'>
-                                    <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2'>
-                                      Detalle de pallets
-                                    </h5>
-                                    <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
-                                      {e.detalles.map((d) => (
-                                        <div
-                                          key={d.id}
-                                          className='flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-100 dark:border-gray-700 text-xs'
-                                        >
-                                          <div>
-                                            <span className='font-bold text-blue-600 dark:text-blue-400'>
-                                              {d.numeroPallet}
-                                            </span>
-                                            {d.posicionCarga && (
-                                              <span className='ml-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold'>
-                                                P{d.posicionCarga}
-                                              </span>
+                    <AnimatePresence initial={false}>
+                      {!isDayCollapsed && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className='overflow-hidden'
+                        >
+                          <div className='overflow-x-auto'>
+                            <table className='w-full text-sm'>
+                              <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
+                                <tr>
+                                  <th className='px-3 py-2 w-10' />
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Folio
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Manifiesto
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Tipo
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Consigne
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Pallets
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Cajas
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Status
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Acciones
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                                {items.map((e) => {
+                                  const sc =
+                                    statusConfig[e.status] ||
+                                    statusConfig.programado;
+                                  const tc =
+                                    tipoVentaConfig[e.tipoVenta] ||
+                                    tipoVentaConfig.exportacion;
+                                  const isExpanded = expandedId === e.id;
+                                  return (
+                                    <Fragment key={e.id}>
+                                      <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
+                                        <td className='px-3 py-2.5'>
+                                          <button
+                                            onClick={() =>
+                                              setExpandedId(
+                                                isExpanded ? null : e.id,
+                                              )
+                                            }
+                                            className='p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors'
+                                          >
+                                            {isExpanded ? (
+                                              <ChevronUp className='w-4 h-4 text-gray-500' />
+                                            ) : (
+                                              <ChevronDown className='w-4 h-4 text-gray-500' />
                                             )}
+                                          </button>
+                                        </td>
+                                        <td className='px-3 py-2.5 font-medium text-blue-600 dark:text-blue-400'>
+                                          {e.folioEmbarque}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {e.manifiesto || (
+                                            <span className='text-gray-400 italic'>
+                                              Sin manifiesto
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className='px-3 py-2.5'>
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
+                                          >
+                                            {tc.label}
+                                          </span>
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {e.consigneNombre || "--"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-center font-semibold text-gray-700 dark:text-gray-300'>
+                                          {e.totalPallets}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-center text-gray-700 dark:text-gray-300'>
+                                          {e.totalCajas}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-center'>
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
+                                          >
+                                            {sc.label}
+                                          </span>
+                                        </td>
+                                        <td className='px-3 py-2.5 text-center'>
+                                          <div className='flex items-center justify-center gap-1'>
+                                            {e.tipoVenta === "exportacion" && (
+                                              <button
+                                                onClick={(ev) => {
+                                                  ev.stopPropagation();
+                                                  handleDownloadManifiesto(e);
+                                                }}
+                                                className='p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
+                                                title='Descargar Manifiesto'
+                                              >
+                                                <FileDown className='w-4 h-4' />
+                                              </button>
+                                            )}
+                                            <button
+                                              onClick={() => handleDelete(e.id)}
+                                              className='p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                                              title='Eliminar'
+                                            >
+                                              <Trash2 className='w-4 h-4' />
+                                            </button>
                                           </div>
-                                          <div className='text-right text-gray-500'>
-                                            <span>{d.variedad || "--"}</span> ·{" "}
-                                            <span>{d.cajas} cj</span> ·{" "}
-                                            <span>{d.pesoKg} kg</span>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </motion.div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+                                        </td>
+                                      </tr>
+
+                                      {/* EXPANDED ROW */}
+                                      {isExpanded && e.detalles?.length > 0 && (
+                                        <tr>
+                                          <td colSpan='9' className='p-0'>
+                                            <motion.div
+                                              initial={{
+                                                height: 0,
+                                                opacity: 0,
+                                              }}
+                                              animate={{
+                                                height: "auto",
+                                                opacity: 1,
+                                              }}
+                                              exit={{ height: 0, opacity: 0 }}
+                                              className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
+                                            >
+                                              <div className='p-4'>
+                                                <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-3'>
+                                                  Detalle de pallets (
+                                                  {e.detalles.length})
+                                                </h5>
+                                                <div className='overflow-x-auto'>
+                                                  <table className='w-full text-xs'>
+                                                    <thead>
+                                                      <tr className='bg-gray-100 dark:bg-gray-700/50 text-left'>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Pos.
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Pallet
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Productor
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Variedad
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Presentación
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Marca
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Etiqueta
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Calibre
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Lote PT
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                          Cajas
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                          Peso (kg)
+                                                        </th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                                                      {e.detalles.map((d) => {
+                                                        const prodDetalles =
+                                                          d.produccion
+                                                            ?.detalles;
+                                                        const hasSubs =
+                                                          prodDetalles &&
+                                                          prodDetalles.length >
+                                                            1;
+                                                        return (
+                                                          <Fragment key={d.id}>
+                                                            <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
+                                                              <td className='px-3 py-2 text-gray-500'>
+                                                                {d.posicionCarga && (
+                                                                  <span className='bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold text-xs'>
+                                                                    P
+                                                                    {
+                                                                      d.posicionCarga
+                                                                    }
+                                                                  </span>
+                                                                )}
+                                                              </td>
+                                                              <td className='px-3 py-2'>
+                                                                <div className='flex items-center gap-1.5'>
+                                                                  <span className='font-bold text-blue-600 dark:text-blue-400'>
+                                                                    {
+                                                                      d.numeroPallet
+                                                                    }
+                                                                  </span>
+                                                                  {d.isCola && (
+                                                                    <span className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                                                      Cola
+                                                                    </span>
+                                                                  )}
+                                                                  {hasSubs && (
+                                                                    <span className='px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
+                                                                      {
+                                                                        prodDetalles.length
+                                                                      }{" "}
+                                                                      ent.
+                                                                    </span>
+                                                                  )}
+                                                                </div>
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.productor ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.variedad ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.presentacion ||
+                                                                  d.tipoEmpaque ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.marca || "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.etiqueta ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.calibre ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.loteProductoTerminado ||
+                                                                  d.lote ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
+                                                                {d.cajas}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                                                                {parseFloat(
+                                                                  d.pesoKg || 0,
+                                                                ).toLocaleString(
+                                                                  "es-MX",
+                                                                  {
+                                                                    minimumFractionDigits: 1,
+                                                                  },
+                                                                )}
+                                                              </td>
+                                                            </tr>
+                                                            {/* Sub-entries for cola pallets */}
+                                                            {hasSubs &&
+                                                              prodDetalles.map(
+                                                                (sub, si) => {
+                                                                  const subProductor =
+                                                                    sub.proceso
+                                                                      ?.productor
+                                                                      ? `${sub.proceso.productor.nombre} ${sub.proceso.productor.apellido || ""}`.trim()
+                                                                      : d.productor;
+                                                                  return (
+                                                                    <tr
+                                                                      key={`${d.id}-sub-${si}`}
+                                                                      className='bg-amber-50/50 dark:bg-amber-900/10'
+                                                                    >
+                                                                      <td className='px-3 py-1.5 text-gray-400'></td>
+                                                                      <td className='px-3 py-1.5 pl-8 text-gray-500 dark:text-gray-400 text-xs'>
+                                                                        Entrada{" "}
+                                                                        {sub.numeroEntrada ||
+                                                                          si +
+                                                                            1}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {subProductor ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {d.variedad ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {sub.presentacion ||
+                                                                          d.presentacion ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {sub.marca ||
+                                                                          d.marca ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {sub.etiqueta ||
+                                                                          d.etiqueta ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {sub.calibre ||
+                                                                          d.calibre ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                        {sub
+                                                                          .proceso
+                                                                          ?.lote
+                                                                          ?.nombre ||
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                        {sub.totalCajas ??
+                                                                          "—"}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                        {parseFloat(
+                                                                          sub.pesoNetoKg ||
+                                                                            0,
+                                                                        ).toLocaleString(
+                                                                          "es-MX",
+                                                                          {
+                                                                            minimumFractionDigits: 1,
+                                                                          },
+                                                                        )}
+                                                                      </td>
+                                                                    </tr>
+                                                                  );
+                                                                },
+                                                              )}
+                                                          </Fragment>
+                                                        );
+                                                      })}
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </div>
+                                            </motion.div>
+                                          </td>
+                                        </tr>
+                                      )}
+                                    </Fragment>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </Card>
+                );
+              })}
+            </div>
           )}
         </>
       )}

@@ -11,6 +11,9 @@ import {
   Leaf,
   Snowflake,
   Package,
+  AlertTriangle,
+  Droplets,
+  Thermometer,
 } from "lucide-react";
 import { useRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -34,6 +37,16 @@ const tipoRezagaConfig = {
     label: "Cuarto Frío",
     icon: Snowflake,
     bg: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
+  },
+  lavado: {
+    label: "Lavado",
+    icon: Droplets,
+    bg: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+  },
+  hidrotermico: {
+    label: "Hidrotérmico",
+    icon: Thermometer,
+    bg: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
   },
 };
 
@@ -65,7 +78,10 @@ const statusConfig = {
   },
 };
 
-const getProcesoVariedad = (p) => p?.etapa?.variedad?.nombre || "";
+const getProcesoVariedad = (p) =>
+  p?.etapa?.variedad?.nombre ||
+  p?.recepcion?.salidaCampo?.variedad?.nombre ||
+  "";
 
 const getProcesoCultivo = (p) => p?.etapa?.variedad?.cultivo?.nombre || "";
 
@@ -123,6 +139,8 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
         >
           <option value='produccion'>Producción</option>
           <option value='cuarto_frio'>Cuarto Frío</option>
+          <option value='lavado'>Lavado</option>
+          <option value='hidrotermico'>Hidrotérmico</option>
         </select>
       </div>
       <div className='w-40'>
@@ -214,6 +232,9 @@ const ProcesoRezagaCard = ({
     : "—";
   const variedad = getProcesoVariedad(proceso);
   const cultivo = getProcesoCultivo(proceso);
+  const lote = proceso.lote
+    ? `${proceso.lote.nombre || proceso.lote.numeroLote || ""}`
+    : null;
 
   return (
     <Card className='overflow-hidden'>
@@ -229,14 +250,44 @@ const ProcesoRezagaCard = ({
             <ChevronRight className='w-5 h-5 text-gray-400' />
           )}
           <div>
-            <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
-              {proceso.folioProceso}
-            </span>
-            <span className='text-sm text-gray-600 dark:text-gray-300 ml-2'>
-              {productor}
-              {variedad ? ` · ${variedad}` : ""}
-              {cultivo ? ` (${cultivo})` : ""}
-            </span>
+            <div className='flex items-center gap-2 flex-wrap'>
+              <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
+                {proceso.folioProceso}
+              </span>
+              <span className='text-sm text-gray-600 dark:text-gray-300'>
+                {productor}
+              </span>
+              {variedad && (
+                <span className='text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 font-medium'>
+                  {variedad}
+                  {cultivo ? ` (${cultivo})` : ""}
+                </span>
+              )}
+              {lote && (
+                <span className='text-xs text-gray-500 dark:text-gray-400'>
+                  Lote: {lote}
+                </span>
+              )}
+            </div>
+            <div className='flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400'>
+              {proceso.fechaProceso && (
+                <span className='flex items-center gap-1'>
+                  <Calendar className='w-3 h-3' />
+                  {proceso.fechaProceso}
+                </span>
+              )}
+              {proceso.tipoCarga && (
+                <span>Carga: {proceso.tipoCarga.nombre}</span>
+              )}
+              <span>
+                Entrada:{" "}
+                {parseFloat(proceso.pesoEntradaKg || 0).toLocaleString(
+                  "es-MX",
+                  { minimumFractionDigits: 1 },
+                )}{" "}
+                kg ({proceso.cantidadEntrada || 0} uds)
+              </span>
+            </div>
           </div>
         </div>
         <div className='flex items-center gap-3'>
@@ -246,9 +297,6 @@ const ProcesoRezagaCard = ({
               {totalKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg
             </span>
           )}
-          <span className='text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-medium'>
-            {proceso.pesoEntradaKg || 0} kg entrada
-          </span>
         </div>
       </button>
 
@@ -355,30 +403,142 @@ const ProcesoRezagaCard = ({
   );
 };
 
+// ---------- Pendiente row with inline form ----------
+const PendienteRow = ({ proceso, tipoConfig, TcIcon, onSave, saving }) => {
+  const [subtipoRezaga, setSubtipoRezaga] = useState("hoja");
+  const [cantidadKg, setCantidadKg] = useState("");
+  const [observaciones, setObservaciones] = useState("");
+
+  const inputClass =
+    "w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm";
+
+  const productor = proceso.productor
+    ? `${proceso.productor.nombre} ${proceso.productor.apellido || ""}`.trim()
+    : "—";
+
+  const variedad = getProcesoVariedad(proceso);
+  const lote = proceso.lote
+    ? `${proceso.lote.nombre || proceso.lote.numeroLote || ""}`
+    : "—";
+
+  const handleSave = () => {
+    if (!cantidadKg || parseFloat(cantidadKg) <= 0) return;
+    onSave({
+      procesoId: proceso.id,
+      entityId: proceso.entityId,
+      tipoRezaga: proceso.rezagaPendienteTipo,
+      subtipoRezaga,
+      cantidadKg,
+      observaciones: observaciones || null,
+    });
+    setCantidadKg("");
+    setObservaciones("");
+  };
+
+  return (
+    <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
+      <td className='px-3 py-2 font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
+        {proceso.folioProceso}
+      </td>
+      <td className='px-3 py-2 text-gray-700 dark:text-gray-300 text-sm'>
+        {productor}
+      </td>
+      <td className='px-3 py-2 text-gray-600 dark:text-gray-400 text-sm'>
+        {variedad || "—"}
+      </td>
+      <td className='px-3 py-2 text-gray-600 dark:text-gray-400 text-sm'>
+        {lote}
+      </td>
+      <td className='px-3 py-2 text-right text-sm font-medium text-gray-900 dark:text-white'>
+        {parseFloat(proceso.pesoEntradaKg || 0).toLocaleString("es-MX", {
+          minimumFractionDigits: 1,
+        })}
+      </td>
+      <td className='px-3 py-2 text-gray-600 dark:text-gray-400 text-sm'>
+        {proceso.fechaProceso || "—"}
+      </td>
+      <td className='px-3 py-2'>
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${tipoConfig.bg}`}
+        >
+          <TcIcon className='w-3 h-3' />
+          {tipoConfig.label}
+        </span>
+      </td>
+      <td className='px-3 py-2'>
+        <select
+          value={subtipoRezaga}
+          onChange={(e) => setSubtipoRezaga(e.target.value)}
+          className={inputClass}
+          aria-label='Subtipo rezaga'
+        >
+          <option value='hoja'>Hoja</option>
+          <option value='producto'>Producto</option>
+        </select>
+      </td>
+      <td className='px-3 py-2'>
+        <input
+          type='number'
+          min='0.01'
+          step='0.01'
+          value={cantidadKg}
+          onChange={(e) => setCantidadKg(e.target.value)}
+          className={inputClass}
+          placeholder='0.00'
+          aria-label='Cantidad en kg'
+        />
+      </td>
+      <td className='px-3 py-2'>
+        <input
+          type='text'
+          value={observaciones}
+          onChange={(e) => setObservaciones(e.target.value)}
+          className={inputClass}
+          placeholder='Opcional...'
+          aria-label='Observaciones'
+        />
+      </td>
+      <td className='px-3 py-2'>
+        <button
+          onClick={handleSave}
+          disabled={saving || !cantidadKg || parseFloat(cantidadKg) <= 0}
+          className='flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-medium disabled:opacity-50 transition-colors'
+          title='Registrar rezaga'
+        >
+          <Plus className='w-3 h-3' />
+          Registrar
+        </button>
+      </td>
+    </tr>
+  );
+};
+
 // ---------- Main View ----------
 export function RezagaEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
   const {
     procesosDelDia,
+    pendientes,
     loadingProcesos,
+    loadingPendientes,
     fetchRezagas,
     fetchProcesosDelDia,
+    fetchPendientes,
     createRezaga,
     deleteRezaga,
   } = useRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();
   const alert = useAlert();
-  const [fechaSeleccionada, setFechaSeleccionada] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [fechaSeleccionada, setFechaSeleccionada] = useState("");
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [pendientesExpanded, setPendientesExpanded] = useState(true);
 
   useEffect(() => {
-    if (temporadaActiva?.id && fechaSeleccionada) {
-      fetchProcesosDelDia(fechaSeleccionada);
+    if (temporadaActiva?.id) {
+      fetchProcesosDelDia(fechaSeleccionada || null);
     }
   }, [
     temporadaActiva?.id,
@@ -387,16 +547,22 @@ export function RezagaEmpaqueView() {
     fetchProcesosDelDia,
   ]);
 
+  useEffect(() => {
+    if (temporadaActiva?.id) {
+      fetchPendientes();
+    }
+  }, [temporadaActiva?.id, empaqueActivo?.id, fetchPendientes]);
+
   const handleAddRezaga = useCallback(
     async (data) => {
       setSaving(true);
       try {
         await createRezaga({
           ...data,
-          fecha: fechaSeleccionada,
+          fecha: fechaSeleccionada || new Date().toISOString().split("T")[0],
         });
         alert.success("Rezaga registrada");
-        fetchProcesosDelDia(fechaSeleccionada);
+        fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
       } catch {
         alert.error("Error al registrar rezaga");
@@ -413,7 +579,7 @@ export function RezagaEmpaqueView() {
       confirmDelete(`Rezaga ${folio}`, async () => {
         await deleteRezaga(r.id);
         alert.success("Rezaga eliminada");
-        fetchProcesosDelDia(fechaSeleccionada);
+        fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
       });
     },
@@ -427,6 +593,34 @@ export function RezagaEmpaqueView() {
     ],
   );
 
+  const handleAddPendienteRezaga = useCallback(
+    async (data) => {
+      setSaving(true);
+      try {
+        await createRezaga({
+          ...data,
+          fecha: new Date().toISOString().split("T")[0],
+        });
+        alert.success("Rezaga registrada");
+        fetchPendientes();
+        fetchProcesosDelDia(fechaSeleccionada || null);
+        fetchRezagas();
+      } catch {
+        alert.error("Error al registrar rezaga");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [
+      createRezaga,
+      fetchPendientes,
+      fetchProcesosDelDia,
+      fechaSeleccionada,
+      fetchRezagas,
+      alert,
+    ],
+  );
+
   const filteredProcesos = procesosDelDia.filter((p) => {
     if (!search) return true;
     const term = search.toLowerCase();
@@ -435,8 +629,14 @@ export function RezagaEmpaqueView() {
       ? `${p.productor.nombre} ${p.productor.apellido || ""}`.toLowerCase()
       : "";
     const variedad = getProcesoVariedad(p).toLowerCase();
+    const lote = p.lote
+      ? `${p.lote.nombre || ""} ${p.lote.numeroLote || ""}`.toLowerCase()
+      : "";
     return (
-      folio.includes(term) || prod.includes(term) || variedad.includes(term)
+      folio.includes(term) ||
+      prod.includes(term) ||
+      variedad.includes(term) ||
+      lote.includes(term)
     );
   });
 
@@ -484,7 +684,7 @@ export function RezagaEmpaqueView() {
         </div>
       </div>
 
-      {/* Date selector + stats */}
+      {/* Filtros + stats */}
       <Card className='p-4'>
         <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
           <div className='flex items-center gap-2'>
@@ -493,7 +693,7 @@ export function RezagaEmpaqueView() {
               htmlFor='fechaRezaga'
               className='text-sm font-medium text-gray-700 dark:text-gray-300'
             >
-              Fecha:
+              Filtrar por fecha:
             </label>
             <input
               id='fechaRezaga'
@@ -502,13 +702,22 @@ export function RezagaEmpaqueView() {
               onChange={(e) => setFechaSeleccionada(e.target.value)}
               className='px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
             />
+            {fechaSeleccionada && (
+              <button
+                onClick={() => setFechaSeleccionada("")}
+                className='px-2 py-1.5 text-xs text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
+                title='Quitar filtro de fecha'
+              >
+                Quitar filtro
+              </button>
+            )}
           </div>
           <div className='flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400'>
             <span>
               <strong className='text-gray-900 dark:text-white'>
                 {procesosDelDia.length}
               </strong>{" "}
-              folios procesados
+              folios
             </span>
             <span>
               <strong className='text-gray-900 dark:text-white'>
@@ -532,23 +741,112 @@ export function RezagaEmpaqueView() {
               type='text'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='Buscar folio, productor...'
+              placeholder='Buscar folio, productor, lote...'
               className='w-full pl-9 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
             />
           </div>
         </div>
       </Card>
 
+      {/* Pendientes de rezaga */}
+      {pendientes.length > 0 && (
+        <Card className='overflow-hidden'>
+          <button
+            type='button'
+            onClick={() => setPendientesExpanded(!pendientesExpanded)}
+            className='w-full flex items-center justify-between p-4 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors text-left'
+          >
+            <div className='flex items-center gap-3'>
+              {pendientesExpanded ? (
+                <ChevronDown className='w-5 h-5 text-amber-600' />
+              ) : (
+                <ChevronRight className='w-5 h-5 text-amber-600' />
+              )}
+              <AlertTriangle className='w-5 h-5 text-amber-600' />
+              <span className='font-semibold text-gray-800 dark:text-white'>
+                Pendientes de Rezaga
+              </span>
+            </div>
+            <span className='px-2.5 py-0.5 rounded-full bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 text-sm font-bold'>
+              {pendientes.length}
+            </span>
+          </button>
+
+          <AnimatePresence>
+            {pendientesExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className='overflow-hidden'
+              >
+                <div className='p-4 border-t border-amber-200 dark:border-amber-800/50 space-y-3'>
+                  <p className='text-sm text-gray-600 dark:text-gray-400'>
+                    Estos folios completaron una etapa sin registrar rezaga.
+                    Registra la rezaga correspondiente.
+                  </p>
+                  {loadingPendientes ? (
+                    <div className='text-center py-4 text-gray-500 dark:text-gray-400 text-sm'>
+                      Cargando pendientes...
+                    </div>
+                  ) : (
+                    <div className='overflow-x-auto'>
+                      <table className='w-full text-sm'>
+                        <thead>
+                          <tr className='text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider bg-gray-50 dark:bg-gray-700/50'>
+                            <th className='px-3 py-2'>Folio</th>
+                            <th className='px-3 py-2'>Productor</th>
+                            <th className='px-3 py-2'>Variedad</th>
+                            <th className='px-3 py-2'>Lote</th>
+                            <th className='px-3 py-2 text-right'>
+                              Peso Entrada
+                            </th>
+                            <th className='px-3 py-2'>Fecha Proceso</th>
+                            <th className='px-3 py-2'>Etapa Pendiente</th>
+                            <th className='px-3 py-2'>Tipo</th>
+                            <th className='px-3 py-2'>Cantidad (kg)</th>
+                            <th className='px-3 py-2'>Observaciones</th>
+                            <th className='px-3 py-2'></th>
+                          </tr>
+                        </thead>
+                        <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                          {pendientes.map((p) => {
+                            const tc =
+                              tipoRezagaConfig[p.rezagaPendienteTipo] ||
+                              tipoRezagaConfig.produccion;
+                            const TcIcon = tc.icon;
+                            return (
+                              <PendienteRow
+                                key={`${p.id}-${p.rezagaPendienteTipo}`}
+                                proceso={p}
+                                tipoConfig={tc}
+                                TcIcon={TcIcon}
+                                onSave={handleAddPendienteRezaga}
+                                saving={saving}
+                              />
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Card>
+      )}
+
       {/* Procesos list */}
       {loadingProcesos ? (
-        <LoadingScreen message='Cargando folios del día...' />
+        <LoadingScreen message='Cargando folios...' />
       ) : filteredProcesos.length === 0 ? (
         <Card className='p-12 text-center'>
           <Trash className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
           <p className='text-gray-500 dark:text-gray-400'>
             {search
               ? "Sin resultados para la búsqueda"
-              : "No hay folios procesados en esta fecha"}
+              : "No hay folios con rezaga registrada"}
           </p>
         </Card>
       ) : (

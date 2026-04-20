@@ -10,6 +10,7 @@ import {
   Layers,
 } from "lucide-react";
 import { DynamicIcon } from "../DynamicIcon";
+import { useEmpaqueOA } from "../../../contexts/EmpaqueOAContext";
 
 /**
  * Sidebar para usuarios normales
@@ -32,6 +33,16 @@ const UserSidebar = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { empaqueActivo } = useEmpaqueOA();
+
+  // Filter lavado submodule based on entity usa_hidrotermico config
+  const getSubmodules = (module) => {
+    const subs = getFilteredSubmodulesForModule(module);
+    if (module.slug === "empaque" && !empaqueActivo?.usaHidrotermico) {
+      return subs.filter((s) => s.slug !== "lavado");
+    }
+    return subs;
+  };
 
   return (
     <motion.aside
@@ -129,7 +140,7 @@ const UserSidebar = ({
 
           {/* Módulos y submódulos */}
           {modules.map((module) => {
-            const submodules = getFilteredSubmodulesForModule(module);
+            const submodules = getSubmodules(module);
             const isExpanded = expandedModules[module.id];
             const isActiveModule = workspace.module?.id === module.id;
 

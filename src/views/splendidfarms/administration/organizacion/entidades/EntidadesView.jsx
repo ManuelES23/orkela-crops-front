@@ -33,6 +33,7 @@ export const EntidadesView = () => {
     areaM2: "",
     isActive: true,
     isExternal: false,
+    usaHidrotermico: false,
     ownerCompany: "",
     contactPerson: "",
     contactPhone: "",
@@ -99,6 +100,8 @@ export const EntidadesView = () => {
       areaM2: entity.areaM2 || entity.area_m2 || "",
       isActive: entity.isActive ?? entity.is_active ?? true,
       isExternal: entity.isExternal ?? entity.is_external ?? false,
+      usaHidrotermico:
+        entity.usaHidrotermico ?? entity.usa_hidrotermico ?? false,
       ownerCompany: entity.ownerCompany || entity.owner_company || "",
       contactPerson: entity.contactPerson || entity.contact_person || "",
       contactPhone: entity.contactPhone || entity.contact_phone || "",
@@ -126,6 +129,7 @@ export const EntidadesView = () => {
       areaM2: "",
       isActive: true,
       isExternal: false,
+      usaHidrotermico: false,
       ownerCompany: "",
       contactPerson: "",
       contactPhone: "",
@@ -552,6 +556,20 @@ export const EntidadesView = () => {
             />
             <span className='text-sm text-gray-700 dark:text-gray-300'>
               Empaque/Bodega Externa
+            </span>
+          </label>
+
+          <label className='flex items-center gap-2'>
+            <input
+              type='checkbox'
+              checked={formData.usaHidrotermico}
+              onChange={(e) =>
+                setFormData({ ...formData, usaHidrotermico: e.target.checked })
+              }
+              className='rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500'
+            />
+            <span className='text-sm text-gray-700 dark:text-gray-300'>
+              Usa Hidrotérmico
             </span>
           </label>
 

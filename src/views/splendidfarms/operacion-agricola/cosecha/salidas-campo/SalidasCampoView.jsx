@@ -313,8 +313,6 @@ const SalidaFormModal = ({
     cantidad: "",
     vehiculo: "",
     chofer: "",
-    pesoBascula: "",
-    folioTicketBascula: "",
     observaciones: "",
     esBatanga: false,
     status: "registrada",
@@ -400,8 +398,6 @@ const SalidaFormModal = ({
         cantidad: salida.cantidad || "",
         vehiculo: salida.vehiculo || "",
         chofer: salida.chofer || "",
-        pesoBascula: salida.pesoBascula || "",
-        folioTicketBascula: salida.folioTicketBascula || "",
         observaciones: salida.observaciones || "",
         esBatanga: salida.esBatanga ?? false,
       });
@@ -419,8 +415,6 @@ const SalidaFormModal = ({
         cantidad: "",
         vehiculo: "",
         chofer: "",
-        pesoBascula: "",
-        folioTicketBascula: "",
         observaciones: "",
         esBatanga: false,
       });
@@ -742,47 +736,6 @@ const SalidaFormModal = ({
             </div>
           </div>
 
-          {/* Peso Báscula + Folio Ticket (opcional) */}
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Peso Báscula (kg)
-              </label>
-              <input
-                type='number'
-                min='0'
-                step='0.01'
-                value={formData.pesoBascula}
-                onChange={(e) =>
-                  setFormData({ ...formData, pesoBascula: e.target.value })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
-                placeholder='Peso exacto de báscula industrial'
-              />
-              <p className='text-xs text-gray-400 mt-1'>
-                Requerido para convenios por kilos
-              </p>
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Folio Ticket Báscula
-              </label>
-              <input
-                type='text'
-                value={formData.folioTicketBascula}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    folioTicketBascula: e.target.value,
-                  })
-                }
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
-                placeholder='Folio del ticket de peso'
-                maxLength={100}
-              />
-            </div>
-          </div>
-
           {/* Destino + Vehículo + Chofer */}
           <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
             <div>
@@ -1072,29 +1025,6 @@ const SalidaDetailModal = ({ isOpen, onClose, salida }) => {
                 kg
               </p>
             </div>
-            {salida.pesoBascula && (
-              <div>
-                <span className='text-gray-500 dark:text-gray-400'>
-                  Peso Báscula
-                </span>
-                <p className='font-semibold text-blue-600 dark:text-blue-400'>
-                  {Number(salida.pesoBascula).toLocaleString("es-MX", {
-                    minimumFractionDigits: 2,
-                  })}{" "}
-                  kg
-                </p>
-              </div>
-            )}
-            {salida.folioTicketBascula && (
-              <div>
-                <span className='text-gray-500 dark:text-gray-400'>
-                  Folio Ticket Báscula
-                </span>
-                <p className='font-medium text-gray-800 dark:text-white font-mono'>
-                  {salida.folioTicketBascula}
-                </p>
-              </div>
-            )}
             <div>
               <span className='text-gray-500 dark:text-gray-400'>Destino</span>
               <p className='font-medium text-gray-800 dark:text-white'>

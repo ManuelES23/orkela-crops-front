@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
   Edit,
@@ -8,6 +8,8 @@ import {
   Search,
   X,
   Calendar,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { useCalidadEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -41,7 +43,10 @@ const formatProcesoLabel = (p) => {
     ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
     : "";
   const lote = p.lote?.nombre || "";
-  const variedad = p.etapa?.variedad?.nombre || "";
+  const variedad =
+    p.etapa?.variedad?.nombre ||
+    p.recepcion?.salidaCampo?.variedad?.nombre ||
+    "";
   const parts = [p.folioProceso, productor, lote, variedad].filter(Boolean);
   return parts.join(" · ");
 };
@@ -305,6 +310,10 @@ export function CalidadEmpaqueView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
+  const [collapsedDays, setCollapsedDays] = useState({});
+
+  const toggleDay = (key) =>
+    setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const handleCreate = () => {
     setSelected(null);
@@ -345,6 +354,47 @@ export function CalidadEmpaqueView() {
       c.defectosEncontrados?.toLowerCase().includes(term)
     );
   });
+
+  const groupedByDay = useMemo(() => {
+    const groups = {};
+    filtered.forEach((c) => {
+      const key = c.fechaEvaluacion
+        ? String(c.fechaEvaluacion).split("T")[0]
+        : "sin-fecha";
+      (groups[key] ||= []).push(c);
+    });
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const formatDiaGrupo = (key) => {
+    if (key === "sin-fecha") return "Sin fecha";
+    const [y, m, d] = key.split("-");
+    const dias = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+    const meses = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+    const date = new Date(+y, +m - 1, +d);
+    return `${dias[date.getDay()]} ${+d} ${meses[+m - 1]} ${y}`;
+  };
 
   if (!temporadaActiva)
     return (
@@ -408,102 +458,139 @@ export function CalidadEmpaqueView() {
           </p>
         </Card>
       ) : (
-        <Card className='overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Folio
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Productor
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Fecha
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Resultado
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    % Defectos
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Temp.
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Defectos
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {filtered.map((c) => {
-                  const rc =
-                    resultadoConfig[c.resultado] || resultadoConfig.aprobada;
-                  const folio = c.evaluable?.folioProceso || c.folioEvaluacion;
-                  const productor = c.evaluable?.productor
-                    ? `${c.evaluable.productor.nombre} ${c.evaluable.productor.apellido || ""}`.trim()
-                    : "—";
-                  return (
-                    <tr
-                      key={c.id}
-                      className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+        <div className='space-y-3'>
+          {groupedByDay.map(([dateKey, items]) => {
+            const isCollapsed = collapsedDays[dateKey];
+            return (
+              <Card key={dateKey} className='overflow-hidden'>
+                <button
+                  onClick={() => toggleDay(dateKey)}
+                  className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'
+                >
+                  <div className='flex items-center gap-3'>
+                    {isCollapsed ? (
+                      <ChevronRight className='w-4 h-4 text-gray-400' />
+                    ) : (
+                      <ChevronDown className='w-4 h-4 text-gray-400' />
+                    )}
+                    <span className='font-semibold text-gray-800 dark:text-white text-sm'>
+                      {formatDiaGrupo(dateKey)}
+                    </span>
+                    <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
+                      {items.length} evaluaci\u00f3n
+                      {items.length !== 1 ? "es" : ""}
+                    </span>
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className='overflow-hidden'
                     >
-                      <td className='px-4 py-3 font-mono text-sm font-medium text-emerald-600 dark:text-emerald-400'>
-                        {folio}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {productor}
-                      </td>
-                      <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                        {c.fechaEvaluacion
-                          ? String(c.fechaEvaluacion).split("T")[0]
-                          : "—"}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${rc.bg}`}
-                        >
-                          {rc.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                        {c.porcentajeDefectos != null
-                          ? `${c.porcentajeDefectos}%`
-                          : "—"}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                        {c.temperatura != null ? `${c.temperatura}°C` : "—"}
-                      </td>
-                      <td className='px-4 py-3 text-gray-700 dark:text-gray-300 max-w-[200px] truncate'>
-                        {c.defectosEncontrados || "—"}
-                      </td>
-                      <td className='px-4 py-3 text-right'>
-                        <div className='flex items-center justify-end gap-1'>
-                          <button
-                            onClick={() => handleEdit(c)}
-                            className='p-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900 rounded-lg text-emerald-600'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(c)}
-                            className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                      <div className='overflow-x-auto'>
+                        <table className='w-full text-sm'>
+                          <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
+                            <tr>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Folio
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Productor
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Resultado
+                              </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                % Defectos
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Temp.
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Defectos
+                              </th>
+                              <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Acciones
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                            {items.map((c) => {
+                              const rc =
+                                resultadoConfig[c.resultado] ||
+                                resultadoConfig.aprobada;
+                              const folio =
+                                c.evaluable?.folioProceso || c.folioEvaluacion;
+                              const productor = c.evaluable?.productor
+                                ? `${c.evaluable.productor.nombre} ${c.evaluable.productor.apellido || ""}`.trim()
+                                : "\u2014";
+                              return (
+                                <tr
+                                  key={c.id}
+                                  className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                                >
+                                  <td className='px-3 py-2.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                                    {folio}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                    {productor}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    <span
+                                      className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${rc.bg}`}
+                                    >
+                                      {rc.label}
+                                    </span>
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                                    {c.porcentajeDefectos != null
+                                      ? `${c.porcentajeDefectos}%`
+                                      : "\u2014"}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                    {c.temperatura != null
+                                      ? `${c.temperatura}\u00b0C`
+                                      : "\u2014"}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300 max-w-[200px] truncate'>
+                                    {c.defectosEncontrados || "\u2014"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    <div className='flex items-center justify-center gap-1'>
+                                      <button
+                                        onClick={() => handleEdit(c)}
+                                        className='p-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900 rounded-lg text-emerald-600'
+                                        title='Editar'
+                                      >
+                                        <Edit className='w-4 h-4' />
+                                      </button>
+                                      <button
+                                        onClick={() => handleDelete(c)}
+                                        className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                        title='Eliminar'
+                                      >
+                                        <Trash2 className='w-4 h-4' />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Card>
+            );
+          })}
+        </div>
       )}
 
       <CalidadFormModal

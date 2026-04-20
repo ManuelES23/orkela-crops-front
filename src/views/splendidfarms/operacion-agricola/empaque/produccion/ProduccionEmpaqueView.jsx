@@ -104,6 +104,8 @@ const ProduccionFormModal = ({
     loteProductoTerminado: "",
     pesoNetoKg: "",
     tipoEmpaque: "",
+    marca: "",
+    presentacion: "",
     etiqueta: "",
     calibre: "",
     categoria: "",
@@ -150,6 +152,8 @@ const ProduccionFormModal = ({
         loteProductoTerminado: produccion.loteProductoTerminado || "",
         pesoNetoKg: produccion.pesoNetoKg || "",
         tipoEmpaque: produccion.tipoEmpaque || "",
+        marca: produccion.marca || "",
+        presentacion: produccion.presentacion || "",
         etiqueta: produccion.etiqueta || "",
         calibre: produccion.calibre || "",
         categoria: produccion.categoria || "",
@@ -186,6 +190,8 @@ const ProduccionFormModal = ({
         loteProductoTerminado: "",
         pesoNetoKg: "",
         tipoEmpaque: "",
+        marca: "",
+        presentacion: "",
         etiqueta: "",
         calibre: "",
         categoria: "",
@@ -300,7 +306,9 @@ const ProduccionFormModal = ({
       ...prev,
       recipeId,
       tipoEmpaque: recipe?.name || prev.tipoEmpaque,
-      etiqueta: recipe?.description || prev.etiqueta,
+      marca: "",
+      presentacion: "",
+      etiqueta: "",
       calibre: "",
     }));
     if (recipeId) {
@@ -310,8 +318,41 @@ const ProduccionFormModal = ({
     }
   };
 
+  // Update marca and presentacion when box group selection changes
+  useEffect(() => {
+    if (!recipeDetail?.items || Object.keys(selectedGroups).length === 0)
+      return;
+    // Find the first selected group item to get brand and product name
+    for (const [groupKey, itemId] of Object.entries(selectedGroups)) {
+      const item = recipeDetail.items.find((i) => i.id === itemId);
+      if (item?.product) {
+        setFormData((prev) => ({
+          ...prev,
+          marca: item.product.brand?.name || prev.marca,
+          presentacion: item.product.name || prev.presentacion,
+        }));
+        break;
+      }
+    }
+  }, [selectedGroups, recipeDetail]);
+
   const handleCalibreSelect = (calibreNombre) => {
-    setFormData((prev) => ({ ...prev, calibre: calibreNombre }));
+    // Set calibre and resolve etiqueta from PLU brand
+    let etiqueta = "";
+    if (recipeDetail?.recipeCalibres) {
+      const matchingRC = recipeDetail.recipeCalibres.find(
+        (rc) =>
+          rc.calibre?.valor === calibreNombre ||
+          rc.calibre?.nombre === calibreNombre,
+      );
+      if (matchingRC?.plus?.length > 0) {
+        // Get non-organic PLU brand
+        const plu =
+          matchingRC.plus.find((p) => !p.isOrganic) || matchingRC.plus[0];
+        etiqueta = plu?.product?.brand?.name || "";
+      }
+    }
+    setFormData((prev) => ({ ...prev, calibre: calibreNombre, etiqueta }));
   };
 
   const recipeCalibresList = useMemo(() => {
@@ -1572,6 +1613,10 @@ export function ProduccionEmpaqueView() {
   const [completarColaPallet, setCompletarColaPallet] = useState(null);
   const [colaFilter, setColaFilter] = useState("all"); // all | pallets | colas
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [collapsedDays, setCollapsedDays] = useState({});
+
+  const toggleDay = (key) =>
+    setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const handleCreate = () => {
     setSelected(null);
@@ -1653,6 +1698,47 @@ export function ProduccionEmpaqueView() {
     (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
     0,
   );
+
+  const groupedByDay = useMemo(() => {
+    const groups = {};
+    filtered.forEach((p) => {
+      const key = p.fechaProduccion
+        ? String(p.fechaProduccion).split("T")[0]
+        : "sin-fecha";
+      (groups[key] ||= []).push(p);
+    });
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const formatDiaGrupo = (key) => {
+    if (key === "sin-fecha") return "Sin fecha";
+    const [y, m, d] = key.split("-");
+    const dias = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+    const meses = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+    const date = new Date(+y, +m - 1, +d);
+    return `${dias[date.getDay()]} ${+d} ${meses[+m - 1]} ${y}`;
+  };
 
   // Cuarto Frío: pallets no embarcados (empacado o en_almacen)
   const cuartoFrio = useMemo(() => {
@@ -1969,268 +2055,302 @@ export function ProduccionEmpaqueView() {
               </p>
             </Card>
           ) : (
-            <Card className='overflow-hidden'>
-              <div className='overflow-x-auto'>
-                <table className='w-full text-sm'>
-                  <thead>
-                    <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Folio
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Productor
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Variedad
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Receta
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Fecha
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Pallet
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Tipo Empaque
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Etiqueta
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Lote PT
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                        Cajas
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                        Peso (kg)
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Estado
-                      </th>
-                      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                    {filtered.map((p) => {
-                      const sc =
-                        statusConfig[p.status] || statusConfig.empacado;
-                      const folio =
-                        p.proceso?.folioProceso || p.folioProduccion;
-                      const productor = p.proceso?.productor
-                        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
-                        : "—";
-                      const hasDetalles = p.detalles && p.detalles.length > 1;
-                      const isExpanded = expandedRows.has(p.id);
-                      return (
-                        <React.Fragment key={p.id}>
-                          <tr
-                            className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasDetalles ? "cursor-pointer" : ""}`}
-                            onClick={
-                              hasDetalles
-                                ? () => toggleRowExpand(p.id)
-                                : undefined
-                            }
-                          >
-                            <td className='px-4 py-3 font-mono text-sm font-medium text-blue-600 dark:text-blue-400'>
-                              <div className='flex items-center gap-1'>
-                                {hasDetalles && (
-                                  <ChevronDown
-                                    className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                                  />
-                                )}
-                                {folio}
-                              </div>
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {productor}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {p.variedad?.nombre || "—"}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {p.recipe ? (
-                                <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                  <BookOpen className='w-3 h-3' />
-                                  {p.recipe.code}
-                                </span>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                            <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                              {p.fechaProduccion
-                                ? String(p.fechaProduccion).split("T")[0]
-                                : "—"}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              <div className='flex items-center gap-1.5'>
-                                <span>{p.numeroPallet || "—"}</span>
-                                {p.isCola && (
-                                  <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                    <AlertTriangle className='w-3 h-3' />
-                                    Cola
-                                  </span>
-                                )}
-                                {p.isMixto && (
-                                  <span className='inline-flex items-center px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs font-medium'>
-                                    Mixto
-                                  </span>
-                                )}
-                                {hasDetalles && (
-                                  <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
-                                    {p.detalles.length} entradas
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {p.tipoEmpaque || "—"}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {p.etiqueta || "—"}
-                            </td>
-                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
-                              {p.loteProductoTerminado || "—"}
-                            </td>
-                            <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                              {p.totalCajas}
-                              {p.cajasObjetivo > 0 && (
-                                <span className='text-xs text-gray-400 ml-1'>
-                                  / {p.cajasObjetivo}
-                                </span>
-                              )}
-                            </td>
-                            <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                              {parseFloat(p.pesoNetoKg || 0).toLocaleString(
-                                "es-MX",
-                                {
-                                  minimumFractionDigits: 1,
-                                },
-                              )}
-                            </td>
-                            <td className='px-4 py-3'>
-                              <span
-                                className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                              >
-                                {sc.label}
-                              </span>
-                            </td>
-                            <td className='px-4 py-3 text-right'>
-                              <div className='flex items-center justify-end gap-1'>
-                                {p.isCola && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleOpenCompletarCola(p);
-                                    }}
-                                    className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
-                                    title='Completar cola'
-                                  >
-                                    <ListPlus className='w-4 h-4' />
-                                  </button>
-                                )}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleEdit(p);
-                                  }}
-                                  className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
-                                >
-                                  <Edit className='w-4 h-4' />
-                                </button>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDelete(p);
-                                  }}
-                                  className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                                >
-                                  <Trash2 className='w-4 h-4' />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                          {/* Expandable detail rows */}
-                          {hasDetalles && isExpanded && (
-                            <tr>
-                              <td
-                                colSpan={13}
-                                className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
-                              >
-                                <div className='space-y-1'>
-                                  <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1'>
-                                    Detalle de entradas
-                                  </p>
-                                  <div className='grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-x-4 gap-y-1 text-xs'>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                      #
-                                    </span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                      Proceso
-                                    </span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                      Productor / Lote
-                                    </span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                      Fecha
-                                    </span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
-                                      Cajas
-                                    </span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
-                                      Peso (kg)
-                                    </span>
-                                    {p.detalles.map((d) => (
-                                      <React.Fragment key={d.id}>
-                                        <span className='text-gray-600 dark:text-gray-400'>
-                                          {d.numeroEntrada}
-                                        </span>
-                                        <span className='font-mono text-blue-600 dark:text-blue-400'>
-                                          {d.proceso?.folioProceso || "—"}
-                                        </span>
-                                        <span className='text-gray-700 dark:text-gray-300'>
-                                          {d.proceso?.productor
-                                            ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
-                                            : "—"}
-                                          {d.proceso?.lote?.nombre &&
-                                            ` · ${d.proceso.lote.nombre}`}
-                                        </span>
-                                        <span className='text-gray-700 dark:text-gray-300'>
-                                          {d.fechaProduccion
-                                            ? String(d.fechaProduccion).split(
-                                                "T",
-                                              )[0]
-                                            : "—"}
-                                        </span>
-                                        <span className='text-right font-medium text-gray-900 dark:text-white'>
-                                          {d.totalCajas}
-                                        </span>
-                                        <span className='text-right text-gray-700 dark:text-gray-300'>
+            <div className='space-y-3'>
+              {groupedByDay.map(([dateKey, items]) => {
+                const isCollapsed = collapsedDays[dateKey];
+                const dayCajas = items.reduce(
+                  (a, p) => a + (parseInt(p.totalCajas) || 0),
+                  0,
+                );
+                const dayPeso = items.reduce(
+                  (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
+                  0,
+                );
+                return (
+                  <Card key={dateKey} className='overflow-hidden'>
+                    <button
+                      onClick={() => toggleDay(dateKey)}
+                      className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'
+                    >
+                      <div className='flex items-center gap-3'>
+                        {isCollapsed ? (
+                          <ChevronRight className='w-4 h-4 text-gray-400' />
+                        ) : (
+                          <ChevronDown className='w-4 h-4 text-gray-400' />
+                        )}
+                        <span className='font-semibold text-gray-800 dark:text-white text-sm'>
+                          {formatDiaGrupo(dateKey)}
+                        </span>
+                        <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
+                          {items.length} pallet{items.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                      <div className='flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400'>
+                        <span>{dayCajas.toLocaleString()} cajas</span>
+                        <span className='font-semibold text-blue-600 dark:text-blue-400'>
+                          {dayPeso.toLocaleString("es-MX", {
+                            minimumFractionDigits: 0,
+                          })}{" "}
+                          kg
+                        </span>
+                      </div>
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {!isCollapsed && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className='overflow-hidden'
+                        >
+                          <div className='overflow-x-auto'>
+                            <table className='w-full text-sm'>
+                              <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
+                                <tr>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Folio
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Productor
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Variedad
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Pallet
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Presentación
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Etiqueta
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Lote PT
+                                  </th>
+                                  <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Cajas
+                                  </th>
+                                  <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Peso (kg)
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Estado
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Acciones
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                                {items.map((p) => {
+                                  const sc =
+                                    statusConfig[p.status] ||
+                                    statusConfig.empacado;
+                                  const folio =
+                                    p.proceso?.folioProceso ||
+                                    p.folioProduccion;
+                                  const productor = p.proceso?.productor
+                                    ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+                                    : "—";
+                                  const hasDetalles =
+                                    p.detalles && p.detalles.length > 1;
+                                  const isExpanded = expandedRows.has(p.id);
+                                  return (
+                                    <React.Fragment key={p.id}>
+                                      <tr
+                                        className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasDetalles ? "cursor-pointer" : ""}`}
+                                        onClick={
+                                          hasDetalles
+                                            ? () => toggleRowExpand(p.id)
+                                            : undefined
+                                        }
+                                      >
+                                        <td className='px-3 py-2.5 font-mono text-xs font-medium text-blue-600 dark:text-blue-400'>
+                                          <div className='flex items-center gap-1'>
+                                            {hasDetalles && (
+                                              <ChevronDown
+                                                className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                              />
+                                            )}
+                                            {folio}
+                                          </div>
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {productor}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {p.variedad?.nombre || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          <div className='flex items-center gap-1.5'>
+                                            <span>{p.numeroPallet || "—"}</span>
+                                            {p.isCola && (
+                                              <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                                <AlertTriangle className='w-3 h-3' />
+                                                Cola
+                                              </span>
+                                            )}
+                                            {p.isMixto && (
+                                              <span className='inline-flex items-center px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs font-medium'>
+                                                Mixto
+                                              </span>
+                                            )}
+                                            {hasDetalles && (
+                                              <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
+                                                {p.detalles.length} entradas
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {p.presentacion ||
+                                            p.tipoEmpaque ||
+                                            "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {p.etiqueta || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {p.loteProductoTerminado || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
+                                          {p.totalCajas}
+                                          {p.cajasObjetivo > 0 && (
+                                            <span className='text-xs text-gray-400 ml-1'>
+                                              / {p.cajasObjetivo}
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
                                           {parseFloat(
-                                            d.pesoNetoKg || 0,
+                                            p.pesoNetoKg || 0,
                                           ).toLocaleString("es-MX", {
                                             minimumFractionDigits: 1,
                                           })}
-                                        </span>
-                                      </React.Fragment>
-                                    ))}
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+                                        </td>
+                                        <td className='px-3 py-2.5 text-center'>
+                                          <span
+                                            className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                                          >
+                                            {sc.label}
+                                          </span>
+                                        </td>
+                                        <td className='px-3 py-2.5'>
+                                          <div className='flex items-center justify-center gap-1'>
+                                            {p.isCola && (
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenCompletarCola(p);
+                                                }}
+                                                className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
+                                                title='Completar cola'
+                                              >
+                                                <ListPlus className='w-4 h-4' />
+                                              </button>
+                                            )}
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleEdit(p);
+                                              }}
+                                              className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
+                                              title='Editar'
+                                            >
+                                              <Edit className='w-4 h-4' />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDelete(p);
+                                              }}
+                                              className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                              title='Eliminar'
+                                            >
+                                              <Trash2 className='w-4 h-4' />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                      {hasDetalles && isExpanded && (
+                                        <tr>
+                                          <td
+                                            colSpan={11}
+                                            className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
+                                          >
+                                            <div className='space-y-1'>
+                                              <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1'>
+                                                Detalle de entradas
+                                              </p>
+                                              <div className='grid grid-cols-[auto_1fr_1fr_auto_auto] gap-x-4 gap-y-1 text-xs'>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  #
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Proceso
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Productor / Lote
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                                  Cajas
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                                  Peso (kg)
+                                                </span>
+                                                {p.detalles.map((d) => (
+                                                  <React.Fragment key={d.id}>
+                                                    <span className='text-gray-600 dark:text-gray-400'>
+                                                      {d.numeroEntrada}
+                                                    </span>
+                                                    <span className='font-mono text-blue-600 dark:text-blue-400'>
+                                                      {d.proceso
+                                                        ?.folioProceso || "—"}
+                                                    </span>
+                                                    <span className='text-gray-700 dark:text-gray-300'>
+                                                      {d.proceso?.productor
+                                                        ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
+                                                        : "—"}
+                                                      {d.proceso?.lote
+                                                        ?.nombre &&
+                                                        ` · ${d.proceso.lote.nombre}`}
+                                                    </span>
+                                                    <span className='text-right font-medium text-gray-900 dark:text-white'>
+                                                      {d.totalCajas}
+                                                    </span>
+                                                    <span className='text-right text-gray-700 dark:text-gray-300'>
+                                                      {parseFloat(
+                                                        d.pesoNetoKg || 0,
+                                                      ).toLocaleString(
+                                                        "es-MX",
+                                                        {
+                                                          minimumFractionDigits: 1,
+                                                        },
+                                                      )}
+                                                    </span>
+                                                  </React.Fragment>
+                                                ))}
+                                              </div>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      )}
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </Card>
+                );
+              })}
+            </div>
           )}
         </>
       )}

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
   Edit,
@@ -8,6 +8,8 @@ import {
   Search,
   X,
   Calendar,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { useVentaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useEntidadesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
@@ -296,6 +298,10 @@ export function VentaRezagaEmpaqueView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
+  const [collapsedDays, setCollapsedDays] = useState({});
+
+  const toggleDay = (key) =>
+    setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const handleCreate = () => {
     setSelected(null);
@@ -332,6 +338,47 @@ export function VentaRezagaEmpaqueView() {
     (a, v) => a + (parseFloat(v.montoTotal) || 0),
     0,
   );
+
+  const groupedByDay = useMemo(() => {
+    const groups = {};
+    filtered.forEach((v) => {
+      const key = v.fechaVenta
+        ? String(v.fechaVenta).split("T")[0]
+        : "sin-fecha";
+      (groups[key] ||= []).push(v);
+    });
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const formatDiaGrupo = (key) => {
+    if (key === "sin-fecha") return "Sin fecha";
+    const [y, m, d] = key.split("-");
+    const dias = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+    const meses = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+    const date = new Date(+y, +m - 1, +d);
+    return `${dias[date.getDay()]} ${+d} ${meses[+m - 1]} ${y}`;
+  };
 
   if (!temporadaActiva)
     return (
@@ -397,104 +444,152 @@ export function VentaRezagaEmpaqueView() {
           </p>
         </Card>
       ) : (
-        <Card className='overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Folio
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Comprador
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Fecha
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Peso (kg)
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Precio/kg
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Monto Total
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                    Estado
-                  </th>
-                  <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {filtered.map((v) => {
-                  const sc = statusConfig[v.status] || statusConfig.pendiente;
-                  return (
-                    <tr
-                      key={v.id}
-                      className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+        <div className='space-y-3'>
+          {groupedByDay.map(([dateKey, items]) => {
+            const isCollapsed = collapsedDays[dateKey];
+            const dayMonto = items.reduce(
+              (a, v) => a + (parseFloat(v.montoTotal) || 0),
+              0,
+            );
+            return (
+              <Card key={dateKey} className='overflow-hidden'>
+                <button
+                  onClick={() => toggleDay(dateKey)}
+                  className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'
+                >
+                  <div className='flex items-center gap-3'>
+                    {isCollapsed ? (
+                      <ChevronRight className='w-4 h-4 text-gray-400' />
+                    ) : (
+                      <ChevronDown className='w-4 h-4 text-gray-400' />
+                    )}
+                    <span className='font-semibold text-gray-800 dark:text-white text-sm'>
+                      {formatDiaGrupo(dateKey)}
+                    </span>
+                    <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
+                      {items.length} venta{items.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <div className='text-xs font-semibold text-rose-600 dark:text-rose-400'>
+                    $
+                    {dayMonto.toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className='overflow-hidden'
                     >
-                      <td className='px-4 py-3 font-mono text-sm font-medium text-rose-600 dark:text-rose-400'>
-                        {v.folioVenta}
-                      </td>
-                      <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                        {v.comprador}
-                      </td>
-                      <td className='px-4 py-3 text-gray-900 dark:text-white'>
-                        {v.fechaVenta
-                          ? String(v.fechaVenta).split("T")[0]
-                          : "—"}
-                      </td>
-                      <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                        {parseFloat(v.totalPesoKg || 0).toLocaleString(
-                          "es-MX",
-                          { minimumFractionDigits: 1 },
-                        )}
-                      </td>
-                      <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                        $
-                        {parseFloat(v.precioKg || 0).toLocaleString("es-MX", {
-                          minimumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                        $
-                        {parseFloat(v.montoTotal || 0).toLocaleString("es-MX", {
-                          minimumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                        >
-                          {sc.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-right'>
-                        <div className='flex items-center justify-end gap-1'>
-                          <button
-                            onClick={() => handleEdit(v)}
-                            className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(v)}
-                            className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                      <div className='overflow-x-auto'>
+                        <table className='w-full text-sm'>
+                          <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
+                            <tr>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Folio
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Comprador
+                              </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Peso (kg)
+                              </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Precio/kg
+                              </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Monto Total
+                              </th>
+                              <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Estado
+                              </th>
+                              <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Acciones
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                            {items.map((v) => {
+                              const sc =
+                                statusConfig[v.status] ||
+                                statusConfig.pendiente;
+                              return (
+                                <tr
+                                  key={v.id}
+                                  className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                                >
+                                  <td className='px-3 py-2.5 font-mono text-xs font-medium text-rose-600 dark:text-rose-400'>
+                                    {v.folioVenta}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-900 dark:text-white'>
+                                    {v.comprador}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                                    {parseFloat(
+                                      v.totalPesoKg || 0,
+                                    ).toLocaleString("es-MX", {
+                                      minimumFractionDigits: 1,
+                                    })}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                                    $
+                                    {parseFloat(v.precioKg || 0).toLocaleString(
+                                      "es-MX",
+                                      { minimumFractionDigits: 2 },
+                                    )}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
+                                    $
+                                    {parseFloat(
+                                      v.montoTotal || 0,
+                                    ).toLocaleString("es-MX", {
+                                      minimumFractionDigits: 2,
+                                    })}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-center'>
+                                    <span
+                                      className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                                    >
+                                      {sc.label}
+                                    </span>
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    <div className='flex items-center justify-center gap-1'>
+                                      <button
+                                        onClick={() => handleEdit(v)}
+                                        className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600'
+                                        title='Editar'
+                                      >
+                                        <Edit className='w-4 h-4' />
+                                      </button>
+                                      <button
+                                        onClick={() => handleDelete(v)}
+                                        className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                        title='Eliminar'
+                                      >
+                                        <Trash2 className='w-4 h-4' />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Card>
+            );
+          })}
+        </div>
       )}
 
       <VentaRezagaFormModal

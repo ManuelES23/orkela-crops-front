@@ -1,0 +1,184 @@
+import { useState, useCallback, useEffect } from "react";
+import { fetchAPI } from "../../../../services/api";
+
+const API_BASE = "/splendidfarms/operacion-agricola/empaque/lavado";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "empaque",
+  "X-Submodule-Slug": "lavado",
+};
+
+export const useLavadoEmpaque = (temporadaId, entityId) => {
+  const [pendientes, setPendientes] = useState([]);
+  const [pipeline, setPipeline] = useState({
+    lavando: [],
+    lavado: [],
+    hidrotermico: [],
+    enfriando: [],
+    listoProduccion: [],
+  });
+  const [usaHidrotermico, setUsaHidrotermico] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const fetchPendientes = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/pendientes?${params}`, {
+        headers: contextHeaders,
+      });
+      setPendientes(data.data || []);
+    } catch (err) {
+      console.error("Error cargando pendientes lavado:", err);
+      setPendientes([]);
+    }
+  }, [temporadaId, entityId]);
+
+  const fetchPipeline = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/pipeline?${params}`, {
+        headers: contextHeaders,
+      });
+      setPipeline(data.data || {});
+      setUsaHidrotermico(data.usaHidrotermico || false);
+    } catch (err) {
+      console.error("Error cargando pipeline lavado:", err);
+      setPipeline({
+        lavando: [],
+        lavado: [],
+        hidrotermico: [],
+        enfriando: [],
+        listoProduccion: [],
+      });
+    }
+  }, [temporadaId, entityId]);
+
+  const fetchAll = useCallback(async () => {
+    if (!temporadaId) return;
+    setLoading(true);
+    try {
+      await Promise.all([fetchPendientes(), fetchPipeline()]);
+    } finally {
+      setLoading(false);
+    }
+  }, [temporadaId, fetchPendientes, fetchPipeline]);
+
+  const moverALavado = useCallback(
+    async (recepcionId, cantidad) => {
+      const data = await fetchAPI(`${API_BASE}/mover-a-lavado`, {
+        method: "POST",
+        body: JSON.stringify({ temporadaId, recepcionId, cantidad }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchAll();
+      return data;
+    },
+    [temporadaId, fetchAll],
+  );
+
+  const completarLavado = useCallback(
+    async (id, rezagaData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/completar-lavado`, {
+        method: "POST",
+        body: rezagaData ? JSON.stringify(rezagaData) : undefined,
+        headers: rezagaData
+          ? { ...contextHeaders, "Content-Type": "application/json" }
+          : contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  const iniciarHidrotermico = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/iniciar-hidrotermico`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  const completarHidrotermico = useCallback(
+    async (id, rezagaData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/completar-hidrotermico`, {
+        method: "POST",
+        body: rezagaData ? JSON.stringify(rezagaData) : undefined,
+        headers: rezagaData
+          ? { ...contextHeaders, "Content-Type": "application/json" }
+          : contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  const completarEnfriamiento = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/completar-enfriamiento`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  const registrarRezaga = useCallback(
+    async (id, rezagaData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/rezaga`, {
+        method: "POST",
+        body: JSON.stringify(rezagaData),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  const devolverAPiso = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/devolver-piso`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
+
+  return {
+    pendientes,
+    pipeline,
+    usaHidrotermico,
+    loading,
+    fetchAll,
+    fetchPendientes,
+    fetchPipeline,
+    moverALavado,
+    completarLavado,
+    iniciarHidrotermico,
+    completarHidrotermico,
+    completarEnfriamiento,
+    registrarRezaga,
+    devolverAPiso,
+  };
+};

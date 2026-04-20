@@ -367,6 +367,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ProcesoEmpaqueView }),
     ),
   ),
+  "splendidfarms/operacion-agricola/empaque/lavado": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/lavado").then(
+      (module) => ({ default: module.LavadoEmpaqueView }),
+    ),
+  ),
   "splendidfarms/operacion-agricola/empaque/produccion": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/empaque/produccion").then(
       (module) => ({ default: module.ProduccionEmpaqueView }),

@@ -55,12 +55,17 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
     }
   }, [temporadaId, fetchPiso, fetchProcesos]);
 
-  // Move from piso (recepcion) to procesando
+  // Move from piso to procesando
+  // Direct flow: moverAProceso(recepcionId, cantidad)
+  // From lavado: moverAProceso(null, null, procesoId)
   const moverAProceso = useCallback(
-    async (recepcionId, cantidad) => {
+    async (recepcionId, cantidad, procesoId) => {
+      const body = procesoId
+        ? { procesoId }
+        : { temporadaId, recepcionId, cantidad };
       const data = await fetchAPI(API_BASE, {
         method: "POST",
-        body: JSON.stringify({ temporadaId, recepcionId, cantidad }),
+        body: JSON.stringify(body),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchAll();
@@ -84,11 +89,39 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
 
   // Close a procesando folio
   const cerrarProceso = useCallback(
-    async (id, cantidadCuartoFrio, cantidadFresco) => {
+    async (id, cantidadCuartoFrio, cantidadFresco, rezagaData) => {
+      const body = { cantidadCuartoFrio, cantidadFresco };
+      if (rezagaData) Object.assign(body, rezagaData);
       const data = await fetchAPI(`${API_BASE}/${id}/cerrar`, {
         method: "POST",
-        body: JSON.stringify({ cantidadCuartoFrio, cantidadFresco }),
+        body: JSON.stringify(body),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  // Reopen a closed (procesado) folio
+  const reabrirProceso = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/reabrir`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
+  // Delete a consumed (procesado) folio — requires delete_procesado permission
+  const eliminarConsumido = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/eliminar-consumido`, {
+        method: "DELETE",
+        headers: contextHeaders,
       });
       await fetchAll();
       return data;
@@ -110,5 +143,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
     moverAProceso,
     devolverAPiso,
     cerrarProceso,
+    reabrirProceso,
+    eliminarConsumido,
   };
 };

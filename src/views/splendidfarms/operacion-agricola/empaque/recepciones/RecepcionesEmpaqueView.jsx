@@ -553,7 +553,9 @@ const RecepcionFormModal = ({
                         Variedad
                       </span>
                       <p className='font-medium text-gray-800 dark:text-white'>
-                        {selectedSalida.etapa?.variedad?.nombre || "—"}
+                        {selectedSalida.etapa?.variedad?.nombre ||
+                          selectedSalida.variedad?.nombre ||
+                          "—"}
                       </p>
                     </div>
                     <div>
@@ -1001,7 +1003,7 @@ const RecepcionFormModal = ({
                   className='w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600'
                 />
                 <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                  Clave WE y Lote de Origen
+                  Clave Web y Lote de Origen
                 </span>
               </label>
             </div>
@@ -1049,7 +1051,7 @@ const RecepcionFormModal = ({
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Clave WE
+                    Clave Web
                   </label>
                   <input
                     type='text'
@@ -1058,7 +1060,7 @@ const RecepcionFormModal = ({
                       setFormData({ ...formData, claveWe: e.target.value })
                     }
                     className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
-                    placeholder='Clave WE'
+                    placeholder='Clave Web'
                     maxLength={100}
                   />
                 </div>
@@ -1238,7 +1240,9 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
             <div>
               <span className='text-gray-500 dark:text-gray-400'>Variedad</span>
               <p className='font-medium text-gray-800 dark:text-white'>
-                {recepcion.etapa?.variedad?.nombre || "—"}
+                {recepcion.etapa?.variedad?.nombre ||
+                  recepcion.salidaCampo?.variedad?.nombre ||
+                  "—"}
               </p>
             </div>
             <div>
@@ -1312,7 +1316,7 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
             {recepcion.claveWe && (
               <div>
                 <span className='text-gray-500 dark:text-gray-400'>
-                  Clave WE
+                  Clave Web
                 </span>
                 <p className='font-medium text-gray-800 dark:text-white'>
                   {recepcion.claveWe}
@@ -1484,7 +1488,8 @@ export function RecepcionesEmpaqueView() {
           String(r.lote.id),
           r.lote.nombre || `Lote ${r.lote.numeroLote}`,
         );
-      const varName = r.etapa?.variedad?.nombre || r.lote?.variedad?.nombre;
+      const varName =
+        r.etapa?.variedad?.nombre || r.salidaCampo?.variedad?.nombre;
       if (varName) vars.set(varName, varName);
     });
     return {
@@ -1524,7 +1529,7 @@ export function RecepcionesEmpaqueView() {
       if (filterLote && String(r.lote?.id) !== filterLote) return false;
       if (filterVariedad) {
         const varName =
-          r.etapa?.variedad?.nombre || r.lote?.variedad?.nombre || "";
+          r.etapa?.variedad?.nombre || r.salidaCampo?.variedad?.nombre || "";
         if (varName !== filterVariedad) return false;
       }
       if (filterStatus && r.status !== filterStatus) return false;
@@ -1901,6 +1906,9 @@ export function RecepcionesEmpaqueView() {
                                 Lote
                               </th>
                               <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Variedad
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Tipo Carga
                               </th>
                               <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
@@ -1943,6 +1951,11 @@ export function RecepcionesEmpaqueView() {
                                       (r.lote?.numeroLote
                                         ? `N° ${r.lote.numeroLote}`
                                         : "—")}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300'>
+                                    {r.etapa?.variedad?.nombre ||
+                                      r.salidaCampo?.variedad?.nombre ||
+                                      "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300'>
                                     {r.tipoCarga?.nombre || "—"}

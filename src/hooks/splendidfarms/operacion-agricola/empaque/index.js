@@ -1,5 +1,6 @@
 export { useRecepcionesEmpaque } from "./useRecepcionesEmpaque";
 export { useProcesoEmpaque } from "./useProcesoEmpaque";
+export { useLavadoEmpaque } from "./useLavadoEmpaque";
 export { useProduccionEmpaque } from "./useProduccionEmpaque";
 export { useRezagaEmpaque } from "./useRezagaEmpaque";
 export { useEmbarquesEmpaque } from "./useEmbarquesEmpaque";

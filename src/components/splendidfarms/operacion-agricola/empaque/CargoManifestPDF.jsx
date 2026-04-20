@@ -416,15 +416,51 @@ const groupByPosicion = (detalles) => {
   (detalles || []).forEach((det, idx) => {
     const pos = det.posicionCarga ?? det.posicion_carga ?? idx + 1;
     if (!groups[pos]) groups[pos] = [];
-    groups[pos].push(det);
+    // If pallet is cola with multiple sub-entries, expand them
+    const prodDetalles = det.produccion?.detalles;
+    if (prodDetalles && prodDetalles.length > 1) {
+      prodDetalles.forEach((sub, si) => {
+        groups[pos].push({
+          ...det,
+          cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
+          pesoKg: sub.pesoNetoKg ?? sub.peso_neto_kg ?? det.pesoKg,
+          calibre: sub.calibre || det.calibre,
+          marca: sub.marca || det.marca,
+          presentacion: sub.presentacion || det.presentacion,
+          etiqueta: sub.etiqueta || det.etiqueta,
+          numeroPallet: si === 0 ? det.numeroPallet : "",
+          _subEntry: true,
+          _subIndex: si,
+          _subTotal: prodDetalles.length,
+        });
+      });
+    } else {
+      groups[pos].push(det);
+    }
   });
   return Object.entries(groups).sort(([a], [b]) => Number(a) - Number(b));
 };
 
 const buildSummary = (detalles) => {
+  // Expand cola pallets for accurate summary
+  const expanded = [];
+  (detalles || []).forEach((det) => {
+    const prodDetalles = det.produccion?.detalles;
+    if (prodDetalles && prodDetalles.length > 1) {
+      prodDetalles.forEach((sub) => {
+        expanded.push({
+          ...det,
+          cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
+          calibre: sub.calibre || det.calibre,
+        });
+      });
+    } else {
+      expanded.push(det);
+    }
+  });
   const byKey = (key) => {
     const map = {};
-    (detalles || []).forEach((d) => {
+    expanded.forEach((d) => {
       const k = d[key] || "—";
       if (!map[k]) map[k] = 0;
       map[k] += Number(d.cajas) || 0;
@@ -435,7 +471,7 @@ const buildSummary = (detalles) => {
     variedad: byKey("variedad"),
     calibre: byKey("calibre"),
     productor: byKey("productor"),
-    lote: byKey("lote"),
+    lote: byKey("loteProductoTerminado"),
   };
 };
 
