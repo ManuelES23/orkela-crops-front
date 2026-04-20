@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { useParams } from "react-router-dom";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
+import { useEmpaqueOA } from "../../contexts/EmpaqueOAContext";
 import { useWorkspaceNavigation } from "../../hooks/workspace";
 import { LoadingScreen, DynamicIcon } from "../sistema";
 import { motion } from "framer-motion";
@@ -463,6 +464,15 @@ const ModuleLoader = () => {
     getFilteredSubmodulesForModule,
     workspace,
   } = useWorkspace();
+  const { empaqueActivo } = useEmpaqueOA();
+
+  const tieneHidrotermico =
+    empaqueActivo?.usaHidrotermico === true ||
+    empaqueActivo?.usa_hidrotermico === true ||
+    empaqueActivo?.usaHidrotermico === 1 ||
+    empaqueActivo?.usa_hidrotermico === 1 ||
+    empaqueActivo?.usaHidrotermico === "1" ||
+    empaqueActivo?.usa_hidrotermico === "1";
 
   // Obtener parámetros de la URL para rutas con IDs específicos
   const { temporadaId } = useParams();
@@ -493,6 +503,21 @@ const ModuleLoader = () => {
 
   // Si hay submódulo seleccionado
   if (submodule) {
+    if (moduleSlug === "empaque" && submoduleSlug === "lavado" && !tieneHidrotermico) {
+      return (
+        <div className='container mx-auto px-4 md:px-6 py-6'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 text-center'>
+            <h2 className='text-xl font-bold text-gray-900 dark:text-white mb-2'>
+              Acceso no disponible
+            </h2>
+            <p className='text-gray-600 dark:text-gray-400'>
+              El submódulo Lavado solo está disponible para empaques con hidrotérmico habilitado.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     const submoduleKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}/${submoduleSlug}`;
 
     // Verificar si hay implementación personalizada

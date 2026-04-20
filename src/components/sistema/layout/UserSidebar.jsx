@@ -35,10 +35,18 @@ const UserSidebar = ({
   const location = useLocation();
   const { empaqueActivo } = useEmpaqueOA();
 
+  const tieneHidrotermico =
+    empaqueActivo?.usaHidrotermico === true ||
+    empaqueActivo?.usa_hidrotermico === true ||
+    empaqueActivo?.usaHidrotermico === 1 ||
+    empaqueActivo?.usa_hidrotermico === 1 ||
+    empaqueActivo?.usaHidrotermico === "1" ||
+    empaqueActivo?.usa_hidrotermico === "1";
+
   // Filter lavado submodule based on entity usa_hidrotermico config
   const getSubmodules = (module) => {
     const subs = getFilteredSubmodulesForModule(module);
-    if (module.slug === "empaque" && !empaqueActivo?.usaHidrotermico) {
+    if (module.slug === "empaque" && !tieneHidrotermico) {
       return subs.filter((s) => s.slug !== "lavado");
     }
     return subs;
