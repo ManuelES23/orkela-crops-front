@@ -503,7 +503,11 @@ const ModuleLoader = () => {
 
   // Si hay submódulo seleccionado
   if (submodule) {
-    if (moduleSlug === "empaque" && submoduleSlug === "lavado" && !tieneHidrotermico) {
+    if (
+      moduleSlug === "empaque" &&
+      submoduleSlug === "lavado" &&
+      !tieneHidrotermico
+    ) {
       return (
         <div className='container mx-auto px-4 md:px-6 py-6'>
           <div className='bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 text-center'>
@@ -511,7 +515,8 @@ const ModuleLoader = () => {
               Acceso no disponible
             </h2>
             <p className='text-gray-600 dark:text-gray-400'>
-              El submódulo Lavado solo está disponible para empaques con hidrotérmico habilitado.
+              El submódulo Lavado solo está disponible para empaques con
+              hidrotérmico habilitado.
             </p>
           </div>
         </div>
