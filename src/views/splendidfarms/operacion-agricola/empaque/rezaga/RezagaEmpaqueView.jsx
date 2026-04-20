@@ -535,6 +535,8 @@ export function RezagaEmpaqueView() {
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendientesExpanded, setPendientesExpanded] = useState(true);
+  const [activeTab, setActiveTab] = useState("pendientes");
+  const [pendientesLocal, setPendientesLocal] = useState([]);
 
   useEffect(() => {
     if (temporadaActiva?.id) {
@@ -552,6 +554,10 @@ export function RezagaEmpaqueView() {
       fetchPendientes();
     }
   }, [temporadaActiva?.id, empaqueActivo?.id, fetchPendientes]);
+
+  useEffect(() => {
+    setPendientesLocal(pendientes);
+  }, [pendientes]);
 
   const handleAddRezaga = useCallback(
     async (data) => {
@@ -602,7 +608,15 @@ export function RezagaEmpaqueView() {
           fecha: new Date().toISOString().split("T")[0],
         });
         alert.success("Rezaga registrada");
-        fetchPendientes();
+        setPendientesLocal((prev) =>
+          prev.filter(
+            (p) =>
+              !(
+                p.id === data.procesoId &&
+                p.rezagaPendienteTipo === data.tipoRezaga
+              ),
+          ),
+        );
         fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
       } catch {
@@ -613,7 +627,6 @@ export function RezagaEmpaqueView() {
     },
     [
       createRezaga,
-      fetchPendientes,
       fetchProcesosDelDia,
       fechaSeleccionada,
       fetchRezagas,
@@ -748,8 +761,39 @@ export function RezagaEmpaqueView() {
         </div>
       </Card>
 
+      {/* Tabs */}
+      <div className='flex gap-1 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl max-w-md'>
+        <button
+          onClick={() => setActiveTab("pendientes")}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "pendientes"
+              ? "bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-300 shadow-sm"
+              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          }`}
+        >
+          <AlertTriangle className='w-4 h-4' />
+          Pendientes
+          {pendientesLocal.length > 0 && (
+            <span className='px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-bold'>
+              {pendientesLocal.length}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab("registradas")}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "registradas"
+              ? "bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-300 shadow-sm"
+              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          }`}
+        >
+          <Trash className='w-4 h-4' />
+          Registradas
+        </button>
+      </div>
+
       {/* Pendientes de rezaga */}
-      {pendientes.length > 0 && (
+      {activeTab === "pendientes" && pendientesLocal.length > 0 && (
         <Card className='overflow-hidden'>
           <button
             type='button'
@@ -768,7 +812,7 @@ export function RezagaEmpaqueView() {
               </span>
             </div>
             <span className='px-2.5 py-0.5 rounded-full bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 text-sm font-bold'>
-              {pendientes.length}
+              {pendientesLocal.length}
             </span>
           </button>
 
@@ -810,7 +854,7 @@ export function RezagaEmpaqueView() {
                           </tr>
                         </thead>
                         <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
-                          {pendientes.map((p) => {
+                          {pendientesLocal.map((p) => {
                             const tc =
                               tipoRezagaConfig[p.rezagaPendienteTipo] ||
                               tipoRezagaConfig.produccion;
@@ -837,10 +881,19 @@ export function RezagaEmpaqueView() {
         </Card>
       )}
 
+      {activeTab === "pendientes" && !loadingPendientes && pendientesLocal.length === 0 && (
+        <Card className='p-12 text-center'>
+          <AlertTriangle className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+          <p className='text-gray-500 dark:text-gray-400'>
+            No hay pendientes por capturar
+          </p>
+        </Card>
+      )}
+
       {/* Procesos list */}
-      {loadingProcesos ? (
+      {activeTab === "registradas" && loadingProcesos ? (
         <LoadingScreen message='Cargando folios...' />
-      ) : filteredProcesos.length === 0 ? (
+      ) : activeTab === "registradas" && filteredProcesos.length === 0 ? (
         <Card className='p-12 text-center'>
           <Trash className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
           <p className='text-gray-500 dark:text-gray-400'>
@@ -849,7 +902,7 @@ export function RezagaEmpaqueView() {
               : "No hay folios con rezaga registrada"}
           </p>
         </Card>
-      ) : (
+      ) : activeTab === "registradas" ? (
         <div className='space-y-3'>
           {filteredProcesos.map((p) => (
             <motion.div
@@ -866,7 +919,7 @@ export function RezagaEmpaqueView() {
             </motion.div>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
