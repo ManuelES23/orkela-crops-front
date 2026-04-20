@@ -625,13 +625,7 @@ export function RezagaEmpaqueView() {
         setSaving(false);
       }
     },
-    [
-      createRezaga,
-      fetchProcesosDelDia,
-      fechaSeleccionada,
-      fetchRezagas,
-      alert,
-    ],
+    [createRezaga, fetchProcesosDelDia, fechaSeleccionada, fetchRezagas, alert],
   );
 
   const filteredProcesos = procesosDelDia.filter((p) => {
@@ -881,14 +875,16 @@ export function RezagaEmpaqueView() {
         </Card>
       )}
 
-      {activeTab === "pendientes" && !loadingPendientes && pendientesLocal.length === 0 && (
-        <Card className='p-12 text-center'>
-          <AlertTriangle className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
-          <p className='text-gray-500 dark:text-gray-400'>
-            No hay pendientes por capturar
-          </p>
-        </Card>
-      )}
+      {activeTab === "pendientes" &&
+        !loadingPendientes &&
+        pendientesLocal.length === 0 && (
+          <Card className='p-12 text-center'>
+            <AlertTriangle className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay pendientes por capturar
+            </p>
+          </Card>
+        )}
 
       {/* Procesos list */}
       {activeTab === "registradas" && loadingProcesos ? (
