@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Droplets,
@@ -92,6 +92,54 @@ const SECTIONS = [
     badgeText: "text-emerald-800 dark:text-emerald-200",
   },
 ];
+
+const getVariedadNombre = (item) =>
+  item?.etapa?.variedad?.nombre ||
+  item?.etapa?.variedad?.name ||
+  item?.recepcion?.salidaCampo?.variedad?.nombre ||
+  item?.recepcion?.salida_campo?.variedad?.nombre ||
+  item?.salidaCampo?.variedad?.nombre ||
+  item?.variedad?.nombre ||
+  item?.variedadNombre ||
+  item?.variedad_nombre ||
+  "—";
+
+const consolidarFoliosListoProduccion = (items = []) => {
+  const grouped = new Map();
+
+  items.forEach((item, index) => {
+    const folioRaw = item?.folioProceso || item?.folio || "";
+    const key = String(folioRaw || `sin-folio-${item?.id || index}`)
+      .trim()
+      .toUpperCase();
+
+    const cantidad =
+      parseInt(item?.cantidadEntrada ?? item?.cantidadDisponible ?? 0, 10) || 0;
+    const peso =
+      parseFloat(item?.pesoEntradaKg ?? item?.pesoDisponibleKg ?? 0) || 0;
+
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        ...item,
+        id: `listo-${key}`,
+        cantidadEntrada: cantidad,
+        pesoEntradaKg: peso,
+        registrosAgrupados: 1,
+      });
+      return;
+    }
+
+    const current = grouped.get(key);
+    current.cantidadEntrada += cantidad;
+    current.pesoEntradaKg += peso;
+    current.registrosAgrupados += 1;
+  });
+
+  return Array.from(grouped.values()).map((item) => ({
+    ...item,
+    pesoEntradaKg: Number(item.pesoEntradaKg.toFixed(2)),
+  }));
+};
 
 /* ───── Modal de Rezaga ───── */
 const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
@@ -585,6 +633,7 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   const [saving, setSaving] = useState(false);
 
   const disponible = recepcion?.cantidadDisponible || 0;
+  const variedad = getVariedadNombre(recepcion);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -641,6 +690,12 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
             </div>
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>
+                Variedad:
+              </span>
+              <span className='text-gray-800 dark:text-white'>{variedad}</span>
+            </div>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
                 Disponible:
               </span>
               <span className='font-bold text-blue-700 dark:text-blue-300'>
@@ -656,18 +711,27 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
             >
               Cantidad a lavar *
             </label>
-            <input
-              id='cantidadLavado'
-              type='number'
-              min='1'
-              max={disponible}
-              value={cantidad}
-              onChange={(e) => setCantidad(e.target.value)}
-              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-              placeholder={`Máx: ${disponible}`}
-              required
-              autoFocus
-            />
+            <div className='flex items-center gap-2'>
+              <input
+                id='cantidadLavado'
+                type='number'
+                min='1'
+                max={disponible}
+                value={cantidad}
+                onChange={(e) => setCantidad(e.target.value)}
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder={`Máx: ${disponible}`}
+                required
+                autoFocus
+              />
+              <button
+                type='button'
+                onClick={() => setCantidad(String(disponible))}
+                className='px-3 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 whitespace-nowrap'
+              >
+                Agregar todo
+              </button>
+            </div>
           </div>
 
           <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
@@ -709,10 +773,7 @@ const FolioRow = ({
   const productor = item.productor
     ? `${item.productor.nombre} ${item.productor.apellido || ""}`.trim()
     : "—";
-  const variedad =
-    item.etapa?.variedad?.nombre ||
-    item.recepcion?.salidaCampo?.variedad?.nombre ||
-    "—";
+  const variedad = getVariedadNombre(item);
   const lote = item.lote
     ? `${item.lote.nombre || ""} ${item.lote.numeroLote || ""}`.trim()
     : "—";
@@ -731,7 +792,14 @@ const FolioRow = ({
   return (
     <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
       <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
-        {folio}
+        <div>
+          <div>{folio}</div>
+          {sectionKey === "listoProduccion" && item.registrosAgrupados > 1 && (
+            <div className='text-[11px] font-normal text-emerald-600 dark:text-emerald-400'>
+              {item.registrosAgrupados} registros agrupados
+            </div>
+          )}
+        </div>
       </td>
       <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
         {productor}
@@ -892,12 +960,18 @@ const LavadoEmpaqueView = () => {
     [],
   );
 
+  const listoProduccionConsolidado = useMemo(
+    () => consolidarFoliosListoProduccion(pipeline.listoProduccion || []),
+    [pipeline.listoProduccion],
+  );
+
   const getItems = useCallback(
     (key) => {
       if (key === "pendientes") return pendientes;
+      if (key === "listoProduccion") return listoProduccionConsolidado;
       return pipeline[key] || [];
     },
-    [pendientes, pipeline],
+    [pendientes, pipeline, listoProduccionConsolidado],
   );
 
   /* ─── Handlers ─── */
@@ -1053,7 +1127,7 @@ const LavadoEmpaqueView = () => {
     lavado: (pipeline.lavado || []).length,
     hidrotermico: (pipeline.hidrotermico || []).length,
     enfriando: (pipeline.enfriando || []).length,
-    listoProduccion: (pipeline.listoProduccion || []).length,
+    listoProduccion: listoProduccionConsolidado.length,
   };
 
   const totalPipeline =

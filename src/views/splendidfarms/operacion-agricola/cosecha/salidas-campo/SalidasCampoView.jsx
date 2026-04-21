@@ -107,6 +107,12 @@ const fmtNum = (n, dec = 2) =>
     maximumFractionDigits: dec,
   });
 
+const truncateText = (text, max = 36) => {
+  const value = String(text || "");
+  if (value.length <= max) return value;
+  return `${value.slice(0, max - 1)}…`;
+};
+
 /* ───── Semáforo: cálculo de retraso ───── */
 const getDiasTransito = (fecha) => {
   if (!fecha) return 0;
@@ -670,23 +676,34 @@ const SalidaFormModal = ({
 
             <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
               {/* Tipo de Carga + boton inline */}
-              <div>
+              <div className='min-w-0'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Tipo de Carga <span className='text-red-500'>*</span>
                 </label>
-                <div className='flex gap-1'>
+                <div className='flex items-stretch gap-1 min-w-0'>
                   <select
                     value={formData.tipoCargaId}
                     onChange={(e) =>
                       setFormData({ ...formData, tipoCargaId: e.target.value })
                     }
-                    className='flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
+                    title={
+                      selectedTipoCarga
+                        ? `${selectedTipoCarga.nombre} (${Number(selectedTipoCarga.pesoEstimadoKg).toFixed(0)} kg)`
+                        : "Seleccionar tipo de carga"
+                    }
+                    className='flex-1 min-w-0 w-full px-4 py-2.5 pr-8 truncate border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
                     required
                   >
                     <option value=''>-- Seleccionar --</option>
                     {tiposCarga.map((tc) => (
-                      <option key={tc.id} value={tc.id}>
-                        {tc.nombre} ({Number(tc.pesoEstimadoKg).toFixed(0)} kg)
+                      <option
+                        key={tc.id}
+                        value={tc.id}
+                        title={`${tc.nombre} (${Number(tc.pesoEstimadoKg).toFixed(0)} kg)`}
+                      >
+                        {truncateText(
+                          `${tc.nombre} (${Number(tc.pesoEstimadoKg).toFixed(0)} kg)`,
+                        )}
                       </option>
                     ))}
                   </select>
@@ -702,7 +719,7 @@ const SalidaFormModal = ({
               </div>
 
               {/* Cantidad */}
-              <div>
+              <div className='min-w-0'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Cantidad <span className='text-red-500'>*</span>
                 </label>
@@ -721,7 +738,7 @@ const SalidaFormModal = ({
               </div>
 
               {/* Peso calculado (readonly) */}
-              <div>
+              <div className='min-w-0'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Peso Estimado
                 </label>

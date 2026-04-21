@@ -65,6 +65,21 @@ const getProcesoVariedad = (p) =>
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 
+const getProcesoVariedadId = (p) =>
+  p?.etapa?.variedad?.id || p?.recepcion?.salidaCampo?.variedad?.id || null;
+
+const getRecipeVariedadId = (r) => r?.variedadId || r?.variedad?.id || null;
+
+const getRecipeVariedadNombre = (r) =>
+  r?.variedad?.nombre || r?.variedadNombre || "";
+
+const normalizeText = (value) =>
+  String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
 const formatProcesoLabel = (p) => {
   const productor = p.productor
     ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
@@ -291,15 +306,23 @@ const ProduccionFormModal = ({
     const updates = {
       procesoId,
       entityId: proceso?.entityId || "",
+      recipeId: "",
+      tipoEmpaque: "",
+      marca: "",
+      presentacion: "",
+      etiqueta: "",
+      calibre: "",
     };
     if (!isEditing) {
       updates.loteProductoTerminado = generateLotePT(proceso);
     }
+    setRecipeDetail(null);
+    setSelectedGroups({});
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
   const handleRecipeSelect = async (recipeId) => {
-    const recipe = recetasEmpaque.find(
+    const recipe = recetasFiltradas.find(
       (r) => String(r.id) === String(recipeId),
     );
     setFormData((prev) => ({
@@ -378,6 +401,61 @@ const ProduccionFormModal = ({
 
   const hasGroups = Object.keys(recipeGroups).length > 0;
 
+  const selectedProceso = useMemo(
+    () =>
+      procesosEnProceso.find(
+        (p) => String(p.id) === String(formData.procesoId),
+      ) || null,
+    [procesosEnProceso, formData.procesoId],
+  );
+
+  const recetasFiltradas = useMemo(() => {
+    if (!selectedProceso) return recetasEmpaque;
+
+    const procesoVariedadId = getProcesoVariedadId(selectedProceso);
+    const procesoVariedadNombre = normalizeText(
+      getProcesoVariedad(selectedProceso),
+    );
+
+    return recetasEmpaque.filter((recipe) => {
+      const recipeVariedadId = getRecipeVariedadId(recipe);
+      const recipeVariedadNombre = normalizeText(
+        getRecipeVariedadNombre(recipe),
+      );
+
+      if (procesoVariedadId && recipeVariedadId) {
+        return String(procesoVariedadId) === String(recipeVariedadId);
+      }
+
+      if (procesoVariedadNombre && recipeVariedadNombre) {
+        return procesoVariedadNombre === recipeVariedadNombre;
+      }
+
+      return false;
+    });
+  }, [recetasEmpaque, selectedProceso]);
+
+  useEffect(() => {
+    if (!formData.recipeId) return;
+    const recipeExists = recetasFiltradas.some(
+      (r) => String(r.id) === String(formData.recipeId),
+    );
+    if (recipeExists) return;
+
+    setRecipeDetail(null);
+    setSelectedGroups({});
+    setFormData((prev) => ({
+      ...prev,
+      recipeId: "",
+      tipoEmpaque: "",
+      marca: "",
+      presentacion: "",
+      etiqueta: "",
+      calibre: "",
+      pesoNetoKg: "",
+    }));
+  }, [recetasFiltradas, formData.recipeId]);
+
   // Auto-select default alternatives when recipe loads
   useEffect(() => {
     if (recipeDetail?.items) {
@@ -399,12 +477,28 @@ const ProduccionFormModal = ({
       ? (pesoPieza * parseInt(formData.totalCajas || 0)).toFixed(2)
       : null;
 
+  // Mantener el peso neto sincronizado con el cálculo automático al cambiar cajas.
+  useEffect(() => {
+    setFormData((prev) => {
+      if (pesoEstimado) {
+        if (String(prev.pesoNetoKg || "") === String(pesoEstimado)) return prev;
+        return { ...prev, pesoNetoKg: pesoEstimado };
+      }
+
+      if (!prev.totalCajas && prev.pesoNetoKg) {
+        return { ...prev, pesoNetoKg: "" };
+      }
+
+      return prev;
+    });
+  }, [pesoEstimado]);
+
   const canGoNext = () => {
     switch (step) {
       case 0:
         return !!formData.procesoId;
       case 1:
-        return true;
+        return !!formData.recipeId;
       case 2:
         return true;
       case 3:
@@ -423,9 +517,7 @@ const ProduccionFormModal = ({
 
   const handleNext = () => {
     if (step < 4 && canGoNext()) {
-      if (step === 1 && !formData.recipeId) {
-        setStep(4);
-      } else if (step === 1 && !hasGroups && recipeCalibresList.length === 0) {
+      if (step === 1 && !hasGroups && recipeCalibresList.length === 0) {
         setStep(4);
       } else if (step === 1 && !hasGroups) {
         setStep(3);
@@ -439,9 +531,7 @@ const ProduccionFormModal = ({
 
   const handleBack = () => {
     if (step > 0) {
-      if (step === 4 && !formData.recipeId) {
-        setStep(1);
-      } else if (step === 4 && recipeCalibresList.length === 0 && !hasGroups) {
+      if (step === 4 && recipeCalibresList.length === 0 && !hasGroups) {
         setStep(1);
       } else if (step === 4 && recipeCalibresList.length === 0) {
         setStep(2);
@@ -531,9 +621,8 @@ const ProduccionFormModal = ({
                 const isActive = i === step;
                 const isCompleted = i < step;
                 const isSkipped =
-                  (i === 2 && (!formData.recipeId || !hasGroups)) ||
-                  (i === 3 &&
-                    (!formData.recipeId || recipeCalibresList.length === 0));
+                  (i === 2 && !hasGroups) ||
+                  (i === 3 && recipeCalibresList.length === 0);
                 return (
                   <div
                     key={i}
@@ -791,71 +880,70 @@ const ProduccionFormModal = ({
                     disponibles
                   </p>
                 </div>
-                <button
-                  type='button'
-                  onClick={() => {
-                    handleRecipeSelect("");
-                    setStep(4);
-                  }}
-                  className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
-                    !formData.recipeId
-                      ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
-                      : "border-gray-200 dark:border-gray-600 hover:border-amber-300"
-                  }`}
-                >
-                  <span className='text-sm text-gray-600 dark:text-gray-300'>
-                    Sin receta (captura manual)
-                  </span>
-                </button>
+                {selectedProceso && (
+                  <div className='p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-xs text-amber-800 dark:text-amber-300'>
+                    Mostrando recetas para la variedad:{" "}
+                    <b>
+                      {getProcesoVariedad(selectedProceso) || "Sin variedad"}
+                    </b>
+                  </div>
+                )}
                 {loadingRecipe && (
                   <div className='text-center py-4 text-sm text-gray-400'>
                     Cargando detalle de receta...
                   </div>
                 )}
                 <div className='space-y-2'>
-                  {recetasEmpaque.map((r) => (
-                    <button
-                      key={r.id}
-                      type='button'
-                      onClick={() => handleRecipeSelect(String(r.id))}
-                      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
-                        String(formData.recipeId) === String(r.id)
-                          ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
-                          : "border-gray-200 dark:border-gray-600 hover:border-amber-300 dark:hover:border-amber-700"
-                      }`}
-                    >
-                      <div className='flex items-center justify-between'>
-                        <div>
-                          <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
-                            {r.code}
-                          </span>
-                          <span className='text-sm text-gray-700 dark:text-gray-300 ml-2'>
-                            {r.name}
-                          </span>
-                          {r.variedad && (
-                            <span className='text-xs text-gray-400 ml-2'>
-                              · {r.variedad.nombre}
+                  {recetasFiltradas.length === 0 ? (
+                    <div className='text-center py-6 text-sm text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg'>
+                      No hay recetas activas para la variedad del folio
+                      seleccionado.
+                    </div>
+                  ) : (
+                    recetasFiltradas.map((r) => (
+                      <button
+                        key={r.id}
+                        type='button'
+                        onClick={() => handleRecipeSelect(String(r.id))}
+                        className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${
+                          String(formData.recipeId) === String(r.id)
+                            ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
+                            : "border-gray-200 dark:border-gray-600 hover:border-amber-300 dark:hover:border-amber-700"
+                        }`}
+                      >
+                        <div className='flex items-center justify-between'>
+                          <div>
+                            <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
+                              {r.code}
+                            </span>
+                            <span className='text-sm text-gray-700 dark:text-gray-300 ml-2'>
+                              {r.name}
+                            </span>
+                            {r.variedad && (
+                              <span className='text-xs text-gray-400 ml-2'>
+                                · {r.variedad.nombre}
+                              </span>
+                            )}
+                          </div>
+                          {r.pesoPieza > 0 && (
+                            <span className='text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1'>
+                              <Weight className='w-3 h-3' />
+                              {parseFloat(r.pesoPieza).toLocaleString(
+                                "es-MX",
+                              )}{" "}
+                              kg/caja
                             </span>
                           )}
                         </div>
-                        {r.pesoPieza > 0 && (
-                          <span className='text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1'>
-                            <Weight className='w-3 h-3' />
-                            {parseFloat(r.pesoPieza).toLocaleString(
-                              "es-MX",
-                            )}{" "}
-                            kg/caja
-                          </span>
+                        {r.outputQuantity && (
+                          <p className='text-xs text-gray-400 mt-1'>
+                            {r.outputQuantity}{" "}
+                            {r.outputUnit?.abbreviation || "pzs"}
+                          </p>
                         )}
-                      </div>
-                      {r.outputQuantity && (
-                        <p className='text-xs text-gray-400 mt-1'>
-                          {r.outputQuantity}{" "}
-                          {r.outputUnit?.abbreviation || "pzs"}
-                        </p>
-                      )}
-                    </button>
-                  ))}
+                      </button>
+                    ))
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1259,6 +1347,26 @@ const ProduccionFormModal = ({
                       kg ({pesoPieza} kg × {formData.totalCajas} cajas)
                     </p>
                   )}
+                </div>
+
+                {/* Peso Neto Calculado */}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Peso Neto (kg)
+                  </label>
+                  <input
+                    type='number'
+                    step='0.01'
+                    value={formData.pesoNetoKg || ""}
+                    className={`${inputClass} bg-gray-100 dark:bg-gray-600`}
+                    readOnly
+                    aria-label='Peso neto calculado'
+                    placeholder='Se calcula automáticamente al capturar cajas'
+                  />
+                  <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                    Este valor se actualiza automáticamente cuando cambias el
+                    total de cajas.
+                  </p>
                 </div>
 
                 {/* Lote de Producto Terminado */}

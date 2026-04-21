@@ -2654,6 +2654,22 @@ const EmbarquesEmpaqueView = () => {
   const handleCreate = async (formData) => {
     try {
       await createEmbarque(formData);
+
+      // Solo marcar el pre-embarque como completado cuando el embarque se guarda correctamente.
+      if (preEmbarqueData?.preEmbarqueId) {
+        try {
+          await preEmbarquesHook.completarPreEmbarque(
+            preEmbarqueData.preEmbarqueId,
+          );
+          fetchPreEmbarques();
+        } catch (completeErr) {
+          alert.error(
+            completeErr.message ||
+              "El embarque se guardo, pero no se pudo marcar el pre-embarque como completado",
+          );
+        }
+      }
+
       alert.success("Embarque registrado exitosamente");
     } catch (err) {
       alert.error(err.message || "Error al registrar embarque");
@@ -2739,14 +2755,12 @@ const EmbarquesEmpaqueView = () => {
     try {
       const datos = await preEmbarquesHook.convertirDatos(preEmb.id);
       if (!datos) return;
-      // Mark as completed and open embarque form
-      await preEmbarquesHook.completarPreEmbarque(preEmb.id);
-      fetchPreEmbarques();
-      // Open embarque form with pre-filled pallet data
+
+      // Abrir formulario de embarque con datos precargados; no completar pre-embarque aun.
       setPreEmbarqueData(datos);
       setShowModal(true);
       alert.success(
-        `Pre-embarque ${preEmb.folioPreEmbarque} completado. Ahora completa los datos del embarque.`,
+        `Pre-embarque ${preEmb.folioPreEmbarque} listo. Completa y guarda el embarque para finalizar.`,
       );
     } catch (err) {
       alert.error(err.message || "Error al completar pre-embarque");
