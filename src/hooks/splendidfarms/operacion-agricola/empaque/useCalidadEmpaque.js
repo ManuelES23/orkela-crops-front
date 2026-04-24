@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/calidad";
-const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
+const RECEPCIONES_API = "/splendidfarms/operacion-agricola/empaque/recepciones";
 
 const contextHeaders = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -13,36 +13,40 @@ const contextHeaders = {
 
 export const useCalidadEmpaque = (temporadaId, entityId) => {
   const [evaluaciones, setEvaluaciones] = useState([]);
-  const [procesosEnProceso, setProcesosEnProceso] = useState([]);
+  const [recepciones, setRecepciones] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchEvaluaciones = useCallback(async () => {
-    if (!temporadaId) return;
-    try {
-      const params = new URLSearchParams({ temporada_id: temporadaId });
-      if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
-      });
-      setEvaluaciones(data.data || []);
-    } catch (err) {
-      console.error("Error cargando calidad empaque:", err);
-      setEvaluaciones([]);
-    }
-  }, [temporadaId, entityId]);
+  const fetchEvaluaciones = useCallback(
+    async (tipoEvaluacion = null) => {
+      if (!temporadaId) return;
+      try {
+        const params = new URLSearchParams({ temporada_id: temporadaId });
+        if (entityId) params.append("entity_id", entityId);
+        if (tipoEvaluacion) params.append("tipo_evaluacion", tipoEvaluacion);
+        const data = await fetchAPI(`${API_BASE}?${params}`, {
+          headers: contextHeaders,
+        });
+        setEvaluaciones(data.data || []);
+      } catch (err) {
+        console.error("Error cargando calidad empaque:", err);
+        setEvaluaciones([]);
+      }
+    },
+    [temporadaId, entityId],
+  );
 
-  const fetchProcesosEnProceso = useCallback(async () => {
+  const fetchRecepciones = useCallback(async () => {
     if (!temporadaId) return;
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
+      const data = await fetchAPI(`${RECEPCIONES_API}?${params}`, {
         headers: contextHeaders,
       });
-      setProcesosEnProceso(data.data || []);
+      setRecepciones(data.data || []);
     } catch (err) {
-      console.error("Error cargando procesos en proceso:", err);
-      setProcesosEnProceso([]);
+      console.error("Error cargando recepciones:", err);
+      setRecepciones([]);
     }
   }, [temporadaId, entityId]);
 
@@ -50,23 +54,23 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
     if (!temporadaId) return;
     setLoading(true);
     try {
-      await Promise.all([fetchEvaluaciones(), fetchProcesosEnProceso()]);
+      await Promise.all([fetchEvaluaciones(), fetchRecepciones()]);
     } finally {
       setLoading(false);
     }
-  }, [temporadaId, fetchEvaluaciones, fetchProcesosEnProceso]);
+  }, [temporadaId, fetchEvaluaciones, fetchRecepciones]);
 
   const createEvaluacion = useCallback(
     async (formData) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
-        body: JSON.stringify({ ...formData, temporadaId }),
+        body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchEvaluaciones();
       return data;
     },
-    [temporadaId, fetchEvaluaciones],
+    [temporadaId, entityId, fetchEvaluaciones],
   );
 
   const updateEvaluacion = useCallback(
@@ -93,17 +97,26 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
     [fetchEvaluaciones],
   );
 
+  const getEvaluacion = useCallback(async (id) => {
+    const data = await fetchAPI(`${API_BASE}/${id}`, {
+      headers: contextHeaders,
+    });
+    return data.data;
+  }, []);
+
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
 
   return {
     evaluaciones,
-    procesosEnProceso,
+    recepciones,
     loading,
     fetchEvaluaciones,
+    fetchRecepciones,
     createEvaluacion,
     updateEvaluacion,
     deleteEvaluacion,
+    getEvaluacion,
   };
 };

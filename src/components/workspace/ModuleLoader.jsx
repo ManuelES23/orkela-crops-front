@@ -108,6 +108,43 @@ const REGISTERED_MODULES = {
         (module) => ({ default: module.TableroProductoresView }),
       ),
   ),
+  "splendidfarms/administration/compras-agricolas/abonos": lazy(() =>
+    import("../../views/splendidfarms/administration/agricola/abonos").then(
+      (module) => ({ default: module.AbonosView }),
+    ),
+  ),
+
+  // Submódulos - Splendid Farms / Administration / Personal
+  "splendidfarms/administration/personal/empleados": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.EmpleadosSfView }),
+    ),
+  ),
+  "splendidfarms/administration/personal/contratos": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.EmpleadosSfView }),
+    ),
+  ),
+  "splendidfarms/administration/personal/nomina": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.NominaSfView }),
+    ),
+  ),
+  "splendidfarms/administration/personal/asistencia": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.AsistenciaSfView }),
+    ),
+  ),
+  "splendidfarms/administration/personal/puestos": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.CatalogosPersonalSfView }),
+    ),
+  ),
+  "splendidfarms/administration/personal/grupos": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.CatalogosPersonalSfView }),
+    ),
+  ),
 
   // Panel de Administración - Logs
   "admin/logs": lazy(() =>
@@ -612,7 +649,7 @@ const GenericModuleView = ({ module, submodules }) => {
                   transition: { duration: 0.2 },
                 }}
                 onClick={() => handleSelectSubmodule(submodule)}
-                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:border-gray-700 dark:hover:border-blue-800 transition-all text-left group'
+                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all text-left group'
               >
                 <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/25'>
                   <DynamicIcon
@@ -639,7 +676,7 @@ const GenericModuleView = ({ module, submodules }) => {
           <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center'>
             <DynamicIcon
               name={module.icon || "Folder"}
-              className='w-16 h-16 text-gray-300 dark:text-gray-600 dark:text-gray-400 mx-auto mb-4'
+              className='w-16 h-16 text-gray-300 dark:text-gray-400 mx-auto mb-4'
             />
             <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
               No hay submódulos disponibles

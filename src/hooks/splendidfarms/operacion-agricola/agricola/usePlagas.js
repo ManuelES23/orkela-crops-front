@@ -10,14 +10,22 @@ const contextHeaders = {
   "X-Submodule-Slug": "visitas-campo",
 };
 
-export const usePlagas = () => {
+export const usePlagas = (cultivoId = null) => {
   const [plagas, setPlagas] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchPlagas = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await fetchAPI(API_BASE, {
+      const params = new URLSearchParams();
+      if (cultivoId) {
+        params.append("cultivo_id", cultivoId);
+      }
+      const url = params.toString()
+        ? `${API_BASE}?${params.toString()}`
+        : API_BASE;
+
+      const data = await fetchAPI(url, {
         headers: contextHeaders,
       });
       setPlagas(data.data || []);
@@ -27,7 +35,7 @@ export const usePlagas = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [cultivoId]);
 
   const createPlaga = useCallback(
     async (formData) => {

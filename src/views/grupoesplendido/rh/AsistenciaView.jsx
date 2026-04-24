@@ -92,13 +92,13 @@ const formatTime = (timeValue) => {
   try {
     // Si viene como datetime completo (ej: "2025-02-04T09:00:00.000000Z")
     if (typeof timeValue === "string" && timeValue.includes("T")) {
-      const date = new Date(timeValue);
-      if (!isNaN(date.getTime())) {
-        return date.toLocaleTimeString("es-MX", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: true,
-        });
+      const isoTime = timeValue.split("T")[1]?.slice(0, 5);
+      if (isoTime && /^\d{2}:\d{2}$/.test(isoTime)) {
+        const [hours, minutes] = isoTime.split(":");
+        const h = parseInt(hours, 10);
+        const period = h >= 12 ? "PM" : "AM";
+        const h12 = h > 12 ? h - 12 : h === 0 ? 12 : h;
+        return `${h12}:${minutes} ${period}`;
       }
     }
 
@@ -126,6 +126,13 @@ const formatTime = (timeValue) => {
   } catch {
     return String(timeValue);
   }
+};
+
+// Fecha ISO local (YYYY-MM-DD) sin corrimiento por UTC.
+const toLocalISODate = (date = new Date()) => {
+  const d = new Date(date);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().split("T")[0];
 };
 
 // Formatear retardo en horas o minutos según corresponda
@@ -399,8 +406,8 @@ const ExportModal = ({ isOpen, onClose, filters, records, onExport }) => {
     start:
       filters.date ||
       filters.start_date ||
-      new Date().toISOString().split("T")[0],
-    end: filters.end_date || new Date().toISOString().split("T")[0],
+      toLocalISODate(),
+    end: filters.end_date || toLocalISODate(),
   });
   const [exporting, setExporting] = useState(false);
 
@@ -552,6 +559,8 @@ export const AsistenciaView = () => {
     dashboard,
     loadRecords,
     loadDashboard,
+    importFromExcel,
+    getPayrollSummary,
     fetchRecordsForExport,
   } = useAttendance();
   const { departments } = useDepartments();
@@ -561,14 +570,23 @@ export const AsistenciaView = () => {
   const [enterprises, setEnterprises] = useState([]);
   const [filterMode, setFilterMode] = useState("single"); // single | range
   const [filters, setFilters] = useState({
-    date: new Date().toISOString().split("T")[0],
-    start_date: new Date().toISOString().split("T")[0],
-    end_date: new Date().toISOString().split("T")[0],
+    date: toLocalISODate(),
+    start_date: toLocalISODate(),
+    end_date: toLocalISODate(),
     enterprise_id: "",
     department_id: "",
     status: "",
   });
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importingExcel, setImportingExcel] = useState(false);
+  const [importSummary, setImportSummary] = useState(null);
+  const [payrollLoading, setPayrollLoading] = useState(false);
+  const [payrollData, setPayrollData] = useState(null);
+  const [payrollFilters, setPayrollFilters] = useState({
+    start_date: toLocalISODate(),
+    end_date: toLocalISODate(),
+  });
 
   // Crear registros combinados: asistencia normal + registros virtuales de incidencias
   const combinedRecords = useMemo(() => {
@@ -684,6 +702,111 @@ export const AsistenciaView = () => {
         department_id: filters.department_id || undefined,
         status: filters.status || undefined,
       });
+    }
+  };
+
+  const handleLoadRecentRecords = useCallback(() => {
+    const endDate = toLocalISODate();
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    const startDate = toLocalISODate(start);
+
+    const nextFilters = {
+      ...filters,
+      start_date: startDate,
+      end_date: endDate,
+      date: endDate,
+    };
+
+    setFilters(nextFilters);
+    setFilterMode("range");
+    loadRecords({
+      start_date: startDate,
+      end_date: endDate,
+      enterprise_id: nextFilters.enterprise_id || undefined,
+      department_id: nextFilters.department_id || undefined,
+      status: nextFilters.status || undefined,
+    });
+  }, [filters, loadRecords]);
+
+  const formatMoney = (value) => {
+    const amount = Number(value || 0);
+    return amount.toLocaleString("es-MX", {
+      style: "currency",
+      currency: "MXN",
+      minimumFractionDigits: 2,
+    });
+  };
+
+  const handleExcelImport = async () => {
+    if (!importFile) {
+      alert.warning("Selecciona un archivo Excel o CSV antes de importar");
+      return;
+    }
+
+    try {
+      setImportingExcel(true);
+      const response = await importFromExcel(
+        importFile,
+        filters.enterprise_id || null,
+      );
+
+      const summary = response?.data || null;
+      setImportSummary(summary);
+      alert.success(response?.message || "Archivo importado correctamente");
+      setImportFile(null);
+
+      // Si el archivo trae fechas fuera del filtro actual, cambiar la vista
+      // al rango importado para que el usuario vea inmediatamente los registros.
+      const startDate = summary?.startDate || summary?.start_date;
+      const endDate = summary?.endDate || summary?.end_date;
+
+      if (startDate && endDate && (summary?.created > 0 || summary?.updated > 0)) {
+        const nextFilters = {
+          ...filters,
+          start_date: startDate,
+          end_date: endDate,
+          date: startDate,
+        };
+        setFilters(nextFilters);
+        setFilterMode("range");
+        loadRecords({
+          start_date: startDate,
+          end_date: endDate,
+          enterprise_id: nextFilters.enterprise_id || undefined,
+          department_id: nextFilters.department_id || undefined,
+          status: nextFilters.status || undefined,
+        });
+        loadDashboard(nextFilters.enterprise_id || null);
+      } else {
+        handleRefresh();
+      }
+    } catch (err) {
+      alert.error(err.message || "No se pudo importar el archivo");
+    } finally {
+      setImportingExcel(false);
+    }
+  };
+
+  const handleLoadPayroll = async () => {
+    if (!payrollFilters.start_date || !payrollFilters.end_date) {
+      alert.warning("Selecciona fecha inicio y fecha fin");
+      return;
+    }
+
+    try {
+      setPayrollLoading(true);
+      const response = await getPayrollSummary({
+        start_date: payrollFilters.start_date,
+        end_date: payrollFilters.end_date,
+        enterprise_id: filters.enterprise_id || undefined,
+      });
+      setPayrollData(response?.data || null);
+      alert.success("Prenómina calculada correctamente");
+    } catch (err) {
+      alert.error(err.message || "No se pudo generar la prenómina");
+    } finally {
+      setPayrollLoading(false);
     }
   };
 
@@ -1085,7 +1208,7 @@ export const AsistenciaView = () => {
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   filterMode === "single"
                     ? "bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400"
-                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                 }`}
               >
                 Día específico
@@ -1095,7 +1218,7 @@ export const AsistenciaView = () => {
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   filterMode === "range"
                     ? "bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400"
-                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                 }`}
               >
                 <CalendarRange size={14} className='inline mr-1' />
@@ -1114,7 +1237,7 @@ export const AsistenciaView = () => {
                   type='date'
                   value={filters.date}
                   onChange={(e) => handleFilterChange("date", e.target.value)}
-                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                 />
               </div>
             ) : (
@@ -1129,7 +1252,7 @@ export const AsistenciaView = () => {
                     onChange={(e) =>
                       handleFilterChange("start_date", e.target.value)
                     }
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                   />
                 </div>
                 <div className='flex-1'>
@@ -1143,7 +1266,7 @@ export const AsistenciaView = () => {
                     onChange={(e) =>
                       handleFilterChange("end_date", e.target.value)
                     }
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
                   />
                 </div>
               </>
@@ -1157,7 +1280,7 @@ export const AsistenciaView = () => {
                 onChange={(e) =>
                   handleFilterChange("enterprise_id", e.target.value)
                 }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
               >
                 <option value=''>Todas las empresas</option>
                 {enterprises.map((ent) => (
@@ -1174,7 +1297,7 @@ export const AsistenciaView = () => {
               <select
                 value={filters.status}
                 onChange={(e) => handleFilterChange("status", e.target.value)}
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
               >
                 <option value=''>Todos</option>
                 <option value='present'>A tiempo</option>
@@ -1184,6 +1307,219 @@ export const AsistenciaView = () => {
               </select>
             </div>
           </div>
+        </div>
+      </Card>
+
+      {/* Carga de archivo y prenómina */}
+      <Card className='mb-6'>
+        <div className='p-4 space-y-6'>
+          <div>
+            <h2 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+              Carga de Asistencias y Prenómina
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              Sube el archivo del checador y después consulta la prenómina por
+              rango de fechas.
+            </p>
+          </div>
+
+          <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+            <div className='p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 space-y-3'>
+              <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
+                1) Importar archivo de asistencia
+              </h3>
+              <input
+                type='file'
+                accept='.xlsx,.xls,.csv,.txt,.ods'
+                onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white'
+              />
+              {importFile && (
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Archivo: {importFile.name}
+                </p>
+              )}
+              <Button
+                onClick={handleExcelImport}
+                disabled={importingExcel || !importFile}
+              >
+                {importingExcel ? "Importando..." : "Cargar asistencias"}
+              </Button>
+
+              {importSummary && (
+                <div className='space-y-3'>
+                  <div className='grid grid-cols-2 gap-2 text-xs'>
+                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                    Filas:{" "}
+                    <strong>
+                      {importSummary.totalRows ?? importSummary.total_rows ?? 0}
+                    </strong>
+                  </div>
+                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                    Creados: <strong>{importSummary.created ?? 0}</strong>
+                  </div>
+                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                    Actualizados: <strong>{importSummary.updated ?? 0}</strong>
+                  </div>
+                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                    Sin match:{" "}
+                    <strong>
+                      {importSummary.notMatched ??
+                        importSummary.not_matched ??
+                        0}
+                    </strong>
+                  </div>
+                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                    Filas inválidas:{" "}
+                    <strong>
+                      {importSummary.invalidRows ??
+                        importSummary.invalid_rows ??
+                        0}
+                    </strong>
+                  </div>
+                  </div>
+
+                  {!!(importSummary.unmatchedKeys?.length || importSummary.unmatched_keys?.length) && (
+                    <div className='p-3 rounded-xl border border-amber-200 bg-amber-50/80 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200'>
+                      <p className='font-semibold mb-1'>Llaves sin coincidencia</p>
+                      <p className='break-all'>
+                        {(importSummary.unmatchedKeys ?? importSummary.unmatched_keys ?? []).join(', ')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className='p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 space-y-3'>
+              <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
+                2) Generar prenómina
+              </h3>
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                <div>
+                  <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                    Fecha inicio
+                  </label>
+                  <input
+                    type='date'
+                    value={payrollFilters.start_date}
+                    onChange={(e) =>
+                      setPayrollFilters((prev) => ({
+                        ...prev,
+                        start_date: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white'
+                  />
+                </div>
+                <div>
+                  <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                    Fecha fin
+                  </label>
+                  <input
+                    type='date'
+                    value={payrollFilters.end_date}
+                    min={payrollFilters.start_date}
+                    onChange={(e) =>
+                      setPayrollFilters((prev) => ({
+                        ...prev,
+                        end_date: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white'
+                  />
+                </div>
+              </div>
+              <Button onClick={handleLoadPayroll} disabled={payrollLoading}>
+                {payrollLoading ? "Calculando..." : "Ver prenómina"}
+              </Button>
+            </div>
+          </div>
+
+          {payrollData && (
+            <div className='space-y-3'>
+              <div className='flex flex-wrap gap-3 text-sm'>
+                <span className='px-3 py-1 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'>
+                  Empleados: {payrollData.totals?.employees ?? 0}
+                </span>
+                <span className='px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'>
+                  Total bruto:{" "}
+                  {formatMoney(
+                    payrollData.totals?.grossPay ??
+                      payrollData.totals?.gross_pay ??
+                      0,
+                  )}
+                </span>
+              </div>
+
+              <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+                <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+                  <thead className='bg-gray-50 dark:bg-gray-800'>
+                    <tr>
+                      <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Empleado
+                      </th>
+                      <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Llave checador
+                      </th>
+                      <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Días efectivos
+                      </th>
+                      <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Salario base
+                      </th>
+                      <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Tarifa diaria
+                      </th>
+                      <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                        Pago bruto
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800'>
+                    {(payrollData.employees || []).map((row) => (
+                      <tr
+                        key={row.employeeId || row.employee_id || row.code}
+                        className='hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                      >
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                          {row.fullName || row.full_name || "Sin nombre"}
+                        </td>
+                        <td className='px-4 py-3 text-sm font-mono text-gray-600 dark:text-gray-400'>
+                          {row.checkerKey || row.checker_key || "-"}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+                          {Number(
+                            row.effectiveDays ?? row.effective_days ?? 0,
+                          ).toFixed(2)}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+                          {formatMoney(
+                            row.baseSalary ??
+                              row.base_salary ??
+                              row.salary ??
+                              0,
+                          )}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+                          {formatMoney(
+                            row.dailyRateCalculated ??
+                              row.daily_rate_calculated ??
+                              row.dailyRate ??
+                              row.daily_rate ??
+                              0,
+                          )}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right font-semibold text-gray-900 dark:text-gray-100'>
+                          {formatMoney(row.grossPay ?? row.gross_pay ?? 0)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
 
@@ -1234,6 +1570,11 @@ export const AsistenciaView = () => {
             <div className='p-12 text-center text-gray-500 dark:text-gray-400'>
               <Clock size={48} className='mx-auto mb-4 opacity-50' />
               <p>No hay registros de asistencia para esta fecha</p>
+              <div className='mt-4'>
+                <Button variant='secondary' onClick={handleLoadRecentRecords}>
+                  Ver ultimos 7 dias
+                </Button>
+              </div>
             </div>
           )}
         </div>

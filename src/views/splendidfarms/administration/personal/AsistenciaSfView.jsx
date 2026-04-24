@@ -1,0 +1,369 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ClipboardList,
+  RefreshCw,
+  Search,
+  Calendar,
+  User,
+} from "lucide-react";
+import { useWorkspace } from "../../../../contexts/WorkspaceContext";
+import { useAlert } from "../../../../contexts/AlertContext";
+import {
+  Card,
+  Button,
+  DynamicIcon,
+  LoadingScreen,
+} from "../../../../components/sistema";
+import { useSfAttendance } from "../../../../hooks/splendidfarms/administration/personal";
+
+const inputCls =
+  "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm";
+
+const getDefaultRange = () => {
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(start.getDate() - 30);
+  return {
+    startDate: start.toISOString().slice(0, 10),
+    endDate: today.toISOString().slice(0, 10),
+  };
+};
+
+const AsistenciaSfView = () => {
+  const { workspace, submodule } = useWorkspace();
+  const enterpriseId = workspace?.enterprise?.id;
+  const alert = useAlert();
+
+  const { records, loading, loadRecords } = useSfAttendance();
+
+  const [filters, setFilters] = useState(() => ({
+    ...getDefaultRange(),
+    search: "",
+  }));
+  const [appliedSearch, setAppliedSearch] = useState("");
+
+  const fetchRecords = useCallback(async () => {
+    if (!enterpriseId) return;
+    try {
+      await loadRecords({
+        enterprise_id: enterpriseId,
+        start_date: filters.startDate,
+        end_date: filters.endDate,
+        per_page: 500,
+      });
+    } catch (err) {
+      alert.error(err.message || "No se pudo cargar el histórico");
+    }
+  }, [enterpriseId, filters.startDate, filters.endDate, loadRecords, alert]);
+
+  useEffect(() => {
+    fetchRecords();
+  }, [fetchRecords]);
+
+  const formatTime = useCallback((value) => {
+    if (!value) return "—";
+    // Extraer solo la parte de hora del ISO string sin conversión de timezone
+    // "2026-04-01T08:59:00.000000Z" → "08:59"
+    if (typeof value === "string" && value.includes("T")) {
+      return value.split("T")[1].slice(0, 5);
+    }
+    // Si es solo "HH:mm:ss" o "HH:mm"
+    if (typeof value === "string" && value.includes(":")) {
+      return value.slice(0, 5);
+    }
+    return value;
+  }, []);
+
+  const formatDate = useCallback((value) => {
+    if (!value) return "—";
+    // Extraer solo la parte de fecha sin conversión de timezone
+    // "2026-04-01T00:00:00.000000Z" → "2026-04-01"
+    const dateStr =
+      typeof value === "string" && value.includes("T")
+        ? value.split("T")[0]
+        : String(value).slice(0, 10);
+    // Formatear "YYYY-MM-DD" a "01 abr 2026"
+    const [year, month, day] = dateStr.split("-");
+    const months = [
+      "ene", "feb", "mar", "abr", "may", "jun",
+      "jul", "ago", "sep", "oct", "nov", "dic",
+    ];
+    return `${day} ${months[parseInt(month, 10) - 1]} ${year}`;
+  }, []);
+
+  const filteredRecords = useMemo(() => {
+    if (!appliedSearch) return records;
+    const term = appliedSearch.toLowerCase();
+    return records.filter((r) => {
+      const emp = r.employee || {};
+      const fullName = `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.toLowerCase();
+      const code = (emp.code || "").toLowerCase();
+      const key = (emp.checkerKey || emp.checker_key || "").toLowerCase();
+      return (
+        fullName.includes(term) || code.includes(term) || key.includes(term)
+      );
+    });
+  }, [records, appliedSearch]);
+
+  const summary = useMemo(() => {
+    const totalRecords = filteredRecords.length;
+    const totalHours = filteredRecords.reduce(
+      (acc, r) => acc + Number(r.hoursWorked || r.hours_worked || 0),
+      0,
+    );
+    const uniqueEmployees = new Set(
+      filteredRecords.map((r) => r.sfEmployeeId || r.sf_employee_id),
+    ).size;
+    return {
+      totalRecords,
+      totalHours: totalHours.toFixed(2),
+      uniqueEmployees,
+    };
+  }, [filteredRecords]);
+
+  const statusBadge = (status) => {
+    const cfg = {
+      present: { cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400", label: "Presente" },
+      late: { cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400", label: "Tardanza" },
+      early_leave: { cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400", label: "Salida temprana" },
+      absent: { cls: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", label: "Ausente" },
+      half_day: { cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400", label: "Medio día" },
+      holiday: { cls: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400", label: "Festivo" },
+      sick_leave: { cls: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400", label: "Incapacidad" },
+    };
+    const c = cfg[status] || { cls: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300", label: status || "—" };
+    return (
+      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${c.cls}`}>
+        {c.label}
+      </span>
+    );
+  };
+
+  if (!enterpriseId) {
+    return (
+      <div className='container mx-auto px-4 py-8'>
+        <Card className='p-8 text-center'>
+          <p className='text-sm text-gray-500'>Selecciona una empresa.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (loading && records.length === 0) return <LoadingScreen />;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className='container mx-auto px-4 md:px-6 py-6 space-y-6'
+    >
+      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
+        <div className='flex items-center gap-4'>
+          <div className='p-3 bg-linear-to-br from-emerald-500 to-emerald-700 rounded-xl shadow-lg shadow-emerald-500/25'>
+            <DynamicIcon
+              name={submodule?.icon || "ClipboardList"}
+              className='w-8 h-8 text-white'
+            />
+          </div>
+          <div>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+              {submodule?.name || "Asistencia"}
+            </h1>
+            <p className='text-sm text-gray-600 dark:text-gray-400'>
+              Histórico de marcaciones importadas desde el checador.
+            </p>
+          </div>
+        </div>
+        <Button variant='secondary' onClick={fetchRecords} icon={RefreshCw}>
+          Actualizar
+        </Button>
+      </div>
+
+      <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+        <Card className='p-4 flex items-center gap-3'>
+          <div className='p-2.5 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl'>
+            <ClipboardList className='w-5 h-5 text-emerald-600 dark:text-emerald-400' />
+          </div>
+          <div>
+            <div className='text-2xl font-bold text-gray-900 dark:text-white'>
+              {summary.totalRecords}
+            </div>
+            <div className='text-xs text-gray-500 dark:text-gray-400'>
+              Registros
+            </div>
+          </div>
+        </Card>
+        <Card className='p-4 flex items-center gap-3'>
+          <div className='p-2.5 bg-blue-100 dark:bg-blue-900/30 rounded-xl'>
+            <User className='w-5 h-5 text-blue-600 dark:text-blue-400' />
+          </div>
+          <div>
+            <div className='text-2xl font-bold text-gray-900 dark:text-white'>
+              {summary.uniqueEmployees}
+            </div>
+            <div className='text-xs text-gray-500 dark:text-gray-400'>
+              Empleados
+            </div>
+          </div>
+        </Card>
+        <Card className='p-4 flex items-center gap-3'>
+          <div className='p-2.5 bg-purple-100 dark:bg-purple-900/30 rounded-xl'>
+            <Calendar className='w-5 h-5 text-purple-600 dark:text-purple-400' />
+          </div>
+          <div>
+            <div className='text-2xl font-bold text-gray-900 dark:text-white'>
+              {summary.totalHours}
+            </div>
+            <div className='text-xs text-gray-500 dark:text-gray-400'>
+              Horas trabajadas
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card className='p-4'>
+        <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Desde
+            </label>
+            <input
+              type='date'
+              value={filters.startDate}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, startDate: e.target.value }))
+              }
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Hasta
+            </label>
+            <input
+              type='date'
+              min={filters.startDate}
+              value={filters.endDate}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, endDate: e.target.value }))
+              }
+              className={inputCls}
+            />
+          </div>
+          <div className='md:col-span-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Buscar empleado (nombre, código o ID checador)
+            </label>
+            <div className='relative'>
+              <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+              <input
+                type='text'
+                value={filters.search}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, search: e.target.value }))
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") setAppliedSearch(filters.search);
+                }}
+                onBlur={() => setAppliedSearch(filters.search)}
+                placeholder='Escribe para filtrar...'
+                className={`${inputCls} pl-9`}
+              />
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card className='overflow-hidden'>
+        <div className='overflow-x-auto'>
+          <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+            <thead className='bg-gray-50 dark:bg-gray-800'>
+              <tr>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Empleado
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  ID Checador
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Fecha
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Entrada
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Salida
+                </th>
+                <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Horas
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Estado
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Dispositivo
+                </th>
+              </tr>
+            </thead>
+            <tbody className='divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800'>
+              {filteredRecords.map((record) => {
+                const emp = record.employee || {};
+                const fullName = `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
+                return (
+                  <tr
+                    key={record.id}
+                    className='hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                  >
+                    <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                      <div className='font-medium'>{fullName || "—"}</div>
+                      <div className='text-xs text-gray-400'>
+                        {emp.code || "—"}
+                      </div>
+                    </td>
+                    <td className='px-4 py-3 text-sm font-mono text-gray-600 dark:text-gray-400'>
+                      {emp.checkerKey || emp.checker_key || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                      {formatDate(record.date)}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300 font-mono'>
+                      {formatTime(record.checkIn || record.check_in)}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300 font-mono'>
+                      {formatTime(record.checkOut || record.check_out)}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-right font-semibold text-gray-900 dark:text-gray-100'>
+                      {Number(
+                        record.hoursWorked || record.hours_worked || 0,
+                      ).toFixed(2)}
+                    </td>
+                    <td className='px-4 py-3 text-sm'>
+                      {statusBadge(record.status)}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-gray-600 dark:text-gray-400'>
+                      {record.sourceDevice || record.source_device || "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {filteredRecords.length === 0 && (
+            <div className='p-10 text-center text-sm text-gray-500 dark:text-gray-400'>
+              <ClipboardList className='w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600' />
+              No hay registros de asistencia en este rango.
+              <div className='mt-2 text-xs'>
+                Importa un archivo desde el submódulo Nómina para generar el
+                histórico.
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
+    </motion.div>
+  );
+};
+
+export default AsistenciaSfView;

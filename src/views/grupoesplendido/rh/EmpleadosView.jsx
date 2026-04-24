@@ -122,6 +122,7 @@ const EmployeeFormModal = ({
     curp: "",
     rfc: "",
     nss: "",
+    checker_key: "",
     birth_date: "",
     hire_date: "",
     address: "",
@@ -182,6 +183,7 @@ const EmployeeFormModal = ({
         curp: employee.curp || "",
         rfc: employee.rfc || "",
         nss: employee.nss || "",
+        checker_key: employee.checkerKey || employee.checker_key || "",
         birth_date: formatDateForInput(
           employee.birthDate || employee.birth_date,
         ),
@@ -210,6 +212,7 @@ const EmployeeFormModal = ({
         curp: "",
         rfc: "",
         nss: "",
+        checker_key: "",
         birth_date: "",
         hire_date: new Date().toISOString().split("T")[0],
         address: "",
@@ -279,7 +282,7 @@ const EmployeeFormModal = ({
                   className='w-full h-full object-cover'
                 />
               ) : (
-                <Users size={40} className='text-gray-300 dark:text-gray-500 dark:text-gray-400' />
+                <Users size={40} className='text-gray-300 dark:text-gray-400' />
               )}
             </div>
             <input
@@ -372,7 +375,7 @@ const EmployeeFormModal = ({
               className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                 activeTab === tab.id
                   ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
               }`}
             >
               <tab.icon size={16} />
@@ -614,6 +617,24 @@ const EmployeeFormModal = ({
                   placeholder='00000000000'
                 />
               </div>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  ID / Llave Checador
+                </label>
+                <input
+                  type='text'
+                  value={formData.checker_key}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      checker_key: e.target.value.toUpperCase(),
+                    })
+                  }
+                  maxLength={50}
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 font-mono'
+                  placeholder='Ej. CHK-000123'
+                />
+              </div>
             </div>
           )}
 
@@ -729,7 +750,9 @@ const CredentialModal = ({
         <div className='p-4 bg-white dark:bg-gray-800 rounded-lg inline-block mx-auto'>
           <QRCode value={qrCode || "INVALID"} size={180} />
         </div>
-        <p className='text-sm text-gray-500 dark:text-gray-400 font-mono'>{qrCode}</p>
+        <p className='text-sm text-gray-500 dark:text-gray-400 font-mono'>
+          {qrCode}
+        </p>
 
         {/* PIN */}
         <div className='p-4 bg-gray-100 dark:bg-gray-700 rounded-lg'>
@@ -967,13 +990,17 @@ const EmployeeDetailModal = ({
                   </span>
                 </div>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>Este año</span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>
+                    Este año
+                  </span>
                   <span className='text-lg font-bold text-blue-600'>
                     {entitledDays} días
                   </span>
                 </div>
                 <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-center'>
-                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>Usados</span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 block'>
+                    Usados
+                  </span>
                   <span className='text-lg font-bold text-red-500'>
                     {totalUsed}
                   </span>
@@ -1050,7 +1077,7 @@ const EmployeeDetailModal = ({
                 <button
                   type='button'
                   onClick={() => setShowAdjustment(false)}
-                  className='text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+                  className='text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                 >
                   ✕
                 </button>

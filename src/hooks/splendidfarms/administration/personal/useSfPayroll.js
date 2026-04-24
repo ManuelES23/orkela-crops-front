@@ -1,0 +1,72 @@
+import { useCallback, useState } from "react";
+import { fetchAPI } from "../../../../services/api";
+
+const BASE_URL = "/splendidfarms/administration/personal/nomina";
+
+const getContextHeaders = () => ({
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "administration",
+  "X-Module-Slug": "personal",
+  "X-Submodule-Slug": "nomina",
+});
+
+export const useSfPayroll = () => {
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const loadHistory = useCallback(async (params = {}) => {
+    try {
+      setLoading(true);
+      const query = new URLSearchParams(params).toString();
+      const response = await fetchAPI(
+        `${BASE_URL}/historico${query ? `?${query}` : ""}`,
+        {
+          headers: getContextHeaders(),
+        },
+      );
+
+      const payload = response.data?.data || response.data;
+      const list = payload?.data || [];
+      setHistory(list);
+
+      return payload;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const getHistoryDetail = useCallback(async (id, enterpriseId) => {
+    const query = new URLSearchParams({
+      enterprise_id: enterpriseId,
+    }).toString();
+    const response = await fetchAPI(`${BASE_URL}/historico/${id}?${query}`, {
+      headers: getContextHeaders(),
+    });
+    return response.data;
+  }, []);
+
+  const processFile = useCallback(
+    async ({ file, enterpriseId, startDate, endDate }) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("enterprise_id", String(enterpriseId));
+      formData.append("start_date", startDate);
+      formData.append("end_date", endDate);
+
+      return fetchAPI(`${BASE_URL}/procesar-archivo`, {
+        method: "POST",
+        headers: getContextHeaders(),
+        body: formData,
+      });
+    },
+    [],
+  );
+
+  return {
+    history,
+    loading,
+    loadHistory,
+    getHistoryDetail,
+    processFile,
+  };
+};

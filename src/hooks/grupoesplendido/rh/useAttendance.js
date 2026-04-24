@@ -17,6 +17,13 @@ export const useAttendance = () => {
     "X-Submodule-Slug": "registros",
   });
 
+  const extractRecordList = useCallback((payload) => {
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.data)) return payload.data;
+    if (Array.isArray(payload?.data?.data)) return payload.data.data;
+    return [];
+  }, []);
+
   const loadRecords = useCallback(async (params = {}) => {
     try {
       setLoading(true);
@@ -36,7 +43,7 @@ export const useAttendance = () => {
         headers: getContextHeaders(),
       });
 
-      const data = response.data?.data || response.data || [];
+      const data = extractRecordList(response?.data);
       setRecords(data);
       return data;
     } catch (err) {
@@ -46,7 +53,7 @@ export const useAttendance = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [extractRecordList]);
 
   const loadDashboard = useCallback(async (enterpriseId = null) => {
     try {
@@ -105,6 +112,37 @@ export const useAttendance = () => {
     return response.data;
   }, []);
 
+  const importFromExcel = useCallback(async (file, enterpriseId = null) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (enterpriseId) {
+      formData.append("enterprise_id", String(enterpriseId));
+    }
+
+    const response = await fetchAPI(
+      "/grupoesplendido/rh/asistencia/importar-excel",
+      {
+        method: "POST",
+        headers: getContextHeaders(),
+        body: formData,
+      },
+    );
+
+    // Devolver respuesta completa para exponer success/message/data al consumidor.
+    return response;
+  }, []);
+
+  const getPayrollSummary = useCallback(async (params) => {
+    const queryString = new URLSearchParams(params).toString();
+    const response = await fetchAPI(
+      `/grupoesplendido/rh/asistencia/nomina-resumen?${queryString}`,
+      {
+        headers: getContextHeaders(),
+      },
+    );
+    return response.data;
+  }, []);
+
   // Función para obtener registros sin afectar el estado (para exportación)
   const fetchRecordsForExport = useCallback(async (params = {}) => {
     try {
@@ -122,12 +160,12 @@ export const useAttendance = () => {
         headers: getContextHeaders(),
       });
 
-      return response.data?.data || response.data || [];
+      return extractRecordList(response?.data);
     } catch (err) {
       console.error("Error al obtener registros para exportar:", err);
       throw err;
     }
-  }, []);
+  }, [extractRecordList]);
 
   return {
     records,
@@ -140,6 +178,8 @@ export const useAttendance = () => {
     updateRecord,
     deleteRecord,
     getReport,
+    importFromExcel,
+    getPayrollSummary,
     fetchRecordsForExport,
   };
 };
