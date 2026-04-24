@@ -19,6 +19,7 @@ export { default as Modal } from "./Modal";
 export { default as NotificationsPanel } from "./NotificationsPanel";
 export { default as PendingApprovalsButton } from "./PendingApprovalsButton";
 export { default as ThemeToggle } from "./ThemeToggle";
+export { default as PWAInstallButton } from "./PWAInstallButton";
 export {
   ProtectedRoute,
   EnterpriseProtectedRoute,

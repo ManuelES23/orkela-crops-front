@@ -35,8 +35,6 @@ export const useAbonos = () => {
         params.append("productor_id", filtros.productorId);
       if (filtros.temporadaId)
         params.append("temporada_id", filtros.temporadaId);
-      if (filtros.convenioCompraId)
-        params.append("convenio_compra_id", filtros.convenioCompraId);
       if (filtros.status) params.append("status", filtros.status);
       if (filtros.fechaInicio)
         params.append("fecha_inicio", filtros.fechaInicio);

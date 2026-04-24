@@ -217,6 +217,36 @@ export const useProductores = () => {
   };
 
   /**
+   * Sincronizar temporadas de un productor
+   * @param {number} productorId - ID del productor
+   * @param {number[]} temporadaIds - Array de IDs de temporadas a asignar
+   */
+  const sincronizarTemporadas = async (productorId, temporadaIds) => {
+    const response = await fetch(
+      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${productorId}/temporadas`,
+      {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ temporada_ids: temporadaIds }),
+      },
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Error al asignar temporadas");
+    }
+
+    const result = await response.json();
+    const productorActualizado = result.data;
+
+    setProductores((prev) =>
+      prev.map((p) => (p.id === productorId ? productorActualizado : p)),
+    );
+
+    return productorActualizado;
+  };
+
+  /**
    * Obtener cultivos de un productor específico
    * @param {number} productorId - ID del productor
    */
@@ -247,6 +277,7 @@ export const useProductores = () => {
     eliminarProductor,
     sincronizarCultivos,
     obtenerCultivosProductor,
+    sincronizarTemporadas,
     recargar: cargarProductores,
   };
 };

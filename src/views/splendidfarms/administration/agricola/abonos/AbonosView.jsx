@@ -16,13 +16,13 @@ import {
   Trash2,
   AlertCircle,
 } from "lucide-react";
+import { UserPlus, Loader2 } from "lucide-react";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { useAbonos } from "../../../../../hooks/splendidfarms/administration/agricola/abonos";
 import { useProductores } from "../../../../../hooks/splendidfarms/administration/agricola/productores";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
-import { useConveniosCompra } from "../../../../../hooks/splendidfarms/administration/agricola/convenios-compra/useConveniosCompra";
 import LoadingScreen from "../../../../../components/sistema/common/LoadingScreen";
 
 const METODOS_PAGO = [
@@ -72,7 +72,6 @@ const AbonoFormModal = ({
   productorId,
   productorNombre,
   temporadas,
-  convenios,
 }) => {
   const [form, setForm] = useState({
     fecha: new Date().toISOString().split("T")[0],
@@ -81,7 +80,6 @@ const AbonoFormModal = ({
     referencia: "",
     notas: "",
     temporada_id: "",
-    convenio_compra_id: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -94,7 +92,6 @@ const AbonoFormModal = ({
         referencia: abono.referencia || "",
         notas: abono.notas || "",
         temporada_id: abono.temporada_id || "",
-        convenio_compra_id: abono.convenio_compra_id || "",
       });
     } else if (open) {
       setForm({
@@ -104,7 +101,6 @@ const AbonoFormModal = ({
         referencia: "",
         notas: "",
         temporada_id: "",
-        convenio_compra_id: "",
       });
     }
   }, [abono, open]);
@@ -124,7 +120,6 @@ const AbonoFormModal = ({
         referencia: form.referencia || null,
         notas: form.notas || null,
         temporada_id: form.temporada_id || null,
-        convenio_compra_id: form.convenio_compra_id || null,
       });
     } finally {
       setSubmitting(false);
@@ -237,25 +232,6 @@ const AbonoFormModal = ({
                 ))}
               </select>
             </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Convenio
-              </label>
-              <select
-                value={form.convenio_compra_id}
-                onChange={(e) =>
-                  setForm({ ...form, convenio_compra_id: e.target.value })
-                }
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
-              >
-                <option value=''>— Sin convenio específico —</option>
-                {convenios.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.folio_convenio} ({c.modalidad})
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
           <div>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -309,15 +285,22 @@ export const AbonosView = () => {
   } = useAbonos();
 
   const { productores } = useProductores();
+  const { crearProductor } = useProductores();
   const { temporadas, cargarTemporadas } = useTemporadas();
-  const { cargarLista: cargarConveniosLista } = useConveniosCompra();
 
   const [busquedaProd, setBusquedaProd] = useState("");
   const [productorSeleccionado, setProductorSeleccionado] = useState(null);
   const [filtroTemporadaId, setFiltroTemporadaId] = useState("");
-  const [convenios, setConvenios] = useState([]);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [abonoEditar, setAbonoEditar] = useState(null);
+  const [mostrarModalProductor, setMostrarModalProductor] = useState(false);
+  const [formNuevoProd, setFormNuevoProd] = useState({
+    tipo: "externo",
+    nombre: "",
+    apellido: "",
+    telefono: "",
+  });
+  const [guardandoProd, setGuardandoProd] = useState(false);
 
   useEffect(() => {
     cargarTemporadas();
@@ -328,9 +311,6 @@ export const AbonosView = () => {
     cargarEstadoCuenta(productorSeleccionado.id, {
       temporadaId: filtroTemporadaId || null,
     });
-    cargarConveniosLista({ productor_id: productorSeleccionado.id }).then(
-      (data) => setConvenios(data || []),
-    );
   }, [productorSeleccionado, filtroTemporadaId]);
 
   const productoresFiltrados = useMemo(() => {
@@ -393,6 +373,28 @@ export const AbonosView = () => {
     );
   };
 
+  const handleCrearProductor = async (e) => {
+    e.preventDefault();
+    if (!formNuevoProd.nombre.trim()) return;
+    setGuardandoProd(true);
+    try {
+      const nuevo = await crearProductor({
+        tipo: formNuevoProd.tipo,
+        nombre: formNuevoProd.nombre.trim(),
+        apellido: formNuevoProd.apellido.trim() || null,
+        telefono: formNuevoProd.telefono.trim() || null,
+        is_active: true,
+      });
+      setProductorSeleccionado(nuevo);
+      setMostrarModalProductor(false);
+      alert.success(`Productor "${nuevo.nombre}" creado y seleccionado`);
+    } catch (err) {
+      alert.error(err.message || "Error al crear productor");
+    } finally {
+      setGuardandoProd(false);
+    }
+  };
+
   const refrescar = () => {
     if (productorSeleccionado) {
       cargarEstadoCuenta(productorSeleccionado.id, {
@@ -446,15 +448,32 @@ export const AbonosView = () => {
           <div className='lg:col-span-1'>
             <div className='rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden'>
               <div className='p-3 border-b border-gray-200 dark:border-gray-700'>
-                <div className='relative'>
-                  <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
-                  <input
-                    type='text'
-                    value={busquedaProd}
-                    onChange={(e) => setBusquedaProd(e.target.value)}
-                    placeholder='Buscar productor...'
-                    className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 pl-9 pr-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
-                  />
+                <div className='flex gap-2'>
+                  <div className='relative flex-1'>
+                    <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
+                    <input
+                      type='text'
+                      value={busquedaProd}
+                      onChange={(e) => setBusquedaProd(e.target.value)}
+                      placeholder='Buscar productor...'
+                      className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 pl-9 pr-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
+                    />
+                  </div>
+                  <button
+                    onClick={() => {
+                      setFormNuevoProd({
+                        tipo: "externo",
+                        nombre: "",
+                        apellido: "",
+                        telefono: "",
+                      });
+                      setMostrarModalProductor(true);
+                    }}
+                    title='Nuevo productor'
+                    className='flex items-center justify-center h-9 w-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shrink-0'
+                  >
+                    <UserPlus className='h-4 w-4' />
+                  </button>
                 </div>
               </div>
               <div className='max-h-[560px] overflow-y-auto'>
@@ -788,8 +807,134 @@ export const AbonosView = () => {
             productorId={productorSeleccionado.id}
             productorNombre={`${productorSeleccionado.nombre} ${productorSeleccionado.apellido || ""}`}
             temporadas={temporadas}
-            convenios={convenios}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {mostrarModalProductor && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className='w-full max-w-sm rounded-xl bg-white dark:bg-gray-800 shadow-2xl'
+            >
+              <div className='flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
+                  <UserPlus className='h-5 w-5 text-emerald-600' />
+                  Nuevo Productor
+                </h3>
+                <button
+                  onClick={() => setMostrarModalProductor(false)}
+                  className='rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              </div>
+              <form onSubmit={handleCrearProductor} className='p-5 space-y-3'>
+                <div className='grid grid-cols-2 gap-2'>
+                  {["externo", "interno"].map((t) => (
+                    <button
+                      key={t}
+                      type='button'
+                      onClick={() =>
+                        setFormNuevoProd((prev) => ({ ...prev, tipo: t }))
+                      }
+                      className={`py-2 rounded-lg border-2 text-sm font-medium transition-all capitalize ${
+                        formNuevoProd.tipo === t
+                          ? t === "externo"
+                            ? "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                            : "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300"
+                          : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300"
+                      }`}
+                    >
+                      {t === "externo"
+                        ? "Proveedor externo"
+                        : "Producción propia"}
+                    </button>
+                  ))}
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Nombre <span className='text-red-500'>*</span>
+                  </label>
+                  <input
+                    type='text'
+                    required
+                    value={formNuevoProd.nombre}
+                    onChange={(e) =>
+                      setFormNuevoProd((prev) => ({
+                        ...prev,
+                        nombre: e.target.value,
+                      }))
+                    }
+                    placeholder='Nombre del productor'
+                    className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Apellido
+                  </label>
+                  <input
+                    type='text'
+                    value={formNuevoProd.apellido}
+                    onChange={(e) =>
+                      setFormNuevoProd((prev) => ({
+                        ...prev,
+                        apellido: e.target.value,
+                      }))
+                    }
+                    placeholder='Apellido'
+                    className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Teléfono
+                  </label>
+                  <input
+                    type='tel'
+                    value={formNuevoProd.telefono}
+                    onChange={(e) =>
+                      setFormNuevoProd((prev) => ({
+                        ...prev,
+                        telefono: e.target.value,
+                      }))
+                    }
+                    placeholder='Teléfono de contacto'
+                    className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500'
+                  />
+                </div>
+                <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+                  <button
+                    type='button'
+                    onClick={() => setMostrarModalProductor(false)}
+                    className='rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type='submit'
+                    disabled={guardandoProd}
+                    className='flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50'
+                  >
+                    {guardandoProd ? (
+                      <Loader2 className='h-4 w-4 animate-spin' />
+                    ) : null}
+                    {guardandoProd ? "Creando..." : "Crear y seleccionar"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

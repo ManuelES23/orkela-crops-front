@@ -1,6 +1,15 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, User, Building2, Users, Leaf, Check, Loader2 } from "lucide-react";
+import {
+  X,
+  User,
+  Building2,
+  Users,
+  Leaf,
+  Check,
+  Loader2,
+  Calendar,
+} from "lucide-react";
 
 /**
  * Modal de Formulario de Productor
@@ -14,6 +23,7 @@ export const ProductorFormModal = ({
   setFormulario,
   editando = false,
   cultivosDisponibles = [],
+  temporadasDisponibles = [],
   guardando = false,
 }) => {
   const manejarCambio = (campo, valor) => {
@@ -34,6 +44,20 @@ export const ProductorFormModal = ({
         cultivoIds: yaSeleccionado
           ? cultivosActuales.filter((id) => id !== cultivoId)
           : [...cultivosActuales, cultivoId],
+      };
+    });
+  };
+
+  const toggleTemporada = (temporadaId) => {
+    setFormulario((prev) => {
+      const actuales = prev.temporadaIds || [];
+      const yaSeleccionado = actuales.includes(temporadaId);
+
+      return {
+        ...prev,
+        temporadaIds: yaSeleccionado
+          ? actuales.filter((id) => id !== temporadaId)
+          : [...actuales, temporadaId],
       };
     });
   };
@@ -85,7 +109,7 @@ export const ProductorFormModal = ({
                     className={`flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all ${
                       formulario.tipo === "interno"
                         ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
+                        : "border-gray-200 dark:border-gray-600 hover:border-gray-300 text-gray-600 dark:text-gray-400"
                     }`}
                   >
                     <Building2 className='w-5 h-5' />
@@ -100,7 +124,7 @@ export const ProductorFormModal = ({
                     className={`flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all ${
                       formulario.tipo === "externo"
                         ? "border-amber-500 bg-amber-50 text-amber-700"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
+                        : "border-gray-200 dark:border-gray-600 hover:border-gray-300 text-gray-600 dark:text-gray-400"
                     }`}
                   >
                     <Users className='w-5 h-5' />
@@ -236,7 +260,7 @@ export const ProductorFormModal = ({
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm ${
                             seleccionado
                               ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                              : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 hover:border-gray-300 dark:border-gray-600 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400"
+                              : "border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400"
                           }`}
                         >
                           <div
@@ -259,6 +283,56 @@ export const ProductorFormModal = ({
                     <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                       {(formulario.cultivoIds || []).length} cultivo(s)
                       seleccionado(s)
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Temporadas */}
+              {temporadasDisponibles.length > 0 && (
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    <div className='flex items-center gap-2'>
+                      <Calendar className='w-4 h-4 text-blue-500' />
+                      Temporadas asignadas
+                    </div>
+                  </label>
+                  <div className='grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800/50'>
+                    {temporadasDisponibles.map((temporada) => {
+                      const seleccionada = (
+                        formulario.temporadaIds || []
+                      ).includes(temporada.id);
+                      return (
+                        <button
+                          key={temporada.id}
+                          type='button'
+                          onClick={() => toggleTemporada(temporada.id)}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm ${
+                            seleccionada
+                              ? "border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
+                              : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 hover:border-gray-300 text-gray-600 dark:text-gray-400"
+                          }`}
+                        >
+                          <div
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                              seleccionada
+                                ? "bg-blue-500"
+                                : "border border-gray-300 dark:border-gray-600"
+                            }`}
+                          >
+                            {seleccionada && (
+                              <Check className='w-3 h-3 text-white' />
+                            )}
+                          </div>
+                          <span className='truncate'>{temporada.nombre}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(formulario.temporadaIds || []).length > 0 && (
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                      {(formulario.temporadaIds || []).length} temporada(s)
+                      seleccionada(s)
                     </p>
                   )}
                 </div>

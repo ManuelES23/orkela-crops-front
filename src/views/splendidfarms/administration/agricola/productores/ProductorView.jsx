@@ -20,6 +20,7 @@ import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { ProductorFormModal } from "../../../../../components/splendidfarms/administration/agricola/productores/ProductorFormModal";
 import { useProductores } from "../../../../../hooks/splendidfarms/administration/agricola/productores/useProductores";
 import { useCultivos } from "../../../../../hooks/splendidfarms/administration/agricola/cultivos/useCultivos";
+import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 
 /**
  * Vista de Productores
@@ -33,8 +34,10 @@ const ProductorView = () => {
     actualizarProductor,
     eliminarProductor,
     sincronizarCultivos,
+    sincronizarTemporadas,
   } = useProductores();
   const { cultivos: cultivosDisponibles } = useCultivos();
+  const { temporadas: temporadasDisponibles } = useTemporadas();
   const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -55,6 +58,7 @@ const ProductorView = () => {
     notas: "",
     is_active: true,
     cultivoIds: [],
+    temporadaIds: [],
   });
 
   const productoresFiltrados = productores.filter((p) => {
@@ -80,12 +84,16 @@ const ProductorView = () => {
     if (guardando) return;
     setGuardando(true);
     try {
-      const { cultivoIds, ...datosProductor } = formulario;
+      const { cultivoIds, temporadaIds, ...datosProductor } = formulario;
       const nuevoProductor = await crearProductor(datosProductor);
 
       // Si hay cultivos seleccionados, sincronizarlos
       if (cultivoIds && cultivoIds.length > 0) {
         await sincronizarCultivos(nuevoProductor.id, cultivoIds);
+      }
+
+      if (temporadaIds && temporadaIds.length > 0) {
+        await sincronizarTemporadas(nuevoProductor.id, temporadaIds);
       }
 
       alert.success("Productor creado exitosamente");
@@ -105,11 +113,12 @@ const ProductorView = () => {
     if (guardando) return;
     setGuardando(true);
     try {
-      const { cultivoIds, ...datosProductor } = formulario;
+      const { cultivoIds, temporadaIds, ...datosProductor } = formulario;
       await actualizarProductor(productorSeleccionado.id, datosProductor);
 
       // Sincronizar cultivos (incluso si es array vacío, para quitar todos)
       await sincronizarCultivos(productorSeleccionado.id, cultivoIds || []);
+      await sincronizarTemporadas(productorSeleccionado.id, temporadaIds || []);
 
       alert.success("Productor actualizado exitosamente");
       setMostrarModal(false);
@@ -153,6 +162,9 @@ const ProductorView = () => {
     const cultivoIds = productor.cultivos
       ? productor.cultivos.map((c) => c.id)
       : [];
+    const temporadaIds = productor.temporadas
+      ? productor.temporadas.map((temporada) => temporada.id)
+      : [];
 
     setFormulario({
       tipo: productor.tipo || "externo",
@@ -165,6 +177,7 @@ const ProductorView = () => {
       notas: productor.notas || "",
       is_active: productor.is_active ?? true,
       cultivoIds,
+      temporadaIds,
     });
     setProductorSeleccionado(productor);
     setMostrarModal(true);
@@ -182,6 +195,7 @@ const ProductorView = () => {
       notas: "",
       is_active: true,
       cultivoIds: [],
+      temporadaIds: [],
     });
     setProductorSeleccionado(null);
   };
@@ -279,7 +293,7 @@ const ProductorView = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.03 }}
-              className={`group flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-blue-200 dark:border-gray-700 hover:shadow-lg hover:shadow-blue-500/5 transition-all ${
+              className={`group flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-500/5 transition-all ${
                 !productor.is_active ? "opacity-60" : ""
               }`}
             >
@@ -416,6 +430,7 @@ const ProductorView = () => {
         setFormulario={setFormulario}
         editando={!!productorSeleccionado}
         cultivosDisponibles={cultivosDisponibles}
+        temporadasDisponibles={temporadasDisponibles}
         guardando={guardando}
       />
     </div>
