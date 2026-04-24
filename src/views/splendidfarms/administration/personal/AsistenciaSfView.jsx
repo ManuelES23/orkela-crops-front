@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  ClipboardList,
-  RefreshCw,
-  Search,
-  Calendar,
-  User,
-} from "lucide-react";
+import { ClipboardList, RefreshCw, Search, Calendar, User } from "lucide-react";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 import { useAlert } from "../../../../contexts/AlertContext";
 import {
@@ -86,8 +80,18 @@ const AsistenciaSfView = () => {
     // Formatear "YYYY-MM-DD" a "01 abr 2026"
     const [year, month, day] = dateStr.split("-");
     const months = [
-      "ene", "feb", "mar", "abr", "may", "jun",
-      "jul", "ago", "sep", "oct", "nov", "dic",
+      "ene",
+      "feb",
+      "mar",
+      "abr",
+      "may",
+      "jun",
+      "jul",
+      "ago",
+      "sep",
+      "oct",
+      "nov",
+      "dic",
     ];
     return `${day} ${months[parseInt(month, 10) - 1]} ${year}`;
   }, []);
@@ -97,7 +101,8 @@ const AsistenciaSfView = () => {
     const term = appliedSearch.toLowerCase();
     return records.filter((r) => {
       const emp = r.employee || {};
-      const fullName = `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.toLowerCase();
+      const fullName =
+        `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.toLowerCase();
       const code = (emp.code || "").toLowerCase();
       const key = (emp.checkerKey || emp.checker_key || "").toLowerCase();
       return (
@@ -124,17 +129,43 @@ const AsistenciaSfView = () => {
 
   const statusBadge = (status) => {
     const cfg = {
-      present: { cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400", label: "Presente" },
-      late: { cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400", label: "Tardanza" },
-      early_leave: { cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400", label: "Salida temprana" },
-      absent: { cls: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", label: "Ausente" },
-      half_day: { cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400", label: "Medio día" },
-      holiday: { cls: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400", label: "Festivo" },
-      sick_leave: { cls: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400", label: "Incapacidad" },
+      present: {
+        cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+        label: "Presente",
+      },
+      late: {
+        cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+        label: "Tardanza",
+      },
+      early_leave: {
+        cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+        label: "Salida temprana",
+      },
+      absent: {
+        cls: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+        label: "Ausente",
+      },
+      half_day: {
+        cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+        label: "Medio día",
+      },
+      holiday: {
+        cls: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+        label: "Festivo",
+      },
+      sick_leave: {
+        cls: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400",
+        label: "Incapacidad",
+      },
     };
-    const c = cfg[status] || { cls: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300", label: status || "—" };
+    const c = cfg[status] || {
+      cls: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+      label: status || "—",
+    };
     return (
-      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${c.cls}`}>
+      <span
+        className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${c.cls}`}
+      >
         {c.label}
       </span>
     );
@@ -310,7 +341,8 @@ const AsistenciaSfView = () => {
             <tbody className='divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800'>
               {filteredRecords.map((record) => {
                 const emp = record.employee || {};
-                const fullName = `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
+                const fullName =
+                  `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
                 return (
                   <tr
                     key={record.id}

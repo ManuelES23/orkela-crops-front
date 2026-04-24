@@ -403,10 +403,7 @@ const AttendanceRow = ({ record, incidents = [] }) => {
 const ExportModal = ({ isOpen, onClose, filters, records, onExport }) => {
   const [exportType, setExportType] = useState("excel");
   const [dateRange, setDateRange] = useState({
-    start:
-      filters.date ||
-      filters.start_date ||
-      toLocalISODate(),
+    start: filters.date || filters.start_date || toLocalISODate(),
     end: filters.end_date || toLocalISODate(),
   });
   const [exporting, setExporting] = useState(false);
@@ -761,7 +758,11 @@ export const AsistenciaView = () => {
       const startDate = summary?.startDate || summary?.start_date;
       const endDate = summary?.endDate || summary?.end_date;
 
-      if (startDate && endDate && (summary?.created > 0 || summary?.updated > 0)) {
+      if (
+        startDate &&
+        endDate &&
+        (summary?.created > 0 || summary?.updated > 0)
+      ) {
         const nextFilters = {
           ...filters,
           start_date: startDate,
@@ -1349,41 +1350,53 @@ export const AsistenciaView = () => {
               {importSummary && (
                 <div className='space-y-3'>
                   <div className='grid grid-cols-2 gap-2 text-xs'>
-                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
-                    Filas:{" "}
-                    <strong>
-                      {importSummary.totalRows ?? importSummary.total_rows ?? 0}
-                    </strong>
-                  </div>
-                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
-                    Creados: <strong>{importSummary.created ?? 0}</strong>
-                  </div>
-                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
-                    Actualizados: <strong>{importSummary.updated ?? 0}</strong>
-                  </div>
-                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
-                    Sin match:{" "}
-                    <strong>
-                      {importSummary.notMatched ??
-                        importSummary.not_matched ??
-                        0}
-                    </strong>
-                  </div>
-                  <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
-                    Filas inválidas:{" "}
-                    <strong>
-                      {importSummary.invalidRows ??
-                        importSummary.invalid_rows ??
-                        0}
-                    </strong>
-                  </div>
+                    <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                      Filas:{" "}
+                      <strong>
+                        {importSummary.totalRows ??
+                          importSummary.total_rows ??
+                          0}
+                      </strong>
+                    </div>
+                    <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                      Creados: <strong>{importSummary.created ?? 0}</strong>
+                    </div>
+                    <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                      Actualizados:{" "}
+                      <strong>{importSummary.updated ?? 0}</strong>
+                    </div>
+                    <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                      Sin match:{" "}
+                      <strong>
+                        {importSummary.notMatched ??
+                          importSummary.not_matched ??
+                          0}
+                      </strong>
+                    </div>
+                    <div className='p-2 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600'>
+                      Filas inválidas:{" "}
+                      <strong>
+                        {importSummary.invalidRows ??
+                          importSummary.invalid_rows ??
+                          0}
+                      </strong>
+                    </div>
                   </div>
 
-                  {!!(importSummary.unmatchedKeys?.length || importSummary.unmatched_keys?.length) && (
+                  {!!(
+                    importSummary.unmatchedKeys?.length ||
+                    importSummary.unmatched_keys?.length
+                  ) && (
                     <div className='p-3 rounded-xl border border-amber-200 bg-amber-50/80 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200'>
-                      <p className='font-semibold mb-1'>Llaves sin coincidencia</p>
+                      <p className='font-semibold mb-1'>
+                        Llaves sin coincidencia
+                      </p>
                       <p className='break-all'>
-                        {(importSummary.unmatchedKeys ?? importSummary.unmatched_keys ?? []).join(', ')}
+                        {(
+                          importSummary.unmatchedKeys ??
+                          importSummary.unmatched_keys ??
+                          []
+                        ).join(", ")}
                       </p>
                     </div>
                   )}

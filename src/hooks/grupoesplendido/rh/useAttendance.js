@@ -24,36 +24,39 @@ export const useAttendance = () => {
     return [];
   }, []);
 
-  const loadRecords = useCallback(async (params = {}) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const loadRecords = useCallback(
+    async (params = {}) => {
+      try {
+        setLoading(true);
+        setError(null);
 
-      // Limpiar parámetros undefined o vacíos
-      const cleanParams = Object.fromEntries(
-        Object.entries(params).filter(
-          ([_, v]) => v !== undefined && v !== "" && v !== null,
-        ),
-      );
+        // Limpiar parámetros undefined o vacíos
+        const cleanParams = Object.fromEntries(
+          Object.entries(params).filter(
+            ([_, v]) => v !== undefined && v !== "" && v !== null,
+          ),
+        );
 
-      const queryString = new URLSearchParams(cleanParams).toString();
-      const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
+        const queryString = new URLSearchParams(cleanParams).toString();
+        const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
 
-      const response = await fetchAPI(endpoint, {
-        headers: getContextHeaders(),
-      });
+        const response = await fetchAPI(endpoint, {
+          headers: getContextHeaders(),
+        });
 
-      const data = extractRecordList(response?.data);
-      setRecords(data);
-      return data;
-    } catch (err) {
-      console.error("Error al cargar registros:", err);
-      setError(err.message);
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  }, [extractRecordList]);
+        const data = extractRecordList(response?.data);
+        setRecords(data);
+        return data;
+      } catch (err) {
+        console.error("Error al cargar registros:", err);
+        setError(err.message);
+        return [];
+      } finally {
+        setLoading(false);
+      }
+    },
+    [extractRecordList],
+  );
 
   const loadDashboard = useCallback(async (enterpriseId = null) => {
     try {
@@ -144,28 +147,31 @@ export const useAttendance = () => {
   }, []);
 
   // Función para obtener registros sin afectar el estado (para exportación)
-  const fetchRecordsForExport = useCallback(async (params = {}) => {
-    try {
-      // Limpiar parámetros undefined o vacíos
-      const cleanParams = Object.fromEntries(
-        Object.entries(params).filter(
-          ([_, v]) => v !== undefined && v !== "" && v !== null,
-        ),
-      );
+  const fetchRecordsForExport = useCallback(
+    async (params = {}) => {
+      try {
+        // Limpiar parámetros undefined o vacíos
+        const cleanParams = Object.fromEntries(
+          Object.entries(params).filter(
+            ([_, v]) => v !== undefined && v !== "" && v !== null,
+          ),
+        );
 
-      const queryString = new URLSearchParams(cleanParams).toString();
-      const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
+        const queryString = new URLSearchParams(cleanParams).toString();
+        const endpoint = `/grupoesplendido/rh/asistencia${queryString ? `?${queryString}` : ""}`;
 
-      const response = await fetchAPI(endpoint, {
-        headers: getContextHeaders(),
-      });
+        const response = await fetchAPI(endpoint, {
+          headers: getContextHeaders(),
+        });
 
-      return extractRecordList(response?.data);
-    } catch (err) {
-      console.error("Error al obtener registros para exportar:", err);
-      throw err;
-    }
-  }, [extractRecordList]);
+        return extractRecordList(response?.data);
+      } catch (err) {
+        console.error("Error al obtener registros para exportar:", err);
+        throw err;
+      }
+    },
+    [extractRecordList],
+  );
 
   return {
     records,

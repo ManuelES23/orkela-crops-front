@@ -102,7 +102,9 @@ const NominaSfView = () => {
             `${summary}. IDs sin coincidencia: ${unmatched.slice(0, 10).join(", ")}${unmatched.length > 10 ? "..." : ""}`,
           );
         } else {
-          alert.success(`${response.message || "Nómina procesada"}. ${summary}`);
+          alert.success(
+            `${response.message || "Nómina procesada"}. ${summary}`,
+          );
         }
       } else {
         alert.success(response.message || "Nómina procesada y guardada");
