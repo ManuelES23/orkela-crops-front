@@ -225,6 +225,14 @@ const RecepcionFormModal = ({
     [salidas, formData.salidaCampoId],
   );
 
+  const pesoUnitarioSalida = useMemo(() => {
+    return parseFloat(
+      selectedSalida?.tipoCarga?.pesoEstimadoKg ??
+        selectedSalida?.tipoCarga?.peso_estimado_kg ??
+        0,
+    );
+  }, [selectedSalida]);
+
   // Init form on open/edit
   useEffect(() => {
     if (recepcion) {
@@ -308,11 +316,34 @@ const RecepcionFormModal = ({
 
   const handleSalidaSelect = (salidaId) => {
     const sal = salidas.find((s) => String(s.id) === String(salidaId));
+    const pesoBasculaSalida = sal?.pesoBascula ?? sal?.peso_bascula ?? "";
+    const folioBasculaSalida =
+      sal?.folioTicketBascula ?? sal?.folio_ticket_bascula ?? "";
+    const pesoUnitario = parseFloat(
+      sal?.tipoCarga?.pesoEstimadoKg ?? sal?.tipoCarga?.peso_estimado_kg ?? 0,
+    );
+    const cantidadSalida = Number(sal?.cantidad || 0);
+    const pesoCalculadoSalida =
+      pesoUnitario > 0 && cantidadSalida > 0
+        ? cantidadSalida * pesoUnitario
+        : sal?.pesoNetoKg;
+
     setFormData((prev) => ({
       ...prev,
       salidaCampoId: salidaId,
+      tipoCargaId: sal?.tipoCargaId || sal?.tipoCarga?.id || "",
       cantidadRecibida: sal ? sal.cantidad : "",
-      pesoRecibidoKg: sal ? sal.pesoNetoKg : "",
+      pesoRecibidoKg: sal ? pesoCalculadoSalida : "",
+      tienePesoBascula:
+        pesoBasculaSalida !== null && pesoBasculaSalida !== "",
+      pesoBascula:
+        pesoBasculaSalida !== null && pesoBasculaSalida !== ""
+          ? pesoBasculaSalida
+          : "",
+      folioTicketBascula:
+        pesoBasculaSalida !== null && pesoBasculaSalida !== ""
+          ? folioBasculaSalida
+          : "",
     }));
   };
 
@@ -631,9 +662,23 @@ const RecepcionFormModal = ({
                           step='1'
                           value={formData.cantidadRecibida}
                           onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              cantidadRecibida: e.target.value,
+                            setFormData((prev) => {
+                              const cantidad = e.target.value;
+                              const cantidadNum = Number(cantidad || 0);
+
+                              return {
+                                ...prev,
+                                cantidadRecibida: cantidad,
+                                // En modo salida, peso recibido se recalcula por tipo de carga del folio.
+                                pesoRecibidoKg:
+                                  pesoUnitarioSalida > 0 && cantidadNum > 0
+                                    ? Number(
+                                        (cantidadNum * pesoUnitarioSalida).toFixed(
+                                          2,
+                                        ),
+                                      )
+                                    : "",
+                              };
                             })
                           }
                           className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500'
@@ -1917,6 +1962,12 @@ export function RecepcionesEmpaqueView() {
                               <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Peso (kg)
                               </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                P. Báscula
+                              </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Clave Web
+                              </th>
                               <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Estado
                               </th>
@@ -1965,6 +2016,18 @@ export function RecepcionesEmpaqueView() {
                                   </td>
                                   <td className='px-3 py-2.5 text-right font-mono text-gray-700 dark:text-gray-200'>
                                     {fmtNum(r.pesoRecibidoKg)}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right font-mono text-gray-700 dark:text-gray-200'>
+                                    {r.pesoBascula !== null &&
+                                    r.pesoBascula !== undefined
+                                      ? fmtNum(r.pesoBascula)
+                                      : r.peso_bascula !== null &&
+                                          r.peso_bascula !== undefined
+                                        ? fmtNum(r.peso_bascula)
+                                        : "—"}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300 font-mono text-xs'>
+                                    {r.claveWe || r.clave_we || "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-center'>
                                     <span

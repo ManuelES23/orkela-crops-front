@@ -317,6 +317,9 @@ const SalidaFormModal = ({
     variedadId: "",
     destinoEntityId: "",
     cantidad: "",
+    tienePesoBascula: false,
+    pesoBascula: "",
+    folioTicketBascula: "",
     vehiculo: "",
     chofer: "",
     observaciones: "",
@@ -402,6 +405,10 @@ const SalidaFormModal = ({
         destinoEntityId:
           salida.destinoEntityId || salida.destinoEntity?.id || "",
         cantidad: salida.cantidad || "",
+        tienePesoBascula:
+          salida.pesoBascula !== null && salida.pesoBascula !== undefined,
+        pesoBascula: salida.pesoBascula ?? "",
+        folioTicketBascula: salida.folioTicketBascula || "",
         vehiculo: salida.vehiculo || "",
         chofer: salida.chofer || "",
         observaciones: salida.observaciones || "",
@@ -419,6 +426,9 @@ const SalidaFormModal = ({
         variedadId: "",
         destinoEntityId: "",
         cantidad: "",
+        tienePesoBascula: false,
+        pesoBascula: "",
+        folioTicketBascula: "",
         vehiculo: "",
         chofer: "",
         observaciones: "",
@@ -452,7 +462,20 @@ const SalidaFormModal = ({
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave(formData);
+      const payload = {
+        ...formData,
+        pesoBascula: formData.tienePesoBascula
+          ? formData.pesoBascula === "" || formData.pesoBascula === null
+            ? null
+            : parseFloat(formData.pesoBascula)
+          : null,
+        folioTicketBascula: formData.tienePesoBascula
+          ? formData.folioTicketBascula?.trim() || null
+          : null,
+      };
+      delete payload.tienePesoBascula;
+
+      await onSave(payload);
       onClose();
     } catch {
       // error in hook
@@ -806,6 +829,68 @@ const SalidaFormModal = ({
             </div>
           </div>
 
+          {/* Datos de báscula (opcional) */}
+          <div className='space-y-3'>
+            <label className='flex items-center gap-2 cursor-pointer select-none'>
+              <input
+                type='checkbox'
+                checked={formData.tienePesoBascula}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    tienePesoBascula: e.target.checked,
+                    ...(!e.target.checked && {
+                      pesoBascula: "",
+                      folioTicketBascula: "",
+                    }),
+                  })
+                }
+                className='w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 dark:border-gray-600'
+              />
+              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                Capturar peso báscula
+              </span>
+            </label>
+
+            {formData.tienePesoBascula && (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Peso Báscula (kg)
+                  </label>
+                  <input
+                    type='number'
+                    min='0'
+                    step='0.01'
+                    value={formData.pesoBascula}
+                    onChange={(e) =>
+                      setFormData({ ...formData, pesoBascula: e.target.value })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
+                    placeholder='Ej. 12500.00'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Folio Ticket Báscula
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.folioTicketBascula}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        folioTicketBascula: e.target.value,
+                      })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
+                    placeholder='Ej. TCK-2026-001'
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Observaciones + Es Batanga */}
           <div className='grid grid-cols-1 md:grid-cols-3 gap-4 items-start'>
             <div className='md:col-span-2'>
@@ -1046,6 +1131,26 @@ const SalidaDetailModal = ({ isOpen, onClose, salida }) => {
               <span className='text-gray-500 dark:text-gray-400'>Destino</span>
               <p className='font-medium text-gray-800 dark:text-white'>
                 {salida.destinoEntity?.name || "—"}
+              </p>
+            </div>
+            <div>
+              <span className='text-gray-500 dark:text-gray-400'>
+                Peso Báscula
+              </span>
+              <p className='font-semibold text-blue-600 dark:text-blue-400'>
+                {salida.pesoBascula !== null && salida.pesoBascula !== undefined
+                  ? `${Number(salida.pesoBascula).toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                    })} kg`
+                  : "—"}
+              </p>
+            </div>
+            <div>
+              <span className='text-gray-500 dark:text-gray-400'>
+                Folio Ticket Báscula
+              </span>
+              <p className='font-medium text-gray-800 dark:text-white'>
+                {salida.folioTicketBascula || "—"}
               </p>
             </div>
           </div>
@@ -1846,6 +1951,9 @@ export function SalidasCampoView() {
                               <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Peso (kg)
                               </th>
+                              <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                P. Báscula
+                              </th>
                               <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Destino
                               </th>
@@ -1904,6 +2012,15 @@ export function SalidasCampoView() {
                                   </td>
                                   <td className='px-3 py-2.5 text-right font-mono text-gray-700 dark:text-gray-200'>
                                     {fmtNum(sal.pesoNetoKg)}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right font-mono text-gray-700 dark:text-gray-200'>
+                                    {sal.pesoBascula !== null &&
+                                    sal.pesoBascula !== undefined
+                                      ? fmtNum(sal.pesoBascula)
+                                      : sal.peso_bascula !== null &&
+                                          sal.peso_bascula !== undefined
+                                        ? fmtNum(sal.peso_bascula)
+                                        : "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300'>
                                     {sal.destinoEntity?.name || "—"}
