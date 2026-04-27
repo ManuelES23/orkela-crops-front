@@ -334,8 +334,7 @@ const RecepcionFormModal = ({
       tipoCargaId: sal?.tipoCargaId || sal?.tipoCarga?.id || "",
       cantidadRecibida: sal ? sal.cantidad : "",
       pesoRecibidoKg: sal ? pesoCalculadoSalida : "",
-      tienePesoBascula:
-        pesoBasculaSalida !== null && pesoBasculaSalida !== "",
+      tienePesoBascula: pesoBasculaSalida !== null && pesoBasculaSalida !== "",
       pesoBascula:
         pesoBasculaSalida !== null && pesoBasculaSalida !== ""
           ? pesoBasculaSalida
@@ -673,9 +672,9 @@ const RecepcionFormModal = ({
                                 pesoRecibidoKg:
                                   pesoUnitarioSalida > 0 && cantidadNum > 0
                                     ? Number(
-                                        (cantidadNum * pesoUnitarioSalida).toFixed(
-                                          2,
-                                        ),
+                                        (
+                                          cantidadNum * pesoUnitarioSalida
+                                        ).toFixed(2),
                                       )
                                     : "",
                               };
