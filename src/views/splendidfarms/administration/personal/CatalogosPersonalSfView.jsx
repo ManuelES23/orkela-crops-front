@@ -417,6 +417,7 @@ const CatalogosPersonalSfView = () => {
     const params = {
       enterprise_id: enterpriseId,
       search: search || undefined,
+      per_page: 200,
     };
 
     if (isGroupsView) {

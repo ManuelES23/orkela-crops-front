@@ -2100,12 +2100,14 @@ export function ProduccionEmpaqueView() {
             </p>
           </div>
         </div>
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' /> Nueva Producción
-        </button>
+        <div className='flex items-center gap-2'>
+          <button
+            onClick={handleCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' /> Nueva Producción
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}

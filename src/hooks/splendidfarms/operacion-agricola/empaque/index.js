@@ -8,3 +8,4 @@ export { useConsignatarios } from "./useConsignatarios";
 export { useVentaRezagaEmpaque } from "./useVentaRezagaEmpaque";
 export { useCalidadEmpaque } from "./useCalidadEmpaque";
 export { usePreEmbarques } from "./usePreEmbarques";
+export { useDashboardEmpaque } from "./useDashboardEmpaque";

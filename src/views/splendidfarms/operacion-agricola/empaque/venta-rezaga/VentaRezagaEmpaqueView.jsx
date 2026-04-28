@@ -415,12 +415,14 @@ export function VentaRezagaEmpaqueView() {
             </p>
           </div>
         </div>
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' /> Nueva Venta
-        </button>
+        <div className='flex items-center gap-2'>
+          <button
+            onClick={handleCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' /> Nueva Venta
+          </button>
+        </div>
       </div>
 
       <Card className='p-4'>

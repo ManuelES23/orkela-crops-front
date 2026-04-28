@@ -395,6 +395,16 @@ const REGISTERED_MODULES = {
   // ==========================================================================
   // Submódulos - Empaque (Operación Agrícola)
   // ==========================================================================
+  "splendidfarms/operacion-agricola/empaque/dashboard": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/dashboard").then(
+      (module) => ({ default: module.DashboardEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/reportes": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/reportes").then(
+      (module) => ({ default: module.ReportesEmpaqueView }),
+    ),
+  ),
   "splendidfarms/operacion-agricola/empaque/recepciones": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/empaque/recepciones").then(
       (module) => ({ default: module.RecepcionesEmpaqueView }),

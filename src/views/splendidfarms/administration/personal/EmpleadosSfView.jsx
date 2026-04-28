@@ -32,6 +32,7 @@ import {
   useSfContracts,
   useSfPositions,
 } from "../../../../hooks/splendidfarms/administration/personal";
+import { enterprisesAPI } from "../../../../services/api";
 import {
   downloadContractPdf,
   downloadContractDocx,
@@ -47,6 +48,7 @@ const emptyForm = {
   secondLastName: "",
   birthDate: "",
   gender: "",
+  maritalStatus: "",
   curp: "",
   rfc: "",
   nss: "",
@@ -55,6 +57,7 @@ const emptyForm = {
   phone: "",
   mobile: "",
   emergencyContact: "",
+  emergencyRelationship: "",
   emergencyPhone: "",
   addressStreet: "",
   addressNumber: "",
@@ -124,6 +127,7 @@ const EmployeeFormModal = ({
         secondLastName: employee.secondLastName || "",
         birthDate: employee.birthDate?.slice(0, 10) || "",
         gender: employee.gender || "",
+        maritalStatus: employee.maritalStatus || "",
         curp: employee.curp || "",
         rfc: employee.rfc || "",
         nss: employee.nss || "",
@@ -132,6 +136,7 @@ const EmployeeFormModal = ({
         phone: employee.phone || "",
         mobile: employee.mobile || "",
         emergencyContact: employee.emergencyContact || "",
+        emergencyRelationship: employee.emergencyRelationship || "",
         emergencyPhone: employee.emergencyPhone || "",
         addressStreet: employee.addressStreet || "",
         addressNumber: employee.addressNumber || "",
@@ -158,16 +163,28 @@ const EmployeeFormModal = ({
     setPhotoFile(null);
   }, [employee, isOpen, positionsCatalog]);
 
+  const calcSalaryFromRate = (dailyRate, freq) => {
+    const rate = Number(dailyRate);
+    if (!rate || rate <= 0) return "";
+    const multipliers = { weekly: 7, biweekly: 15, monthly: 30 };
+    return (rate * (multipliers[freq] ?? 7)).toFixed(2);
+  };
+
+  const isDestajo = useMemo(() => {
+    if (!form.positionId) return false;
+    const pos = positionsCatalog.find(
+      (p) => String(p.id) === String(form.positionId),
+    );
+    return (pos?.name || "").toLowerCase().includes("empacador");
+  }, [form.positionId, positionsCatalog]);
+
   const handleSelectPosition = (positionId) => {
     const selected = positionsCatalog.find(
       (p) => String(p.id) === String(positionId),
     );
 
     setForm((prev) => {
-      const next = {
-        ...prev,
-        positionId: String(positionId || ""),
-      };
+      const next = { ...prev, positionId: String(positionId || "") };
 
       if (!selected) {
         next.position = "";
@@ -175,13 +192,19 @@ const EmployeeFormModal = ({
       }
 
       next.position = selected.name || "";
-      if (selected.department) {
-        next.department = selected.department;
-      }
+      if (selected.department) next.department = selected.department;
 
-      const groupSalary = Number(selected?.group?.salary ?? 0);
-      if (groupSalary > 0) {
-        next.salary = groupSalary.toFixed(2);
+      const esEmpacador = (selected.name || "")
+        .toLowerCase()
+        .includes("empacador");
+      const dailyRate = Number(selected?.group?.salary ?? 0);
+
+      if (esEmpacador) {
+        next.dailyRate = "";
+        next.salary = "";
+      } else if (dailyRate > 0) {
+        next.dailyRate = String(dailyRate);
+        next.salary = calcSalaryFromRate(dailyRate, prev.paymentFrequency);
       }
 
       return next;
@@ -190,6 +213,18 @@ const EmployeeFormModal = ({
 
   const update = (key) => (e) =>
     setForm((p) => ({ ...p, [key]: e.target.value }));
+
+  const handlePaymentFrequencyChange = (e) => {
+    const freq = e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      paymentFrequency: freq,
+      salary:
+        prev.dailyRate && Number(prev.dailyRate) > 0
+          ? calcSalaryFromRate(prev.dailyRate, freq)
+          : prev.salary,
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -320,6 +355,21 @@ const EmployeeFormModal = ({
               </select>
             </div>
             <div>
+              <label className={labelCls}>Estado civil</label>
+              <select
+                value={form.maritalStatus}
+                onChange={update("maritalStatus")}
+                className={inputCls}
+              >
+                <option value=''>—</option>
+                <option value='soltero'>Soltero(a)</option>
+                <option value='casado'>Casado(a)</option>
+                <option value='union_libre'>Unión libre</option>
+                <option value='divorciado'>Divorciado(a)</option>
+                <option value='viudo'>Viudo(a)</option>
+              </select>
+            </div>
+            <div>
               <label className={labelCls}>CURP</label>
               <input
                 type='text'
@@ -417,6 +467,16 @@ const EmployeeFormModal = ({
                 onChange={update("emergencyContact")}
                 className={inputCls}
                 placeholder='Nombre del contacto'
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Parentesco / relación</label>
+              <input
+                type='text'
+                value={form.emergencyRelationship}
+                onChange={update("emergencyRelationship")}
+                className={inputCls}
+                placeholder='Ej. Esposa, Madre, Hijo'
               />
             </div>
             <div>
@@ -567,7 +627,7 @@ const EmployeeFormModal = ({
               <label className={labelCls}>Periodicidad de pago</label>
               <select
                 value={form.paymentFrequency}
-                onChange={update("paymentFrequency")}
+                onChange={handlePaymentFrequencyChange}
                 className={inputCls}
               >
                 <option value='weekly'>Semanal</option>
@@ -576,28 +636,51 @@ const EmployeeFormModal = ({
               </select>
             </div>
             <div>
-              <label className={labelCls}>Sueldo</label>
-              <input
-                type='number'
-                step='0.01'
-                min='0'
-                value={form.salary}
-                onChange={update("salary")}
-                className={inputCls}
-                placeholder='2500.00'
-              />
+              <label className={labelCls}>Sueldo total del período</label>
+              {isDestajo ? (
+                <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
+                  <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
+                    Pago por destajo
+                  </span>
+                </div>
+              ) : (
+                <input
+                  type='number'
+                  step='0.01'
+                  min='0'
+                  value={form.salary}
+                  onChange={update("salary")}
+                  className={inputCls}
+                  placeholder='2500.00'
+                />
+              )}
             </div>
             <div>
               <label className={labelCls}>Tarifa diaria</label>
-              <input
-                type='number'
-                step='0.0001'
-                min='0'
-                value={form.dailyRate}
-                onChange={update("dailyRate")}
-                className={inputCls}
-                placeholder='357.14'
-              />
+              {isDestajo ? (
+                <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
+                  <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
+                    N/A · Destajo
+                  </span>
+                </div>
+              ) : (
+                <input
+                  type='number'
+                  step='0.0001'
+                  min='0'
+                  value={form.dailyRate}
+                  onChange={(e) => {
+                    const rate = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      dailyRate: rate,
+                      salary: calcSalaryFromRate(rate, prev.paymentFrequency),
+                    }));
+                  }}
+                  className={inputCls}
+                  placeholder='357.14'
+                />
+              )}
             </div>
             <div>
               <label className={labelCls}>Horas semanales</label>
@@ -647,7 +730,7 @@ const EmployeeFormModal = ({
 // ─────────────────────────────────────────────────────────────────────
 // Modal: Contratos del empleado
 // ─────────────────────────────────────────────────────────────────────
-const ContractsModal = ({ isOpen, onClose, employee }) => {
+const ContractsModal = ({ isOpen, onClose, employee, enterprise }) => {
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
   const { contracts, loading, loadContracts, createContract, deleteContract } =
@@ -662,6 +745,9 @@ const ContractsModal = ({ isOpen, onClose, employee }) => {
   });
   const [creating, setCreating] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [enterpriseBranding, setEnterpriseBranding] = useState(
+    enterprise || null,
+  );
 
   useEffect(() => {
     if (isOpen && employee?.id) {
@@ -680,6 +766,77 @@ const ContractsModal = ({ isOpen, onClose, employee }) => {
       setShowNew(false);
     }
   }, [isOpen, employee?.employeeType]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadEnterpriseBranding = async () => {
+      if (!isOpen) return;
+
+      const baseEnterprise = enterprise || employee?.enterprise || null;
+      setEnterpriseBranding(baseEnterprise);
+
+      if (!baseEnterprise?.id || baseEnterprise?.logo) return;
+
+      try {
+        const response = await enterprisesAPI.getById(baseEnterprise.id);
+        const fullEnterprise = response?.data || response;
+        const logoResponse = await enterprisesAPI.getLogoData(
+          baseEnterprise.id,
+        );
+        const logoPayload = logoResponse?.data || logoResponse;
+        if (!cancelled && fullEnterprise?.id) {
+          setEnterpriseBranding({
+            ...baseEnterprise,
+            ...fullEnterprise,
+            logoDataUrl:
+              logoPayload?.logoDataUrl || logoPayload?.logo_data_url || null,
+          });
+        }
+      } catch {
+        // Si no se puede obtener branding completo, se mantiene fallback actual.
+      }
+    };
+
+    loadEnterpriseBranding();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, enterprise, employee?.enterprise]);
+
+  const ensureEnterpriseBrandingForDownload = async () => {
+    const baseEnterprise =
+      enterpriseBranding || enterprise || employee?.enterprise || null;
+    if (!baseEnterprise?.id) return baseEnterprise;
+
+    let resolved = { ...baseEnterprise };
+
+    try {
+      if (!resolved.logo && !resolved.logoUrl && !resolved.logo_url) {
+        const response = await enterprisesAPI.getById(baseEnterprise.id);
+        const fullEnterprise = response?.data || response;
+        resolved = { ...resolved, ...(fullEnterprise || {}) };
+      }
+
+      if (!resolved.logoDataUrl) {
+        const logoResponse = await enterprisesAPI.getLogoData(
+          baseEnterprise.id,
+        );
+        const logoPayload = logoResponse?.data || logoResponse;
+        resolved.logoDataUrl =
+          logoPayload?.logoDataUrl || logoPayload?.logo_data_url || null;
+        resolved.logo =
+          resolved.logo || logoPayload?.logo || logoPayload?.logoUrl || null;
+      }
+
+      setEnterpriseBranding((prev) => ({ ...(prev || {}), ...resolved }));
+    } catch {
+      // Mantener fallback actual si no es posible resolver branding.
+    }
+
+    return resolved;
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -706,9 +863,44 @@ const ContractsModal = ({ isOpen, onClose, employee }) => {
   const handleDownload = async (contract, format) => {
     setDownloadingId(`${contract.id}-${format}`);
     try {
+      const resolvedBranding = await ensureEnterpriseBrandingForDownload();
+
+      // Fusionar siempre: el employee del contrato tiene datos mínimos (index),
+      // el prop `employee` viene de la lista completa con todos los campos.
       const enriched = {
         ...contract,
-        employee: contract.employee || employee,
+        employee: { ...employee, ...(contract.employee || {}) },
+        enterprise: {
+          ...(contract.enterprise || {}),
+          ...(employee?.enterprise || {}),
+          ...(resolvedBranding || enterpriseBranding || {}),
+        },
+        enterpriseLogo:
+          resolvedBranding?.logo ||
+          resolvedBranding?.logoUrl ||
+          resolvedBranding?.logo_url ||
+          enterpriseBranding?.logo ||
+          enterpriseBranding?.logoUrl ||
+          enterpriseBranding?.logo_url ||
+          employee?.enterprise?.logo ||
+          employee?.enterprise?.logoUrl ||
+          employee?.enterprise?.logo_url ||
+          contract?.enterprise?.logo ||
+          contract?.enterprise?.logoUrl ||
+          contract?.enterprise?.logo_url ||
+          null,
+        enterpriseLogoData:
+          resolvedBranding?.logoDataUrl ||
+          enterpriseBranding?.logoDataUrl ||
+          employee?.enterprise?.logoDataUrl ||
+          contract?.enterprise?.logoDataUrl ||
+          null,
+        enterpriseName:
+          resolvedBranding?.name ||
+          enterpriseBranding?.name ||
+          employee?.enterprise?.name ||
+          contract?.enterprise?.name ||
+          "SPLENDID FARMS",
       };
       if (format === "pdf") {
         await downloadContractPdf(enriched);
@@ -1463,6 +1655,7 @@ const EmpleadosSfView = () => {
         isOpen={!!contractsEmployee}
         onClose={() => setContractsEmployee(null)}
         employee={contractsEmployee}
+        enterprise={workspace?.enterprise}
       />
     </motion.div>
   );

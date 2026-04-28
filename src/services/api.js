@@ -139,6 +139,10 @@ export const enterprisesAPI = {
     return fetchAPI(`/enterprises/${id}`);
   },
 
+  getLogoData: async (id) => {
+    return fetchAPI(`/enterprises/${id}/logo-data`);
+  },
+
   getBySlug: async (slug) => {
     return fetchAPI(`/enterprises/${slug}`);
   },
