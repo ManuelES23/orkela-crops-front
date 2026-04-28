@@ -70,10 +70,18 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
   }, [temporadaId, fetchPendientes, fetchPipeline]);
 
   const moverALavado = useCallback(
-    async (recepcionId, cantidad) => {
+    async (recepcionId, payload) => {
+      // payload acepta dos formas:
+      //  - número/entero: cantidad de cajas (modo cajas, retro-compatible)
+      //  - objeto: { cantidad?, cantidadKg? } (modo cajas o modo kilos)
+      const body =
+        typeof payload === "object" && payload !== null
+          ? { temporadaId, recepcionId, ...payload }
+          : { temporadaId, recepcionId, cantidad: payload };
+
       const data = await fetchAPI(`${API_BASE}/mover-a-lavado`, {
         method: "POST",
-        body: JSON.stringify({ temporadaId, recepcionId, cantidad }),
+        body: JSON.stringify(body),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchAll();

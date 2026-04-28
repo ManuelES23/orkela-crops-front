@@ -37,6 +37,33 @@ const getVariedad = (item) =>
   item?.salidaCampo?.variedad?.nombre ||
   "";
 
+const getPesoUnitarioKg = (tipoCarga) => {
+  const value = tipoCarga?.pesoEstimadoKg ?? tipoCarga?.peso_estimado_kg ?? 0;
+  const parsed = parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getTipoCargaReferencia = (item) =>
+  item?.recepcion?.tipoCarga || item?.tipoCarga;
+
+const getCantidadRecibidaReferencia = (item) =>
+  item?.recepcion?.cantidadRecibida ?? item?.cantidadRecibida;
+
+const getCajasEquivalentesKg = (item) => {
+  const pesoDisponibleKg = parseFloat(item?.pesoDisponibleKg || 0);
+  const pesoUnitarioKg = getPesoUnitarioKg(getTipoCargaReferencia(item));
+
+  if (
+    !Number.isFinite(pesoDisponibleKg) ||
+    pesoDisponibleKg <= 0 ||
+    pesoUnitarioKg <= 0
+  ) {
+    return null;
+  }
+
+  return pesoDisponibleKg / pesoUnitarioKg;
+};
+
 /* ───── Modal Cerrar Proceso ───── */
 const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
   const [cuartoFrio, setCuartoFrio] = useState("");
@@ -413,7 +440,7 @@ export function ProcesoEmpaqueView() {
     const fromLavado = r.source === "lavado";
     const ok = await confirm({
       title: "Mover a Procesando",
-      message: `¿Mover folio ${r.folio} (${fromLavado ? r.cantidad : r.cantidadDisponible} uds) a procesando?`,
+      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} uds) a procesando?`,
       confirmText: "Sí, procesar",
       type: "info",
     });
@@ -529,6 +556,12 @@ export function ProcesoEmpaqueView() {
         Cantidad
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+        Cajas Rec.
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+        Cajas Eq. kg
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
         Peso
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
@@ -637,16 +670,55 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
                             {r.cantidadDisponible}
-                            {r.cantidadEnProceso > 0 && (
-                              <span className='text-xs text-gray-400 ml-1'>
-                                /{r.cantidadRecibida}
-                              </span>
-                            )}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                            {(() => {
+                              const cantidadRecibidaRef =
+                                getCantidadRecibidaReferencia(r);
+
+                              return cantidadRecibidaRef ||
+                                cantidadRecibidaRef === 0
+                                ? parseFloat(
+                                    cantidadRecibidaRef,
+                                  ).toLocaleString("es-MX")
+                                : "—";
+                            })()}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                            {(() => {
+                              const cajasEquivalentesKg =
+                                getCajasEquivalentesKg(r);
+
+                              return cajasEquivalentesKg !== null
+                                ? cajasEquivalentesKg.toLocaleString("es-MX", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })
+                                : "—";
+                            })()}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
-                            {r.pesoDisponibleKg
-                              ? `${parseFloat(r.pesoDisponibleKg).toLocaleString("es-MX")} kg`
-                              : "—"}
+                            {r.pesoDisponibleKg ? (
+                              <span
+                                className={
+                                  r.modoKilos
+                                    ? "font-bold text-gray-900 dark:text-white"
+                                    : undefined
+                                }
+                              >
+                                {parseFloat(r.pesoDisponibleKg).toLocaleString(
+                                  "es-MX",
+                                )}{" "}
+                                kg
+                                {r.modoKilos && (
+                                  <span className='ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 align-middle'>
+                                    HT
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className='px-4 py-3 text-right'>
                             <button
@@ -732,10 +804,54 @@ export function ProcesoEmpaqueView() {
                           <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
                             {p.cantidadDisponible}
                           </td>
+                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                            {(() => {
+                              const cantidadRecibidaRef =
+                                getCantidadRecibidaReferencia(p);
+
+                              return cantidadRecibidaRef ||
+                                cantidadRecibidaRef === 0
+                                ? parseFloat(
+                                    cantidadRecibidaRef,
+                                  ).toLocaleString("es-MX")
+                                : "—";
+                            })()}
+                          </td>
+                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
+                            {(() => {
+                              const cajasEquivalentesKg =
+                                getCajasEquivalentesKg(p);
+
+                              return cajasEquivalentesKg !== null
+                                ? cajasEquivalentesKg.toLocaleString("es-MX", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })
+                                : "—";
+                            })()}
+                          </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
-                            {p.pesoDisponibleKg
-                              ? `${parseFloat(p.pesoDisponibleKg).toLocaleString("es-MX")} kg`
-                              : "—"}
+                            {p.pesoDisponibleKg ? (
+                              <span
+                                className={
+                                  p.modoKilos
+                                    ? "font-bold text-gray-900 dark:text-white"
+                                    : undefined
+                                }
+                              >
+                                {parseFloat(p.pesoDisponibleKg).toLocaleString(
+                                  "es-MX",
+                                )}{" "}
+                                kg
+                                {p.modoKilos && (
+                                  <span className='ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 align-middle'>
+                                    HT
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className='px-4 py-3 text-right'>
                             <div className='flex items-center justify-end gap-1'>

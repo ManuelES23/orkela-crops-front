@@ -2,12 +2,14 @@
  * Utilidades compartidas para reportes del módulo Empaque.
  *
  * - CierreEmpaqueModal: modal con selector de fecha (hoy / fecha / rango)
- * - generateCierreEmpaqueReport: consulta los endpoints de empaque y abre
- *   una ventana imprimible con el cierre consolidado.
+ * - generateCierreEmpaqueReport: consulta los endpoints de empaque y
+ *   genera un PDF (blob URL) con el cierre consolidado para vista previa.
  */
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { X, Download } from "lucide-react";
+import { pdf } from "@react-pdf/renderer";
+import { CierreEmpaquePDF } from "../components/splendidfarms/operacion-agricola/empaque/CierreEmpaquePDF";
 import { fetchAPI } from "../services/api";
 
 export const REPORT_CONTEXT_HEADERS = {
@@ -191,8 +193,8 @@ export const CierreEmpaqueModal = ({ isOpen, onClose, onPrint, loading }) => {
 };
 
 /**
- * Genera el HTML imprimible consolidado del cierre del día y abre la ventana.
- * Returns true en éxito, lanza error si falla.
+ * Genera el PDF del cierre de empaque y devuelve un blob URL para vista previa.
+ * Returns { url, blob, fileName }. Lanza error si falla.
  */
 export const generateCierreEmpaqueReport = async ({
   from,
@@ -200,6 +202,7 @@ export const generateCierreEmpaqueReport = async ({
   label,
   temporada,
   empaque,
+  empresaLogoUrl = null,
 }) => {
   if (!temporada?.id) {
     throw new Error("Selecciona una temporada para generar el cierre");
@@ -302,6 +305,35 @@ export const generateCierreEmpaqueReport = async ({
     return acc;
   }, {});
 
+  // Helpers para extraer productor / variedad / lote de manera consistente
+  const fmtProductor = (productor) =>
+    productor
+      ? `${productor.nombre || ""} ${productor.apellido || ""}`.trim() || "—"
+      : "—";
+  const getProductorName = (obj) =>
+    fmtProductor(obj?.productor || obj?.proceso?.productor);
+  const getLoteName = (obj) => {
+    const lote = obj?.lote || obj?.proceso?.lote;
+    return lote?.numeroLote || lote?.nombre || "—";
+  };
+  const getVariedad = (obj) =>
+    obj?.variedad?.nombre ||
+    obj?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+    obj?.proceso?.etapa?.variedad?.nombre ||
+    obj?.recepcion?.salidaCampo?.variedad?.nombre ||
+    obj?.etapa?.variedad?.nombre ||
+    obj?.salidaCampo?.variedad?.nombre ||
+    "—";
+
+  const procesoKg = (p) => {
+    if (p?.modoKilos) {
+      return toNum(p.pesoDisponibleKg ?? p.pesoEntradaKg);
+    }
+    const pesoEst = toNum(p?.tipoCarga?.pesoEstimadoKg);
+    const cant = toInt(p?.cantidadDisponible ?? p?.cantidadEntrada);
+    return cant * pesoEst;
+  };
+
   const totalProdKg = produccionRango.reduce(
     (a, p) => a + toNum(p.pesoNetoKg),
     0,
@@ -331,10 +363,6 @@ export const generateCierreEmpaqueReport = async ({
     (a, v) => a + toNum(v.totalPesoKg),
     0,
   );
-  const totalVentaRezagaMonto = ventasRezagaRango.reduce(
-    (a, v) => a + toNum(v.montoTotal),
-    0,
-  );
   const rezagaAlmacenPendienteKg = Math.max(
     totalRezagaKg - totalVentaRezagaKg,
     0,
@@ -355,164 +383,208 @@ export const generateCierreEmpaqueReport = async ({
 
   const pipeline = lavadoPipelineData?.data || {};
   const lavadoPendientes = lavadoPendientesData || [];
-  const lavadoStages = [
-    { key: "lavando", label: "Lavando" },
-    { key: "lavado", label: "Lavado" },
-    { key: "hidrotermico", label: "Hidrotérmico" },
-    { key: "enfriando", label: "Enfriando" },
-    { key: "listoProduccion", label: "Listo para Producción" },
+
+  const pipelineBuckets = [
+    "lavando",
+    "lavado",
+    "hidrotermico",
+    "enfriando",
+    "listoProduccion",
   ];
+  const pipelineKg = pipelineBuckets.reduce((acc, k) => {
+    const arr = Array.isArray(pipeline[k]) ? pipeline[k] : [];
+    acc[k] = arr.reduce((a, p) => a + procesoKg(p), 0);
+    return acc;
+  }, {});
+  const pipelineCounts = pipelineBuckets.reduce((acc, k) => {
+    acc[k] = Array.isArray(pipeline[k]) ? pipeline[k].length : 0;
+    return acc;
+  }, {});
 
-  const stageRows = lavadoStages
-    .map(
-      (s) => `<tr>
-        <td>${escapeHtml(s.label)}</td>
-        <td class="num">${Array.isArray(pipeline[s.key]) ? pipeline[s.key].length : 0}</td>
-      </tr>`,
-    )
-    .join("");
+  // Total lavado: incluye fruta ya lavada esperando producción (lavado, hidrotérmico,
+  // enfriando, listo producción) + lo que aún se está lavando.
+  const totalLavadoKg =
+    pipelineKg.lavando +
+    pipelineKg.lavado +
+    pipelineKg.hidrotermico +
+    pipelineKg.enfriando +
+    pipelineKg.listoProduccion;
+  const listoProduccionKg = pipelineKg.listoProduccion;
 
-  const recepcionRows = recepcionesRango
-    .slice(0, 80)
-    .map((r) => {
-      const productor = r.productor
-        ? `${r.productor.nombre || ""} ${r.productor.apellido || ""}`.trim()
-        : "—";
-      return `<tr>
-        <td>${escapeHtml(r.folioRecepcion || "—")}</td>
-        <td>${escapeHtml(productor || "—")}</td>
-        <td>${escapeHtml(toIsoDay(r.fechaRecepcion || r.fecha || ""))}</td>
-        <td class="num">${toInt(r.cantidadRecibida)}</td>
-        <td class="num">${toNum(r.pesoRecibidoKg).toLocaleString("es-MX", { minimumFractionDigits: 1 })}</td>
-        <td>${escapeHtml(r.status || "—")}</td>
-      </tr>`;
-    })
-    .join("");
+  // Detalle del pipeline por folio (productor / variedad / lote / kg)
+  const statusLabels = {
+    lavando: "Lavando",
+    lavado: "Lavado",
+    hidrotermico: "Hidrotérmico",
+    enfriando: "Enfriando",
+    listoProduccion: "Listo Producción",
+  };
+  const pipelineRows = pipelineBuckets.flatMap((st) =>
+    (Array.isArray(pipeline[st]) ? pipeline[st] : []).map((p) => ({
+      folio: p.folioProceso || "—",
+      etapa: statusLabels[st] || st,
+      productor: getProductorName(p),
+      variedad: getVariedad(p),
+      lote: getLoteName(p),
+      kg: procesoKg(p),
+    })),
+  );
 
-  const manifiestoRows = manifiestos
-    .slice(0, 80)
-    .map(
-      (e) => `<tr>
-        <td>${escapeHtml(e.folioEmbarque || "—")}</td>
-        <td>${escapeHtml(e.manifiesto || "—")}</td>
-        <td>${escapeHtml(toIsoDay(e.fechaEmbarque || e.fecha || ""))}</td>
-        <td class="num">${toInt(e.totalPallets)}</td>
-        <td class="num">${toInt(e.totalCajas)}</td>
-      </tr>`,
-    )
-    .join("");
+  // Recepciones detallado
+  const recepcionesRows = recepcionesRango.map((r) => ({
+    folio: r.folioRecepcion || "—",
+    fecha: (r.fechaRecepcion || r.fecha || "").split("T")[0] || "—",
+    productor: getProductorName(r),
+    variedad: getVariedad(r),
+    lote: getLoteName(r),
+    cantidad: toInt(r.cantidadRecibida),
+    pesoBascula: toNum(r.pesoBascula),
+    pesoRecibido: toNum(r.pesoRecibidoKg),
+    estado: r.status || "—",
+  }));
 
-  const calidadRows = calidadRango
-    .slice(0, 80)
-    .map(
-      (c) => `<tr>
-        <td>${escapeHtml(c.folioEvaluacion || "—")}</td>
-        <td>${escapeHtml(c.tipoEvaluacion || "—")}</td>
-        <td>${escapeHtml(toIsoDay(c.fechaEvaluacion || c.fecha || ""))}</td>
-        <td class="num">${(c.muestras || []).length || 0}</td>
-        <td class="num">${c.porcentajeCumple !== null && c.porcentajeCumple !== undefined ? `${toNum(c.porcentajeCumple).toFixed(1)}%` : "—"}</td>
-      </tr>`,
-    )
-    .join("");
+  // Producción detallado
+  const produccionRows = produccionRango.map((p) => ({
+    fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
+    folio: p.folioProduccion || "—",
+    presentacion:
+      p?.recipe?.outputProduct?.name || p.tipoEmpaque || p.presentacion || "—",
+    marca: p?.recipe?.outputProduct?.brand?.name || p.marca || "—",
+    calibre: p.calibre || "—",
+    variedad:
+      p?.variedad?.nombre ||
+      p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+      "—",
+    productor: getProductorName(p),
+    lote: getLoteName(p),
+    cajas: toInt(p.totalCajas),
+    tipo: p.isCola ? "Cola" : p.isMixto ? "Mixto" : "Normal",
+    enCuartoFrio: !!p.enCuartoFrio,
+    isCola: !!p.isCola,
+  }));
 
-  const procesoStatusRows = Object.entries(procesoStatus)
-    .map(
-      ([key, val]) =>
-        `<tr><td>${escapeHtml(key)}</td><td class="num">${val}</td></tr>`,
-    )
-    .join("");
+  const cuartoFrioRows = produccionRows.filter((p) => p.enCuartoFrio);
+  const totalCuartoFrioCajas = cuartoFrioRows.reduce(
+    (a, p) => a + toInt(p.cajas),
+    0,
+  );
+  const totalCuartoFrioPallets = cuartoFrioRows.length;
 
-  const html = `<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <title>Reporte cierre empaque</title>
-  <style>
-    body { font-family: Arial, sans-serif; color: #111827; margin: 24px; }
-    h1 { margin: 0 0 4px; font-size: 24px; }
-    h2 { margin: 26px 0 10px; font-size: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
-    .muted { color: #6b7280; font-size: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; }
-    .card .k { font-size: 11px; color: #6b7280; text-transform: uppercase; }
-    .card .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { border: 1px solid #e5e7eb; padding: 6px 8px; font-size: 12px; text-align: left; }
-    th { background: #f9fafb; font-weight: 700; }
-    .num { text-align: right; }
-    @media print {
-      body { margin: 12px; }
-      .no-print { display: none; }
-    }
-  </style>
-</head>
-<body>
-  <h1>Cierre de Empaque</h1>
-  <div class="muted">${escapeHtml(label)} · Temporada: ${escapeHtml(temporada?.nombre || "—")} · Planta: ${escapeHtml(empaque?.name || "—")}</div>
+  // Rezaga detallado (sin importes)
+  const rezagaRows = rezagaRango.map((r) => ({
+    fecha: (r.fecha || r.createdAt || "").split("T")[0] || "—",
+    folio: r.folioRezaga || "—",
+    productor: getProductorName(r),
+    variedad: getVariedad(r),
+    lote: getLoteName(r),
+    subtipo: r.subtipoRezaga || r.tipoRezaga || "—",
+    kg: toNum(r.cantidadKg),
+  }));
 
-  <div class="grid">
-    <div class="card"><div class="k">Recepciones</div><div class="v">${recepcionesRango.length}</div></div>
-    <div class="card"><div class="k">Peso recibido</div><div class="v">${totalRecepKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg</div></div>
-    <div class="card"><div class="k">Producción</div><div class="v">${totalProdPallets} pallets</div></div>
-    <div class="card"><div class="k">Embarcado</div><div class="v">${totalEmbPallets} pallets</div></div>
-  </div>
+  // Venta de rezaga: solo cantidad por productor + variedad (sin importes)
+  const ventaRezagaAgg = {};
+  ventasRezagaRango.forEach((v) => {
+    const detalles = Array.isArray(v.detalles) ? v.detalles : [];
+    if (detalles.length === 0) return;
+    detalles.forEach((d) => {
+      const rez = d.rezaga || {};
+      const productor = getProductorName(rez);
+      const variedad = getVariedad(rez);
+      const key = `${productor}__${variedad}`;
+      if (!ventaRezagaAgg[key]) {
+        ventaRezagaAgg[key] = { productor, variedad, kg: 0 };
+      }
+      ventaRezagaAgg[key].kg += toNum(d.pesoKg);
+    });
+  });
+  const ventaRezagaRows = Object.values(ventaRezagaAgg).sort(
+    (a, b) => b.kg - a.kg,
+  );
 
-  <h2>Recepciones</h2>
-  <p class="muted">Unidades: ${totalRecepUds.toLocaleString("es-MX")} · Peso: ${totalRecepKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg</p>
-  <table>
-    <thead><tr><th>Folio</th><th>Productor</th><th>Fecha</th><th class="num">Cantidad</th><th class="num">Peso (kg)</th><th>Estado</th></tr></thead>
-    <tbody>${recepcionRows || '<tr><td colspan="6">Sin registros en el rango</td></tr>'}</tbody>
-  </table>
+  // Calidad: por muestras (en piezas)
+  const calidadMuestras = calidadRango.flatMap((c) =>
+    (c.muestras || []).map((m) => ({
+      fecha: (c.fechaEvaluacion || c.fecha || "").split("T")[0] || "—",
+      folio: c.folioEvaluacion || "—",
+      productor: m?.recepcion?.productor
+        ? fmtProductor(m.recepcion.productor)
+        : "—",
+      variedad:
+        m?.recepcion?.etapa?.variedad?.nombre ||
+        m?.recepcion?.salidaCampo?.variedad?.nombre ||
+        "—",
+      lote: m?.recepcion?.lote?.numeroLote || m?.recepcion?.lote?.nombre || "—",
+      muestra: toInt(m.muestra),
+      conteo: toInt(m.conteo),
+      cumple: toInt(m.cumple),
+      noCumple: toInt(m.noCumple),
+      porcentaje:
+        m.porcentajeCumple !== null && m.porcentajeCumple !== undefined
+          ? toNum(m.porcentajeCumple)
+          : null,
+    })),
+  );
 
-  <h2>Estado de Fruta y Lavado</h2>
-  <p class="muted">Resumen por etapa del proceso y snapshot del pipeline de lavado.</p>
-  <table>
-    <thead><tr><th>Etapa proceso</th><th class="num">Folios</th></tr></thead>
-    <tbody>${procesoStatusRows || '<tr><td colspan="2">Sin registros en el rango</td></tr>'}</tbody>
-  </table>
-  <table>
-    <thead><tr><th>Pipeline lavado</th><th class="num">Folios</th></tr></thead>
-    <tbody>
-      ${stageRows}
-      <tr><td>Pendientes de lavado</td><td class="num">${lavadoPendientes.length}</td></tr>
-    </tbody>
-  </table>
+  const reportData = {
+    // Recepciones
+    recepciones: recepcionesRango,
+    recepcionesRows,
+    totalRecepKg,
+    totalRecepUds,
+    // Proceso / pipeline
+    procesoStatus,
+    pipelineCounts,
+    pipelineKg,
+    pipelineRows,
+    totalLavadoKg,
+    listoProduccionKg,
+    pendientesLavado: lavadoPendientes.length,
+    // Producción
+    totalProdPallets,
+    totalProdCajas,
+    totalProdKg,
+    produccionRows,
+    cuartoFrioRows,
+    totalCuartoFrioCajas,
+    totalCuartoFrioPallets,
+    // Embarques
+    embarques: embarquesRango,
+    totalEmbPallets,
+    totalEmbCajas,
+    manifiestos,
+    // Rezaga
+    totalRezagaKg,
+    totalVentaRezagaKg,
+    rezagaAlmacenPendienteKg,
+    rezagaRows,
+    ventaRezagaRows,
+    // Calidad
+    totalMuestreos,
+    totalMuestras,
+    promedioCalidad,
+    calidad: calidadRango,
+    calidadMuestras,
+  };
 
-  <h2>Producción</h2>
-  <p class="muted">Pallets: ${totalProdPallets} · Cajas: ${totalProdCajas.toLocaleString("es-MX")} · Peso neto: ${totalProdKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg</p>
+  const blob = await pdf(
+    <CierreEmpaquePDF
+      label={label}
+      from={from}
+      to={to}
+      temporada={temporada}
+      empaque={empaque}
+      empresaLogoUrl={empresaLogoUrl}
+      generatedAt={new Date()}
+      data={reportData}
+    />,
+  ).toBlob();
 
-  <h2>Embarques y Manifiestos</h2>
-  <p class="muted">Embarques: ${embarquesRango.length} · Pallets: ${totalEmbPallets} · Cajas: ${totalEmbCajas} · Manifiestos: ${manifiestos.length}</p>
-  <table>
-    <thead><tr><th>Folio embarque</th><th>Manifiesto</th><th>Fecha</th><th class="num">Pallets</th><th class="num">Cajas</th></tr></thead>
-    <tbody>${manifiestoRows || '<tr><td colspan="5">Sin manifiestos en el rango</td></tr>'}</tbody>
-  </table>
+  const url = URL.createObjectURL(blob);
+  const safeLabel = (label || "cierre")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const fileName = `cierre-empaque_${safeLabel || from}_${to}.pdf`;
 
-  <h2>Rezaga</h2>
-  <p class="muted">Generada: ${totalRezagaKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg</p>
-
-  <h2>Venta de Rezaga</h2>
-  <p class="muted">Salió: ${totalVentaRezagaKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg · Monto: $${totalVentaRezagaMonto.toLocaleString("es-MX", { minimumFractionDigits: 2 })} · En almacén pendiente: ${rezagaAlmacenPendienteKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg</p>
-
-  <h2>Calidad (Muestras)</h2>
-  <p class="muted">Muestreos: ${totalMuestreos} · Muestras tomadas: ${totalMuestras} · % Cumple promedio: ${promedioCalidad !== null ? `${promedioCalidad.toFixed(1)}%` : "—"}</p>
-  <table>
-    <thead><tr><th>Folio</th><th>Tipo</th><th>Fecha</th><th class="num">Muestras</th><th class="num">% Cumple</th></tr></thead>
-    <tbody>${calidadRows || '<tr><td colspan="5">Sin evaluaciones en el rango</td></tr>'}</tbody>
-  </table>
-</body>
-</html>`;
-
-  const reportWindow = window.open("", "_blank", "width=1200,height=800");
-  if (!reportWindow) {
-    throw new Error("Habilita popups para poder imprimir el reporte");
-  }
-  reportWindow.document.write(html);
-  reportWindow.document.close();
-  setTimeout(() => {
-    reportWindow.focus();
-    reportWindow.print();
-  }, 250);
-
-  return true;
+  return { url, blob, fileName };
 };

@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { useTiposCarga } from "../../../../../hooks/splendidfarms/inventory/catalogos";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -104,6 +105,13 @@ const getVariedadNombre = (item) =>
   item?.variedad_nombre ||
   "—";
 
+const getPesoUnitarioKg = (item) => {
+  const value =
+    item?.tipoCarga?.pesoEstimadoKg ?? item?.tipoCarga?.peso_estimado_kg ?? 0;
+  const parsed = parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
 const consolidarFoliosListoProduccion = (items = []) => {
   const grouped = new Map();
 
@@ -147,10 +155,13 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
     subtipoRezaga: "producto",
     cantidadKg: "",
     cantidadUnidades: "",
+    cantidadUnidadesPequenas: "",
     motivo: "",
     observaciones: "",
   });
   const [saving, setSaving] = useState(false);
+
+  const isModoKilos = !!proceso?.modoKilos;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -163,6 +174,10 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
         cantidadUnidades: form.cantidadUnidades
           ? parseInt(form.cantidadUnidades)
           : 0,
+        cantidadUnidadesPequenas:
+          isModoKilos && form.cantidadUnidadesPequenas
+            ? parseInt(form.cantidadUnidadesPequenas)
+            : null,
         motivo: form.motivo || null,
         observaciones: form.observaciones || null,
       });
@@ -170,6 +185,7 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
         subtipoRezaga: "producto",
         cantidadKg: "",
         cantidadUnidades: "",
+        cantidadUnidadesPequenas: "",
         motivo: "",
         observaciones: "",
       });
@@ -292,6 +308,35 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
             </div>
           </div>
 
+          {isModoKilos && (
+            <div>
+              <label
+                htmlFor='cantidadUnidadesPequenas'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Cajas pequeñas (informativo)
+              </label>
+              <input
+                id='cantidadUnidadesPequenas'
+                type='number'
+                min='0'
+                step='1'
+                value={form.cantidadUnidadesPequenas}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    cantidadUnidadesPequenas: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder='Cantidad de cajas pequeñas'
+              />
+              <p className='text-[11px] text-gray-500 dark:text-gray-400 mt-1'>
+                Conteo de cajas pequeñas repacadas. La verdad es el peso (kg).
+              </p>
+            </div>
+          )}
+
           <div>
             <label
               htmlFor='motivo'
@@ -361,41 +406,74 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
 };
 
 /* ───── Modal Completar Etapa (con rezaga opcional) ───── */
-const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
+const CompletarEtapaModal = ({
+  isOpen,
+  onClose,
+  proceso,
+  etapa,
+  onSubmit,
+  tiposCarga,
+}) => {
   const [incluirRezaga, setIncluirRezaga] = useState(false);
   const [form, setForm] = useState({
+    tipoCargaConvertidaId: "",
+    cantidadConvertida: "",
     subtipoRezaga: "producto",
     rezagaKg: "",
     rezagaUnidades: "",
+    rezagaUnidadesPequenas: "",
     rezagaMotivo: "",
     rezagaObservaciones: "",
   });
   const [saving, setSaving] = useState(false);
 
   const etapaLabel = etapa === "lavado" ? "Lavado" : "Hidrotérmico";
+  const isModoKilos = !!proceso?.modoKilos;
+  const requiereConversion = etapa === "lavado" && isModoKilos;
+  const conversionValida =
+    !requiereConversion ||
+    (!!form.tipoCargaConvertidaId &&
+      !!form.cantidadConvertida &&
+      parseInt(form.cantidadConvertida, 10) > 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      let rezagaData = null;
+      const payload = {};
+
+      if (requiereConversion) {
+        payload.tipoCargaConvertidaId = parseInt(
+          form.tipoCargaConvertidaId,
+          10,
+        );
+        payload.cantidadConvertida = parseInt(form.cantidadConvertida, 10);
+      }
+
       if (incluirRezaga && form.rezagaKg && parseFloat(form.rezagaKg) > 0) {
-        rezagaData = {
+        Object.assign(payload, {
           rezagaKg: parseFloat(form.rezagaKg),
           rezagaUnidades: form.rezagaUnidades
             ? parseInt(form.rezagaUnidades)
             : 0,
+          rezagaUnidadesPequenas:
+            isModoKilos && form.rezagaUnidadesPequenas
+              ? parseInt(form.rezagaUnidadesPequenas)
+              : null,
           subtipoRezaga: form.subtipoRezaga,
           rezagaMotivo: form.rezagaMotivo || null,
           rezagaObservaciones: form.rezagaObservaciones || null,
-        };
+        });
       }
-      await onSubmit(proceso.id, rezagaData);
+      await onSubmit(proceso.id, Object.keys(payload).length ? payload : null);
       setIncluirRezaga(false);
       setForm({
+        tipoCargaConvertidaId: "",
+        cantidadConvertida: "",
         subtipoRezaga: "producto",
         rezagaKg: "",
         rezagaUnidades: "",
+        rezagaUnidadesPequenas: "",
         rezagaMotivo: "",
         rezagaObservaciones: "",
       });
@@ -449,10 +527,91 @@ const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
                 Cantidad:
               </span>
               <span className='font-medium text-gray-800 dark:text-white'>
-                {proceso.cantidad} uds
+                {isModoKilos
+                  ? `${parseFloat(
+                      proceso.pesoEntradaKg || proceso.pesoDisponibleKg || 0,
+                    ).toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })} kg`
+                  : `${proceso.cantidad} uds`}
               </span>
             </div>
           </div>
+
+          {requiereConversion && (
+            <div className='space-y-3 p-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20'>
+              <div>
+                <h3 className='text-sm font-semibold text-blue-900 dark:text-blue-200'>
+                  Conversión a caja final
+                </h3>
+                <p className='text-xs text-blue-700 dark:text-blue-300 mt-1'>
+                  Captura el tipo de carga final y cuántas cajas resultan
+                  después del lavado.
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor='ce-tipoCargaConvertidaId'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Tipo de carga convertido *
+                </label>
+                <select
+                  id='ce-tipoCargaConvertidaId'
+                  value={form.tipoCargaConvertidaId}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      tipoCargaConvertidaId: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  required={requiereConversion}
+                >
+                  <option value=''>Seleccionar tipo de carga...</option>
+                  {tiposCarga.map((tc) => (
+                    <option key={tc.id} value={tc.id}>
+                      {tc.nombre} (
+                      {parseFloat(
+                        tc.pesoEstimadoKg || tc.peso_estimado_kg || 0,
+                      ).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor='ce-cantidadConvertida'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Cajas resultantes *
+                </label>
+                <input
+                  id='ce-cantidadConvertida'
+                  type='number'
+                  min='1'
+                  step='1'
+                  value={form.cantidadConvertida}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      cantidadConvertida: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder='Cantidad de cajas finales'
+                  required={requiereConversion}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Toggle rezaga */}
           <label className='flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
@@ -552,6 +711,32 @@ const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
                   </div>
                 </div>
 
+                {isModoKilos && (
+                  <div>
+                    <label
+                      htmlFor='ce-rezagaUnidadesPequenas'
+                      className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                    >
+                      Cajas pequeñas (informativo)
+                    </label>
+                    <input
+                      id='ce-rezagaUnidadesPequenas'
+                      type='number'
+                      min='0'
+                      step='1'
+                      value={form.rezagaUnidadesPequenas}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          rezagaUnidadesPequenas: e.target.value,
+                        }))
+                      }
+                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                      placeholder='Cantidad de cajas pequeñas'
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label
                     htmlFor='ce-rezagaMotivo'
@@ -609,6 +794,7 @@ const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
               type='submit'
               disabled={
                 saving ||
+                !conversionValida ||
                 (incluirRezaga &&
                   (!form.rezagaKg || parseFloat(form.rezagaKg) <= 0))
               }
@@ -627,22 +813,39 @@ const CompletarEtapaModal = ({ isOpen, onClose, proceso, etapa, onSubmit }) => {
   );
 };
 
-/* ───── Modal para mover a lavado (seleccionar cantidad) ───── */
+/* ───── Modal para mover a lavado (cajas o kilos según planta) ───── */
 const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   const [cantidad, setCantidad] = useState("");
+  const [cantidadKg, setCantidadKg] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const puedeModoKilos = !!recepcion?.puedeModoKilos;
   const disponible = recepcion?.cantidadDisponible || 0;
+  const cajasRecepcion = recepcion?.cantidadRecibida || 0;
+  const disponibleKg = parseFloat(recepcion?.pesoBasculaDisponibleKg || 0);
+  const pesoBascula = parseFloat(recepcion?.pesoBascula || 0);
+  const pesoUnitarioKg = getPesoUnitarioKg(recepcion);
+  const cajasEquivalentesBascula =
+    puedeModoKilos && pesoUnitarioKg > 0
+      ? Number((disponibleKg / pesoUnitarioKg).toFixed(2))
+      : null;
   const variedad = getVariedadNombre(recepcion);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const cant = parseInt(cantidad);
-    if (!cant || cant <= 0 || cant > disponible) return;
     setSaving(true);
     try {
-      await onConfirm(recepcion.recepcionId, cant);
+      if (puedeModoKilos) {
+        const kg = parseFloat(cantidadKg);
+        if (!kg || kg <= 0 || kg > disponibleKg) return;
+        await onConfirm(recepcion.recepcionId, { cantidadKg: kg });
+      } else {
+        const cant = parseInt(cantidad);
+        if (!cant || cant <= 0 || cant > disponible) return;
+        await onConfirm(recepcion.recepcionId, { cantidad: cant });
+      }
       setCantidad("");
+      setCantidadKg("");
       onClose();
     } finally {
       setSaving(false);
@@ -650,6 +853,16 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   };
 
   if (!isOpen || !recepcion) return null;
+
+  const submitDisabled = puedeModoKilos
+    ? saving ||
+      !cantidadKg ||
+      parseFloat(cantidadKg) <= 0 ||
+      parseFloat(cantidadKg) > disponibleKg
+    : saving ||
+      !cantidad ||
+      parseInt(cantidad) <= 0 ||
+      parseInt(cantidad) > disponible;
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
@@ -694,45 +907,137 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
               </span>
               <span className='text-gray-800 dark:text-white'>{variedad}</span>
             </div>
-            <div className='flex justify-between'>
-              <span className='text-gray-600 dark:text-gray-400'>
-                Disponible:
-              </span>
-              <span className='font-bold text-blue-700 dark:text-blue-300'>
-                {disponible} uds
-              </span>
-            </div>
+            {puedeModoKilos ? (
+              <>
+                <div className='flex justify-between'>
+                  <span className='text-gray-600 dark:text-gray-400'>
+                    Cajas recepción:
+                  </span>
+                  <span className='text-gray-800 dark:text-white'>
+                    {cajasRecepcion.toLocaleString("es-MX")} cajas
+                  </span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-gray-600 dark:text-gray-400'>
+                    Cajas equiv. báscula:
+                  </span>
+                  <span className='text-gray-800 dark:text-white'>
+                    {cajasEquivalentesBascula !== null
+                      ? cajasEquivalentesBascula.toLocaleString("es-MX", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : disponible.toLocaleString("es-MX")}{" "}
+                    cajas
+                  </span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-gray-600 dark:text-gray-400'>
+                    Peso báscula:
+                  </span>
+                  <span className='text-gray-800 dark:text-white'>
+                    {pesoBascula.toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                    })}{" "}
+                    kg
+                  </span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-gray-600 dark:text-gray-400'>
+                    Disponible:
+                  </span>
+                  <span className='font-bold text-blue-700 dark:text-blue-300'>
+                    {disponibleKg.toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                    })}{" "}
+                    kg
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className='flex justify-between'>
+                <span className='text-gray-600 dark:text-gray-400'>
+                  Disponible:
+                </span>
+                <span className='font-bold text-blue-700 dark:text-blue-300'>
+                  {disponible} uds
+                </span>
+              </div>
+            )}
           </div>
 
-          <div>
-            <label
-              htmlFor='cantidadLavado'
-              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
-            >
-              Cantidad a lavar *
-            </label>
-            <div className='flex items-center gap-2'>
-              <input
-                id='cantidadLavado'
-                type='number'
-                min='1'
-                max={disponible}
-                value={cantidad}
-                onChange={(e) => setCantidad(e.target.value)}
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                placeholder={`Máx: ${disponible}`}
-                required
-                autoFocus
-              />
-              <button
-                type='button'
-                onClick={() => setCantidad(String(disponible))}
-                className='px-3 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 whitespace-nowrap'
-              >
-                Agregar todo
-              </button>
+          {puedeModoKilos && (
+            <div className='flex items-start gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg'>
+              <Thermometer className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+              <p className='text-xs text-amber-800 dark:text-amber-300'>
+                Esta planta usa hidrotérmico y la recepción tiene peso báscula.
+                El proceso se controlará en kilos hasta producción.
+              </p>
             </div>
-          </div>
+          )}
+
+          {puedeModoKilos ? (
+            <div>
+              <label
+                htmlFor='cantidadLavadoKg'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Cantidad a lavar (kg) *
+              </label>
+              <div className='flex items-center gap-2'>
+                <input
+                  id='cantidadLavadoKg'
+                  type='number'
+                  min='0.01'
+                  max={disponibleKg}
+                  step='0.01'
+                  value={cantidadKg}
+                  onChange={(e) => setCantidadKg(e.target.value)}
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder={`Máx: ${disponibleKg}`}
+                  required
+                  autoFocus
+                />
+                <button
+                  type='button'
+                  onClick={() => setCantidadKg(String(disponibleKg))}
+                  className='px-3 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 whitespace-nowrap'
+                >
+                  Agregar todo
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label
+                htmlFor='cantidadLavado'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Cantidad a lavar *
+              </label>
+              <div className='flex items-center gap-2'>
+                <input
+                  id='cantidadLavado'
+                  type='number'
+                  min='1'
+                  max={disponible}
+                  value={cantidad}
+                  onChange={(e) => setCantidad(e.target.value)}
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder={`Máx: ${disponible}`}
+                  required
+                  autoFocus
+                />
+                <button
+                  type='button'
+                  onClick={() => setCantidad(String(disponible))}
+                  className='px-3 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 whitespace-nowrap'
+                >
+                  Agregar todo
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
             <button
@@ -744,12 +1049,7 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
             </button>
             <button
               type='submit'
-              disabled={
-                saving ||
-                !cantidad ||
-                parseInt(cantidad) <= 0 ||
-                parseInt(cantidad) > disponible
-              }
+              disabled={submitDisabled}
               className='px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed'
             >
               {saving ? "Moviendo..." : "Mover a Lavado"}
@@ -778,14 +1078,36 @@ const FolioRow = ({
     ? `${item.lote.nombre || ""} ${item.lote.numeroLote || ""}`.trim()
     : "—";
   const tipoCarga = item.tipoCarga?.nombre || "—";
+  // En "pendientes" el flag es puedeModoKilos (recepción candidata).
+  // En el resto del pipeline el flag es modoKilos (proceso ya creado).
+  const isModoKilos =
+    sectionKey === "pendientes" ? !!item.puedeModoKilos : !!item.modoKilos;
   const cantidad =
     sectionKey === "pendientes"
-      ? item.cantidadDisponible
-      : item.cantidadEntrada || item.cantidadDisponible;
+      ? isModoKilos
+        ? null
+        : item.cantidadDisponible
+      : (item.cantidadDisponible ?? item.cantidadEntrada);
+  const tipoCargaReferencia =
+    sectionKey === "pendientes"
+      ? item?.tipoCarga
+      : item?.recepcion?.tipoCarga || item?.tipoCarga;
   const peso =
     sectionKey === "pendientes"
-      ? item.pesoDisponibleKg
+      ? isModoKilos
+        ? item.pesoBasculaDisponibleKg
+        : item.pesoDisponibleKg
       : item.pesoEntradaKg || item.pesoDisponibleKg;
+  const cantidadRecibidaRef =
+    sectionKey === "pendientes"
+      ? item?.cantidadRecibida
+      : item?.recepcion?.cantidadRecibida;
+  const pesoUnitarioKg = getPesoUnitarioKg({ tipoCarga: tipoCargaReferencia });
+  const pesoNumerico = parseFloat(peso || 0);
+  const cajasEquivalentesKg =
+    pesoUnitarioKg > 0 && Number.isFinite(pesoNumerico) && pesoNumerico > 0
+      ? pesoNumerico / pesoUnitarioKg
+      : null;
   const folio =
     sectionKey === "pendientes" ? item.folio : item.folioProceso || "—";
 
@@ -814,14 +1136,46 @@ const FolioRow = ({
         {tipoCarga}
       </td>
       <td className='px-4 py-3 text-sm text-right font-medium text-gray-900 dark:text-white'>
-        {cantidad || 0}
+        {cantidad === null || cantidad === undefined ? (
+          <span className='text-gray-400 dark:text-gray-500'>—</span>
+        ) : (
+          cantidad || 0
+        )}
       </td>
-      <td className='px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-400'>
-        {peso
-          ? parseFloat(peso).toLocaleString("es-MX", {
-              minimumFractionDigits: 1,
+      <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+        {cantidadRecibidaRef || cantidadRecibidaRef === 0
+          ? parseFloat(cantidadRecibidaRef).toLocaleString("es-MX")
+          : "—"}
+      </td>
+      <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+        {cajasEquivalentesKg !== null
+          ? cajasEquivalentesKg.toLocaleString("es-MX", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
             })
           : "—"}
+      </td>
+      <td className='px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-400'>
+        {peso ? (
+          <span
+            className={
+              isModoKilos
+                ? "font-semibold text-gray-900 dark:text-white"
+                : undefined
+            }
+          >
+            {parseFloat(peso).toLocaleString("es-MX", {
+              minimumFractionDigits: 1,
+            })}
+            {isModoKilos && (
+              <span className='ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 align-middle'>
+                kg
+              </span>
+            )}
+          </span>
+        ) : (
+          "—"
+        )}
       </td>
       <td className='px-4 py-3 text-right'>
         <div className='flex items-center justify-end gap-1'>
@@ -937,6 +1291,7 @@ const LavadoEmpaqueView = () => {
     registrarRezaga,
     devolverAPiso,
   } = useLavadoEmpaque(temporadaId, entityId);
+  const { tiposCarga } = useTiposCarga();
 
   const [expanded, setExpanded] = useState({
     pendientes: true,
@@ -981,9 +1336,9 @@ const LavadoEmpaqueView = () => {
   );
 
   const handleMoverConfirm = useCallback(
-    async (recepcionId, cantidad) => {
+    async (recepcionId, payload) => {
       try {
-        const res = await moverALavado(recepcionId, cantidad);
+        const res = await moverALavado(recepcionId, payload);
         alert.success(res.message || "Folio movido a lavado");
       } catch (err) {
         alert.error(err.message || "Error al mover a lavado");
@@ -1264,6 +1619,12 @@ const LavadoEmpaqueView = () => {
                                 Cantidad
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                                Cajas Rec.
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                                Cajas Eq. kg
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                                 Peso (kg)
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
@@ -1322,6 +1683,7 @@ const LavadoEmpaqueView = () => {
         proceso={completarModal.item}
         etapa={completarModal.etapa}
         onSubmit={handleCompletarSubmit}
+        tiposCarga={tiposCarga}
       />
     </motion.div>
   );

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   FileText,
   Printer,
@@ -7,12 +7,16 @@ import {
   ClipboardList,
   Package,
   AlertCircle,
+  X,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { Card, DynamicIcon } from "../../../../../components/sistema";
+import { enterprisesAPI } from "../../../../../services/api";
 import {
   CierreEmpaqueModal,
   generateCierreEmpaqueReport,
@@ -69,11 +73,19 @@ const colorMap = {
 export function ReportesEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
-  const { submodule } = useWorkspace();
+  const { submodule, enterprise } = useWorkspace();
   const alert = useAlert();
 
   const [cierreOpen, setCierreOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [preview, setPreview] = useState(null); // { url, fileName, label }
+
+  // Limpia blob URL al cerrar / desmontar
+  useEffect(() => {
+    return () => {
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+    };
+  }, [preview?.url]);
 
   const handleSelect = (report) => {
     if (!report.available) {
@@ -92,20 +104,63 @@ export function ReportesEmpaqueView() {
   const handlePrintCierre = async ({ from, to, label }) => {
     setPrinting(true);
     try {
-      await generateCierreEmpaqueReport({
+      // Logo de la empresa para el PDF
+      let empresaLogoUrl = null;
+      if (enterprise?.id) {
+        try {
+          const res = await enterprisesAPI.getLogoData(enterprise.id);
+          empresaLogoUrl =
+            res?.data?.logoDataUrl || res?.data?.logo_data_url || null;
+        } catch {
+          // continuar sin logo
+        }
+      }
+
+      const result = await generateCierreEmpaqueReport({
         from,
         to,
         label,
         temporada: temporadaActiva,
         empaque: empaqueActivo,
+        empresaLogoUrl,
+      });
+
+      // Liberar preview anterior si existía
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+
+      setPreview({
+        url: result.url,
+        fileName: result.fileName,
+        label,
       });
       setCierreOpen(false);
-      alert.success("Reporte de cierre generado");
+      alert.success("Reporte generado, vista previa lista");
     } catch (err) {
       alert.error(err?.message || "No se pudo generar el reporte de cierre");
     } finally {
       setPrinting(false);
     }
+  };
+
+  const handleClosePreview = () => {
+    if (preview?.url) URL.revokeObjectURL(preview.url);
+    setPreview(null);
+  };
+
+  const handleDownload = () => {
+    if (!preview) return;
+    const a = document.createElement("a");
+    a.href = preview.url;
+    a.download = preview.fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const handlePrintPreview = () => {
+    if (!preview) return;
+    const w = window.open(preview.url, "_blank");
+    if (!w) alert.error("Habilita popups para imprimir el reporte");
   };
 
   if (!temporadaActiva) {
@@ -215,6 +270,88 @@ export function ReportesEmpaqueView() {
         onPrint={handlePrintCierre}
         loading={printing}
       />
+
+      {/* Modal de vista previa del PDF */}
+      <AnimatePresence>
+        {preview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-6'
+            onClick={handleClosePreview}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.18 }}
+              className='bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-6xl h-[92vh] overflow-hidden flex flex-col'
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header del modal */}
+              <div className='flex items-center justify-between px-5 py-3 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-indigo-600 to-indigo-700'>
+                <div className='flex items-center gap-3 text-white min-w-0'>
+                  <div className='p-2 rounded-lg bg-white/15'>
+                    <FileText className='w-5 h-5' />
+                  </div>
+                  <div className='min-w-0'>
+                    <h3 className='font-semibold truncate'>
+                      Vista previa · Cierre de Empaque
+                    </h3>
+                    <p className='text-xs text-indigo-100 truncate'>
+                      {preview.label}
+                    </p>
+                  </div>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <button
+                    onClick={handleDownload}
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition'
+                  >
+                    <Download className='w-4 h-4' />
+                    <span className='hidden sm:inline'>Descargar</span>
+                  </button>
+                  <button
+                    onClick={handlePrintPreview}
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition'
+                  >
+                    <Printer className='w-4 h-4' />
+                    <span className='hidden sm:inline'>Imprimir</span>
+                  </button>
+                  <button
+                    onClick={handleClosePreview}
+                    className='p-2 rounded-lg bg-white/15 hover:bg-white/25 text-white transition'
+                    aria-label='Cerrar vista previa'
+                  >
+                    <X className='w-4 h-4' />
+                  </button>
+                </div>
+              </div>
+
+              {/* Iframe con PDF */}
+              <div className='flex-1 bg-gray-100 dark:bg-gray-950'>
+                <iframe
+                  src={preview.url}
+                  title={preview.fileName}
+                  className='w-full h-full border-0'
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {printing && !preview && (
+        <div className='fixed inset-0 z-80 bg-black/60 backdrop-blur-sm flex items-center justify-center'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl px-6 py-4 flex items-center gap-3 shadow-xl'>
+            <Loader2 className='w-5 h-5 text-indigo-600 animate-spin' />
+            <span className='text-sm font-medium text-gray-800 dark:text-gray-100'>
+              Generando reporte PDF...
+            </span>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }

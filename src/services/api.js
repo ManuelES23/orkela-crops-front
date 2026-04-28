@@ -61,8 +61,12 @@ export const fetchAPI = async (endpoint, options = {}) => {
 
   try {
     const response = await fetch(`${API_URL}${endpoint}`, config);
-
-    const data = await response.json();
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
+    }
 
     // Si el token es inválido o expiró
     if (response.status === 401) {
@@ -71,10 +75,20 @@ export const fetchAPI = async (endpoint, options = {}) => {
         console.warn(`[API] 401 en ${endpoint}:`, data.message);
       }
 
-      // No redirigir automáticamente - solo loguear y lanzar error
-      // El componente que llama decide qué hacer con el error
-      // Esto evita cerrar sesión por errores de permisos puntuales
-      throw new Error(data.message || "No autorizado");
+      // 401 = sesión inválida/expirada: limpiar storage y forzar login.
+      removeAuthToken();
+      sessionStorage.clear();
+
+      if (
+        typeof window !== "undefined" &&
+        !window.location.pathname.includes("/login")
+      ) {
+        window.location.assign("/login");
+      }
+
+      throw new Error(
+        data.message || "Sesión expirada. Inicia sesión nuevamente.",
+      );
     }
 
     if (!response.ok) {

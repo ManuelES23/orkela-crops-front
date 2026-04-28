@@ -88,10 +88,12 @@ const getProcesoCultivo = (p) => p?.etapa?.variedad?.cultivo?.nombre || "";
 // ---------- Inline form for adding rezaga to a proceso ----------
 const RezagaInlineForm = ({ proceso, onSave, saving }) => {
   const cultivo = getProcesoCultivo(proceso);
+  const isModoKilos = !!proceso?.modoKilos;
   const [formData, setFormData] = useState({
     tipoRezaga: "produccion",
     subtipoRezaga: "hoja",
     cantidadKg: "",
+    cantidadUnidadesPequenas: "",
     observaciones: "",
   });
 
@@ -104,12 +106,17 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
       tipoRezaga: formData.tipoRezaga,
       subtipoRezaga: formData.subtipoRezaga,
       cantidadKg: formData.cantidadKg,
+      cantidadUnidadesPequenas:
+        isModoKilos && formData.cantidadUnidadesPequenas
+          ? parseInt(formData.cantidadUnidadesPequenas)
+          : null,
       observaciones: formData.observaciones,
     });
     setFormData({
       tipoRezaga: "produccion",
       subtipoRezaga: "hoja",
       cantidadKg: "",
+      cantidadUnidadesPequenas: "",
       observaciones: "",
     });
   };
@@ -184,6 +191,32 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
           required
         />
       </div>
+      {isModoKilos && (
+        <div className='w-28'>
+          <label
+            htmlFor={`cant-peq-${proceso.id}`}
+            className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'
+            title='Cajas pequeñas (informativo)'
+          >
+            Cajas peq.
+          </label>
+          <input
+            id={`cant-peq-${proceso.id}`}
+            type='number'
+            step='1'
+            min='0'
+            value={formData.cantidadUnidadesPequenas}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                cantidadUnidadesPequenas: e.target.value,
+              })
+            }
+            className={inputClass}
+            placeholder='Opcional'
+          />
+        </div>
+      )}
       <div className='flex-1 min-w-[120px]'>
         <label
           htmlFor={`obs-${proceso.id}`}
