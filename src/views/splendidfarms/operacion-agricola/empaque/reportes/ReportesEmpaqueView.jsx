@@ -119,7 +119,7 @@ export function ReportesEmpaqueView() {
       // Obtener logo del sistema Sentinel
       let sentinelLogoUrl = null;
       try {
-        const response = await fetch('/img/logos/sentinel-icon.png');
+        const response = await fetch("/img/logos/sentinel-icon.png");
         const blob = await response.blob();
         sentinelLogoUrl = await new Promise((resolve) => {
           const reader = new FileReader();

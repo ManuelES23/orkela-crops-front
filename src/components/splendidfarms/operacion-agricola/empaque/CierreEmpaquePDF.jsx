@@ -512,7 +512,9 @@ export const CierreEmpaquePDF = ({
             </View>
           </View>
           <View style={styles.headerRight}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={styles.headerLabel}>Periodo</Text>
                 <Text style={styles.headerValue}>
