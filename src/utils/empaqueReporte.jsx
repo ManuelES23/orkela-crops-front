@@ -619,8 +619,7 @@ export const generateCierreEmpaqueReport = async ({
           prod?.recipe?.outputProduct?.name ||
           prod.tipoEmpaque ||
           "—",
-        marca:
-          prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—",
+        marca: prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—",
         calibre: prod.calibre || "—",
         variedad: prod?.variedad?.nombre || "—",
         cajas: toInt(d.cajas ?? prod.totalCajas ?? 0),
@@ -630,7 +629,8 @@ export const generateCierreEmpaqueReport = async ({
   });
   const embarquesRows = groupBy(
     embarquesDetalle,
-    (r) => `${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
+    (r) =>
+      `${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
     {
       init: (r) => ({
         manifiesto: r.manifiesto,

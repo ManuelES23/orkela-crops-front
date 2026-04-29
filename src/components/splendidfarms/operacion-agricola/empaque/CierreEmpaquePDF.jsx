@@ -407,7 +407,7 @@ const Table = ({
                 styles.tTotalsCell,
                 {
                   width: `${((col.flex || 1) / totalFlex) * 100}%`,
-                  textAlign: ci === 0 ? "left" : (col.align || "left"),
+                  textAlign: ci === 0 ? "left" : col.align || "left",
                 },
               ]}
             >
@@ -613,10 +613,23 @@ export const CierreEmpaquePDF = ({
                   r.pesoRecibido > 0 ? fmtNum(r.pesoRecibido, 1) : "—",
               }))}
               totals={{
-                recepciones: fmtNum(recepcionesRows.reduce((s, r) => s + (r.recepciones || 0), 0)),
-                cantidad: fmtNum(recepcionesRows.reduce((s, r) => s + (r.cantidad || 0), 0)),
-                pesoBascula: fmtNum(recepcionesRows.reduce((s, r) => s + (r.pesoBascula || 0), 0), 1),
-                pesoRecibido: fmtNum(recepcionesRows.reduce((s, r) => s + (r.pesoRecibido || 0), 0), 1),
+                recepciones: fmtNum(
+                  recepcionesRows.reduce((s, r) => s + (r.recepciones || 0), 0),
+                ),
+                cantidad: fmtNum(
+                  recepcionesRows.reduce((s, r) => s + (r.cantidad || 0), 0),
+                ),
+                pesoBascula: fmtNum(
+                  recepcionesRows.reduce((s, r) => s + (r.pesoBascula || 0), 0),
+                  1,
+                ),
+                pesoRecibido: fmtNum(
+                  recepcionesRows.reduce(
+                    (s, r) => s + (r.pesoRecibido || 0),
+                    0,
+                  ),
+                  1,
+                ),
               }}
             />
           </Section>
@@ -674,10 +687,10 @@ export const CierreEmpaquePDF = ({
                   totals={{
                     kg: fmtKg(
                       (pipelineKg.lavando || 0) +
-                      (pipelineKg.lavado || 0) +
-                      (pipelineKg.hidrotermico || 0) +
-                      (pipelineKg.enfriando || 0) +
-                      (pipelineKg.listoProduccion || 0)
+                        (pipelineKg.lavado || 0) +
+                        (pipelineKg.hidrotermico || 0) +
+                        (pipelineKg.enfriando || 0) +
+                        (pipelineKg.listoProduccion || 0),
                     ),
                   }}
                 />
@@ -700,7 +713,12 @@ export const CierreEmpaquePDF = ({
                     }),
                   )}
                   totals={{
-                    folios: fmtNum(Object.values(procesoStatus).reduce((s, v) => s + (v || 0), 0)),
+                    folios: fmtNum(
+                      Object.values(procesoStatus).reduce(
+                        (s, v) => s + (v || 0),
+                        0,
+                      ),
+                    ),
                   }}
                 />
               </View>
@@ -737,7 +755,9 @@ export const CierreEmpaquePDF = ({
                   kg: fmtKg(p.kg),
                 }))}
                 totals={{
-                  folios: fmtNum(pipelineRows.reduce((s, r) => s + (r.folios || 0), 0)),
+                  folios: fmtNum(
+                    pipelineRows.reduce((s, r) => s + (r.folios || 0), 0),
+                  ),
                   kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
                 }}
               />
@@ -776,8 +796,12 @@ export const CierreEmpaquePDF = ({
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
               }))}
               totals={{
-                cajas: fmtNum(produccionRows.reduce((s, r) => s + (r.cajas || 0), 0)),
-                colas: fmtNum(produccionRows.reduce((s, r) => s + (r.colas || 0), 0)),
+                cajas: fmtNum(
+                  produccionRows.reduce((s, r) => s + (r.cajas || 0), 0),
+                ),
+                colas: fmtNum(
+                  produccionRows.reduce((s, r) => s + (r.colas || 0), 0),
+                ),
               }}
               emptyMessage='Sin producción en el rango'
             />
@@ -815,8 +839,12 @@ export const CierreEmpaquePDF = ({
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
               }))}
               totals={{
-                cajas: fmtNum(cuartoFrioRows.reduce((s, r) => s + (r.cajas || 0), 0)),
-                colas: fmtNum(cuartoFrioRows.reduce((s, r) => s + (r.colas || 0), 0)),
+                cajas: fmtNum(
+                  cuartoFrioRows.reduce((s, r) => s + (r.cajas || 0), 0),
+                ),
+                colas: fmtNum(
+                  cuartoFrioRows.reduce((s, r) => s + (r.colas || 0), 0),
+                ),
               }}
               emptyMessage='Sin pallets en cuarto frío'
             />
@@ -839,7 +867,12 @@ export const CierreEmpaquePDF = ({
                 { header: "Marca", flex: 1.1, key: "marca" },
                 { header: "Calibre", flex: 0.7, key: "calibre" },
                 { header: "Variedad", flex: 1.1, key: "variedad" },
-                { header: "Pallets", flex: 0.8, key: "pallets", align: "right" },
+                {
+                  header: "Pallets",
+                  flex: 0.8,
+                  key: "pallets",
+                  align: "right",
+                },
                 { header: "Cajas", flex: 0.8, key: "cajas", align: "right" },
               ]}
               rows={embarquesRows.slice(0, 100).map((e) => ({
@@ -852,8 +885,12 @@ export const CierreEmpaquePDF = ({
                 cajas: fmtNum(e.cajas),
               }))}
               totals={{
-                pallets: fmtNum(embarquesRows.reduce((s, r) => s + (r.pallets || 0), 0)),
-                cajas: fmtNum(embarquesRows.reduce((s, r) => s + (r.cajas || 0), 0)),
+                pallets: fmtNum(
+                  embarquesRows.reduce((s, r) => s + (r.pallets || 0), 0),
+                ),
+                cajas: fmtNum(
+                  embarquesRows.reduce((s, r) => s + (r.cajas || 0), 0),
+                ),
               }}
               emptyMessage='Sin embarques en el rango'
             />
@@ -950,10 +987,19 @@ export const CierreEmpaquePDF = ({
                   m.porcentaje !== null ? `${m.porcentaje.toFixed(1)}%` : "—",
               }))}
               totals={{
-                conteo: fmtNum(calidadMuestras.reduce((s, m) => s + (m.conteo || 0), 0)),
-                cumple: fmtNum(calidadMuestras.reduce((s, m) => s + (m.cumple || 0), 0)),
-                noCumple: fmtNum(calidadMuestras.reduce((s, m) => s + (m.noCumple || 0), 0)),
-                porcentaje: promedioCalidad !== null ? `${promedioCalidad.toFixed(1)}%` : "—",
+                conteo: fmtNum(
+                  calidadMuestras.reduce((s, m) => s + (m.conteo || 0), 0),
+                ),
+                cumple: fmtNum(
+                  calidadMuestras.reduce((s, m) => s + (m.cumple || 0), 0),
+                ),
+                noCumple: fmtNum(
+                  calidadMuestras.reduce((s, m) => s + (m.noCumple || 0), 0),
+                ),
+                porcentaje:
+                  promedioCalidad !== null
+                    ? `${promedioCalidad.toFixed(1)}%`
+                    : "—",
               }}
               emptyMessage='Sin muestras en el rango'
             />
