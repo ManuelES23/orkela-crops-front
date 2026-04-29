@@ -445,6 +445,7 @@ export const CierreEmpaquePDF = ({
   temporada,
   empaque,
   empresaLogoUrl,
+  sentinelLogoUrl,
   generatedAt,
   data,
 }) => {
@@ -511,10 +512,21 @@ export const CierreEmpaquePDF = ({
             </View>
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.headerLabel}>Periodo</Text>
-            <Text style={styles.headerValue}>
-              {from === to ? from : `${from} → ${to}`}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ alignItems: "flex-end" }}>
+                <Text style={styles.headerLabel}>Periodo</Text>
+                <Text style={styles.headerValue}>
+                  {from === to ? from : `${from} → ${to}`}
+                </Text>
+              </View>
+              <View style={styles.logoBox}>
+                {sentinelLogoUrl ? (
+                  <Image src={sentinelLogoUrl} style={styles.logoImage} />
+                ) : (
+                  <Text style={styles.logoFallback}>S</Text>
+                )}
+              </View>
+            </View>
           </View>
         </View>
 

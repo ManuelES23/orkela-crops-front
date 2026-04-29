@@ -104,7 +104,7 @@ export function ReportesEmpaqueView() {
   const handlePrintCierre = async ({ from, to, label }) => {
     setPrinting(true);
     try {
-      // Logo de la empresa para el PDF
+      // Obtener logo de la empresa
       let empresaLogoUrl = null;
       if (enterprise?.id) {
         try {
@@ -112,8 +112,22 @@ export function ReportesEmpaqueView() {
           empresaLogoUrl =
             res?.data?.logoDataUrl || res?.data?.logo_data_url || null;
         } catch {
-          // continuar sin logo
+          // continuar sin logo de empresa
         }
+      }
+
+      // Obtener logo del sistema Sentinel
+      let sentinelLogoUrl = null;
+      try {
+        const response = await fetch('/img/logos/sentinel-icon.png');
+        const blob = await response.blob();
+        sentinelLogoUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        // continuar sin logo de Sentinel
       }
 
       const result = await generateCierreEmpaqueReport({
@@ -123,6 +137,7 @@ export function ReportesEmpaqueView() {
         temporada: temporadaActiva,
         empaque: empaqueActivo,
         empresaLogoUrl,
+        sentinelLogoUrl,
       });
 
       // Liberar preview anterior si existía

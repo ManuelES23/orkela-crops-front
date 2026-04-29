@@ -203,6 +203,7 @@ export const generateCierreEmpaqueReport = async ({
   temporada,
   empaque,
   empresaLogoUrl = null,
+  sentinelLogoUrl = null,
 }) => {
   if (!temporada?.id) {
     throw new Error("Selecciona una temporada para generar el cierre");
@@ -818,6 +819,7 @@ export const generateCierreEmpaqueReport = async ({
       temporada={temporada}
       empaque={empaque}
       empresaLogoUrl={empresaLogoUrl}
+      sentinelLogoUrl={sentinelLogoUrl}
       generatedAt={new Date()}
       data={reportData}
     />,
