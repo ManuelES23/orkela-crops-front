@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  body: { paddingHorizontal: 28, paddingTop: 14, paddingBottom: 58 },
+  body: { paddingHorizontal: 28, paddingTop: 14, paddingBottom: 72 },
 
   sectionTitle: {
     flexDirection: "row",
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 28,
     right: 28,
-    bottom: 14,
+    bottom: 16,
     flexDirection: "row",
     justifyContent: "space-between",
     paddingTop: 6,
@@ -343,9 +343,52 @@ const Table = ({
   emptyMessage = "Sin registros en el rango",
 }) => {
   const totalFlex = columns.reduce((s, c) => s + (c.flex || 1), 0);
-  const visibleRows = Math.max(1, Math.min(rows.length || 0, 6));
-  const minPresenceAhead = 18 + visibleRows * 10;
+  // Header (~22px) + al menos 1 fila (~14px) + margen
+  const minPresenceAhead = 22 + Math.max(1, Math.min(rows.length, 3)) * 14;
   const keepTogether = rows.length > 0 && rows.length <= 4;
+
+  const renderRow = (row, idx) => (
+    <View
+      key={idx}
+      style={[styles.tRow, idx % 2 === 1 ? styles.tRowAlt : null]}
+      wrap={false}
+    >
+      {columns.map((col, ci) => (
+        <Text
+          key={ci}
+          style={[
+            styles.tCell,
+            {
+              width: `${((col.flex || 1) / totalFlex) * 100}%`,
+              textAlign: col.align || "left",
+            },
+            col.muted ? styles.tCellMuted : null,
+          ]}
+        >
+          {col.render ? col.render(row) : (row[col.key] ?? "—")}
+        </Text>
+      ))}
+    </View>
+  );
+
+  const headRow = (
+    <View style={styles.tHead} wrap={false}>
+      {columns.map((col, i) => (
+        <Text
+          key={i}
+          style={[
+            styles.tHeadCell,
+            {
+              width: `${((col.flex || 1) / totalFlex) * 100}%`,
+              textAlign: col.align || "left",
+            },
+          ]}
+        >
+          {col.header}
+        </Text>
+      ))}
+    </View>
+  );
 
   return (
     <View
@@ -353,50 +396,25 @@ const Table = ({
       minPresenceAhead={minPresenceAhead}
       wrap={keepTogether ? false : true}
     >
-      <View style={styles.tHead}>
-        {columns.map((col, i) => (
-          <Text
-            key={i}
-            style={[
-              styles.tHeadCell,
-              {
-                width: `${((col.flex || 1) / totalFlex) * 100}%`,
-                textAlign: col.align || "left",
-              },
-            ]}
-          >
-            {col.header}
-          </Text>
-        ))}
-      </View>
       {rows.length === 0 ? (
-        <View style={styles.tRow} wrap={false}>
-          <Text style={[styles.tEmpty, { width: "100%" }]}>{emptyMessage}</Text>
+        // Header + empty message bloqueados juntos
+        <View wrap={false}>
+          {headRow}
+          <View style={styles.tRow}>
+            <Text style={[styles.tEmpty, { width: "100%" }]}>
+              {emptyMessage}
+            </Text>
+          </View>
         </View>
       ) : (
-        rows.map((row, idx) => (
-          <View
-            key={idx}
-            style={[styles.tRow, idx % 2 === 1 ? styles.tRowAlt : null]}
-            wrap={false}
-          >
-            {columns.map((col, ci) => (
-              <Text
-                key={ci}
-                style={[
-                  styles.tCell,
-                  {
-                    width: `${((col.flex || 1) / totalFlex) * 100}%`,
-                    textAlign: col.align || "left",
-                  },
-                  col.muted ? styles.tCellMuted : null,
-                ]}
-              >
-                {col.render ? col.render(row) : (row[col.key] ?? "—")}
-              </Text>
-            ))}
+        <>
+          {/* Header + primera fila siempre juntos */}
+          <View wrap={false}>
+            {headRow}
+            {renderRow(rows[0], 0)}
           </View>
-        ))
+          {rows.slice(1).map((row, idx) => renderRow(row, idx + 1))}
+        </>
       )}
       {totals && rows.length > 0 && (
         <View style={styles.tTotals} wrap={false}>
@@ -434,6 +452,7 @@ export const CierreEmpaquePDF = ({
     recepciones,
     recepcionesRows,
     totalRecepKg,
+    totalRecepKgEfectivo,
     totalRecepUds,
     procesoStatus,
     pipelineCounts,
@@ -442,6 +461,7 @@ export const CierreEmpaquePDF = ({
     totalLavadoKg,
     listoProduccionKg,
     pendientesLavado,
+    pendientesLavadoKg,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
@@ -526,7 +546,12 @@ export const CierreEmpaquePDF = ({
               />
               <Kpi
                 label='Peso recibido'
-                value={fmtKg(totalRecepKg)}
+                value={fmtKg(totalRecepKgEfectivo)}
+                sub={
+                  totalRecepKgEfectivo !== totalRecepKg
+                    ? `Báscula: ${fmtKg(totalRecepKg)} est.`
+                    : undefined
+                }
                 color={COLORS.blue}
               />
               <Kpi
@@ -579,9 +604,9 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
-                { header: "Productor", flex: 2, key: "productor" },
-                { header: "Variedad", flex: 1.3, key: "variedad" },
-                { header: "Lote", flex: 1.3, key: "lote" },
+                { header: "Productor", flex: 1.8, key: "productor" },
+                { header: "Variedad", flex: 1.2, key: "variedad" },
+                { header: "Lote", flex: 1.2, key: "lote" },
                 {
                   header: "Recep.",
                   flex: 0.7,
@@ -589,6 +614,7 @@ export const CierreEmpaquePDF = ({
                   align: "right",
                 },
                 { header: "Cant.", flex: 0.8, key: "cantidad", align: "right" },
+                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 {
                   header: "Báscula",
                   flex: 1,
@@ -608,6 +634,7 @@ export const CierreEmpaquePDF = ({
                 lote: r.lote,
                 recepciones: fmtNum(r.recepciones),
                 cantidad: fmtNum(r.cantidad),
+                tipoCarga: r.tipoCarga,
                 pesoBascula: r.pesoBascula > 0 ? fmtNum(r.pesoBascula, 1) : "—",
                 pesoRecibido:
                   r.pesoRecibido > 0 ? fmtNum(r.pesoRecibido, 1) : "—",
@@ -651,7 +678,7 @@ export const CierreEmpaquePDF = ({
               />
               <Stat label='Procesado' value={fmtKg(totalProdKg)} />
             </View>
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8 }} wrap={false}>
               <View style={{ flex: 1 }}>
                 <Table
                   columns={[
@@ -661,7 +688,7 @@ export const CierreEmpaquePDF = ({
                   rows={[
                     {
                       etapa: "Pendientes lavado",
-                      kg: "—",
+                      kg: fmtKg(pendientesLavadoKg || 0),
                     },
                     {
                       etapa: "Lavando",
@@ -686,7 +713,8 @@ export const CierreEmpaquePDF = ({
                   ]}
                   totals={{
                     kg: fmtKg(
-                      (pipelineKg.lavando || 0) +
+                      (pendientesLavadoKg || 0) +
+                        (pipelineKg.lavando || 0) +
                         (pipelineKg.lavado || 0) +
                         (pipelineKg.hidrotermico || 0) +
                         (pipelineKg.enfriando || 0) +
@@ -904,14 +932,19 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
-                { header: "Productor", flex: 1.8, key: "productor" },
-                { header: "Variedad", flex: 1.2, key: "variedad" },
-                { header: "Lote", flex: 1.2, key: "lote" },
+                { header: "Productor", flex: 1.6, key: "productor" },
+                { header: "Variedad", flex: 1.1, key: "variedad" },
+                { header: "Lote", flex: 1, key: "lote" },
                 { header: "Subtipo", flex: 1, key: "subtipo" },
+                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
               ]}
               rows={rezagaRows.slice(0, 80).map((r) => ({
-                ...r,
+                productor: r.productor,
+                variedad: r.variedad,
+                lote: r.lote,
+                subtipo: r.subtipo,
+                tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
               }))}
               totals={{
@@ -929,8 +962,9 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
-                { header: "Productor", flex: 2, key: "productor" },
+                { header: "Productor", flex: 1.8, key: "productor" },
                 { header: "Variedad", flex: 1.5, key: "variedad" },
+                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 {
                   header: "Kilos vendidos",
                   flex: 1.2,
@@ -939,7 +973,9 @@ export const CierreEmpaquePDF = ({
                 },
               ]}
               rows={ventaRezagaRows.slice(0, 80).map((v) => ({
-                ...v,
+                tipoCarga: v.tipoCarga,
+                productor: v.productor,
+                variedad: v.variedad,
                 kg: fmtKg(v.kg),
               }))}
               totals={{

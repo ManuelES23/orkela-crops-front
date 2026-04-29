@@ -290,8 +290,25 @@ export const generateCierreEmpaqueReport = async ({
   const toNum = (v) => parseFloat(v || 0) || 0;
   const toInt = (v) => parseInt(v || 0) || 0;
 
+  // Peso efectivo por recepción: báscula si existe, si no peso recibido
+  const getPesoEfectivo = (r) => {
+    const bascula = toNum(r.pesoBascula);
+    return bascula > 0 ? bascula : toNum(r.pesoRecibidoKg);
+  };
+
+  // Tipo de carga de un objeto (recepción, rezaga, proceso, etc.)
+  const getTipoCarga = (obj) =>
+    obj?.tipoCarga?.nombre ||
+    obj?.proceso?.tipoCarga?.nombre ||
+    obj?.recepcion?.tipoCarga?.nombre ||
+    "Sin tipo";
+
   const totalRecepKg = recepcionesRango.reduce(
     (a, r) => a + toNum(r.pesoRecibidoKg),
+    0,
+  );
+  const totalRecepKgEfectivo = recepcionesRango.reduce(
+    (a, r) => a + getPesoEfectivo(r),
     0,
   );
   const totalRecepUds = recepcionesRango.reduce(
@@ -385,6 +402,20 @@ export const generateCierreEmpaqueReport = async ({
   const pipeline = lavadoPipelineData?.data || {};
   const lavadoPendientes = lavadoPendientesData || [];
 
+  const pendienteLavadoKg = (item) => {
+    const basculaDisponible = toNum(item?.pesoBasculaDisponibleKg);
+    const estimadoDisponible = toNum(item?.pesoDisponibleKg);
+
+    // En modo kilos, prioridad a báscula disponible; si no existe, usar estimado.
+    if (item?.puedeModoKilos) {
+      if (basculaDisponible > 0) return basculaDisponible;
+      return estimadoDisponible;
+    }
+
+    // En modo cajas, usar el peso disponible estimado.
+    return estimadoDisponible;
+  };
+
   const pipelineBuckets = [
     "lavando",
     "lavado",
@@ -397,6 +428,10 @@ export const generateCierreEmpaqueReport = async ({
     acc[k] = arr.reduce((a, p) => a + procesoKg(p), 0);
     return acc;
   }, {});
+  const pendientesLavadoKg = lavadoPendientes.reduce(
+    (a, p) => a + pendienteLavadoKg(p),
+    0,
+  );
   const pipelineCounts = pipelineBuckets.reduce((acc, k) => {
     acc[k] = Array.isArray(pipeline[k]) ? pipeline[k].length : 0;
     return acc;
@@ -434,8 +469,9 @@ export const generateCierreEmpaqueReport = async ({
     return Object.values(map);
   };
 
-  // Recepciones agrupadas por productor + variedad + lote (sin folio)
+  // Recepciones agrupadas por productor + variedad + lote + tipoCarga (sin folio)
   const recepcionesDetalle = recepcionesRango.map((r) => ({
+    tipoCarga: getTipoCarga(r),
     productor: getProductorName(r),
     variedad: getVariedad(r),
     lote: getLoteName(r),
@@ -445,9 +481,10 @@ export const generateCierreEmpaqueReport = async ({
   }));
   const recepcionesRows = groupBy(
     recepcionesDetalle,
-    (r) => `${r.productor}__${r.variedad}__${r.lote}`,
+    (r) => `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
     {
       init: (r) => ({
+        tipoCarga: r.tipoCarga,
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
@@ -581,8 +618,9 @@ export const generateCierreEmpaqueReport = async ({
     (p) => !!p.enCuartoFrio,
   ).length;
 
-  // Rezaga agrupada por productor + variedad + lote + subtipo (sin folio)
+  // Rezaga agrupada por tipoCarga + productor + variedad + lote + subtipo (sin folio)
   const rezagaDetalle = rezagaRango.map((r) => ({
+    tipoCarga: getTipoCarga(r),
     productor: getProductorName(r),
     variedad: getVariedad(r),
     lote: getLoteName(r),
@@ -591,9 +629,11 @@ export const generateCierreEmpaqueReport = async ({
   }));
   const rezagaRows = groupBy(
     rezagaDetalle,
-    (r) => `${r.productor}__${r.variedad}__${r.lote}__${r.subtipo}`,
+    (r) =>
+      `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.subtipo}`,
     {
       init: (r) => ({
+        tipoCarga: r.tipoCarga,
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
@@ -648,18 +688,51 @@ export const generateCierreEmpaqueReport = async ({
     },
   ).sort((a, b) => b.cajas - a.cajas);
 
-  // Venta de rezaga: solo cantidad por productor + variedad (sin importes)
+  // Breakdown por tipo de carga (recepciones + rezaga + venta rezaga)
+  const tipoCargaMap = {};
+  const ensureTc = (tc) => {
+    if (!tipoCargaMap[tc])
+      tipoCargaMap[tc] = {
+        tipoCarga: tc,
+        recibido: 0,
+        rezaga: 0,
+        ventaRezaga: 0,
+      };
+  };
+  recepcionesRango.forEach((r) => {
+    const tc = getTipoCarga(r);
+    ensureTc(tc);
+    tipoCargaMap[tc].recibido += getPesoEfectivo(r);
+  });
+  rezagaRango.forEach((r) => {
+    const tc = getTipoCarga(r);
+    ensureTc(tc);
+    tipoCargaMap[tc].rezaga += toNum(r.cantidadKg);
+  });
+  ventasRezagaRango.forEach((v) => {
+    (v.detalles || []).forEach((d) => {
+      const tc = getTipoCarga(d.rezaga || {});
+      ensureTc(tc);
+      tipoCargaMap[tc].ventaRezaga += toNum(d.pesoKg);
+    });
+  });
+  const tipoCargaRows = Object.values(tipoCargaMap).sort(
+    (a, b) => b.recibido - a.recibido,
+  );
+
+  // Venta de rezaga: cantidad por tipoCarga + productor + variedad (sin importes)
   const ventaRezagaAgg = {};
   ventasRezagaRango.forEach((v) => {
     const detalles = Array.isArray(v.detalles) ? v.detalles : [];
     if (detalles.length === 0) return;
     detalles.forEach((d) => {
       const rez = d.rezaga || {};
+      const tipoCarga = getTipoCarga(rez);
       const productor = getProductorName(rez);
       const variedad = getVariedad(rez);
-      const key = `${productor}__${variedad}`;
+      const key = `${tipoCarga}__${productor}__${variedad}`;
       if (!ventaRezagaAgg[key]) {
-        ventaRezagaAgg[key] = { productor, variedad, kg: 0 };
+        ventaRezagaAgg[key] = { tipoCarga, productor, variedad, kg: 0 };
       }
       ventaRezagaAgg[key].kg += toNum(d.pesoKg);
     });
@@ -697,7 +770,9 @@ export const generateCierreEmpaqueReport = async ({
     recepciones: recepcionesRango,
     recepcionesRows,
     totalRecepKg,
+    totalRecepKgEfectivo,
     totalRecepUds,
+    tipoCargaRows,
     // Proceso / pipeline
     procesoStatus,
     pipelineCounts,
@@ -706,6 +781,7 @@ export const generateCierreEmpaqueReport = async ({
     totalLavadoKg,
     listoProduccionKg,
     pendientesLavado: lavadoPendientes.length,
+    pendientesLavadoKg,
     // Producción
     totalProdPallets,
     totalProdCajas,
