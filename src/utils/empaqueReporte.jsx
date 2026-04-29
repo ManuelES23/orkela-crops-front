@@ -314,7 +314,8 @@ export const generateCierreEmpaqueReport = async ({
     fmtProductor(obj?.productor || obj?.proceso?.productor);
   const getLoteName = (obj) => {
     const lote = obj?.lote || obj?.proceso?.lote;
-    return lote?.numeroLote || lote?.nombre || "—";
+    if (!lote) return "—";
+    return lote.nombre || (lote.numeroLote ? `Lote ${lote.numeroLote}` : "—");
   };
   const getVariedad = (obj) =>
     obj?.variedad?.nombre ||
@@ -419,9 +420,54 @@ export const generateCierreEmpaqueReport = async ({
     enfriando: "Enfriando",
     listoProduccion: "Listo Producción",
   };
-  const pipelineRows = pipelineBuckets.flatMap((st) =>
+
+  // === Helpers de agrupación ===
+  const groupBy = (rows, keyFn, aggFn) => {
+    const map = {};
+    rows.forEach((row) => {
+      const key = keyFn(row);
+      if (!map[key]) {
+        map[key] = aggFn.init(row);
+      }
+      aggFn.reduce(map[key], row);
+    });
+    return Object.values(map);
+  };
+
+  // Recepciones agrupadas por productor + variedad + lote (sin folio)
+  const recepcionesDetalle = recepcionesRango.map((r) => ({
+    productor: getProductorName(r),
+    variedad: getVariedad(r),
+    lote: getLoteName(r),
+    cantidad: toInt(r.cantidadRecibida),
+    pesoBascula: toNum(r.pesoBascula),
+    pesoRecibido: toNum(r.pesoRecibidoKg),
+  }));
+  const recepcionesRows = groupBy(
+    recepcionesDetalle,
+    (r) => `${r.productor}__${r.variedad}__${r.lote}`,
+    {
+      init: (r) => ({
+        productor: r.productor,
+        variedad: r.variedad,
+        lote: r.lote,
+        recepciones: 0,
+        cantidad: 0,
+        pesoBascula: 0,
+        pesoRecibido: 0,
+      }),
+      reduce: (acc, r) => {
+        acc.recepciones += 1;
+        acc.cantidad += r.cantidad;
+        acc.pesoBascula += r.pesoBascula;
+        acc.pesoRecibido += r.pesoRecibido;
+      },
+    },
+  ).sort((a, b) => b.pesoRecibido - a.pesoRecibido);
+
+  // Pipeline detalle agrupado por etapa + productor + variedad + lote
+  const pipelineDetalle = pipelineBuckets.flatMap((st) =>
     (Array.isArray(pipeline[st]) ? pipeline[st] : []).map((p) => ({
-      folio: p.folioProceso || "—",
       etapa: statusLabels[st] || st,
       productor: getProductorName(p),
       variedad: getVariedad(p),
@@ -429,57 +475,178 @@ export const generateCierreEmpaqueReport = async ({
       kg: procesoKg(p),
     })),
   );
+  const pipelineRows = groupBy(
+    pipelineDetalle,
+    (p) => `${p.etapa}__${p.productor}__${p.variedad}__${p.lote}`,
+    {
+      init: (p) => ({
+        etapa: p.etapa,
+        productor: p.productor,
+        variedad: p.variedad,
+        lote: p.lote,
+        folios: 0,
+        kg: 0,
+      }),
+      reduce: (acc, p) => {
+        acc.folios += 1;
+        acc.kg += p.kg;
+      },
+    },
+  ).sort((a, b) => b.kg - a.kg);
 
-  // Recepciones detallado
-  const recepcionesRows = recepcionesRango.map((r) => ({
-    folio: r.folioRecepcion || "—",
-    fecha: (r.fechaRecepcion || r.fecha || "").split("T")[0] || "—",
-    productor: getProductorName(r),
-    variedad: getVariedad(r),
-    lote: getLoteName(r),
-    cantidad: toInt(r.cantidadRecibida),
-    pesoBascula: toNum(r.pesoBascula),
-    pesoRecibido: toNum(r.pesoRecibidoKg),
-    estado: r.status || "—",
-  }));
+  // Producción agrupada por presentación, marca, calibre, variedad, productor, lote
+  const buildProduccionDetalle = (items) =>
+    items.flatMap((p) => {
+      const presentacion =
+        p.presentacion ||
+        p?.recipe?.outputProduct?.name ||
+        p.tipoEmpaque ||
+        "—";
+      const marca = p.marca || p?.recipe?.outputProduct?.brand?.name || "—";
+      const calibre = p.calibre || "—";
+      const variedad =
+        p?.variedad?.nombre ||
+        p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+        "—";
+      const enCuartoFrio = !!p.enCuartoFrio;
+      const isCola = !!p.isCola;
+      const fecha = (p.fechaProduccion || p.fecha || "").split("T")[0] || "—";
 
-  // Producción detallado
-  const produccionRows = produccionRango.map((p) => ({
-    fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
-    folio: p.folioProduccion || "—",
-    presentacion:
-      p?.recipe?.outputProduct?.name || p.tipoEmpaque || p.presentacion || "—",
-    marca: p?.recipe?.outputProduct?.brand?.name || p.marca || "—",
-    calibre: p.calibre || "—",
-    variedad:
-      p?.variedad?.nombre ||
-      p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-      "—",
-    productor: getProductorName(p),
-    lote: getLoteName(p),
-    cajas: toInt(p.totalCajas),
-    tipo: p.isCola ? "Cola" : p.isMixto ? "Mixto" : "Normal",
-    enCuartoFrio: !!p.enCuartoFrio,
-    isCola: !!p.isCola,
-  }));
+      // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
+      const detalles = Array.isArray(p.detalles) ? p.detalles : [];
+      if (detalles.length > 0) {
+        return detalles.map((d) => ({
+          fecha,
+          presentacion,
+          marca,
+          calibre,
+          variedad,
+          productor: getProductorName(d.proceso || d),
+          lote: getLoteName(d.proceso || d),
+          cajas: toInt(d.cajasAportadas ?? d.cajas ?? 0),
+          enCuartoFrio,
+          isCola,
+        }));
+      }
 
-  const cuartoFrioRows = produccionRows.filter((p) => p.enCuartoFrio);
+      return [
+        {
+          fecha,
+          presentacion,
+          marca,
+          calibre,
+          variedad,
+          productor: getProductorName(p),
+          lote: getLoteName(p),
+          cajas: toInt(p.totalCajas),
+          enCuartoFrio,
+          isCola,
+        },
+      ];
+    });
+
+  const groupProduccion = (rows) =>
+    groupBy(
+      rows,
+      (r) =>
+        `${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}`,
+      {
+        init: (r) => ({
+          presentacion: r.presentacion,
+          marca: r.marca,
+          calibre: r.calibre,
+          variedad: r.variedad,
+          productor: r.productor,
+          lote: r.lote,
+          cajas: 0,
+          colas: 0,
+        }),
+        reduce: (acc, r) => {
+          acc.cajas += r.cajas;
+          if (r.isCola) acc.colas += r.cajas;
+        },
+      },
+    ).sort((a, b) => b.cajas - a.cajas);
+
+  const produccionDetalle = buildProduccionDetalle(produccionRango);
+  const produccionRows = groupProduccion(produccionDetalle);
+  const cuartoFrioRows = groupProduccion(
+    produccionDetalle.filter((p) => p.enCuartoFrio),
+  );
   const totalCuartoFrioCajas = cuartoFrioRows.reduce(
     (a, p) => a + toInt(p.cajas),
     0,
   );
-  const totalCuartoFrioPallets = cuartoFrioRows.length;
+  const totalCuartoFrioPallets = produccionRango.filter(
+    (p) => !!p.enCuartoFrio,
+  ).length;
 
-  // Rezaga detallado (sin importes)
-  const rezagaRows = rezagaRango.map((r) => ({
-    fecha: (r.fecha || r.createdAt || "").split("T")[0] || "—",
-    folio: r.folioRezaga || "—",
+  // Rezaga agrupada por productor + variedad + lote + subtipo (sin folio)
+  const rezagaDetalle = rezagaRango.map((r) => ({
     productor: getProductorName(r),
     variedad: getVariedad(r),
     lote: getLoteName(r),
     subtipo: r.subtipoRezaga || r.tipoRezaga || "—",
     kg: toNum(r.cantidadKg),
   }));
+  const rezagaRows = groupBy(
+    rezagaDetalle,
+    (r) => `${r.productor}__${r.variedad}__${r.lote}__${r.subtipo}`,
+    {
+      init: (r) => ({
+        productor: r.productor,
+        variedad: r.variedad,
+        lote: r.lote,
+        subtipo: r.subtipo,
+        kg: 0,
+      }),
+      reduce: (acc, r) => {
+        acc.kg += r.kg;
+      },
+    },
+  ).sort((a, b) => b.kg - a.kg);
+
+  // Embarques agrupados por presentación, marca, calibre, variedad
+  const embarquesDetalle = embarquesRango.flatMap((e) => {
+    const detalles = Array.isArray(e.detalles) ? e.detalles : [];
+    return detalles.map((d) => {
+      const prod = d.produccion || {};
+      return {
+        fecha: (e.fechaEmbarque || e.fecha || "").split("T")[0] || "—",
+        manifiesto: e.manifiesto || "—",
+        presentacion:
+          prod.presentacion ||
+          prod?.recipe?.outputProduct?.name ||
+          prod.tipoEmpaque ||
+          "—",
+        marca:
+          prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—",
+        calibre: prod.calibre || "—",
+        variedad: prod?.variedad?.nombre || "—",
+        cajas: toInt(d.cajas ?? prod.totalCajas ?? 0),
+        pallets: 1,
+      };
+    });
+  });
+  const embarquesRows = groupBy(
+    embarquesDetalle,
+    (r) => `${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
+    {
+      init: (r) => ({
+        manifiesto: r.manifiesto,
+        presentacion: r.presentacion,
+        marca: r.marca,
+        calibre: r.calibre,
+        variedad: r.variedad,
+        pallets: 0,
+        cajas: 0,
+      }),
+      reduce: (acc, r) => {
+        acc.pallets += r.pallets;
+        acc.cajas += r.cajas;
+      },
+    },
+  ).sort((a, b) => b.cajas - a.cajas);
 
   // Venta de rezaga: solo cantidad por productor + variedad (sin importes)
   const ventaRezagaAgg = {};
@@ -552,6 +719,7 @@ export const generateCierreEmpaqueReport = async ({
     totalEmbPallets,
     totalEmbCajas,
     manifiestos,
+    embarquesRows,
     // Rezaga
     totalRezagaKg,
     totalVentaRezagaKg,
