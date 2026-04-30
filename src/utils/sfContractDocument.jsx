@@ -204,6 +204,9 @@ const loadImageDataUrl = async (url) => {
   return bytesToDataUrl(image.bytes, mime);
 };
 
+const PATRON_SIGNATURE_PATH = "/img/firmas/Firma%20Hector.png";
+const TESTIGO_SIGNATURE_PATH = "/img/firmas/Firma%20Isamara.png";
+
 const buildAddress = (employee) => {
   if (!employee)
     return "________________________________________________________________________";
@@ -567,7 +570,7 @@ const buildContractBody = (contract) => {
 // ─────────────────────────────────────────────────────────────────
 const pdfStyles = StyleSheet.create({
   page: {
-    paddingTop: 50,
+    paddingTop: 28,
     paddingBottom: 60,
     paddingHorizontal: 60,
     fontSize: 11,
@@ -628,7 +631,19 @@ const pdfStyles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 50,
   },
-  signatureBox: { width: "45%", alignItems: "center" },
+  signatureBox: { width: "31%", alignItems: "center" },
+  signatureImageWrap: {
+    width: "100%",
+    height: 90,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    marginBottom: 2,
+  },
+  signatureImage: {
+    width: 252,
+    height: 80,
+    objectFit: "contain",
+  },
   signatureLine: {
     borderTop: "1pt solid #111827",
     width: "100%",
@@ -654,6 +669,10 @@ const ContractPdfDoc = ({ contract }) => {
     contract.snapshotFullName || contract.employee?.fullName || "—";
   const { logoUrl, name: enterpriseName } = getEnterpriseBranding(contract);
   const logoSource = contract.enterpriseLogoData || logoUrl;
+  const patronSignatureSource =
+    contract.patronSignatureData || PATRON_SIGNATURE_PATH;
+  const testigoSignatureSource =
+    contract.testigoSignatureData || TESTIGO_SIGNATURE_PATH;
 
   return (
     <Document
@@ -662,7 +681,7 @@ const ContractPdfDoc = ({ contract }) => {
       subject={`Contrato individual de trabajo · ${fullName}`}
     >
       <Page size='LETTER' style={pdfStyles.page}>
-        <View style={pdfStyles.header} fixed>
+        <View style={pdfStyles.header}>
           <View style={pdfStyles.brandWrap}>
             {logoSource ? (
               <View style={pdfStyles.logoBox}>
@@ -694,7 +713,11 @@ const ContractPdfDoc = ({ contract }) => {
             );
           if (b.heading)
             return (
-              <Text key={i} style={pdfStyles.heading}>
+              <Text
+                key={i}
+                style={pdfStyles.heading}
+                break={b.heading === "DATOS COMPLEMENTARIOS"}
+              >
                 {b.heading}
               </Text>
             );
@@ -751,8 +774,16 @@ const ContractPdfDoc = ({ contract }) => {
           }
           if (b.signatures) {
             return (
-              <View key={i} style={pdfStyles.signaturesRow}>
+              <View key={i} style={pdfStyles.signaturesRow} wrap={false}>
                 <View style={pdfStyles.signatureBox}>
+                  <View style={pdfStyles.signatureImageWrap}>
+                    {patronSignatureSource ? (
+                      <Image
+                        src={patronSignatureSource}
+                        style={pdfStyles.signatureImage}
+                      />
+                    ) : null}
+                  </View>
                   <View style={pdfStyles.signatureLine} />
                   <Text style={pdfStyles.signatureLabel}>EL PATRÓN</Text>
                   <Text style={pdfStyles.signatureLabel}>
@@ -760,9 +791,23 @@ const ContractPdfDoc = ({ contract }) => {
                   </Text>
                 </View>
                 <View style={pdfStyles.signatureBox}>
+                  <View style={pdfStyles.signatureImageWrap} />
                   <View style={pdfStyles.signatureLine} />
                   <Text style={pdfStyles.signatureLabel}>EL TRABAJADOR</Text>
                   <Text style={pdfStyles.signatureLabel}>{fullName}</Text>
+                </View>
+                <View style={pdfStyles.signatureBox}>
+                  <View style={pdfStyles.signatureImageWrap}>
+                    {testigoSignatureSource ? (
+                      <Image
+                        src={testigoSignatureSource}
+                        style={pdfStyles.signatureImage}
+                      />
+                    ) : null}
+                  </View>
+                  <View style={pdfStyles.signatureLine} />
+                  <Text style={pdfStyles.signatureLabel}>TESTIGO</Text>
+                  <Text style={pdfStyles.signatureLabel}>ISAMARA OCHOA</Text>
                 </View>
               </View>
             );
@@ -796,17 +841,27 @@ const ContractPdfDoc = ({ contract }) => {
 };
 
 export const downloadContractPdf = async (contract) => {
+  const [enterpriseLogoData, patronSignatureData, testigoSignatureData] =
+    await Promise.all([
+      contract?.enterpriseLogoData
+        ? Promise.resolve(contract.enterpriseLogoData)
+        : loadImageDataUrl(getEnterpriseBranding(contract).logoUrl),
+      loadImageDataUrl(PATRON_SIGNATURE_PATH),
+      loadImageDataUrl(TESTIGO_SIGNATURE_PATH),
+    ]);
+
+  const printable = {
+    ...contract,
+    ...(enterpriseLogoData ? { enterpriseLogoData } : {}),
+    ...(patronSignatureData ? { patronSignatureData } : {}),
+    ...(testigoSignatureData ? { testigoSignatureData } : {}),
+  };
+
   if (contract?.enterpriseLogoData) {
-    const blob = await pdf(<ContractPdfDoc contract={contract} />).toBlob();
+    const blob = await pdf(<ContractPdfDoc contract={printable} />).toBlob();
     saveAs(blob, `${contract.code}_v${contract.version}.pdf`);
     return;
   }
-
-  const { logoUrl } = getEnterpriseBranding(contract);
-  const logoDataUrl = await loadImageDataUrl(logoUrl);
-  const printable = logoDataUrl
-    ? { ...contract, enterpriseLogoData: logoDataUrl }
-    : contract;
 
   const blob = await pdf(<ContractPdfDoc contract={printable} />).toBlob();
   saveAs(blob, `${contract.code}_v${contract.version}.pdf`);
