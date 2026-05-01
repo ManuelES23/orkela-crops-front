@@ -493,6 +493,11 @@ export const CierreEmpaquePDF = ({
       })
     : "";
 
+  const totalLavadoFoliosKg = lavadoHistoricoRows.reduce(
+    (s, r) => s + (r.kg || 0),
+    0,
+  );
+
   return (
     <Document>
       <Page size='A4' style={styles.page}>
@@ -600,11 +605,11 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='% Rezaga'
                 value={
-                  totalRecepKgEfectivo > 0
-                    ? `${((totalRezagaIndicadorKg / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                  totalLavadoFoliosKg > 0
+                    ? `${((totalRezagaIndicadorKg / totalLavadoFoliosKg) * 100).toFixed(1)}%`
                     : "—"
                 }
-                sub={`${fmtKg(totalRezagaLavadoKg)} + ${fmtKg(totalRezagaProduccionKg)} / ${fmtKg(totalRecepKgEfectivo)}`}
+                sub={`${fmtKg(totalRezagaLavadoKg)} + ${fmtKg(totalRezagaProduccionKg)} / ${fmtKg(totalLavadoFoliosKg)}`}
                 color={COLORS.amber}
               />
               <Kpi
@@ -929,7 +934,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Subtipo", flex: 1, key: "subtipo" },
                 { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
-                { header: "% Recibido", flex: 0.8, key: "pct", align: "right" },
+                { header: "% Lavado", flex: 0.8, key: "pct", align: "right" },
               ]}
               rows={rezagaRows.slice(0, 80).map((r) => ({
                 productor: r.productor,
@@ -939,15 +944,15 @@ export const CierreEmpaquePDF = ({
                 tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
                 pct:
-                  totalRecepKgEfectivo > 0
-                    ? `${((r.kg / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                  totalLavadoFoliosKg > 0
+                    ? `${((r.kg / totalLavadoFoliosKg) * 100).toFixed(1)}%`
                     : "—",
               }))}
               totals={{
                 kg: fmtKg(rezagaRows.reduce((s, r) => s + (r.kg || 0), 0)),
                 pct:
-                  totalRecepKgEfectivo > 0
-                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                  totalLavadoFoliosKg > 0
+                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / totalLavadoFoliosKg) * 100).toFixed(1)}%`
                     : "—",
               }}
               emptyMessage='Sin rezaga en el rango'
