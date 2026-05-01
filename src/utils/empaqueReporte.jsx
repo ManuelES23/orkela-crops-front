@@ -301,8 +301,6 @@ export const generateCierreEmpaqueReport = async ({
   ]);
   const produccionRango = filterByRange(produccionesData, [
     "fechaProduccion",
-    "fecha",
-    "createdAt",
   ]);
   const embarquesRango = filterByRange(embarquesData, [
     "fechaEmbarque",
