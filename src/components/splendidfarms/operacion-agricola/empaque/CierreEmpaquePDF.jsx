@@ -457,6 +457,7 @@ export const CierreEmpaquePDF = ({
     totalRecepUds,
     pipelineRows,
     totalLavadoKg,
+    totalLavadoHistoricoKg,
     pendientesLavado,
     pendientesLavadoKg,
     lavadoHistoricoRows,
@@ -575,7 +576,7 @@ export const CierreEmpaquePDF = ({
               />
               <Kpi
                 label='Total lavado'
-                value={fmtKg(totalLavadoKg)}
+                value={fmtKg(totalLavadoHistoricoKg)}
                 color={COLORS.amber}
               />
               <Kpi

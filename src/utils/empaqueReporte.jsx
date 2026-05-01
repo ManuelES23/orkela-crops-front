@@ -524,9 +524,11 @@ export const generateCierreEmpaqueReport = async ({
     return acc;
   }, {});
 
-  // Total lavado de cierre: solo etapas relevantes para fin de jornada.
+  // Total lavado de cierre: solo etapas relevantes para fin de jornada (estado actual del pipeline).
   const totalLavadoKg =
     pipelineKg.lavado + pipelineKg.hidrotermico + pipelineKg.enfriando;
+
+  // Total lavado histórico: kg basados en fechaLavado dentro del rango (se computa después de lavadoHistoricoDetalle).
 
   // Detalle del pipeline por folio (productor / variedad / lote / kg)
   const statusLabels = {
@@ -650,6 +652,11 @@ export const generateCierreEmpaqueReport = async ({
       cantidad: toInt(p?.cantidadEntrada),
       kg: procesoKgEntrada(p),
     }));
+
+  const totalLavadoHistoricoKg = lavadoHistoricoDetalle.reduce(
+    (s, r) => s + r.kg,
+    0,
+  );
 
   const lavadoHistoricoRows = groupBy(
     lavadoHistoricoDetalle,
@@ -924,6 +931,7 @@ export const generateCierreEmpaqueReport = async ({
     pipelineKg,
     pipelineRows,
     totalLavadoKg,
+    totalLavadoHistoricoKg,
     pendientesLavado: lavadoPendientes.length,
     pendientesLavadoKg,
     lavadoHistoricoRows,
