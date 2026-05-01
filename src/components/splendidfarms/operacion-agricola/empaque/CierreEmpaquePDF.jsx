@@ -602,7 +602,7 @@ export const CierreEmpaquePDF = ({
                 value={
                   totalRecepKgEfectivo > 0
                     ? `${((totalRezagaIndicadorKg / totalRecepKgEfectivo) * 100).toFixed(1)}%`
-                    : '—'
+                    : "—"
                 }
                 sub={`${fmtKg(totalRezagaLavadoKg)} + ${fmtKg(totalRezagaProduccionKg)} / ${fmtKg(totalRecepKgEfectivo)}`}
                 color={COLORS.amber}
@@ -695,7 +695,10 @@ export const CierreEmpaquePDF = ({
                 label='Total lavado (pipeline)'
                 value={fmtKg(totalLavadoKg)}
               />
-              <Stat label='Pendientes lavado' value={fmtNum(pendientesLavado)} />
+              <Stat
+                label='Pendientes lavado'
+                value={fmtNum(pendientesLavado)}
+              />
               <Stat label='Procesado' value={fmtKg(totalProdKg)} />
             </View>
             <Table
@@ -706,7 +709,12 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
                 { header: "Folios", flex: 0.6, key: "folios", align: "right" },
-                { header: "Cantidad", flex: 0.8, key: "cantidad", align: "right" },
+                {
+                  header: "Cantidad",
+                  flex: 0.8,
+                  key: "cantidad",
+                  align: "right",
+                },
                 { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
               ]}
               rows={pipelineRows.slice(0, 120).map((r) => ({
@@ -726,9 +734,7 @@ export const CierreEmpaquePDF = ({
                 cantidad: fmtNum(
                   pipelineRows.reduce((s, r) => s + (r.cantidad || 0), 0),
                 ),
-                kg: fmtKg(
-                  pipelineRows.reduce((s, r) => s + (r.kg || 0), 0),
-                ),
+                kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
               }}
             />
           </Section>
@@ -764,7 +770,10 @@ export const CierreEmpaquePDF = ({
                   lavadoHistoricoRows.reduce((s, r) => s + (r.folios || 0), 0),
                 ),
                 cantidad: fmtNum(
-                  lavadoHistoricoRows.reduce((s, r) => s + (r.cantidad || 0), 0),
+                  lavadoHistoricoRows.reduce(
+                    (s, r) => s + (r.cantidad || 0),
+                    0,
+                  ),
                 ),
                 kg: fmtKg(
                   lavadoHistoricoRows.reduce((s, r) => s + (r.kg || 0), 0),
@@ -984,7 +993,7 @@ export const CierreEmpaquePDF = ({
                 value={
                   promedioCalidad !== null
                     ? `${promedioCalidad.toFixed(1)}%`
-                    : '—'
+                    : "—"
                 }
                 sub={`${totalMuestreos} muestreos · ${totalMuestras} muestras`}
                 color={COLORS.purple}

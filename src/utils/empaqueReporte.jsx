@@ -226,7 +226,9 @@ export const generateCierreEmpaqueReport = async ({
   const query = params.toString();
 
   // Query sin filtro de fecha (solo temporada + entidad) para totales históricos de almacén
-  const histParams = new URLSearchParams({ temporada_id: String(temporada.id) });
+  const histParams = new URLSearchParams({
+    temporada_id: String(temporada.id),
+  });
   if (empaque?.id) histParams.append("entity_id", String(empaque.id));
   const histQuery = histParams.toString();
 
@@ -418,7 +420,8 @@ export const generateCierreEmpaqueReport = async ({
 
   const getTipoRezaga = (r) => r.tipoRezaga || "";
   const getSubtipoRezaga = (r) => r.subtipoRezaga || "—";
-  const isRezagaProduccion = (r) => normalizeText(getTipoRezaga(r)) === "produccion";
+  const isRezagaProduccion = (r) =>
+    normalizeText(getTipoRezaga(r)) === "produccion";
   const isRezagaLavado = (r) => normalizeText(getTipoRezaga(r)) === "lavado";
 
   const totalRezagaLavadoKg = rezagaRango
@@ -504,11 +507,7 @@ export const generateCierreEmpaqueReport = async ({
     return estimadoDisponible;
   };
 
-  const pipelineBuckets = [
-    "lavado",
-    "hidrotermico",
-    "enfriando",
-  ];
+  const pipelineBuckets = ["lavado", "hidrotermico", "enfriando"];
   const pipelineKg = pipelineBuckets.reduce((acc, k) => {
     const arr = Array.isArray(pipelineFiltrado[k]) ? pipelineFiltrado[k] : [];
     acc[k] = arr.reduce((a, p) => a + procesoKg(p), 0);
@@ -519,15 +518,15 @@ export const generateCierreEmpaqueReport = async ({
     0,
   );
   const pipelineCounts = pipelineBuckets.reduce((acc, k) => {
-    acc[k] = Array.isArray(pipelineFiltrado[k]) ? pipelineFiltrado[k].length : 0;
+    acc[k] = Array.isArray(pipelineFiltrado[k])
+      ? pipelineFiltrado[k].length
+      : 0;
     return acc;
   }, {});
 
   // Total lavado de cierre: solo etapas relevantes para fin de jornada.
   const totalLavadoKg =
-    pipelineKg.lavado +
-    pipelineKg.hidrotermico +
-    pipelineKg.enfriando;
+    pipelineKg.lavado + pipelineKg.hidrotermico + pipelineKg.enfriando;
 
   // Detalle del pipeline por folio (productor / variedad / lote / kg)
   const statusLabels = {
@@ -593,22 +592,24 @@ export const generateCierreEmpaqueReport = async ({
       kg: pendienteLavadoKg(p),
     })),
     ...pipelineBuckets.flatMap((st) =>
-      (Array.isArray(pipelineFiltrado[st]) ? pipelineFiltrado[st] : []).map((p) => ({
-        etapa: statusLabels[st] || st,
-        tipoCarga: getTipoCarga(p),
-        productor: getProductorName(p),
-        variedad: getVariedad(p),
-        lote: getLoteName(p),
-        cantidad: toInt(p?.cantidadDisponible ?? p?.cantidadEntrada),
-        kg: procesoKg(p),
-      })),
+      (Array.isArray(pipelineFiltrado[st]) ? pipelineFiltrado[st] : []).map(
+        (p) => ({
+          etapa: statusLabels[st] || st,
+          tipoCarga: getTipoCarga(p),
+          productor: getProductorName(p),
+          variedad: getVariedad(p),
+          lote: getLoteName(p),
+          cantidad: toInt(p?.cantidadDisponible ?? p?.cantidadEntrada),
+          kg: procesoKg(p),
+        }),
+      ),
     ),
   ];
 
   const stageOrder = {
     "Pendientes lavado": 0,
     Lavado: 1,
-    "Hidrotérmico": 2,
+    Hidrotérmico: 2,
     "En reposo": 3,
   };
 
@@ -652,7 +653,8 @@ export const generateCierreEmpaqueReport = async ({
 
   const lavadoHistoricoRows = groupBy(
     lavadoHistoricoDetalle,
-    (r) => `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+    (r) =>
+      `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
     {
       init: (r) => ({
         fecha: r.fecha,
