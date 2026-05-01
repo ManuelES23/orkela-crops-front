@@ -455,14 +455,11 @@ export const CierreEmpaquePDF = ({
     totalRecepKg,
     totalRecepKgEfectivo,
     totalRecepUds,
-    procesoStatus,
-    pipelineCounts,
-    pipelineKg,
     pipelineRows,
     totalLavadoKg,
-    listoProduccionKg,
     pendientesLavado,
     pendientesLavadoKg,
+    lavadoHistoricoRows,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
@@ -476,6 +473,9 @@ export const CierreEmpaquePDF = ({
     manifiestos,
     embarquesRows,
     totalRezagaKg,
+    totalRezagaLavadoKg,
+    totalRezagaProduccionKg,
+    totalRezagaIndicadorKg,
     totalVentaRezagaKg,
     rezagaAlmacenPendienteKg,
     rezagaRows,
@@ -571,41 +571,46 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Total lavado'
                 value={fmtKg(totalLavadoKg)}
-                sub={`Listo prod.: ${fmtKg(listoProduccionKg)}`}
                 color={COLORS.amber}
               />
               <Kpi
                 label='Procesado'
                 value={fmtKg(totalProdKg)}
-                sub={`${fmtNum(totalProdCajas)} cajas · ${fmtNum(totalProdPallets)} pallets`}
+                sub={`${fmtNum(totalProdCajas)} cajas`}
                 color={COLORS.emerald}
+              />
+              <Kpi
+                label='Pallets producidos'
+                value={fmtNum(totalProdPallets)}
+                sub={`${fmtNum(totalProdCajas)} cajas · ${fmtKg(totalProdKg)}`}
+                color={COLORS.purple}
               />
               <Kpi
                 label='Embarcado'
                 value={`${fmtNum(totalEmbPallets)} pallets`}
                 sub={`${fmtNum(embarques.length)} embarques · ${manifiestos.length} manifiestos`}
-                color={COLORS.blue}
+                color={COLORS.primary}
               />
               <Kpi
                 label='Rezaga generada'
-                value={fmtKg(totalRezagaKg)}
-                sub={`Vendida: ${fmtKg(totalVentaRezagaKg)}`}
+                value={fmtKg(totalRezagaIndicadorKg)}
+                sub={`Lavado: ${fmtKg(totalRezagaLavadoKg)} + Producción: ${fmtKg(totalRezagaProduccionKg)}`}
                 color={COLORS.rose}
+              />
+              <Kpi
+                label='% Rezaga'
+                value={
+                  totalRecepKgEfectivo > 0
+                    ? `${((totalRezagaIndicadorKg / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                    : '—'
+                }
+                sub={`${fmtKg(totalRezagaLavadoKg)} + ${fmtKg(totalRezagaProduccionKg)} / ${fmtKg(totalRecepKgEfectivo)}`}
+                color={COLORS.amber}
               />
               <Kpi
                 label='Rezaga en almacén'
                 value={fmtKg(rezagaAlmacenPendienteKg)}
-                color={COLORS.amber}
-              />
-              <Kpi
-                label='% Cumple calidad'
-                value={
-                  promedioCalidad !== null
-                    ? `${promedioCalidad.toFixed(1)}%`
-                    : "—"
-                }
-                sub={`${totalMuestreos} muestreos · ${totalMuestras} muestras`}
-                color={COLORS.purple}
+                color={COLORS.blue}
               />
             </View>
           </Section>
@@ -630,13 +635,13 @@ export const CierreEmpaquePDF = ({
                 { header: "Cant.", flex: 0.8, key: "cantidad", align: "right" },
                 { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 {
-                  header: "Báscula",
+                  header: "Peso Báscula",
                   flex: 1,
                   key: "pesoBascula",
                   align: "right",
                 },
                 {
-                  header: "Recibido",
+                  header: "Peso Estimado",
                   flex: 1,
                   key: "pesoRecibido",
                   align: "right",
@@ -651,7 +656,11 @@ export const CierreEmpaquePDF = ({
                 tipoCarga: r.tipoCarga,
                 pesoBascula: r.pesoBascula > 0 ? fmtNum(r.pesoBascula, 1) : "—",
                 pesoRecibido:
-                  r.pesoRecibido > 0 ? fmtNum(r.pesoRecibido, 1) : "—",
+                  r.pesoBascula > 0
+                    ? "—"
+                    : r.pesoRecibido > 0
+                      ? fmtNum(r.pesoRecibido, 1)
+                      : "—",
               }))}
               totals={{
                 recepciones: fmtNum(
@@ -666,7 +675,7 @@ export const CierreEmpaquePDF = ({
                 ),
                 pesoRecibido: fmtNum(
                   recepcionesRows.reduce(
-                    (s, r) => s + (r.pesoRecibido || 0),
+                    (s, r) => s + (r.pesoBascula > 0 ? 0 : r.pesoRecibido || 0),
                     0,
                   ),
                   1,
@@ -679,132 +688,91 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Estado de Fruta y Lavado'
             color={COLORS.blue}
-            subtitle='Distribución del pipeline en kilos'
+            subtitle='Distribución consolidada del pipeline'
           >
             <View style={styles.statsRow}>
               <Stat
                 label='Total lavado (pipeline)'
                 value={fmtKg(totalLavadoKg)}
               />
-              <Stat
-                label='Listo para producción'
-                value={fmtKg(listoProduccionKg)}
-              />
+              <Stat label='Pendientes lavado' value={fmtNum(pendientesLavado)} />
               <Stat label='Procesado' value={fmtKg(totalProdKg)} />
             </View>
-            <View style={{ flexDirection: "row", gap: 8 }} wrap={false}>
-              <View style={{ flex: 1 }}>
-                <Table
-                  columns={[
-                    { header: "Etapa pipeline", flex: 2, key: "etapa" },
-                    { header: "Kilos", flex: 1.2, key: "kg", align: "right" },
-                  ]}
-                  rows={[
-                    {
-                      etapa: "Pendientes lavado",
-                      kg: fmtKg(pendientesLavadoKg || 0),
-                    },
-                    {
-                      etapa: "Lavando",
-                      kg: fmtKg(pipelineKg.lavando),
-                    },
-                    {
-                      etapa: "Lavado",
-                      kg: fmtKg(pipelineKg.lavado),
-                    },
-                    {
-                      etapa: "Hidrotérmico",
-                      kg: fmtKg(pipelineKg.hidrotermico),
-                    },
-                    {
-                      etapa: "Enfriando",
-                      kg: fmtKg(pipelineKg.enfriando),
-                    },
-                    {
-                      etapa: "Listo Producción",
-                      kg: fmtKg(pipelineKg.listoProduccion),
-                    },
-                  ]}
-                  totals={{
-                    kg: fmtKg(
-                      (pendientesLavadoKg || 0) +
-                        (pipelineKg.lavando || 0) +
-                        (pipelineKg.lavado || 0) +
-                        (pipelineKg.hidrotermico || 0) +
-                        (pipelineKg.enfriando || 0) +
-                        (pipelineKg.listoProduccion || 0),
-                    ),
-                  }}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Table
-                  columns={[
-                    { header: "Etapa proceso", flex: 2, key: "etapa" },
-                    {
-                      header: "Folios",
-                      flex: 1,
-                      key: "folios",
-                      align: "right",
-                    },
-                  ]}
-                  rows={Object.entries(procesoStatus).map(
-                    ([etapa, folios]) => ({
-                      etapa: etapa.replace(/_/g, " "),
-                      folios: fmtNum(folios),
-                    }),
-                  )}
-                  totals={{
-                    folios: fmtNum(
-                      Object.values(procesoStatus).reduce(
-                        (s, v) => s + (v || 0),
-                        0,
-                      ),
-                    ),
-                  }}
-                />
-              </View>
-            </View>
+            <Table
+              columns={[
+                { header: "Etapa", flex: 1, key: "etapa" },
+                { header: "Tipo de carga", flex: 1, key: "tipoCarga" },
+                { header: "Productor", flex: 1.2, key: "productor" },
+                { header: "Variedad", flex: 0.9, key: "variedad" },
+                { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                { header: "Cantidad", flex: 0.8, key: "cantidad", align: "right" },
+                { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
+              ]}
+              rows={pipelineRows.slice(0, 120).map((r) => ({
+                etapa: r.etapa,
+                tipoCarga: r.tipoCarga,
+                productor: r.productor,
+                variedad: r.variedad,
+                lote: r.lote,
+                folios: fmtNum(r.folios),
+                cantidad: fmtNum(r.cantidad),
+                kg: fmtKg(r.kg),
+              }))}
+              totals={{
+                folios: fmtNum(
+                  pipelineRows.reduce((s, r) => s + (r.folios || 0), 0),
+                ),
+                cantidad: fmtNum(
+                  pipelineRows.reduce((s, r) => s + (r.cantidad || 0), 0),
+                ),
+                kg: fmtKg(
+                  pipelineRows.reduce((s, r) => s + (r.kg || 0), 0),
+                ),
+              }}
+            />
           </Section>
 
-          {/* Detalle pipeline agrupado */}
-          {pipelineRows.length > 0 && (
-            <Section
-              title='Pipeline · Detalle'
-              color={COLORS.blue}
-              subtitle='Etapa · Productor · Variedad · Lote'
-            >
-              <Table
-                columns={[
-                  { header: "Etapa", flex: 1.2, key: "etapa" },
-                  { header: "Productor", flex: 1.8, key: "productor" },
-                  { header: "Variedad", flex: 1.2, key: "variedad" },
-                  { header: "Lote", flex: 1.2, key: "lote" },
-                  {
-                    header: "Folios",
-                    flex: 0.7,
-                    key: "folios",
-                    align: "right",
-                  },
-                  { header: "Kilos", flex: 1, key: "kg", align: "right" },
-                ]}
-                rows={pipelineRows.slice(0, 100).map((p) => ({
-                  etapa: p.etapa,
-                  productor: p.productor,
-                  variedad: p.variedad,
-                  lote: p.lote,
-                  folios: fmtNum(p.folios),
-                  kg: fmtKg(p.kg),
-                }))}
-                totals={{
-                  folios: fmtNum(
-                    pipelineRows.reduce((s, r) => s + (r.folios || 0), 0),
-                  ),
-                  kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
-                }}
-              />
-            </Section>
-          )}
+          <Section
+            title='Lavado del Día (Histórico)'
+            color={COLORS.blue}
+            subtitle='Recepciones movidas a lavado en el periodo'
+          >
+            <Table
+              columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
+                { header: "Tipo de carga", flex: 1.1, key: "tipoCarga" },
+                { header: "Productor", flex: 1.4, key: "productor" },
+                { header: "Variedad", flex: 0.9, key: "variedad" },
+                { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                { header: "Cajas", flex: 0.7, key: "cantidad", align: "right" },
+                { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
+              ]}
+              rows={lavadoHistoricoRows.slice(0, 120).map((r) => ({
+                fecha: r.fecha,
+                tipoCarga: r.tipoCarga,
+                productor: r.productor,
+                variedad: r.variedad,
+                lote: r.lote,
+                folios: fmtNum(r.folios),
+                cantidad: fmtNum(r.cantidad),
+                kg: fmtKg(r.kg),
+              }))}
+              totals={{
+                folios: fmtNum(
+                  lavadoHistoricoRows.reduce((s, r) => s + (r.folios || 0), 0),
+                ),
+                cantidad: fmtNum(
+                  lavadoHistoricoRows.reduce((s, r) => s + (r.cantidad || 0), 0),
+                ),
+                kg: fmtKg(
+                  lavadoHistoricoRows.reduce((s, r) => s + (r.kg || 0), 0),
+                ),
+              }}
+              emptyMessage='Sin movimientos a lavado en el periodo'
+            />
+          </Section>
 
           {/* Producción agrupada */}
           <Section
@@ -952,6 +920,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Subtipo", flex: 1, key: "subtipo" },
                 { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
+                { header: "% Recibido", flex: 0.8, key: "pct", align: "right" },
               ]}
               rows={rezagaRows.slice(0, 80).map((r) => ({
                 productor: r.productor,
@@ -960,9 +929,17 @@ export const CierreEmpaquePDF = ({
                 subtipo: r.subtipo,
                 tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
+                pct:
+                  totalRecepKgEfectivo > 0
+                    ? `${((r.kg / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                    : "—",
               }))}
               totals={{
                 kg: fmtKg(rezagaRows.reduce((s, r) => s + (r.kg || 0), 0)),
+                pct:
+                  totalRecepKgEfectivo > 0
+                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / totalRecepKgEfectivo) * 100).toFixed(1)}%`
+                    : "—",
               }}
               emptyMessage='Sin rezaga en el rango'
             />
@@ -1000,6 +977,20 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Calidad por muestras (en piezas) */}
+          {totalMuestreos > 0 && (
+            <View style={styles.kpiGrid}>
+              <Kpi
+                label='% Cumple calidad'
+                value={
+                  promedioCalidad !== null
+                    ? `${promedioCalidad.toFixed(1)}%`
+                    : '—'
+                }
+                sub={`${totalMuestreos} muestreos · ${totalMuestras} muestras`}
+                color={COLORS.purple}
+              />
+            </View>
+          )}
           <Section
             title='Calidad · Muestras (piezas)'
             color={COLORS.purple}
