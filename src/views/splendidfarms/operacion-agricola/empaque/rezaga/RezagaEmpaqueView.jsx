@@ -480,9 +480,7 @@ const ProcesoRezagaCard = ({
                               {r.observaciones || "—"}
                             </td>
                             <td className='px-3 py-2 text-xs text-gray-600 dark:text-gray-400'>
-                              {r.fecha
-                                ? String(r.fecha).split("T")[0]
-                                : "—"}
+                              {r.fecha ? String(r.fecha).split("T")[0] : "—"}
                             </td>
                             <td className='px-3 py-2'>
                               <span
