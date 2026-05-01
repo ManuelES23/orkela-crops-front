@@ -807,7 +807,12 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 1.0, key: "variedad" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Pallets", flex: 0.6, key: "pallets", align: "right" },
+                {
+                  header: "Pallets",
+                  flex: 0.6,
+                  key: "pallets",
+                  align: "right",
+                },
                 { header: "Cajas", flex: 0.7, key: "cajas", align: "right" },
                 { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}
@@ -855,7 +860,12 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 1.0, key: "variedad" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Pallets", flex: 0.6, key: "pallets", align: "right" },
+                {
+                  header: "Pallets",
+                  flex: 0.6,
+                  key: "pallets",
+                  align: "right",
+                },
                 { header: "Cajas", flex: 0.7, key: "cajas", align: "right" },
                 { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}

@@ -770,8 +770,8 @@ export const generateCierreEmpaqueReport = async ({
         },
       },
     )
-    .filter((r) => r.cajas > 0 || r.colas > 0)
-    .sort((a, b) => b.cajas - a.cajas || b.colas - a.colas);
+      .filter((r) => r.cajas > 0 || r.colas > 0)
+      .sort((a, b) => b.cajas - a.cajas || b.colas - a.colas);
 
   const produccionDetalle = buildProduccionDetalle(produccionRango);
   const produccionRows = groupProduccion(produccionDetalle);

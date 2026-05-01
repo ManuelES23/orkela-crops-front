@@ -2250,6 +2250,9 @@ export function ProduccionEmpaqueView() {
                                     Presentación
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Calibre
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Etiqueta
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
@@ -2336,6 +2339,9 @@ export function ProduccionEmpaqueView() {
                                             "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {p.calibre || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {p.etiqueta || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
@@ -2414,7 +2420,7 @@ export function ProduccionEmpaqueView() {
                                       {hasDetalles && isExpanded && (
                                         <tr>
                                           <td
-                                            colSpan={11}
+                                            colSpan={12}
                                             className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
                                           >
                                             <div className='space-y-1'>
