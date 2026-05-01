@@ -698,8 +698,8 @@ export const CierreEmpaquePDF = ({
           >
             <View style={styles.statsRow}>
               <Stat
-                label='Total lavado (pipeline)'
-                value={fmtKg(totalLavadoKg)}
+                label='Total lavado (periodo)'
+                value={fmtKg(totalLavadoHistoricoKg)}
               />
               <Stat
                 label='Pendientes lavado'
