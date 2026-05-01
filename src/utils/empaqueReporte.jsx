@@ -398,15 +398,24 @@ export const generateCierreEmpaqueReport = async ({
     return cantEntrada * pesoEst;
   };
 
+  const isProduccionCola = (p) => {
+    const colaFlag = !!p?.isCola;
+    const total = toInt(p?.totalCajas);
+    const objetivo = toInt(p?.cajasObjetivo ?? p?.recipe?.outputQuantity);
+    const colaPorIncompleto = objetivo > 0 && total > 0 && total < objetivo;
+    return colaFlag || colaPorIncompleto;
+  };
+
   const totalProdKg = produccionRango.reduce(
     (a, p) => a + toNum(p.pesoNetoKg),
     0,
   );
-  const totalProdCajas = produccionRango.reduce(
-    (a, p) => a + toInt(p.totalCajas),
-    0,
-  );
-  const totalProdPallets = produccionRango.length;
+  const totalProdCajas = produccionRango
+    .filter((p) => !isProduccionCola(p))
+    .reduce((a, p) => a + toInt(p.totalCajas), 0);
+  const totalProdPallets = produccionRango.filter(
+    (p) => !isProduccionCola(p),
+  ).length;
 
   const totalEmbPallets = embarquesRango.reduce(
     (a, e) => a + toInt(e.totalPallets),
@@ -696,13 +705,13 @@ export const generateCierreEmpaqueReport = async ({
         p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
         "—";
       const enCuartoFrio = !!p.enCuartoFrio;
-      const isCola = !!p.isCola;
+      const isCola = isProduccionCola(p);
       const fecha = (p.fechaProduccion || p.fecha || "").split("T")[0] || "—";
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
       if (detalles.length > 0) {
-        return detalles.map((d) => ({
+        return detalles.map((d, i) => ({
           fecha,
           presentacion,
           marca,
@@ -710,9 +719,10 @@ export const generateCierreEmpaqueReport = async ({
           variedad,
           productor: getProductorName(d.proceso || d),
           lote: getLoteName(d.proceso || d),
-          cajas: toInt(d.cajasAportadas ?? d.cajas ?? 0),
+          cajas: toInt(d.cajasAportadas ?? d.totalCajas ?? d.cajas ?? 0),
           enCuartoFrio,
           isCola,
+          isOnePallet: !isCola && i === 0,
         }));
       }
 
@@ -728,6 +738,7 @@ export const generateCierreEmpaqueReport = async ({
           cajas: toInt(p.totalCajas),
           enCuartoFrio,
           isCola,
+          isOnePallet: !isCola,
         },
       ];
     });
@@ -745,15 +756,22 @@ export const generateCierreEmpaqueReport = async ({
           variedad: r.variedad,
           productor: r.productor,
           lote: r.lote,
+          pallets: 0,
           cajas: 0,
           colas: 0,
         }),
         reduce: (acc, r) => {
-          acc.cajas += r.cajas;
-          if (r.isCola) acc.colas += r.cajas;
+          if (r.isCola) {
+            acc.colas += r.cajas;
+          } else {
+            if (r.isOnePallet) acc.pallets += 1;
+            acc.cajas += r.cajas;
+          }
         },
       },
-    ).sort((a, b) => b.cajas - a.cajas);
+    )
+    .filter((r) => r.cajas > 0 || r.colas > 0)
+    .sort((a, b) => b.cajas - a.cajas || b.colas - a.colas);
 
   const produccionDetalle = buildProduccionDetalle(produccionRango);
   const produccionRows = groupProduccion(produccionDetalle);
@@ -764,9 +782,10 @@ export const generateCierreEmpaqueReport = async ({
     (a, p) => a + toInt(p.cajas),
     0,
   );
-  const totalCuartoFrioPallets = produccionRango.filter(
-    (p) => !!p.enCuartoFrio,
-  ).length;
+  const totalCuartoFrioPallets = cuartoFrioRows.reduce(
+    (a, p) => a + (p.pallets || 0),
+    0,
+  );
 
   // Rezaga agrupada por tipoCarga + productor + variedad + lote + subtipo (sin folio)
   const rezagaDetalle = rezagaRango

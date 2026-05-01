@@ -793,22 +793,23 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Producción'
             color={COLORS.emerald}
-            subtitle={`${fmtNum(totalProdPallets)} pallets · ${fmtNum(totalProdCajas)} cajas · ${fmtKg(totalProdKg)} · incluye colas`}
+            subtitle={`${fmtNum(totalProdPallets)} pallets completos · ${fmtNum(totalProdCajas)} cajas · ${fmtNum(produccionRows.reduce((s, r) => s + (r.colas || 0), 0))} colas · ${fmtKg(totalProdKg)}`}
           >
             <Table
               columns={[
                 {
                   header: "Presentación (caja)",
-                  flex: 1.7,
+                  flex: 1.5,
                   key: "presentacion",
                 },
-                { header: "Marca", flex: 1.1, key: "marca" },
-                { header: "Calibre", flex: 0.7, key: "calibre" },
-                { header: "Variedad", flex: 1.1, key: "variedad" },
-                { header: "Productor", flex: 1.5, key: "productor" },
-                { header: "Lote", flex: 1, key: "lote" },
-                { header: "Cajas", flex: 0.8, key: "cajas", align: "right" },
-                { header: "Colas", flex: 0.7, key: "colas", align: "right" },
+                { header: "Marca", flex: 1.0, key: "marca" },
+                { header: "Calibre", flex: 0.6, key: "calibre" },
+                { header: "Variedad", flex: 1.0, key: "variedad" },
+                { header: "Productor", flex: 1.4, key: "productor" },
+                { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Pallets", flex: 0.6, key: "pallets", align: "right" },
+                { header: "Cajas", flex: 0.7, key: "cajas", align: "right" },
+                { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}
               rows={produccionRows.slice(0, 100).map((p) => ({
                 presentacion: p.presentacion,
@@ -817,10 +818,14 @@ export const CierreEmpaquePDF = ({
                 variedad: p.variedad,
                 productor: p.productor,
                 lote: p.lote,
+                pallets: p.pallets > 0 ? fmtNum(p.pallets) : "—",
                 cajas: fmtNum(p.cajas),
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
               }))}
               totals={{
+                pallets: fmtNum(
+                  produccionRows.reduce((s, r) => s + (r.pallets || 0), 0),
+                ),
                 cajas: fmtNum(
                   produccionRows.reduce((s, r) => s + (r.cajas || 0), 0),
                 ),
@@ -836,22 +841,23 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Cuarto Frío'
             color={COLORS.blue}
-            subtitle={`${fmtNum(totalCuartoFrioPallets)} pallets · ${fmtNum(totalCuartoFrioCajas)} cajas en cuarto frío · incluye colas`}
+            subtitle={`${fmtNum(totalCuartoFrioPallets)} pallets completos · ${fmtNum(totalCuartoFrioCajas)} cajas en cuarto frío · ${fmtNum(cuartoFrioRows.reduce((s, r) => s + (r.colas || 0), 0))} colas`}
           >
             <Table
               columns={[
                 {
                   header: "Presentación (caja)",
-                  flex: 1.7,
+                  flex: 1.5,
                   key: "presentacion",
                 },
-                { header: "Marca", flex: 1.1, key: "marca" },
-                { header: "Calibre", flex: 0.7, key: "calibre" },
-                { header: "Variedad", flex: 1.1, key: "variedad" },
-                { header: "Productor", flex: 1.5, key: "productor" },
-                { header: "Lote", flex: 1, key: "lote" },
-                { header: "Cajas", flex: 0.8, key: "cajas", align: "right" },
-                { header: "Colas", flex: 0.7, key: "colas", align: "right" },
+                { header: "Marca", flex: 1.0, key: "marca" },
+                { header: "Calibre", flex: 0.6, key: "calibre" },
+                { header: "Variedad", flex: 1.0, key: "variedad" },
+                { header: "Productor", flex: 1.4, key: "productor" },
+                { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Pallets", flex: 0.6, key: "pallets", align: "right" },
+                { header: "Cajas", flex: 0.7, key: "cajas", align: "right" },
+                { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}
               rows={cuartoFrioRows.slice(0, 100).map((p) => ({
                 presentacion: p.presentacion,
@@ -860,10 +866,14 @@ export const CierreEmpaquePDF = ({
                 variedad: p.variedad,
                 productor: p.productor,
                 lote: p.lote,
+                pallets: p.pallets > 0 ? fmtNum(p.pallets) : "—",
                 cajas: fmtNum(p.cajas),
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
               }))}
               totals={{
+                pallets: fmtNum(
+                  cuartoFrioRows.reduce((s, r) => s + (r.pallets || 0), 0),
+                ),
                 cajas: fmtNum(
                   cuartoFrioRows.reduce((s, r) => s + (r.cajas || 0), 0),
                 ),
