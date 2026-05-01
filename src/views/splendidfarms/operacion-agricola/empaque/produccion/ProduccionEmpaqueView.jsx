@@ -80,6 +80,31 @@ const normalizeText = (value) =>
     .trim()
     .toLowerCase();
 
+const resolveColaTargetBoxes = (p) => {
+  const direct = parseInt(p?.cajasObjetivo, 10) || 0;
+  if (direct > 1) return direct;
+
+  const recipeTarget = parseInt(p?.recipe?.outputQuantity, 10) || 0;
+  if (recipeTarget > 1) return recipeTarget;
+
+  const detailTarget =
+    p?.detalles
+      ?.map((d) => parseInt(d?.recipe?.outputQuantity, 10) || 0)
+      ?.find((n) => n > 1) || 0;
+  if (detailTarget > 1) return detailTarget;
+
+  const text = `${p?.presentacion || ""} ${p?.tipoEmpaque || ""}`.trim();
+  if (!text) return direct;
+
+  const matches = text.match(/\b(\d{2,4})\b/g) || [];
+  for (const m of matches) {
+    const value = parseInt(m, 10) || 0;
+    if (value >= 50 && value <= 2000) return value;
+  }
+
+  return direct;
+};
+
 const formatProcesoLabel = (p) => {
   const productor = p.productor
     ? `${p.productor.nombre} ${p.productor.apellido || ""}`.trim()
@@ -2327,12 +2352,23 @@ export function ProduccionEmpaqueView() {
                                           {p.loteProductoTerminado || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
+                                          {(() => {
+                                            const cajasObjetivo = p.isCola
+                                              ? resolveColaTargetBoxes(p)
+                                              : parseInt(p.cajasObjetivo, 10) ||
+                                                0;
+
+                                            return (
+                                              <>
                                           {p.totalCajas}
-                                          {p.cajasObjetivo > 0 && (
+                                                {cajasObjetivo > 0 && (
                                             <span className='text-xs text-gray-400 ml-1'>
-                                              / {p.cajasObjetivo}
+                                                    / {cajasObjetivo}
                                             </span>
-                                          )}
+                                                )}
+                                              </>
+                                            );
+                                          })()}
                                         </td>
                                         <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
                                           {parseFloat(
