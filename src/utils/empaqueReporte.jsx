@@ -837,9 +837,11 @@ export const generateCierreEmpaqueReport = async ({
 
   const produccionDetalle = buildProduccionDetalle(produccionRango);
   const produccionRows = groupProduccion(produccionDetalle);
-  const cuartoFrioRows = groupProduccion(
-    produccionDetalle.filter((p) => p.enCuartoFrio),
+  // Cuarto frío muestra TODO el stock actual (sin filtro de fecha)
+  const cuartoFrioDetalle = buildProduccionDetalle(
+    produccionesData.filter((p) => p.enCuartoFrio),
   );
+  const cuartoFrioRows = groupProduccion(cuartoFrioDetalle);
   const totalCuartoFrioCajas = cuartoFrioRows.reduce(
     (a, p) => a + toInt(p.cajas),
     0,

@@ -589,11 +589,6 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Peso recibido'
                 value={fmtKg(totalRecepKgEfectivo)}
-                sub={
-                  totalRecepKgEfectivo !== totalRecepKg
-                    ? `Báscula: ${fmtKg(totalRecepKg)} est.`
-                    : undefined
-                }
                 color={COLORS.blue}
               />
               <Kpi
