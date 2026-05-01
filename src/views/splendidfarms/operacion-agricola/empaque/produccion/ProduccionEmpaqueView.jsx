@@ -2360,11 +2360,11 @@ export function ProduccionEmpaqueView() {
 
                                             return (
                                               <>
-                                          {p.totalCajas}
+                                                {p.totalCajas}
                                                 {cajasObjetivo > 0 && (
-                                            <span className='text-xs text-gray-400 ml-1'>
+                                                  <span className='text-xs text-gray-400 ml-1'>
                                                     / {cajasObjetivo}
-                                            </span>
+                                                  </span>
                                                 )}
                                               </>
                                             );
