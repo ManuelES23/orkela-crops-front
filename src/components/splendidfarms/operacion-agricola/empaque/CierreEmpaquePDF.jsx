@@ -503,6 +503,24 @@ export const CierreEmpaquePDF = ({
     0,
   );
 
+  const rezagaLavadoPctDelTotalRezaga =
+    totalRezagaIndicadorKg > 0
+      ? (totalRezagaLavadoKg / totalRezagaIndicadorKg) * 100
+      : 0;
+  const rezagaProduccionPctDelTotalRezaga =
+    totalRezagaIndicadorKg > 0
+      ? (totalRezagaProduccionKg / totalRezagaIndicadorKg) * 100
+      : 0;
+
+  const rezagaLavadoPctDelLavado =
+    totalLavadoFoliosKg > 0
+      ? (totalRezagaLavadoKg / totalLavadoFoliosKg) * 100
+      : 0;
+  const rezagaProduccionPctDelLavado =
+    totalLavadoFoliosKg > 0
+      ? (totalRezagaProduccionKg / totalLavadoFoliosKg) * 100
+      : 0;
+
   return (
     <Document>
       <Page size='A4' style={styles.page}>
@@ -604,7 +622,7 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Rezaga generada'
                 value={fmtKg(totalRezagaIndicadorKg)}
-                sub={`Lavado: ${fmtKg(totalRezagaLavadoKg)} + Producción: ${fmtKg(totalRezagaProduccionKg)}`}
+                sub={`Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`}
                 color={COLORS.rose}
               />
               <Kpi
@@ -614,7 +632,7 @@ export const CierreEmpaquePDF = ({
                     ? `${((totalRezagaIndicadorKg / totalLavadoFoliosKg) * 100).toFixed(1)}%`
                     : "—"
                 }
-                sub={`${fmtKg(totalRezagaLavadoKg)} + ${fmtKg(totalRezagaProduccionKg)} / ${fmtKg(totalLavadoFoliosKg)}`}
+                sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelLavado.toFixed(1)}%`}
                 color={COLORS.amber}
               />
               <Kpi
