@@ -256,6 +256,7 @@ export const generateCierreEmpaqueReport = async ({
     calidadData,
     lavadoPipelineData,
     lavadoPendientesData,
+    pisoData,
     rezagasHistData,
     ventasRezagaHistData,
   ] = await Promise.all([
@@ -273,6 +274,7 @@ export const generateCierreEmpaqueReport = async ({
       },
     ),
     listGet("/splendidfarms/operacion-agricola/empaque/lavado/pendientes"),
+    listGet("/splendidfarms/operacion-agricola/empaque/proceso/piso"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/venta-rezaga"),
   ]);
@@ -690,6 +692,70 @@ export const generateCierreEmpaqueReport = async ({
     },
   ).sort((a, b) => (a.fecha > b.fecha ? 1 : -1) || b.kg - a.kg);
 
+  const getPisoEtapa = (item) => {
+    const source = item?.source || "";
+    if (source === "lavado_remainder") return "Remanente de lavado";
+    if (source === "lavado") return "Listo para producción";
+    return "Recepción directa";
+  };
+
+  const pisoDetalle = (pisoData || []).map((item) => ({
+    etapa: getPisoEtapa(item),
+    tipoCarga: getTipoCarga(item),
+    productor: getProductorName(item),
+    variedad: getVariedad(item),
+    lote: getLoteName(item),
+    cantidad: toInt(item?.cantidadDisponible),
+    kg: toNum(item?.pesoDisponibleKg),
+  }));
+
+  const pisoOrder = {
+    "Listo para producción": 0,
+    "Remanente de lavado": 1,
+    "Recepción directa": 2,
+  };
+
+  const pisoRows = groupBy(
+    pisoDetalle,
+    (r) =>
+      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+    {
+      init: (r) => ({
+        etapa: r.etapa,
+        tipoCarga: r.tipoCarga,
+        productor: r.productor,
+        variedad: r.variedad,
+        lote: r.lote,
+        folios: 0,
+        cantidad: 0,
+        kg: 0,
+      }),
+      reduce: (acc, r) => {
+        acc.folios += 1;
+        acc.cantidad += r.cantidad;
+        acc.kg += r.kg;
+      },
+    },
+  )
+    .filter((r) => r.cantidad > 0 || r.kg > 0)
+    .sort(
+      (a, b) =>
+        (pisoOrder[a.etapa] ?? 99) - (pisoOrder[b.etapa] ?? 99) || b.kg - a.kg,
+    );
+
+  const totalPisoPendienteCajas = pisoRows.reduce(
+    (sum, r) => sum + (r.cantidad || 0),
+    0,
+  );
+  const totalPisoPendienteKg = pisoRows.reduce(
+    (sum, r) => sum + (r.kg || 0),
+    0,
+  );
+  const totalPisoPendienteFolios = pisoRows.reduce(
+    (sum, r) => sum + (r.folios || 0),
+    0,
+  );
+
   // Producción agrupada por presentación, marca, calibre, variedad, productor, lote
   const buildProduccionDetalle = (items) =>
     items.flatMap((p) => {
@@ -954,6 +1020,10 @@ export const generateCierreEmpaqueReport = async ({
     pendientesLavado: lavadoPendientes.length,
     pendientesLavadoKg,
     lavadoHistoricoRows,
+    pisoRows,
+    totalPisoPendienteFolios,
+    totalPisoPendienteCajas,
+    totalPisoPendienteKg,
     // Producción
     totalProdPallets,
     totalProdCajas,

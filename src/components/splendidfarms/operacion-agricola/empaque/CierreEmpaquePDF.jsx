@@ -461,6 +461,10 @@ export const CierreEmpaquePDF = ({
     pendientesLavado,
     pendientesLavadoKg,
     lavadoHistoricoRows,
+    pisoRows,
+    totalPisoPendienteFolios,
+    totalPisoPendienteCajas,
+    totalPisoPendienteKg,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
@@ -786,6 +790,51 @@ export const CierreEmpaquePDF = ({
                 ),
               }}
               emptyMessage='Sin movimientos a lavado en el periodo'
+            />
+          </Section>
+
+          <Section
+            title='Piso'
+            color={COLORS.amber}
+            subtitle={`${fmtNum(totalPisoPendienteFolios)} folios · ${fmtNum(totalPisoPendienteCajas)} cajas pendientes · ${fmtKg(totalPisoPendienteKg)}`}
+          >
+            <Table
+              columns={[
+                { header: "Origen", flex: 1.1, key: "etapa" },
+                { header: "Tipo de carga", flex: 1.1, key: "tipoCarga" },
+                { header: "Productor", flex: 1.4, key: "productor" },
+                { header: "Variedad", flex: 0.9, key: "variedad" },
+                { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                {
+                  header: "Cajas",
+                  flex: 0.8,
+                  key: "cantidad",
+                  align: "right",
+                },
+                {
+                  header: "Kilos",
+                  flex: 0.8,
+                  key: "kg",
+                  align: "right",
+                },
+              ]}
+              rows={pisoRows.slice(0, 120).map((r) => ({
+                etapa: r.etapa,
+                tipoCarga: r.tipoCarga,
+                productor: r.productor,
+                variedad: r.variedad,
+                lote: r.lote,
+                folios: fmtNum(r.folios),
+                cantidad: fmtNum(r.cantidad),
+                kg: fmtKg(r.kg),
+              }))}
+              totals={{
+                folios: fmtNum(totalPisoPendienteFolios),
+                cantidad: fmtNum(totalPisoPendienteCajas),
+                kg: fmtKg(totalPisoPendienteKg),
+              }}
+              emptyMessage='Sin pendientes en piso para el siguiente día'
             />
           </Section>
 
