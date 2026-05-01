@@ -81,9 +81,6 @@ const normalizeText = (value) =>
     .toLowerCase();
 
 const resolveColaTargetBoxes = (p) => {
-  const direct = parseInt(p?.cajasObjetivo, 10) || 0;
-  if (direct > 1) return direct;
-
   const recipeTarget = parseInt(p?.recipe?.outputQuantity, 10) || 0;
   if (recipeTarget > 1) return recipeTarget;
 
@@ -93,16 +90,9 @@ const resolveColaTargetBoxes = (p) => {
       ?.find((n) => n > 1) || 0;
   if (detailTarget > 1) return detailTarget;
 
-  const text = `${p?.presentacion || ""} ${p?.tipoEmpaque || ""}`.trim();
-  if (!text) return direct;
-
-  const matches = text.match(/\b(\d{2,4})\b/g) || [];
-  for (const m of matches) {
-    const value = parseInt(m, 10) || 0;
-    if (value >= 50 && value <= 2000) return value;
-  }
-
-  return direct;
+  // Solo usar valor directo como último recurso (legacy), nunca inferir desde nombre.
+  const direct = parseInt(p?.cajasObjetivo, 10) || 0;
+  return direct > 1 ? direct : 0;
 };
 
 const formatProcesoLabel = (p) => {

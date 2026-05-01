@@ -381,8 +381,17 @@ export function ProcesoEmpaqueView() {
   );
 
   // Procesos cerrados (consumidos) — folios con desglose
+  // Incluye 'procesado' Y 'en_proceso' con consumo previo acumulado
+  // (cuando se reabre el remanente, el folio sigue mostrando lo ya consumido)
   const procesados = procesos
-    .filter((p) => p.status === "procesado")
+    .filter(
+      (p) =>
+        p.status === "procesado" ||
+        (p.status === "en_proceso" &&
+          (Number(p.cantidadCuartoFrio || 0) +
+            Number(p.cantidadFresco || 0)) >
+            0),
+    )
     .filter(
       (p) =>
         !search ||
@@ -437,10 +446,13 @@ export function ProcesoEmpaqueView() {
   };
 
   const handleMoverAProceso = async (r) => {
-    const fromLavado = r.source === "lavado";
+    // Both 'lavado' (fresh) and 'lavado_remainder' (procesado folio with remainder)
+    // promote the existing proceso row by id; only direct-from-recepcion creates new.
+    const fromLavado =
+      r.source === "lavado" || r.source === "lavado_remainder";
     const ok = await confirm({
       title: "Mover a Procesando",
-      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} uds) a procesando?`,
+      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} cajas) a procesando?`,
       confirmText: "Sí, procesar",
       type: "info",
     });
@@ -971,6 +983,9 @@ export function ProcesoEmpaqueView() {
                                         Entrada
                                       </th>
                                       <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-center'>
+                                        Tipo Carga
+                                      </th>
+                                      <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-center'>
                                         Producción
                                       </th>
                                       <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-center'>
@@ -1022,18 +1037,64 @@ export function ProcesoEmpaqueView() {
                                               {getVariedad(p) || "—"}
                                             </td>
                                             <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
-                                              {p.cantidadEntrada || 0} uds
-                                              {p.pesoEntradaKg ? (
-                                                <span className='text-xs text-gray-400 ml-1'>
-                                                  (
-                                                  {parseFloat(
-                                                    p.pesoEntradaKg,
-                                                  ).toLocaleString(
-                                                    "es-MX",
-                                                  )}{" "}
-                                                  kg)
+                                              {(() => {
+                                                const consumido =
+                                                  Number(
+                                                    p.cantidadCuartoFrio || 0,
+                                                  ) +
+                                                  Number(p.cantidadFresco || 0);
+                                                const entrada = Number(
+                                                  p.cantidadEntrada || 0,
+                                                );
+                                                const pesoEntrada = Number(
+                                                  p.pesoEntradaKg || 0,
+                                                );
+                                                const pesoUnit =
+                                                  entrada > 0
+                                                    ? pesoEntrada / entrada
+                                                    : 0;
+                                                const pesoConsumido =
+                                                  consumido * pesoUnit;
+                                                return (
+                                                  <>
+                                                    {consumido} cajas
+                                                    {pesoConsumido > 0 ? (
+                                                      <span className='text-xs text-gray-400 ml-1'>
+                                                        (
+                                                        {pesoConsumido.toLocaleString(
+                                                          "es-MX",
+                                                          {
+                                                            maximumFractionDigits: 2,
+                                                          },
+                                                        )}{" "}
+                                                        kg)
+                                                      </span>
+                                                    ) : null}
+                                                  </>
+                                                );
+                                              })()}
+                                            </td>
+                                            <td className='px-4 py-3 text-center'>
+                                              {p.tipoCarga ? (
+                                                <span className='inline-flex flex-col items-center gap-0.5'>
+                                                  <span className='text-xs font-medium text-gray-700 dark:text-gray-300'>
+                                                    {p.tipoCarga.nombre}
+                                                  </span>
+                                                  {p.tipoCarga.categoriaCaja && (
+                                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                                                      p.tipoCarga.categoriaCaja === 'campo'
+                                                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                                                        : p.tipoCarga.categoriaCaja === 'empaque'
+                                                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                                                        : 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
+                                                    }`}>
+                                                      {p.tipoCarga.categoriaCaja === 'campo' ? 'Campo' : p.tipoCarga.categoriaCaja === 'empaque' ? 'Empaque' : 'Hidrotérmico'}
+                                                    </span>
+                                                  )}
                                                 </span>
-                                              ) : null}
+                                              ) : (
+                                                <span className='text-xs text-gray-400'>—</span>
+                                              )}
                                             </td>
                                             <td className='px-4 py-3 text-center'>
                                               {(p.producciones?.length || 0) >
