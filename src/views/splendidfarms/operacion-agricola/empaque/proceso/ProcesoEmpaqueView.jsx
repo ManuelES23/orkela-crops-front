@@ -388,8 +388,7 @@ export function ProcesoEmpaqueView() {
       (p) =>
         p.status === "procesado" ||
         (p.status === "en_proceso" &&
-          (Number(p.cantidadCuartoFrio || 0) +
-            Number(p.cantidadFresco || 0)) >
+          Number(p.cantidadCuartoFrio || 0) + Number(p.cantidadFresco || 0) >
             0),
     )
     .filter(
@@ -448,8 +447,7 @@ export function ProcesoEmpaqueView() {
   const handleMoverAProceso = async (r) => {
     // Both 'lavado' (fresh) and 'lavado_remainder' (procesado folio with remainder)
     // promote the existing proceso row by id; only direct-from-recepcion creates new.
-    const fromLavado =
-      r.source === "lavado" || r.source === "lavado_remainder";
+    const fromLavado = r.source === "lavado" || r.source === "lavado_remainder";
     const ok = await confirm({
       title: "Mover a Procesando",
       message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} cajas) a procesando?`,
@@ -1080,20 +1078,37 @@ export function ProcesoEmpaqueView() {
                                                   <span className='text-xs font-medium text-gray-700 dark:text-gray-300'>
                                                     {p.tipoCarga.nombre}
                                                   </span>
-                                                  {p.tipoCarga.categoriaCaja && (
-                                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                                                      p.tipoCarga.categoriaCaja === 'campo'
-                                                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                                                        : p.tipoCarga.categoriaCaja === 'empaque'
-                                                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                                                        : 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
-                                                    }`}>
-                                                      {p.tipoCarga.categoriaCaja === 'campo' ? 'Campo' : p.tipoCarga.categoriaCaja === 'empaque' ? 'Empaque' : 'Hidrotérmico'}
+                                                  {p.tipoCarga
+                                                    .categoriaCaja && (
+                                                    <span
+                                                      className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                                                        p.tipoCarga
+                                                          .categoriaCaja ===
+                                                        "campo"
+                                                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                                          : p.tipoCarga
+                                                                .categoriaCaja ===
+                                                              "empaque"
+                                                            ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                                                            : "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+                                                      }`}
+                                                    >
+                                                      {p.tipoCarga
+                                                        .categoriaCaja ===
+                                                      "campo"
+                                                        ? "Campo"
+                                                        : p.tipoCarga
+                                                              .categoriaCaja ===
+                                                            "empaque"
+                                                          ? "Empaque"
+                                                          : "Hidrotérmico"}
                                                     </span>
                                                   )}
                                                 </span>
                                               ) : (
-                                                <span className='text-xs text-gray-400'>—</span>
+                                                <span className='text-xs text-gray-400'>
+                                                  —
+                                                </span>
                                               )}
                                             </td>
                                             <td className='px-4 py-3 text-center'>
