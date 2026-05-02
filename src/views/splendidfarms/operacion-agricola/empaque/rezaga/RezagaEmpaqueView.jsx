@@ -249,15 +249,19 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
   );
 };
 
-// ---------- Modal editar fecha rezaga ----------
-const EditFechaRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
+// ---------- Modal editar rezaga (fecha + kilos) ----------
+const EditRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
   const [fecha, setFecha] = useState(
     rezaga?.fecha ? String(rezaga.fecha).split("T")[0] : "",
   );
+  const [cantidadKg, setCantidadKg] = useState(
+    rezaga?.cantidadKg ? String(rezaga.cantidadKg) : "",
+  );
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!fecha) return;
-    onSave(rezaga.id, { fecha });
+    const kg = parseFloat(cantidadKg);
+    if (!fecha || !Number.isFinite(kg) || kg <= 0) return;
+    onSave(rezaga.id, { fecha, cantidadKg: kg });
   };
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center p-4'>
@@ -269,7 +273,7 @@ const EditFechaRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
       <div className='relative bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm'>
         <div className='flex items-center justify-between mb-4'>
           <h3 className='font-semibold text-gray-900 dark:text-white text-lg'>
-            Editar fecha de rezaga
+            Editar rezaga
           </h3>
           <button
             onClick={onClose}
@@ -284,10 +288,26 @@ const EditFechaRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
           <span className='font-mono font-medium text-amber-600 dark:text-amber-400'>
             {rezaga.folioRezaga || "—"}
           </span>
-          {" · "}
-          {rezaga.cantidadKg} kg
         </p>
         <form onSubmit={handleSubmit} className='space-y-4'>
+          <div>
+            <label
+              htmlFor='edit-cantidad-kg-rezaga'
+              className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+            >
+              Cantidad (kg)
+            </label>
+            <input
+              id='edit-cantidad-kg-rezaga'
+              type='number'
+              step='0.01'
+              min='0.01'
+              value={cantidadKg}
+              onChange={(e) => setCantidadKg(e.target.value)}
+              required
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+            />
+          </div>
           <div>
             <label
               htmlFor='edit-fecha-rezaga'
@@ -314,7 +334,12 @@ const EditFechaRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
             </button>
             <button
               type='submit'
-              disabled={saving || !fecha}
+              disabled={
+                saving ||
+                !fecha ||
+                !cantidadKg ||
+                parseFloat(cantidadKg || 0) <= 0
+              }
               className='px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-lg disabled:opacity-50 transition-colors'
             >
               {saving ? "Guardando..." : "Guardar"}
@@ -332,6 +357,7 @@ const ProcesoRezagaCard = ({
   onAddRezaga,
   onDeleteRezaga,
   onEditRezaga,
+  canEditRezaga,
   saving,
 }) => {
   const [expanded, setExpanded] = useState(true);
@@ -491,14 +517,16 @@ const ProcesoRezagaCard = ({
                             </td>
                             <td className='px-3 py-2 text-right'>
                               <div className='inline-flex gap-1'>
-                                <button
-                                  onClick={() => onEditRezaga(r)}
-                                  className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-lg text-amber-600'
-                                  title='Editar fecha'
-                                  aria-label='Editar fecha de rezaga'
-                                >
-                                  <Pencil className='w-4 h-4' />
-                                </button>
+                                {canEditRezaga && (
+                                  <button
+                                    onClick={() => onEditRezaga(r)}
+                                    className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-lg text-amber-600'
+                                    title='Editar rezaga'
+                                    aria-label='Editar rezaga'
+                                  >
+                                    <Pencil className='w-4 h-4' />
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => onDeleteRezaga(r)}
                                   className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-red-600'
@@ -656,7 +684,7 @@ export function RezagaEmpaqueView() {
     updateRezaga,
     deleteRezaga,
   } = useRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
-  const { submodule } = useWorkspace();
+  const { submodule, hasSubmodulePermission } = useWorkspace();
   const { confirmDelete } = useConfirm();
   const alert = useAlert();
   const [fechaSeleccionada, setFechaSeleccionada] = useState("");
@@ -666,6 +694,12 @@ export function RezagaEmpaqueView() {
   const [activeTab, setActiveTab] = useState("pendientes");
   const [pendientesLocal, setPendientesLocal] = useState([]);
   const [editingRezaga, setEditingRezaga] = useState(null);
+
+  const canEditRezaga = submodule?.id
+    ? hasSubmodulePermission(submodule.id, "edit") ||
+      hasSubmodulePermission(submodule.id, "editar") ||
+      hasSubmodulePermission(submodule.id, "update")
+    : false;
 
   useEffect(() => {
     if (temporadaActiva?.id) {
@@ -733,7 +767,7 @@ export function RezagaEmpaqueView() {
       setSaving(true);
       try {
         await updateRezaga(id, data);
-        alert.success("Fecha actualizada");
+        alert.success("Rezaga actualizada");
         setEditingRezaga(null);
         fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
@@ -1058,6 +1092,7 @@ export function RezagaEmpaqueView() {
                 onAddRezaga={handleAddRezaga}
                 onDeleteRezaga={handleDeleteRezaga}
                 onEditRezaga={setEditingRezaga}
+                canEditRezaga={canEditRezaga}
                 saving={saving}
               />
             </motion.div>
@@ -1065,9 +1100,9 @@ export function RezagaEmpaqueView() {
         </div>
       ) : null}
 
-      {/* Modal editar fecha */}
-      {editingRezaga && (
-        <EditFechaRezagaModal
+      {/* Modal editar rezaga */}
+      {editingRezaga && canEditRezaga && (
+        <EditRezagaModal
           rezaga={editingRezaga}
           onSave={handleEditRezaga}
           onClose={() => setEditingRezaga(null)}
