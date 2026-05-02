@@ -477,9 +477,8 @@ export const generateCierreEmpaqueReport = async ({
     : null;
 
   const pipeline = lavadoPipelineData?.data || {};
-  const lavadoPendientes = (lavadoPendientesData || []).filter((item) =>
-    inRange(item?.fechaRecepcion || item?.fecha || item?.createdAt, from, to),
-  );
+  // Sin filtro de fecha — refleja el estado actual del pipeline (como Cuarto Frío)
+  const lavadoPendientes = lavadoPendientesData || [];
 
   const procesoFechaReferencia = (proceso) =>
     proceso?.fechaListoProduccion ||
@@ -491,12 +490,11 @@ export const generateCierreEmpaqueReport = async ({
     proceso?.fecha ||
     proceso?.createdAt;
 
+  // Sin filtro de fecha — el pipeline muestra siempre el estado actual (snapshot en tiempo real)
   const pipelineFiltrado = Object.fromEntries(
     Object.entries(pipeline).map(([status, items]) => [
       status,
-      (Array.isArray(items) ? items : []).filter((item) =>
-        inRange(procesoFechaReferencia(item), from, to),
-      ),
+      Array.isArray(items) ? items : [],
     ]),
   );
 
@@ -514,7 +512,8 @@ export const generateCierreEmpaqueReport = async ({
     return estimadoDisponible;
   };
 
-  const pipelineBuckets = ["lavado", "hidrotermico", "enfriando"];
+  // Buckets visibles: lavando y hidrotermico se excluyen — se muestra lo ya lavado, en reposo y listo
+  const pipelineBuckets = ["lavado", "enfriando", "listo_produccion"];
   const pipelineKg = pipelineBuckets.reduce((acc, k) => {
     const arr = Array.isArray(pipelineFiltrado[k]) ? pipelineFiltrado[k] : [];
     acc[k] = arr.reduce((a, p) => a + procesoKg(p), 0);
@@ -531,17 +530,19 @@ export const generateCierreEmpaqueReport = async ({
     return acc;
   }, {});
 
-  // Total lavado de cierre: solo etapas relevantes para fin de jornada (estado actual del pipeline).
+  // Total pipeline visible: etapas mostradas (excluye lavando e hidrotermico en proceso)
   const totalLavadoKg =
-    pipelineKg.lavado + pipelineKg.hidrotermico + pipelineKg.enfriando;
+    (pipelineKg.lavado ?? 0) +
+    (pipelineKg.enfriando ?? 0) +
+    (pipelineKg.listo_produccion ?? 0);
 
   // Total lavado histórico: kg basados en fechaLavado dentro del rango (se computa después de lavadoHistoricoDetalle).
 
   // Detalle del pipeline por folio (productor / variedad / lote / kg)
   const statusLabels = {
-    lavado: "Lavado",
-    hidrotermico: "Hidrotérmico",
+    lavado: "Lavado / Pend. hidrot.",
     enfriando: "En reposo",
+    listo_produccion: "Listo producción",
   };
 
   // === Helpers de agrupación ===
@@ -617,9 +618,9 @@ export const generateCierreEmpaqueReport = async ({
 
   const stageOrder = {
     "Pendientes lavado": 0,
-    Lavado: 1,
-    Hidrotérmico: 2,
-    "En reposo": 3,
+    "Lavado / Pend. hidrot.": 1,
+    "En reposo": 2,
+    "Listo producción": 3,
   };
 
   const pipelineRows = groupBy(

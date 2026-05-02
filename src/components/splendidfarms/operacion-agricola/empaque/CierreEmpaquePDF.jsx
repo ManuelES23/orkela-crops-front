@@ -62,6 +62,7 @@ const COLORS = {
 const styles = StyleSheet.create({
   page: {
     padding: 0,
+    paddingBottom: 52,
     fontSize: 9,
     fontFamily: "Montserrat",
     color: COLORS.text,
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  body: { paddingHorizontal: 28, paddingTop: 14, paddingBottom: 72 },
+  body: { paddingHorizontal: 28, paddingTop: 14, paddingBottom: 0 },
 
   sectionTitle: {
     flexDirection: "row",
@@ -309,7 +310,7 @@ const fmtKg = (n) => `${fmtNum(n, 1)} kg`;
 const fmtMoney = (n) => `$${fmtNum(n, 2)}`;
 
 const Section = ({ title, subtitle, color = COLORS.primary, children }) => (
-  <View minPresenceAhead={72}>
+  <View minPresenceAhead={36}>
     <View style={styles.sectionHeader} wrap={false}>
       <View style={styles.sectionTitle}>
         <View style={[styles.sectionBar, { backgroundColor: color }]} />
@@ -343,9 +344,10 @@ const Table = ({
   emptyMessage = "Sin registros en el rango",
 }) => {
   const totalFlex = columns.reduce((s, c) => s + (c.flex || 1), 0);
-  // Header (~22px) + al menos 1 fila (~14px) + margen
-  const minPresenceAhead = 22 + Math.max(1, Math.min(rows.length, 3)) * 14;
-  const keepTogether = rows.length > 0 && rows.length <= 4;
+  // Header (~22px) + al menos 1 fila (~18px) + fila total (~18px)
+  const minPresenceAhead = 22 + Math.max(1, Math.min(rows.length, 2)) * 18;
+  // keepTogether solo para tablas muy pequeñas (≤2 filas) para evitar saltos prematuros con espacios vacíos
+  const keepTogether = rows.length > 0 && rows.length <= 2;
 
   const renderRow = (row, idx) => (
     <View
@@ -456,6 +458,8 @@ export const CierreEmpaquePDF = ({
     totalRecepKgEfectivo,
     totalRecepUds,
     pipelineRows,
+    pipelineKg,
+    pipelineCounts,
     totalLavadoKg,
     totalLavadoHistoricoKg,
     pendientesLavado,
@@ -523,7 +527,7 @@ export const CierreEmpaquePDF = ({
 
   return (
     <Document>
-      <Page size='A4' style={styles.page}>
+      <Page size='A4' style={styles.page} wrap>
         {/* Encabezado */}
         <View style={styles.headerBand} fixed>
           <View style={styles.headerLeft}>
@@ -707,23 +711,388 @@ export const CierreEmpaquePDF = ({
             />
           </Section>
 
-          {/* Estado de Fruta y Lavado (en kilos) */}
+          {/* Pipeline de Fruta */}
           <Section
-            title='Estado de Fruta y Lavado'
+            title='Pipeline de Fruta'
             color={COLORS.blue}
-            subtitle='Distribución consolidada del pipeline'
+            subtitle='Estado actual en tiempo real — independiente de la fecha del reporte'
           >
-            <View style={styles.statsRow}>
-              <Stat
-                label='Total lavado (periodo)'
-                value={fmtKg(totalLavadoHistoricoKg)}
-              />
-              <Stat
-                label='Pendientes lavado'
-                value={fmtNum(pendientesLavado)}
-              />
-              <Stat label='Procesado' value={fmtKg(totalProdKg)} />
+            {/* Timeline horizontal: 4 etapas conectadas por flechas */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "stretch",
+                marginTop: 4,
+                marginBottom: 10,
+              }}
+              wrap={false}
+            >
+              {/* Etapa 1 — Pendiente de lavar */}
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: 6,
+                  borderWidth: 1.5,
+                  borderColor: "#FCD34D",
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: "#D97706",
+                    borderTopLeftRadius: 5,
+                    borderTopRightRadius: 5,
+                    paddingVertical: 5,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 6,
+                      fontWeight: "bold",
+                      color: "#fff",
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Pendiente de lavar
+                  </Text>
+                  <Text
+                    style={{ fontSize: 5.5, color: "#FEF3C7", marginTop: 1 }}
+                  >
+                    En recepción
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: "#FFFBEB",
+                    borderBottomLeftRadius: 5,
+                    borderBottomRightRadius: 5,
+                    paddingVertical: 8,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                    flexGrow: 1,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: "#92400E",
+                    }}
+                  >
+                    {fmtKg(pendientesLavadoKg)}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 7,
+                      color: "#B45309",
+                      marginTop: 3,
+                    }}
+                  >
+                    {fmtNum(pendientesLavado)} folios
+                  </Text>
+                </View>
+              </View>
+
+              {/* Flecha 1→2 */}
+              <View
+                style={{
+                  justifyContent: "center",
+                  alignItems: "center",
+                  width: 18,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 1.5,
+                      backgroundColor: "#CBD5E1",
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 0,
+                      height: 0,
+                      borderTopWidth: 5,
+                      borderTopColor: "transparent",
+                      borderBottomWidth: 5,
+                      borderBottomColor: "transparent",
+                      borderLeftWidth: 7,
+                      borderLeftColor: "#CBD5E1",
+                    }}
+                  />
+                </View>
+              </View>
+
+              {/* Etapa 2 — Lavado ✓ / Pendiente hidrotérmico */}
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: 6,
+                  borderWidth: 1.5,
+                  borderColor: "#93C5FD",
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: "#2563EB",
+                    borderTopLeftRadius: 5,
+                    borderTopRightRadius: 5,
+                    paddingVertical: 5,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 6,
+                      fontWeight: "bold",
+                      color: "#fff",
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Lavado ✓
+                  </Text>
+                  <Text
+                    style={{ fontSize: 5.5, color: "#BFDBFE", marginTop: 1 }}
+                  >
+                    Pend. hidrotérmico
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: "#EFF6FF",
+                    borderBottomLeftRadius: 5,
+                    borderBottomRightRadius: 5,
+                    paddingVertical: 8,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                    flexGrow: 1,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: "#1D4ED8",
+                    }}
+                  >
+                    {fmtKg(pipelineKg?.lavado ?? 0)}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 7,
+                      color: "#3B82F6",
+                      marginTop: 3,
+                    }}
+                  >
+                    {fmtNum(pipelineCounts?.lavado ?? 0)} folios
+                  </Text>
+                </View>
+              </View>
+
+              {/* Flecha 2→3 */}
+              <View
+                style={{
+                  justifyContent: "center",
+                  alignItems: "center",
+                  width: 18,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 1.5,
+                      backgroundColor: "#CBD5E1",
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 0,
+                      height: 0,
+                      borderTopWidth: 5,
+                      borderTopColor: "transparent",
+                      borderBottomWidth: 5,
+                      borderBottomColor: "transparent",
+                      borderLeftWidth: 7,
+                      borderLeftColor: "#CBD5E1",
+                    }}
+                  />
+                </View>
+              </View>
+
+              {/* Etapa 3 — En reposo / Enfriando */}
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: 6,
+                  borderWidth: 1.5,
+                  borderColor: "#5EEAD4",
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: "#0D9488",
+                    borderTopLeftRadius: 5,
+                    borderTopRightRadius: 5,
+                    paddingVertical: 5,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 6,
+                      fontWeight: "bold",
+                      color: "#fff",
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    En reposo
+                  </Text>
+                  <Text
+                    style={{ fontSize: 5.5, color: "#CCFBF1", marginTop: 1 }}
+                  >
+                    Post hidrotérmico
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: "#F0FDFA",
+                    borderBottomLeftRadius: 5,
+                    borderBottomRightRadius: 5,
+                    paddingVertical: 8,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                    flexGrow: 1,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: "#0F766E",
+                    }}
+                  >
+                    {fmtKg(pipelineKg?.enfriando ?? 0)}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 7,
+                      color: "#0D9488",
+                      marginTop: 3,
+                    }}
+                  >
+                    {fmtNum(pipelineCounts?.enfriando ?? 0)} folios
+                  </Text>
+                </View>
+              </View>
+
+              {/* Flecha 3→4 */}
+              <View
+                style={{
+                  justifyContent: "center",
+                  alignItems: "center",
+                  width: 18,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 1.5,
+                      backgroundColor: "#CBD5E1",
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 0,
+                      height: 0,
+                      borderTopWidth: 5,
+                      borderTopColor: "transparent",
+                      borderBottomWidth: 5,
+                      borderBottomColor: "transparent",
+                      borderLeftWidth: 7,
+                      borderLeftColor: "#CBD5E1",
+                    }}
+                  />
+                </View>
+              </View>
+
+              {/* Etapa 4 — Listo producción */}
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: 6,
+                  borderWidth: 1.5,
+                  borderColor: "#6EE7B7",
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: "#059669",
+                    borderTopLeftRadius: 5,
+                    borderTopRightRadius: 5,
+                    paddingVertical: 5,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 6,
+                      fontWeight: "bold",
+                      color: "#fff",
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Listo producción
+                  </Text>
+                  <Text
+                    style={{ fontSize: 5.5, color: "#D1FAE5", marginTop: 1 }}
+                  >
+                    Listo para empacar
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: "#ECFDF5",
+                    borderBottomLeftRadius: 5,
+                    borderBottomRightRadius: 5,
+                    paddingVertical: 8,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                    flexGrow: 1,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: "#065F46",
+                    }}
+                  >
+                    {fmtKg(pipelineKg?.listo_produccion ?? 0)}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 7,
+                      color: "#059669",
+                      marginTop: 3,
+                    }}
+                  >
+                    {fmtNum(pipelineCounts?.listo_produccion ?? 0)} folios
+                  </Text>
+                </View>
+              </View>
             </View>
+            {/* Detalle por folio agrupado por etapa */}
             <Table
               columns={[
                 { header: "Etapa", flex: 1, key: "etapa" },
@@ -759,6 +1128,7 @@ export const CierreEmpaquePDF = ({
                 ),
                 kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
               }}
+              emptyMessage='Sin fruta en pipeline al cierre'
             />
           </Section>
 
