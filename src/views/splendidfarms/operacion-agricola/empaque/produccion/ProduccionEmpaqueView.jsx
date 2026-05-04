@@ -43,6 +43,7 @@ import {
   Card,
   DynamicIcon,
   LoadingScreen,
+  Modal,
 } from "../../../../../components/sistema";
 
 const statusConfig = {
@@ -1795,6 +1796,75 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   );
 };
 
+const PesoBasculaModal = ({
+  isOpen,
+  pallet,
+  mode,
+  value,
+  onChange,
+  onClose,
+  onConfirm,
+  loading,
+}) => {
+  if (!isOpen) return null;
+
+  const isUpdateMode = mode === "actualizar";
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isUpdateMode ? "Actualizar Peso Bascula" : "Ingresar a Cuarto Frio"}
+      size='sm'
+    >
+      <div className='space-y-4'>
+        <p className='text-sm text-gray-600 dark:text-gray-300'>
+          {isUpdateMode
+            ? "Captura o corrige el peso bascula del pallet"
+            : "Captura el peso bascula para el pallet"}
+          <span className='font-semibold text-gray-900 dark:text-white'>
+            {` ${pallet?.numeroPallet || ""}`}
+          </span>
+          .
+        </p>
+
+        <div>
+          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+            Peso bascula (kg) <span className='text-red-500'>*</span>
+          </label>
+          <input
+            type='number'
+            min='0.01'
+            step='0.01'
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-cyan-500'
+            placeholder='Ej: 985.40'
+            autoFocus
+          />
+        </div>
+
+        <div className='flex justify-end gap-3 pt-2'>
+          <button
+            onClick={onClose}
+            className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
+            disabled={loading}
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={onConfirm}
+            className='px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors disabled:opacity-60'
+            disabled={loading}
+          >
+            {loading ? 'Guardando...' : isUpdateMode ? 'Guardar' : 'Ingresar'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
 export function ProduccionEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
@@ -1812,6 +1882,7 @@ export function ProduccionEmpaqueView() {
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
+    actualizarPesoBascula,
     completarCola,
   } = useProduccionEmpaque(
     temporadaActiva?.id,
@@ -1832,6 +1903,10 @@ export function ProduccionEmpaqueView() {
   const [colaFilter, setColaFilter] = useState("all"); // all | pallets | colas
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [collapsedDays, setCollapsedDays] = useState({});
+  const [pesoBasculaModalPallet, setPesoBasculaModalPallet] = useState(null);
+  const [pesoBasculaModalMode, setPesoBasculaModalMode] = useState("ingresar");
+  const [pesoBasculaInput, setPesoBasculaInput] = useState("");
+  const [guardandoBascula, setGuardandoBascula] = useState(false);
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1995,6 +2070,15 @@ export function ProduccionEmpaqueView() {
   const cuartoFrioColas = cuartoFrio.filter((p) => p.isCola).length;
 
   const handleToggleCF = async (pallet) => {
+    if (!pallet.enCuartoFrio) {
+      setPesoBasculaModalMode("ingresar");
+      setPesoBasculaModalPallet(pallet);
+      setPesoBasculaInput(
+        pallet.pesoBasculaKg ? String(pallet.pesoBasculaKg) : "",
+      );
+      return;
+    }
+
     try {
       const res = await toggleCuartoFrio(pallet.id);
       alert.success(res.message || "Estado actualizado");
@@ -2003,11 +2087,63 @@ export function ProduccionEmpaqueView() {
     }
   };
 
+  const handleOpenPesoBascula = (pallet) => {
+    setPesoBasculaModalMode("actualizar");
+    setPesoBasculaModalPallet(pallet);
+    setPesoBasculaInput(
+      pallet.pesoBasculaKg ? String(pallet.pesoBasculaKg) : "",
+    );
+  };
+
+  const handleConfirmIngresoCuartoFrio = async () => {
+    const peso = parseFloat(pesoBasculaInput);
+
+    if (!peso || peso <= 0) {
+      alert.warning("Captura un peso bascula valido mayor a 0");
+      return;
+    }
+
+    if (!pesoBasculaModalPallet?.id) {
+      return;
+    }
+
+    try {
+      setGuardandoBascula(true);
+      const res = pesoBasculaModalPallet.enCuartoFrio
+        ? await actualizarPesoBascula(pesoBasculaModalPallet.id, peso)
+        : await toggleCuartoFrio(pesoBasculaModalPallet.id, {
+            pesoBasculaKg: peso,
+          });
+
+      alert.success(
+        res.message ||
+          (pesoBasculaModalPallet.enCuartoFrio
+            ? "Peso bascula actualizado"
+            : "Pallet ingresado a cuarto frio"),
+      );
+      setPesoBasculaModalPallet(null);
+      setPesoBasculaModalMode("ingresar");
+      setPesoBasculaInput("");
+    } catch (err) {
+      alert.error(err.message || "Error al guardar peso bascula");
+    } finally {
+      setGuardandoBascula(false);
+    }
+  };
+
   const handleBulkToggle = async (enCuartoFrio) => {
     if (selectedPallets.length === 0) {
       alert.warning("Selecciona al menos un pallet");
       return;
     }
+
+    if (enCuartoFrio) {
+      alert.warning(
+        "Para ingresar a cuarto frio se requiere capturar peso bascula por pallet. Usa el ingreso individual.",
+      );
+      return;
+    }
+
     try {
       const res = await toggleCuartoFrioMasivo(selectedPallets, enCuartoFrio);
       alert.success(res.message || "Pallets actualizados");
@@ -2057,6 +2193,7 @@ export function ProduccionEmpaqueView() {
         calibre: p.calibre || "",
         cajas: p.totalCajas || 0,
         peso: parseFloat(p.pesoNetoKg || 0),
+        pesoBascula: parseFloat(p.pesoBasculaKg || 0),
         fecha: p.fechaProduccion ? String(p.fechaProduccion).split("T")[0] : "",
         estado: sc.label,
         enCuartoFrio: p.enCuartoFrio ? "Sí" : "No",
@@ -2078,6 +2215,7 @@ export function ProduccionEmpaqueView() {
       "Calibre",
       "Cajas",
       "Peso (kg)",
+      "Peso Bascula (kg)",
       "Fecha",
       "Estado",
       "En Cuarto Frío",
@@ -2098,6 +2236,7 @@ export function ProduccionEmpaqueView() {
           r.calibre,
           r.cajas,
           r.peso,
+          r.pesoBascula,
           r.fecha,
           r.estado,
           r.enCuartoFrio,
@@ -2128,6 +2267,7 @@ export function ProduccionEmpaqueView() {
       "Calibre",
       "Cajas",
       "Peso",
+      "Bascula",
       "Fecha",
       "Estado",
       "C.Frío",
@@ -2135,6 +2275,7 @@ export function ProduccionEmpaqueView() {
     const printWindow = window.open("", "_blank");
     const totalCJ = rows.reduce((a, r) => a + r.cajas, 0);
     const totalPE = rows.reduce((a, r) => a + r.peso, 0);
+    const totalPB = rows.reduce((a, r) => a + r.pesoBascula, 0);
     printWindow.document
       .write(`<!DOCTYPE html><html><head><title>Cuarto Frío</title>
       <style>
@@ -2157,7 +2298,7 @@ export function ProduccionEmpaqueView() {
           (r) => `<tr>
         <td>${r.pallet}</td><td>${r.folio}</td><td>${r.variedad}</td><td>${r.lote}</td>
         <td>${r.tipoEmpaque}</td><td>${r.loteProductoTerminado}</td><td>${r.calibre}</td><td class="num">${r.cajas}</td>
-        <td class="num">${r.peso.toFixed(1)}</td><td>${r.fecha}</td><td>${r.estado}</td>
+        <td class="num">${r.peso.toFixed(1)}</td><td class="num">${r.pesoBascula.toFixed(1)}</td><td>${r.fecha}</td><td>${r.estado}</td>
         <td class="${r.enCuartoFrio === "Sí" ? "si" : "no"}">${r.enCuartoFrio}</td>
       </tr>`,
         )
@@ -2166,6 +2307,7 @@ export function ProduccionEmpaqueView() {
         <td colspan="7" style="text-align:right">Totales</td>
         <td class="num">${totalCJ.toLocaleString()}</td>
         <td class="num">${totalPE.toFixed(1)}</td>
+        <td class="num">${totalPB.toFixed(1)}</td>
         <td colspan="3"></td>
       </tr></tfoot></table></body></html>`);
     printWindow.document.close();
@@ -2766,6 +2908,9 @@ export function ProduccionEmpaqueView() {
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                         Peso (kg)
                       </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                        Bascula (kg)
+                      </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Fecha
                       </th>
@@ -2855,6 +3000,14 @@ export function ProduccionEmpaqueView() {
                               { minimumFractionDigits: 1 },
                             )}
                           </td>
+                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                            {p.pesoBasculaKg
+                              ? parseFloat(p.pesoBasculaKg).toLocaleString(
+                                  "es-MX",
+                                  { minimumFractionDigits: 1 },
+                                )
+                              : "—"}
+                          </td>
                           <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                             {p.fechaProduccion
                               ? String(p.fechaProduccion).split("T")[0]
@@ -2896,6 +3049,19 @@ export function ProduccionEmpaqueView() {
                                   <ListPlus className='w-4 h-4' />
                                 </button>
                               )}
+                              {p.enCuartoFrio && (
+                                <button
+                                  onClick={() => handleOpenPesoBascula(p)}
+                                  className='p-1.5 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400'
+                                  title={
+                                    p.pesoBasculaKg
+                                      ? 'Editar peso bascula'
+                                      : 'Agregar peso bascula'
+                                  }
+                                >
+                                  <Weight className='w-4 h-4' />
+                                </button>
+                              )}
                               <button
                                 onClick={() => setPrintingPallet(p)}
                                 className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
@@ -2912,7 +3078,7 @@ export function ProduccionEmpaqueView() {
                   <tfoot>
                     <tr className='bg-gray-50 dark:bg-gray-700/50 font-medium'>
                       <td
-                        colSpan={8}
+                        colSpan={9}
                         className='px-3 py-2.5 text-right text-gray-600 dark:text-gray-300'
                       >
                         Totales ({cuartoFrioFiltered.length} pallets)
@@ -2929,6 +3095,16 @@ export function ProduccionEmpaqueView() {
                         {cuartoFrioFiltered
                           .reduce(
                             (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
+                            0,
+                          )
+                          .toLocaleString("es-MX", {
+                            minimumFractionDigits: 1,
+                          })}
+                      </td>
+                      <td className='px-3 py-2.5 text-right text-gray-900 dark:text-white'>
+                        {cuartoFrioFiltered
+                          .reduce(
+                            (a, p) => a + (parseFloat(p.pesoBasculaKg) || 0),
                             0,
                           )
                           .toLocaleString("es-MX", {
@@ -2952,6 +3128,22 @@ export function ProduccionEmpaqueView() {
           onClose={() => setPrintingPallet(null)}
         />
       )}
+
+      <PesoBasculaModal
+        isOpen={!!pesoBasculaModalPallet}
+        pallet={pesoBasculaModalPallet}
+        mode={pesoBasculaModalMode}
+        value={pesoBasculaInput}
+        onChange={setPesoBasculaInput}
+        loading={guardandoBascula}
+        onClose={() => {
+          if (guardandoBascula) return;
+          setPesoBasculaModalPallet(null);
+          setPesoBasculaModalMode("ingresar");
+          setPesoBasculaInput("");
+        }}
+        onConfirm={handleConfirmIngresoCuartoFrio}
+      />
 
       <ProduccionFormModal
         key={modalKey}

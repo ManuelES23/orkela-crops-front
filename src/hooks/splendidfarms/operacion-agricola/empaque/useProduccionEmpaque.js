@@ -197,10 +197,15 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   );
 
   const toggleCuartoFrio = useCallback(
-    async (id) => {
+    async (id, payload = null) => {
       const data = await fetchAPI(`${API_BASE}/${id}/toggle-cuarto-frio`, {
         method: "POST",
-        headers: contextHeaders,
+        ...(payload
+          ? {
+              body: JSON.stringify(payload),
+              headers: { ...contextHeaders, "Content-Type": "application/json" },
+            }
+          : { headers: contextHeaders }),
       });
       await fetchProducciones();
       return data;
@@ -213,6 +218,19 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
       const data = await fetchAPI(`${API_BASE}/toggle-cuarto-frio-masivo`, {
         method: "POST",
         body: JSON.stringify({ ids, en_cuarto_frio: enCuartoFrio }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const actualizarPesoBascula = useCallback(
+    async (id, pesoBasculaKg) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/peso-bascula`, {
+        method: "POST",
+        body: JSON.stringify({ peso_bascula_kg: pesoBasculaKg }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchProducciones();
@@ -262,6 +280,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
+    actualizarPesoBascula,
     completarCola,
     buscarPorQr,
   };
