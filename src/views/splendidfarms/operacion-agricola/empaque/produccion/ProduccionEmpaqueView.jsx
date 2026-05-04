@@ -1436,13 +1436,15 @@ const ProduccionFormModal = ({
                   {(isCompletandoCola || continuandoCola) &&
                     colaTargetBoxes > 0 && (
                       <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
-                        Máximo permitido para esta entrada: {colaRemainingBoxes} cajas
-                        (objetivo {colaTargetBoxes}, acumulado {colaCurrentBoxes}).
+                        Máximo permitido para esta entrada: {colaRemainingBoxes}{" "}
+                        cajas (objetivo {colaTargetBoxes}, acumulado{" "}
+                        {colaCurrentBoxes}).
                       </p>
                     )}
                   {exceedsColaLimit && (
                     <p className='mt-1 text-xs text-red-600 dark:text-red-400'>
-                      No puedes agregar {requestedBoxes} cajas. Solo faltan {colaRemainingBoxes} por completar.
+                      No puedes agregar {requestedBoxes} cajas. Solo faltan{" "}
+                      {colaRemainingBoxes} por completar.
                     </p>
                   )}
                   {pesoEstimado && (
