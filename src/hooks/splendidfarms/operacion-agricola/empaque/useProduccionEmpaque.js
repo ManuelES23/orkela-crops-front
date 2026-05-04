@@ -203,7 +203,10 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
         ...(payload
           ? {
               body: JSON.stringify(payload),
-              headers: { ...contextHeaders, "Content-Type": "application/json" },
+              headers: {
+                ...contextHeaders,
+                "Content-Type": "application/json",
+              },
             }
           : { headers: contextHeaders }),
       });

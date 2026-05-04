@@ -1814,7 +1814,9 @@ const PesoBasculaModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isUpdateMode ? "Actualizar Peso Bascula" : "Ingresar a Cuarto Frio"}
+      title={
+        isUpdateMode ? "Actualizar Peso Bascula" : "Ingresar a Cuarto Frio"
+      }
       size='sm'
     >
       <div className='space-y-4'>
@@ -1857,7 +1859,7 @@ const PesoBasculaModal = ({
             className='px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors disabled:opacity-60'
             disabled={loading}
           >
-            {loading ? 'Guardando...' : isUpdateMode ? 'Guardar' : 'Ingresar'}
+            {loading ? "Guardando..." : isUpdateMode ? "Guardar" : "Ingresar"}
           </button>
         </div>
       </div>
@@ -3055,8 +3057,8 @@ export function ProduccionEmpaqueView() {
                                   className='p-1.5 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400'
                                   title={
                                     p.pesoBasculaKg
-                                      ? 'Editar peso bascula'
-                                      : 'Agregar peso bascula'
+                                      ? "Editar peso bascula"
+                                      : "Agregar peso bascula"
                                   }
                                 >
                                   <Weight className='w-4 h-4' />
