@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { organizationAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 
 export const useBranches = () => {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { enterprise } = useWorkspace();
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -41,7 +43,7 @@ export const useBranches = () => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: enterprise?.slug || "splendidfarms",
       application: "administration",
       module: "organizacion",
     },

@@ -19,6 +19,22 @@ export const removeAuthToken = () => {
   localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
 };
 
+const getCurrentEnterpriseSlug = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
+    if (!raw) return "splendidfarms";
+    const parsed = JSON.parse(raw);
+    if (typeof parsed === "string") return parsed;
+    if (parsed?.slug) return parsed.slug;
+    return "splendidfarms";
+  } catch {
+    return "splendidfarms";
+  }
+};
+
+const getOrganizationBasePath = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/organizacion`;
+
 // Función base para hacer peticiones (exportada para uso en hooks específicos)
 export const fetchAPI = async (endpoint, options = {}) => {
   const token = getAuthToken();
@@ -591,54 +607,43 @@ export const usersAPI = {
 export const organizationAPI = {
   // Sucursales
   branches: {
-    getAll: () =>
-      fetchAPI("/splendidfarms/administration/organizacion/sucursales"),
-    getById: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`),
+    getAll: () => fetchAPI(`${getOrganizationBasePath()}/sucursales`),
+    getById: (id) => fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`),
     create: (data) =>
-      fetchAPI("/splendidfarms/administration/organizacion/sucursales", {
+      fetchAPI(`${getOrganizationBasePath()}/sucursales`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
     update: (id, data) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       }),
     delete: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/sucursales/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`, {
         method: "DELETE",
       }),
   },
 
   // Tipos de Entidades
   entityTypes: {
-    getAll: () =>
-      fetchAPI("/splendidfarms/administration/organizacion/tipos-entidades"),
+    getAll: () => fetchAPI(`${getOrganizationBasePath()}/tipos-entidades`),
     getById: (id) =>
-      fetchAPI(
-        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
-      ),
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`),
     create: (data) =>
-      fetchAPI("/splendidfarms/administration/organizacion/tipos-entidades", {
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
     update: (id, data) =>
-      fetchAPI(
-        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
-        {
-          method: "PUT",
-          body: JSON.stringify(data),
-        },
-      ),
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
     delete: (id) =>
-      fetchAPI(
-        `/splendidfarms/administration/organizacion/tipos-entidades/${id}`,
-        {
-          method: "DELETE",
-        },
-      ),
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`, {
+        method: "DELETE",
+      }),
   },
 
   // Entidades
@@ -651,24 +656,31 @@ export const organizationAPI = {
       if (filters.activeOnly) params.append("active_only", "true");
 
       const query = params.toString() ? `?${params.toString()}` : "";
+      return fetchAPI(`${getOrganizationBasePath()}/entidades${query}`);
+    },
+    getExternalOptions: (filters = {}) => {
+      const params = new URLSearchParams();
+      if (filters.entityTypeId) {
+        params.append("entity_type_id", filters.entityTypeId);
+      }
+      const query = params.toString() ? `?${params.toString()}` : "";
       return fetchAPI(
-        `/splendidfarms/administration/organizacion/entidades${query}`,
+        `${getOrganizationBasePath()}/entidades/disponibles-externas${query}`,
       );
     },
-    getById: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`),
+    getById: (id) => fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`),
     create: (data) =>
-      fetchAPI("/splendidfarms/administration/organizacion/entidades", {
+      fetchAPI(`${getOrganizationBasePath()}/entidades`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
     update: (id, data) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       }),
     delete: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/entidades/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`, {
         method: "DELETE",
       }),
   },
@@ -680,54 +692,46 @@ export const organizationAPI = {
       if (filters.activeOnly) params.append("active_only", "true");
 
       const query = params.toString() ? `?${params.toString()}` : "";
-      return fetchAPI(
-        `/splendidfarms/administration/organizacion/areas${query}`,
-      );
+      return fetchAPI(`${getOrganizationBasePath()}/areas${query}`);
     },
-    getById: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`),
+    getById: (id) => fetchAPI(`${getOrganizationBasePath()}/areas/${id}`),
     create: (data) =>
-      fetchAPI("/splendidfarms/administration/organizacion/areas", {
+      fetchAPI(`${getOrganizationBasePath()}/areas`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
     update: (id, data) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/areas/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       }),
     delete: (id) =>
-      fetchAPI(`/splendidfarms/administration/organizacion/areas/${id}`, {
+      fetchAPI(`${getOrganizationBasePath()}/areas/${id}`, {
         method: "DELETE",
       }),
     // Asignación a entidades
     assignToEntity: (areaId, data) =>
-      fetchAPI(
-        `/splendidfarms/administration/organizacion/areas/${areaId}/assign`,
-        {
-          method: "POST",
-          body: JSON.stringify(data),
-        },
-      ),
+      fetchAPI(`${getOrganizationBasePath()}/areas/${areaId}/assign`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
     unassignFromEntity: (areaId, entityId) =>
       fetchAPI(
-        `/splendidfarms/administration/organizacion/areas/${areaId}/unassign/${entityId}`,
+        `${getOrganizationBasePath()}/areas/${areaId}/unassign/${entityId}`,
         {
           method: "DELETE",
         },
       ),
     updateAssignment: (areaId, entityId, data) =>
       fetchAPI(
-        `/splendidfarms/administration/organizacion/areas/${areaId}/assignment/${entityId}`,
+        `${getOrganizationBasePath()}/areas/${areaId}/assignment/${entityId}`,
         {
           method: "PUT",
           body: JSON.stringify(data),
         },
       ),
     getByEntity: (entityId) =>
-      fetchAPI(
-        `/splendidfarms/administration/organizacion/entidades/${entityId}/areas`,
-      ),
+      fetchAPI(`${getOrganizationBasePath()}/entidades/${entityId}/areas`),
   },
 };
 

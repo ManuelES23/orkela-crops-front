@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import router from "./router.jsx";
@@ -12,6 +12,38 @@ import { EmpaqueOAProvider } from "./contexts/EmpaqueOAContext.jsx";
 import { WebSocketIndicator, GlobalErrorBoundary } from "./components/sistema";
 import "./index.css";
 
+function NumberInputWheelGuard() {
+  useEffect(() => {
+    const options = { passive: false };
+
+    const handleWheel = (event) => {
+      const target = event.target;
+
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (target.type !== "number") {
+        return;
+      }
+
+      if (document.activeElement !== target) {
+        return;
+      }
+
+      event.preventDefault();
+    };
+
+    document.addEventListener("wheel", handleWheel, options);
+
+    return () => {
+      document.removeEventListener("wheel", handleWheel, options);
+    };
+  }, []);
+
+  return null;
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <GlobalErrorBoundary>
@@ -22,6 +54,7 @@ createRoot(document.getElementById("root")).render(
               <EmpaqueOAProvider>
                 <AlertProvider>
                   <ConfirmProvider>
+                    <NumberInputWheelGuard />
                     <RouterProvider router={router} />
                     <WebSocketIndicator />
                   </ConfirmProvider>

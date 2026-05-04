@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { useAlert } from "../../../../../contexts/AlertContext";
@@ -10,8 +10,14 @@ import { useEntityTypes } from "../../../../../hooks/splendidfarms/administratio
 import { Modal, DynamicIcon, Badge } from "../../../../../components/sistema";
 
 export const EntidadesView = () => {
-  const { entities, loading, createEntity, updateEntity, deleteEntity } =
-    useEntities();
+  const {
+    entities,
+    loading,
+    createEntity,
+    updateEntity,
+    deleteEntity,
+    fetchExternalOptions,
+  } = useEntities();
   const { branches } = useBranches();
   const { entityTypes } = useEntityTypes();
   const { submodule } = useWorkspace();
@@ -21,9 +27,13 @@ export const EntidadesView = () => {
   const [showModal, setShowModal] = useState(false);
   const [selected, setSelected] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [useExistingExternal, setUseExistingExternal] = useState(false);
+  const [externalOptions, setExternalOptions] = useState([]);
+  const [loadingExternalOptions, setLoadingExternalOptions] = useState(false);
   const [formData, setFormData] = useState({
     branchId: "",
     entityTypeId: "",
+    externalSourceEntityId: "",
     code: "",
     abbreviation: "",
     name: "",
@@ -47,6 +57,12 @@ export const EntidadesView = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (saving) return;
+
+    if (!selected && useExistingExternal && !formData.externalSourceEntityId) {
+      alert.error("Selecciona una entidad externa existente para vincular");
+      return;
+    }
+
     setSaving(true);
     try {
       if (selected) {
@@ -83,6 +99,8 @@ export const EntidadesView = () => {
 
   const openCreateModal = () => {
     resetForm();
+    setUseExistingExternal(false);
+    setExternalOptions([]);
     setSelected(null);
     setShowModal(true);
   };
@@ -91,6 +109,10 @@ export const EntidadesView = () => {
     setFormData({
       branchId: entity.branchId || entity.branch_id || "",
       entityTypeId: entity.entityTypeId || entity.entity_type_id || "",
+      externalSourceEntityId:
+        entity.metadata?.externalSourceEntityId ||
+        entity.metadata?.external_source_entity_id ||
+        "",
       code: entity.code || "",
       abbreviation: entity.abbreviation || "",
       name: entity.name || "",
@@ -120,6 +142,7 @@ export const EntidadesView = () => {
     setFormData({
       branchId: "",
       entityTypeId: "",
+      externalSourceEntityId: "",
       code: "",
       abbreviation: "",
       name: "",
@@ -140,6 +163,59 @@ export const EntidadesView = () => {
       contractNotes: "",
     });
     setSelected(null);
+  };
+
+  useEffect(() => {
+    const loadExternal = async () => {
+      if (!showModal || !!selected || !useExistingExternal) return;
+      try {
+        setLoadingExternalOptions(true);
+        const data = await fetchExternalOptions(formData.entityTypeId || null);
+        setExternalOptions(data);
+      } catch (err) {
+        alert.error(
+          "No se pudieron cargar entidades externas: " +
+            (err.message || "Error desconocido"),
+        );
+      } finally {
+        setLoadingExternalOptions(false);
+      }
+    };
+
+    loadExternal();
+  }, [
+    showModal,
+    selected,
+    useExistingExternal,
+    formData.entityTypeId,
+    fetchExternalOptions,
+    alert,
+  ]);
+
+  const handleSelectExternal = (sourceEntityId) => {
+    const selectedExternal = externalOptions.find(
+      (opt) => String(opt.id) === String(sourceEntityId),
+    );
+
+    if (!selectedExternal) {
+      setFormData((prev) => ({ ...prev, externalSourceEntityId: "" }));
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      externalSourceEntityId: String(selectedExternal.id),
+      entityTypeId: selectedExternal.entityType?.id || prev.entityTypeId,
+      name: selectedExternal.name || prev.name,
+      description: selectedExternal.description || prev.description,
+      location: selectedExternal.location || prev.location,
+      responsible: selectedExternal.responsible || prev.responsible,
+      areaM2: selectedExternal.areaM2 || prev.areaM2,
+      isExternal: true,
+      ownerCompany:
+        selectedExternal.sourceEnterprise?.name || prev.ownerCompany,
+      usaHidrotermico: selectedExternal.usaHidrotermico ?? prev.usaHidrotermico,
+    }));
   };
 
   if (loading) {
@@ -197,7 +273,7 @@ export const EntidadesView = () => {
                 <div className='flex items-center gap-4 p-4'>
                   {/* ID Badge */}
                   <div className='shrink-0'>
-                    <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 dark:border-gray-700 transition-colors'>
+                    <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-green-200 transition-colors'>
                       <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-green-600 transition-colors'>
                         #{entity.id}
                       </span>
@@ -394,8 +470,77 @@ export const EntidadesView = () => {
                     </option>
                   ))}
               </select>
+              {!selected && useExistingExternal && (
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                  Para vínculo externo se sugieren tipos Bodega/Empaque
+                </p>
+              )}
             </div>
           </div>
+
+          {!selected && (
+            <label className='flex items-center gap-2 p-3 rounded-lg border border-blue-200 dark:border-gray-700 bg-blue-50/70 dark:bg-gray-800/60'>
+              <input
+                type='checkbox'
+                checked={useExistingExternal}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setUseExistingExternal(checked);
+                  if (!checked) {
+                    setExternalOptions([]);
+                    setFormData((prev) => ({
+                      ...prev,
+                      externalSourceEntityId: "",
+                    }));
+                  } else {
+                    setFormData((prev) => ({ ...prev, isExternal: true }));
+                  }
+                }}
+                className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
+              />
+              <span className='text-sm text-gray-700 dark:text-gray-300 font-medium'>
+                Vincular entidad ya existente de otra empresa como externa
+              </span>
+            </label>
+          )}
+
+          {!selected && useExistingExternal && (
+            <div className='space-y-3 p-4 rounded-lg border border-blue-200 dark:border-gray-700 bg-blue-50/60 dark:bg-gray-800/60'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Entidad origen (otra empresa) *
+                </label>
+                <select
+                  value={formData.externalSourceEntityId}
+                  onChange={(e) => handleSelectExternal(e.target.value)}
+                  className='w-full px-3 py-2 border border-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                  required={useExistingExternal}
+                >
+                  <option value=''>Seleccionar entidad externa...</option>
+                  {externalOptions.map((entity) => (
+                    <option key={entity.id} value={entity.id}>
+                      [{entity.entityType?.code}] {entity.code} - {entity.name}{" "}
+                      / {entity.sourceEnterprise?.name} (
+                      {entity.sourceBranch?.name})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {loadingExternalOptions && (
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Cargando entidades externas disponibles...
+                </p>
+              )}
+
+              {!loadingExternalOptions && externalOptions.length === 0 && (
+                <p className='text-xs text-amber-600 dark:text-amber-400'>
+                  No hay entidades externas disponibles (Bodega/Empaque) en
+                  otras empresas.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className='grid grid-cols-2 gap-4'>
             <div>

@@ -35,10 +35,12 @@ const MovementFormModal = ({
   movement,
   products,
   movementTypes,
+  entities,
   onSave,
 }) => {
   const [formData, setFormData] = useState({
     movementTypeId: "",
+    destinationEntityId: "",
     referenceNumber: "",
     movementDate: new Date().toISOString().split("T")[0],
     description: "",
@@ -64,6 +66,8 @@ const MovementFormModal = ({
     if (movement) {
       setFormData({
         movementTypeId: movement.movementTypeId || "",
+        destinationEntityId:
+          movement.destinationEntityId || movement.destinationEntity?.id || "",
         referenceNumber: movement.referenceNumber || "",
         movementDate:
           movement.movementDate?.split("T")[0] ||
@@ -77,13 +81,14 @@ const MovementFormModal = ({
       setFormData((prev) => ({
         ...prev,
         movementTypeId: defaultType?.id || entryTypes[0]?.id || "",
+        destinationEntityId: entities[0]?.id || "",
         referenceNumber: "",
         movementDate: new Date().toISOString().split("T")[0],
         description: "",
         details: [],
       }));
     }
-  }, [movement, entryTypes]);
+  }, [movement, entryTypes, entities]);
 
   const handleAddDetail = () => {
     if (!newDetail.productId || newDetail.quantity <= 0) return;
@@ -119,13 +124,20 @@ const MovementFormModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.destinationEntityId) {
+      alert("Debe seleccionar un almacén destino");
+      return;
+    }
     if (formData.details.length === 0) {
       alert("Debe agregar al menos un detalle");
       return;
     }
     setSaving(true);
     try {
-      await onSave(formData);
+      await onSave({
+        ...formData,
+        destinationEntityType: "entity",
+      });
     } finally {
       setSaving(false);
     }
@@ -153,7 +165,7 @@ const MovementFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -163,7 +175,7 @@ const MovementFormModal = ({
         <div className='overflow-y-auto flex-1 p-6'>
           <form onSubmit={handleSubmit} className='space-y-6'>
             {/* Encabezado */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+            <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Tipo de entrada <span className='text-red-500'>*</span>
@@ -183,6 +195,38 @@ const MovementFormModal = ({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                  Almacén destino <span className='text-red-500'>*</span>
+                </label>
+                <select
+                  value={formData.destinationEntityId}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      destinationEntityId: e.target.value,
+                    })
+                  }
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  required
+                >
+                  <option value=''>-- Seleccionar almacén --</option>
+                  {entities.map((entity) => (
+                    <option key={entity.id} value={entity.id}>
+                      {entity.code ? `${entity.code} - ` : ""}
+                      {entity.name}
+                      {entity.isOwn ? "" : ` (${entity.ownerEnterprise})`}
+                    </option>
+                  ))}
+                </select>
+                {entities.length === 0 && (
+                  <p className='mt-2 text-xs text-amber-600 dark:text-amber-400'>
+                    No hay almacenes disponibles. Primero da de alta o comparte
+                    una entidad para esta empresa.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -413,8 +457,10 @@ const MovementFormModal = ({
 export function EntradasView() {
   const {
     movements,
+    accessibleEntities,
     loading,
     fetchMovements,
+    fetchAccessibleEntities,
     createMovement,
     updateMovement,
     deleteMovement,
@@ -454,6 +500,10 @@ export function EntradasView() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryTypeIds.length, loadingTypes]);
+
+  useEffect(() => {
+    fetchAccessibleEntities();
+  }, [fetchAccessibleEntities]);
 
   const handleCreate = () => {
     setSelectedMovement(null);
@@ -610,6 +660,7 @@ export function EntradasView() {
               <tr>
                 <th className='px-4 py-3 text-left'>Número</th>
                 <th className='px-4 py-3 text-left'>Tipo</th>
+                <th className='px-4 py-3 text-left'>Almacén destino</th>
                 <th className='px-4 py-3 text-left'>Referencia</th>
                 <th className='px-4 py-3 text-center'>Fecha</th>
                 <th className='px-4 py-3 text-right'>Total</th>
@@ -629,6 +680,9 @@ export function EntradasView() {
                     {movement.movementNumber}
                   </td>
                   <td className='px-4 py-3'>{movement.movementType?.name}</td>
+                  <td className='px-4 py-3'>
+                    {movement.destinationEntity?.name || "-"}
+                  </td>
                   <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
                     {movement.referenceNumber || "-"}
                   </td>
@@ -694,7 +748,9 @@ export function EntradasView() {
         {filteredMovements.length === 0 && (
           <div className='p-12 text-center'>
             <ArrowDownLeft className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>No hay entradas registradas</p>
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay entradas registradas
+            </p>
           </div>
         )}
       </Card>
@@ -706,6 +762,7 @@ export function EntradasView() {
         movement={selectedMovement}
         products={products}
         movementTypes={movementTypes}
+        entities={accessibleEntities}
         onSave={handleSave}
       />
     </div>

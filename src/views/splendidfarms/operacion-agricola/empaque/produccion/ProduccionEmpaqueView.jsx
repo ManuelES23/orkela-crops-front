@@ -80,7 +80,28 @@ const normalizeText = (value) =>
     .trim()
     .toLowerCase();
 
+const resolveCajaGroupTargetFromRecipe = (recipe) => {
+  const items = recipe?.items;
+  if (!Array.isArray(items)) return 0;
+
+  const cajaItem = items.find(
+    (item) => normalizeText(item?.groupKey) === "caja",
+  );
+
+  const qty = parseInt(cajaItem?.quantity, 10) || 0;
+  return qty > 0 ? qty : 0;
+};
+
 const resolveColaTargetBoxes = (p) => {
+  const recipeCajaTarget = resolveCajaGroupTargetFromRecipe(p?.recipe);
+  if (recipeCajaTarget > 0) return recipeCajaTarget;
+
+  const detailCajaTarget =
+    p?.detalles
+      ?.map((d) => resolveCajaGroupTargetFromRecipe(d?.recipe))
+      ?.find((n) => n > 0) || 0;
+  if (detailCajaTarget > 0) return detailCajaTarget;
+
   const recipeTarget = parseInt(p?.recipe?.outputQuantity, 10) || 0;
   if (recipeTarget > 1) return recipeTarget;
 
@@ -415,6 +436,12 @@ const ProduccionFormModal = ({
   }, [recipeDetail]);
 
   const hasGroups = Object.keys(recipeGroups).length > 0;
+  const hasAllGroupSelections = useMemo(() => {
+    if (!hasGroups) return true;
+    return Object.keys(recipeGroups).every((groupKey) =>
+      Boolean(selectedGroups[groupKey]),
+    );
+  }, [hasGroups, recipeGroups, selectedGroups]);
 
   const selectedProceso = useMemo(
     () =>
@@ -487,6 +514,37 @@ const ProduccionFormModal = ({
   const pesoPieza = recipeDetail?.pesoPieza
     ? parseFloat(recipeDetail.pesoPieza)
     : 0;
+
+  const activeColaPallet = isCompletandoCola
+    ? completarColaPallet
+    : continuandoCola
+      ? continuandoColaPallet
+      : null;
+
+  const colaTargetBoxes = useMemo(() => {
+    if (!activeColaPallet) return 0;
+
+    const targetFromPallet = resolveColaTargetBoxes(activeColaPallet);
+    if (targetFromPallet > 0) return targetFromPallet;
+
+    const targetFromCurrentRecipe =
+      resolveCajaGroupTargetFromRecipe(recipeDetail) ||
+      (recipeDetail?.outputQuantity
+        ? parseInt(recipeDetail.outputQuantity, 10)
+        : 0);
+
+    return targetFromCurrentRecipe > 0 ? targetFromCurrentRecipe : 0;
+  }, [activeColaPallet, recipeDetail]);
+
+  const colaCurrentBoxes = parseInt(activeColaPallet?.totalCajas, 10) || 0;
+  const colaRemainingBoxes =
+    colaTargetBoxes > 0 ? Math.max(colaTargetBoxes - colaCurrentBoxes, 0) : 0;
+  const requestedBoxes = parseInt(formData.totalCajas, 10) || 0;
+  const exceedsColaLimit =
+    (isCompletandoCola || continuandoCola) &&
+    colaTargetBoxes > 0 &&
+    requestedBoxes > colaRemainingBoxes;
+
   const pesoEstimado =
     pesoPieza > 0 && formData.totalCajas
       ? (pesoPieza * parseInt(formData.totalCajas || 0)).toFixed(2)
@@ -513,12 +571,16 @@ const ProduccionFormModal = ({
       case 0:
         return !!formData.procesoId;
       case 1:
-        return !!formData.recipeId;
+        return !!formData.recipeId && !loadingRecipe && !!recipeDetail;
       case 2:
-        return true;
+        return hasAllGroupSelections;
       case 3:
-        return true;
+        return recipeCalibresList.length === 0 || !!formData.calibre;
       case 4:
+        if (exceedsColaLimit) {
+          return false;
+        }
+
         if (isCompletandoCola || continuandoCola) {
           return !!formData.totalCajas && !!formData.fechaProduccion;
         }
@@ -532,6 +594,10 @@ const ProduccionFormModal = ({
 
   const handleNext = () => {
     if (step < 4 && canGoNext()) {
+      if (step === 1 && loadingRecipe) {
+        return;
+      }
+
       if (step === 1 && !hasGroups && recipeCalibresList.length === 0) {
         setStep(4);
       } else if (step === 1 && !hasGroups) {
@@ -559,6 +625,10 @@ const ProduccionFormModal = ({
   };
 
   const handleSubmit = async () => {
+    if (exceedsColaLimit) {
+      return;
+    }
+
     setSaving(true);
     try {
       if (isCompletandoCola) {
@@ -1119,9 +1189,14 @@ const ProduccionFormModal = ({
                       parseInt(completarColaPallet.totalCajas) || 0;
                     const cajasObjPallet =
                       parseInt(completarColaPallet.cajasObjetivo) || 0;
-                    const cajasObjReceta = recipeDetail?.outputQuantity
-                      ? parseInt(recipeDetail.outputQuantity)
-                      : 0;
+                    const cajasObjReceta =
+                      resolveCajaGroupTargetFromRecipe(recipeDetail) ||
+                      resolveCajaGroupTargetFromRecipe(
+                        completarColaPallet.recipe,
+                      ) ||
+                      (recipeDetail?.outputQuantity
+                        ? parseInt(recipeDetail.outputQuantity, 10)
+                        : 0);
                     const cajasObj =
                       cajasObjPallet > 1
                         ? cajasObjPallet
@@ -1345,6 +1420,12 @@ const ProduccionFormModal = ({
                     type='number'
                     step='1'
                     min='1'
+                    max={
+                      (isCompletandoCola || continuandoCola) &&
+                      colaTargetBoxes > 0
+                        ? colaRemainingBoxes
+                        : undefined
+                    }
                     value={formData.totalCajas}
                     onChange={(e) =>
                       setFormData({ ...formData, totalCajas: e.target.value })
@@ -1352,6 +1433,18 @@ const ProduccionFormModal = ({
                     className={inputClass}
                     required
                   />
+                  {(isCompletandoCola || continuandoCola) &&
+                    colaTargetBoxes > 0 && (
+                      <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
+                        Máximo permitido para esta entrada: {colaRemainingBoxes} cajas
+                        (objetivo {colaTargetBoxes}, acumulado {colaCurrentBoxes}).
+                      </p>
+                    )}
+                  {exceedsColaLimit && (
+                    <p className='mt-1 text-xs text-red-600 dark:text-red-400'>
+                      No puedes agregar {requestedBoxes} cajas. Solo faltan {colaRemainingBoxes} por completar.
+                    </p>
+                  )}
                   {pesoEstimado && (
                     <p className='mt-1 text-xs text-green-600 dark:text-green-400 flex items-center gap-1'>
                       <Weight className='w-3 h-3' />

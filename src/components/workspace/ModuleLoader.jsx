@@ -232,6 +232,29 @@ const REGISTERED_MODULES = {
   ),
 
   // ── Splendid by Porvenir / Inventario (reutiliza vistas de SF) ──
+  // Administración / Organización
+  "splendidbyporvenir/administration/organizacion/sucursales": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/sucursales").then(
+      (module) => ({ default: module.SucursalesView }),
+    ),
+  ),
+  "splendidbyporvenir/administration/organizacion/tipos-entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/tipos-entidades").then(
+      (module) => ({ default: module.TiposEntidadesView }),
+    ),
+  ),
+  "splendidbyporvenir/administration/organizacion/entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/entidades").then(
+      (module) => ({ default: module.EntidadesView }),
+    ),
+  ),
+  "splendidbyporvenir/administration/organizacion/areas": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/areas").then(
+      (module) => ({ default: module.AreasView }),
+    ),
+  ),
+
+  // Catálogos
   // Catálogos
   "splendidbyporvenir/inventario/catalogos/categorias": lazy(() =>
     import("../../views/splendidfarms/inventory/catalogos/categorias").then(

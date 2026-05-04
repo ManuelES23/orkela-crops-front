@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { organizationAPI } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
+import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 
 export const useEntities = (filters = {}) => {
   const [entities, setEntities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { enterprise } = useWorkspace();
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -38,7 +40,7 @@ export const useEntities = (filters = {}) => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: enterprise?.slug || "splendidfarms",
       application: "administration",
       module: "organizacion",
     },
@@ -106,6 +108,18 @@ export const useEntities = (filters = {}) => {
     }
   };
 
+  const fetchExternalOptions = async (entityTypeId = null) => {
+    try {
+      const response = await organizationAPI.entities.getExternalOptions({
+        entityTypeId,
+      });
+      return response.data || [];
+    } catch (err) {
+      console.error("Error al cargar entidades externas disponibles:", err);
+      throw err;
+    }
+  };
+
   return {
     entities,
     loading,
@@ -114,5 +128,6 @@ export const useEntities = (filters = {}) => {
     createEntity,
     updateEntity,
     deleteEntity,
+    fetchExternalOptions,
   };
 };
