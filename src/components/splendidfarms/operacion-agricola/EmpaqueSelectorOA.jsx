@@ -8,6 +8,7 @@ import {
   Loader2,
   XCircle,
   Factory,
+  ArrowLeft,
 } from "lucide-react";
 import { useEntidadesEmpaque } from "../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
 import { useEmpaqueOA } from "../../../contexts/EmpaqueOAContext";
@@ -20,11 +21,14 @@ import { useTemporadaOA } from "../../../contexts/TemporadaOAContext";
  * El usuario debe seleccionar la planta de empaque para cargar datos.
  */
 const EmpaqueSelectorOA = () => {
-  const { temporadaActiva } = useTemporadaOA();
+  const { temporadaActiva, limpiarTemporada } = useTemporadaOA();
   // La temporada devuelve cultivo como objeto { id, nombre }, no como cultivo_id
   const cultivoId = temporadaActiva?.cultivo?.id ?? null;
   const { entidades, todasEntidades, loading } = useEntidadesEmpaque(cultivoId);
   const { seleccionarEmpaque } = useEmpaqueOA();
+
+  // Sin empaques disponibles para el cultivo actual (y ya terminó de cargar)
+  const sinEmpaques = !loading && entidades.length === 0 && cultivoId;
   const [searchTerm, setSearchTerm] = useState("");
 
   const filtered = useMemo(() => {
@@ -159,9 +163,19 @@ const EmpaqueSelectorOA = () => {
 
           {/* Footer */}
           <div className='px-6 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'>
-            <p className='text-xs text-gray-400 dark:text-gray-500 text-center'>
-              Todos los registros estarán vinculados al empaque seleccionado
-            </p>
+            {sinEmpaques ? (
+              <button
+                onClick={limpiarTemporada}
+                className='w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors'
+              >
+                <ArrowLeft className='w-4 h-4' />
+                Cambiar temporada
+              </button>
+            ) : (
+              <p className='text-xs text-gray-400 dark:text-gray-500 text-center'>
+                Todos los registros estarán vinculados al empaque seleccionado
+              </p>
+            )}
           </div>
         </motion.div>
       </motion.div>
