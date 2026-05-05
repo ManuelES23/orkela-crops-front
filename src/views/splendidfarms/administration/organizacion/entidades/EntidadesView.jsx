@@ -71,7 +71,9 @@ export const EntidadesView = () => {
         await updateEntity(selected.id, dataToUpdate);
         alert.success("Entidad actualizada");
       } else {
-        await createEntity(formData);
+        // Al crear, dejar que backend autogenere el código para evitar colisiones.
+        const { code, ...dataToCreate } = formData;
+        await createEntity(dataToCreate);
         alert.success("Entidad creada");
       }
       setShowModal(false);
