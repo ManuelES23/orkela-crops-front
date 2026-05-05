@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEntidadesEmpaque } from "../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
 import { useEmpaqueOA } from "../../../contexts/EmpaqueOAContext";
+import { useTemporadaOA } from "../../../contexts/TemporadaOAContext";
 
 /**
  * EmpaqueSelectorOA
@@ -19,7 +20,10 @@ import { useEmpaqueOA } from "../../../contexts/EmpaqueOAContext";
  * El usuario debe seleccionar la planta de empaque para cargar datos.
  */
 const EmpaqueSelectorOA = () => {
-  const { entidades, loading } = useEntidadesEmpaque();
+  const { temporadaActiva } = useTemporadaOA();
+  // La temporada devuelve cultivo como objeto { id, nombre }, no como cultivo_id
+  const cultivoId = temporadaActiva?.cultivo?.id ?? null;
+  const { entidades, todasEntidades, loading } = useEntidadesEmpaque(cultivoId);
   const { seleccionarEmpaque } = useEmpaqueOA();
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -99,12 +103,16 @@ const EmpaqueSelectorOA = () => {
                   <XCircle className='w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3' />
                   <p className='text-gray-700 dark:text-gray-300 font-medium mb-1'>
                     {entidades.length === 0
-                      ? "No hay empaques registrados"
+                      ? cultivoId
+                        ? "Sin empaques para este cultivo"
+                        : "No hay empaques registrados"
                       : "Sin resultados"}
                   </p>
                   <p className='text-gray-500 dark:text-gray-400 text-sm'>
                     {entidades.length === 0
-                      ? "Crea entidades de tipo EMPAQUE en Administración"
+                      ? cultivoId
+                        ? "Ninguna planta de empaque tiene asignado el cultivo de esta temporada. Verifica la configuración en Administración → Entidades."
+                        : "Crea entidades de tipo EMPAQUE en Administración"
                       : "Intenta con otro término de búsqueda"}
                   </p>
                 </div>

@@ -12,10 +12,11 @@ const contextHeaders = {
 
 /**
  * Hook que carga entidades de tipo EMPAQUE para usar como destinos.
- * Primero obtiene el entity_type_id de código EMPAQUE, luego filtra entidades.
+ * Si se pasa cultivoId, filtra solo empaques que manejan ese cultivo.
  */
-export const useEntidadesEmpaque = () => {
+export const useEntidadesEmpaque = (cultivoId = null) => {
   const [entidades, setEntidades] = useState([]);
+  const [todasEntidades, setTodasEntidades] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchEntidades = useCallback(async () => {
@@ -33,21 +34,36 @@ export const useEntidadesEmpaque = () => {
 
       if (!empaqueType) {
         setEntidades([]);
+        setTodasEntidades([]);
         return;
       }
 
-      const data = await fetchAPI(
+      // Cargar todas las entidades de tipo EMPAQUE
+      const allData = await fetchAPI(
         `${API_BASE}?entity_type_id=${empaqueType.id}`,
         { headers: contextHeaders },
       );
-      setEntidades(data.data || []);
+      const todas = allData.data || [];
+      setTodasEntidades(todas);
+
+      // Si hay filtro de cultivo, aplicarlo
+      if (cultivoId) {
+        const filtradas = todas.filter((e) => {
+          const cultivos = e.cultivos || [];
+          return cultivos.some((c) => String(c.id) === String(cultivoId));
+        });
+        setEntidades(filtradas);
+      } else {
+        setEntidades(todas);
+      }
     } catch (err) {
       console.error("Error cargando entidades empaque:", err);
       setEntidades([]);
+      setTodasEntidades([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [cultivoId]);
 
   useEffect(() => {
     fetchEntidades();
@@ -55,6 +71,7 @@ export const useEntidadesEmpaque = () => {
 
   return {
     entidades,
+    todasEntidades,
     loading,
     fetchEntidades,
   };

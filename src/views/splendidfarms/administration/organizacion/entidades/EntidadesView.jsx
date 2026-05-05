@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 
 import { useAlert } from "../../../../../contexts/AlertContext";
@@ -7,6 +7,7 @@ import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { useEntities } from "../../../../../hooks/splendidfarms/administration/organizacion/useEntities";
 import { useBranches } from "../../../../../hooks/splendidfarms/administration/organizacion/useBranches";
 import { useEntityTypes } from "../../../../../hooks/splendidfarms/administration/organizacion/useEntityTypes";
+import { useCultivos } from "../../../../../hooks/splendidfarms/administration/agricola/cultivos/useCultivos";
 import { Modal, DynamicIcon, Badge } from "../../../../../components/sistema";
 
 export const EntidadesView = () => {
@@ -20,6 +21,7 @@ export const EntidadesView = () => {
   } = useEntities();
   const { branches } = useBranches();
   const { entityTypes } = useEntityTypes();
+  const { cultivos } = useCultivos();
   const { submodule } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
@@ -44,6 +46,7 @@ export const EntidadesView = () => {
     isActive: true,
     isExternal: false,
     usaHidrotermico: false,
+    cultivoIds: [],
     ownerCompany: "",
     contactPerson: "",
     contactPhone: "",
@@ -53,6 +56,24 @@ export const EntidadesView = () => {
     contractEndDate: "",
     contractNotes: "",
   });
+
+  // Detectar si el tipo seleccionado es EMPAQUE para mostrar selector de cultivos
+  const isEmpaque = useMemo(() => {
+    if (!formData.entityTypeId) return false;
+    const tipo = entityTypes.find(
+      (t) => String(t.id) === String(formData.entityTypeId),
+    );
+    return tipo?.code === "EMPAQUE" || tipo?.slug === "empaque";
+  }, [formData.entityTypeId, entityTypes]);
+
+  const toggleCultivoId = (id) => {
+    setFormData((prev) => {
+      const ids = prev.cultivoIds.includes(id)
+        ? prev.cultivoIds.filter((c) => c !== id)
+        : [...prev.cultivoIds, id];
+      return { ...prev, cultivoIds: ids };
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -126,6 +147,7 @@ export const EntidadesView = () => {
       isExternal: entity.isExternal ?? entity.is_external ?? false,
       usaHidrotermico:
         entity.usaHidrotermico ?? entity.usa_hidrotermico ?? false,
+      cultivoIds: (entity.cultivos || []).map((c) => c.id),
       ownerCompany: entity.ownerCompany || entity.owner_company || "",
       contactPerson: entity.contactPerson || entity.contact_person || "",
       contactPhone: entity.contactPhone || entity.contact_phone || "",
@@ -155,6 +177,7 @@ export const EntidadesView = () => {
       isActive: true,
       isExternal: false,
       usaHidrotermico: false,
+      cultivoIds: [],
       ownerCompany: "",
       contactPerson: "",
       contactPhone: "",
@@ -719,6 +742,44 @@ export const EntidadesView = () => {
               Usa Hidrotérmico
             </span>
           </label>
+
+          {/* Selector de cultivos — solo visible para tipo EMPAQUE */}
+          {isEmpaque && (
+            <div className='mt-2 p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800 space-y-3'>
+              <p className='text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2'>
+                <DynamicIcon name='Leaf' className='w-4 h-4' />
+                Cultivos que maneja este empaque
+              </p>
+              <p className='text-xs text-emerald-600 dark:text-emerald-400'>
+                Al seleccionar una temporada en Operación Agrícola, solo se
+                mostrarán los empaques que tengan el cultivo de esa temporada.
+              </p>
+              {cultivos.length === 0 ? (
+                <p className='text-xs text-gray-500 dark:text-gray-400 italic'>
+                  No hay cultivos registrados en el catálogo.
+                </p>
+              ) : (
+                <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
+                  {cultivos.map((cultivo) => (
+                    <label
+                      key={cultivo.id}
+                      className='flex items-center gap-2 cursor-pointer'
+                    >
+                      <input
+                        type='checkbox'
+                        checked={formData.cultivoIds.includes(cultivo.id)}
+                        onChange={() => toggleCultivoId(cultivo.id)}
+                        className='rounded border-gray-300 dark:border-gray-600 text-emerald-600 focus:ring-emerald-500'
+                      />
+                      <span className='text-sm text-gray-700 dark:text-gray-300 truncate'>
+                        {cultivo.nombre}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {formData.isExternal && (
             <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200 dark:border-gray-700'>
