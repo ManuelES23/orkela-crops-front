@@ -489,10 +489,6 @@ export const CierreEmpaquePDF = ({
     rezagaAlmacenPendienteKg,
     rezagaRows,
     ventaRezagaRows,
-    totalMuestreos,
-    totalMuestras,
-    promedioCalidad,
-    calidadMuestras,
   } = data;
 
   const fechaGen = generatedAt
@@ -635,7 +631,7 @@ export const CierreEmpaquePDF = ({
                 color={COLORS.amber}
               />
               <Kpi
-                label='Rezaga en almacén'
+                label='Rezaga Acumulada en piso'
                 value={fmtKg(rezagaAlmacenPendienteKg)}
                 color={COLORS.blue}
               />
@@ -660,15 +656,15 @@ export const CierreEmpaquePDF = ({
                   align: "right",
                 },
                 { header: "Cant.", flex: 0.8, key: "cantidad", align: "right" },
-                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 {
-                  header: "Peso Báscula",
+                  header: "P. Básc.",
                   flex: 1,
                   key: "pesoBascula",
                   align: "right",
                 },
                 {
-                  header: "Peso Estimado",
+                  header: "P. Est.",
                   flex: 1,
                   key: "pesoRecibido",
                   align: "right",
@@ -1096,13 +1092,13 @@ export const CierreEmpaquePDF = ({
             <Table
               columns={[
                 { header: "Etapa", flex: 1, key: "etapa" },
-                { header: "Tipo de carga", flex: 1, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1, key: "tipoCarga" },
                 { header: "Productor", flex: 1.2, key: "productor" },
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                 {
-                  header: "Cantidad",
+                  header: "Cant.",
                   flex: 0.8,
                   key: "cantidad",
                   align: "right",
@@ -1135,16 +1131,15 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Lavado del Día (Histórico)'
             color={COLORS.blue}
-            subtitle='Recepciones movidas a lavado en el periodo'
           >
             <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },
-                { header: "Tipo de carga", flex: 1.1, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                 { header: "Cajas", flex: 0.7, key: "cantidad", align: "right" },
                 { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
               ]}
@@ -1184,11 +1179,11 @@ export const CierreEmpaquePDF = ({
             <Table
               columns={[
                 { header: "Origen", flex: 1.1, key: "etapa" },
-                { header: "Tipo de carga", flex: 1.1, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Folios", flex: 0.6, key: "folios", align: "right" },
+                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                 {
                   header: "Cajas",
                   flex: 0.8,
@@ -1225,7 +1220,6 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Producción'
             color={COLORS.emerald}
-            subtitle={`${fmtNum(totalProdPallets)} pallets completos · ${fmtNum(totalProdCajas)} cajas · ${fmtNum(produccionRows.reduce((s, r) => s + (r.colas || 0), 0))} colas · ${fmtKg(totalProdKg)}`}
           >
             <Table
               columns={[
@@ -1278,7 +1272,6 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Cuarto Frío'
             color={COLORS.blue}
-            subtitle={`${fmtNum(totalCuartoFrioPallets)} pallets completos · ${fmtNum(totalCuartoFrioCajas)} cajas en cuarto frío · ${fmtNum(cuartoFrioRows.reduce((s, r) => s + (r.colas || 0), 0))} colas`}
           >
             <Table
               columns={[
@@ -1331,7 +1324,6 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Embarques y Manifiestos'
             color={COLORS.blue}
-            subtitle={`${embarques.length} embarques · ${fmtNum(totalEmbPallets)} pallets · ${fmtNum(totalEmbCajas)} cajas · ${manifiestos.length} manifiestos`}
           >
             <Table
               columns={[
@@ -1377,7 +1369,6 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Rezaga generada'
             color={COLORS.rose}
-            subtitle={`Total generada: ${fmtKg(totalRezagaKg)} · En almacén: ${fmtKg(rezagaAlmacenPendienteKg)}`}
           >
             <Table
               columns={[
@@ -1385,7 +1376,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 1.1, key: "variedad" },
                 { header: "Lote", flex: 1, key: "lote" },
                 { header: "Subtipo", flex: 1, key: "subtipo" },
-                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
                 { header: "% Lavado", flex: 0.8, key: "pct", align: "right" },
               ]}
@@ -1422,7 +1413,7 @@ export const CierreEmpaquePDF = ({
               columns={[
                 { header: "Productor", flex: 1.8, key: "productor" },
                 { header: "Variedad", flex: 1.5, key: "variedad" },
-                { header: "Tipo de carga", flex: 1.2, key: "tipoCarga" },
+                { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 {
                   header: "Kilos vendidos",
                   flex: 1.2,
@@ -1443,75 +1434,6 @@ export const CierreEmpaquePDF = ({
             />
           </Section>
 
-          {/* Calidad por muestras (en piezas) */}
-          {totalMuestreos > 0 && (
-            <View style={styles.kpiGrid}>
-              <Kpi
-                label='% Cumple calidad'
-                value={
-                  promedioCalidad !== null
-                    ? `${promedioCalidad.toFixed(1)}%`
-                    : "—"
-                }
-                sub={`${totalMuestreos} muestreos · ${totalMuestras} muestras`}
-                color={COLORS.purple}
-              />
-            </View>
-          )}
-          <Section
-            title='Calidad · Muestras (piezas)'
-            color={COLORS.purple}
-            subtitle={`${totalMuestreos} muestreos · ${totalMuestras} muestras · % Cumple promedio: ${promedioCalidad !== null ? promedioCalidad.toFixed(1) + "%" : "—"}`}
-          >
-            <Table
-              columns={[
-                { header: "Fecha", flex: 1, key: "fecha" },
-                { header: "Folio", flex: 1.2, key: "folio" },
-                { header: "Productor", flex: 1.6, key: "productor" },
-                { header: "Variedad", flex: 1.1, key: "variedad" },
-                { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "#", flex: 0.5, key: "muestra", align: "right" },
-                { header: "Conteo", flex: 0.8, key: "conteo", align: "right" },
-                { header: "Cumple", flex: 0.8, key: "cumple", align: "right" },
-                {
-                  header: "No cumple",
-                  flex: 0.9,
-                  key: "noCumple",
-                  align: "right",
-                },
-                {
-                  header: "% Cumple",
-                  flex: 0.9,
-                  key: "porcentaje",
-                  align: "right",
-                },
-              ]}
-              rows={calidadMuestras.slice(0, 100).map((m) => ({
-                ...m,
-                conteo: fmtNum(m.conteo),
-                cumple: fmtNum(m.cumple),
-                noCumple: fmtNum(m.noCumple),
-                porcentaje:
-                  m.porcentaje !== null ? `${m.porcentaje.toFixed(1)}%` : "—",
-              }))}
-              totals={{
-                conteo: fmtNum(
-                  calidadMuestras.reduce((s, m) => s + (m.conteo || 0), 0),
-                ),
-                cumple: fmtNum(
-                  calidadMuestras.reduce((s, m) => s + (m.cumple || 0), 0),
-                ),
-                noCumple: fmtNum(
-                  calidadMuestras.reduce((s, m) => s + (m.noCumple || 0), 0),
-                ),
-                porcentaje:
-                  promedioCalidad !== null
-                    ? `${promedioCalidad.toFixed(1)}%`
-                    : "—",
-              }}
-              emptyMessage='Sin muestras en el rango'
-            />
-          </Section>
         </View>
 
         <View style={styles.footer} fixed>

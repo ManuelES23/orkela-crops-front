@@ -69,6 +69,44 @@ const getTodayLocalISO = () => {
   return `${y}-${m}-${day}`;
 };
 
+const toIsoDay = (value) => {
+  if (!value) return "";
+  return String(value).split("T")[0];
+};
+
+// En colas (o pallets con múltiples entradas), usar la última fecha de detalle
+// para reflejar el día real de la última producción/completado.
+const getProduccionEffectiveDate = (p) => {
+  const baseDate = toIsoDay(p?.fechaProduccion || p?.fecha || p?.createdAt);
+  const detailDates = (Array.isArray(p?.detalles) ? p.detalles : [])
+    .map((d) => toIsoDay(d?.fechaProduccion || d?.createdAt))
+    .filter(Boolean);
+
+  if (detailDates.length === 0) return baseDate;
+
+  if (p?.isCola || detailDates.length > 1) {
+    return [...detailDates].sort((a, b) => a.localeCompare(b)).at(-1) || baseDate;
+  }
+
+  return baseDate || detailDates[0];
+};
+
+// Calcular rango de fechas: inicio y fin de producción
+const getProduccionDateRange = (p) => {
+  const baseDate = toIsoDay(p?.fechaProduccion || p?.fecha || p?.createdAt);
+  const detailDates = (Array.isArray(p?.detalles) ? p.detalles : [])
+    .map((d) => toIsoDay(d?.fechaProduccion || d?.createdAt))
+    .filter(Boolean);
+
+  if (detailDates.length === 0) return { startDate: baseDate, endDate: baseDate };
+
+  const sortedDates = [...detailDates].sort((a, b) => a.localeCompare(b));
+  return {
+    startDate: sortedDates[0] || baseDate,
+    endDate: sortedDates[sortedDates.length - 1] || baseDate,
+  };
+};
+
 const getProcesoVariedad = (p) =>
   p?.etapa?.variedad?.nombre ||
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
@@ -1912,7 +1950,9 @@ export function ProduccionEmpaqueView() {
   const [completarColaPallet, setCompletarColaPallet] = useState(null);
   const [colaFilter, setColaFilter] = useState("all"); // all | pallets | colas
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [expandedCFRows, setExpandedCFRows] = useState(new Set());
   const [collapsedDays, setCollapsedDays] = useState({});
+  const [expandedPalletDetails, setExpandedPalletDetails] = useState({});
   const [pesoBasculaModalPallet, setPesoBasculaModalPallet] = useState(null);
   const [pesoBasculaModalMode, setPesoBasculaModalMode] = useState("ingresar");
   const [pesoBasculaInput, setPesoBasculaInput] = useState("");
@@ -1920,6 +1960,13 @@ export function ProduccionEmpaqueView() {
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const togglePalletDetails = (palletId) => {
+    setExpandedPalletDetails((prev) => ({
+      ...prev,
+      [palletId]: !prev[palletId],
+    }));
+  };
 
   const handleCreate = () => {
     setSelected(null);
@@ -1978,6 +2025,15 @@ export function ProduccionEmpaqueView() {
     });
   };
 
+  const toggleCFRowExpand = (id) => {
+    setExpandedCFRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const filtered = producciones.filter((p) => {
     const folio = p.proceso?.folioProceso || p.folioProduccion || "";
     const productor = p.proceso?.productor
@@ -2005,10 +2061,24 @@ export function ProduccionEmpaqueView() {
   const groupedByDay = useMemo(() => {
     const groups = {};
     filtered.forEach((p) => {
-      const key = p.fechaProduccion
-        ? String(p.fechaProduccion).split("T")[0]
-        : "sin-fecha";
-      (groups[key] ||= []).push(p);
+      const hasMulti = Array.isArray(p.detalles) && p.detalles.length > 1;
+      if (hasMulti) {
+        p.detalles.forEach((d, idx) => {
+          const dateKey =
+            toIsoDay(d.fechaProduccion || d.createdAt) || "sin-fecha";
+          (groups[dateKey] ||= []).push({
+            ...p,
+            _virtualKey: `${p.id}_${idx}`,
+            _isVirtualDetail: true,
+            _totalEntradas: p.detalles.length,
+            totalCajas: d.totalCajas,
+            pesoNetoKg: d.pesoNetoKg,
+          });
+        });
+      } else {
+        const key = getProduccionEffectiveDate(p) || "sin-fecha";
+        (groups[key] ||= []).push(p);
+      }
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
@@ -2204,7 +2274,7 @@ export function ProduccionEmpaqueView() {
         cajas: p.totalCajas || 0,
         peso: parseFloat(p.pesoNetoKg || 0),
         pesoBascula: parseFloat(p.pesoBasculaKg || 0),
-        fecha: p.fechaProduccion ? String(p.fechaProduccion).split("T")[0] : "",
+        fecha: getProduccionEffectiveDate(p) || "",
         estado: sc.label,
         enCuartoFrio: p.enCuartoFrio ? "Sí" : "No",
         cola: p.isCola ? "Sí" : "",
@@ -2531,10 +2601,12 @@ export function ProduccionEmpaqueView() {
                                     ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
                                     : "—";
                                   const hasDetalles =
-                                    p.detalles && p.detalles.length > 1;
+                                    !p._isVirtualDetail &&
+                                    p.detalles &&
+                                    p.detalles.length > 1;
                                   const isExpanded = expandedRows.has(p.id);
                                   return (
-                                    <React.Fragment key={p.id}>
+                                    <React.Fragment key={p._virtualKey || p.id}>
                                       <tr
                                         className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasDetalles ? "cursor-pointer" : ""}`}
                                         onClick={
@@ -2562,7 +2634,7 @@ export function ProduccionEmpaqueView() {
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           <div className='flex items-center gap-1.5'>
                                             <span>{p.numeroPallet || "—"}</span>
-                                            {p.isCola && (
+                                            {p.isCola && !p._isVirtualDetail && (
                                               <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
                                                 <AlertTriangle className='w-3 h-3' />
                                                 Cola
@@ -2576,6 +2648,11 @@ export function ProduccionEmpaqueView() {
                                             {hasDetalles && (
                                               <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
                                                 {p.detalles.length} entradas
+                                              </span>
+                                            )}
+                                            {p._isVirtualDetail && (
+                                              <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
+                                                {p._totalEntradas} entradas
                                               </span>
                                             )}
                                           </div>
@@ -2595,12 +2672,13 @@ export function ProduccionEmpaqueView() {
                                           {p.loteProductoTerminado || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
-                                          {(() => {
+                                          {p._isVirtualDetail ? (
+                                            p.totalCajas
+                                          ) : (() => {
                                             const cajasObjetivo = p.isCola
                                               ? resolveColaTargetBoxes(p)
                                               : parseInt(p.cajasObjetivo, 10) ||
                                                 0;
-
                                             return (
                                               <>
                                                 {p.totalCajas}
@@ -2674,51 +2752,33 @@ export function ProduccionEmpaqueView() {
                                               <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1'>
                                                 Detalle de entradas
                                               </p>
-                                              <div className='grid grid-cols-[auto_1fr_1fr_auto_auto] gap-x-4 gap-y-1 text-xs'>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                                  #
-                                                </span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                                  Proceso
-                                                </span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
-                                                  Productor / Lote
-                                                </span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
-                                                  Cajas
-                                                </span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
-                                                  Peso (kg)
-                                                </span>
+                                              <div className='grid grid-cols-[auto_1fr_1fr_auto_auto_auto] gap-x-4 gap-y-1 text-xs'>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>#</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Proceso</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Productor / Lote</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Cajas</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Peso (kg)</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Fecha</span>
                                                 {p.detalles.map((d) => (
                                                   <React.Fragment key={d.id}>
-                                                    <span className='text-gray-600 dark:text-gray-400'>
-                                                      {d.numeroEntrada}
-                                                    </span>
-                                                    <span className='font-mono text-blue-600 dark:text-blue-400'>
-                                                      {d.proceso
-                                                        ?.folioProceso || "—"}
-                                                    </span>
+                                                    <span className='text-gray-600 dark:text-gray-400'>{d.numeroEntrada}</span>
+                                                    <span className='font-mono text-blue-600 dark:text-blue-400'>{d.proceso?.folioProceso || "—"}</span>
                                                     <span className='text-gray-700 dark:text-gray-300'>
                                                       {d.proceso?.productor
                                                         ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
                                                         : "—"}
-                                                      {d.proceso?.lote
-                                                        ?.nombre &&
-                                                        ` · ${d.proceso.lote.nombre}`}
+                                                      {d.proceso?.lote?.nombre && ` · ${d.proceso.lote.nombre}`}
                                                     </span>
-                                                    <span className='text-right font-medium text-gray-900 dark:text-white'>
-                                                      {d.totalCajas}
-                                                    </span>
+                                                    <span className='text-right font-medium text-gray-900 dark:text-white'>{d.totalCajas}</span>
                                                     <span className='text-right text-gray-700 dark:text-gray-300'>
-                                                      {parseFloat(
-                                                        d.pesoNetoKg || 0,
-                                                      ).toLocaleString(
-                                                        "es-MX",
-                                                        {
-                                                          minimumFractionDigits: 1,
-                                                        },
-                                                      )}
+                                                      {parseFloat(d.pesoNetoKg || 0).toLocaleString("es-MX", { minimumFractionDigits: 1 })}
+                                                    </span>
+                                                    <span className='text-gray-600 dark:text-gray-400'>
+                                                      {d.fechaProduccion
+                                                        ? String(d.fechaProduccion).split("T")[0]
+                                                        : d.createdAt
+                                                          ? String(d.createdAt).split("T")[0]
+                                                          : "—"}
                                                     </span>
                                                   </React.Fragment>
                                                 ))}
@@ -2950,10 +3010,14 @@ export function ProduccionEmpaqueView() {
                         p.proceso?.lote?.nombre ||
                         p.proceso?.lote?.numeroLote ||
                         "";
+                      const hasCFDetalles = Array.isArray(p.detalles) && p.detalles.length > 1;
+                      const isCFExpanded = expandedCFRows.has(p.id);
                       return (
+                        <React.Fragment key={p.id}>
                         <tr
                           key={p.id}
-                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasCFDetalles ? "cursor-pointer" : ""}`}
+                          onClick={hasCFDetalles ? () => toggleCFRowExpand(p.id) : undefined}
                         >
                           <td className='px-3 py-2.5'>
                             <input
@@ -2976,6 +3040,12 @@ export function ProduccionEmpaqueView() {
                               {p.isMixto && (
                                 <span className='inline-flex items-center px-1 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-[10px] font-medium'>
                                   Mixto
+                                </span>
+                              )}
+                              {hasCFDetalles && (
+                                <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-[10px] font-medium'>
+                                  <ChevronDown className={`w-2.5 h-2.5 transition-transform ${isCFExpanded ? "rotate-180" : ""}`} />
+                                  {p.detalles.length} registros
                                 </span>
                               )}
                             </div>
@@ -3019,9 +3089,7 @@ export function ProduccionEmpaqueView() {
                               : "—"}
                           </td>
                           <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {p.fechaProduccion
-                              ? String(p.fechaProduccion).split("T")[0]
-                              : "—"}
+                            {getProduccionEffectiveDate(p) || "—"}
                           </td>
                           <td className='px-3 py-2.5 text-center'>
                             <button
@@ -3082,6 +3150,70 @@ export function ProduccionEmpaqueView() {
                             </div>
                           </td>
                         </tr>
+
+                          {hasCFDetalles && isCFExpanded && (
+                            <tr>
+                              <td
+                                colSpan={15}
+                                className='px-8 py-3 bg-cyan-50/50 dark:bg-cyan-900/10 border-b border-cyan-100 dark:border-cyan-800'
+                              >
+                                <div className='space-y-2'>
+                                  <p className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide'>
+                                    Registros del pallet
+                                  </p>
+                                  <div className='grid grid-cols-[auto_1fr_1fr_auto_1fr_1fr_auto] gap-x-6 gap-y-1 text-xs'>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Fecha</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Productor</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Variedad</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Calibre</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Presentación</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Marca</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Cajas</span>
+                                    {p.detalles.map((d, idx) => {
+                                      const dFecha = d.fechaProduccion
+                                        ? String(d.fechaProduccion).split("T")[0]
+                                        : d.createdAt
+                                          ? String(d.createdAt).split("T")[0]
+                                          : "—";
+                                      const dProductor = d.proceso?.productor
+                                        ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
+                                        : productor || "—";
+                                      const dVariedad =
+                                        d.proceso?.etapa?.variedad?.nombre ||
+                                        d.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+                                        variedad || "—";
+                                      const dCajasRaw =
+                                        d.totalCajas ??
+                                        d.total_cajas ??
+                                        d.cajas ??
+                                        d.cantidadCajas ??
+                                        d.cantidad_cajas;
+                                      const dCajas =
+                                        dCajasRaw !== undefined && dCajasRaw !== null
+                                          ? Number(dCajasRaw).toLocaleString("es-MX")
+                                          : "—";
+                                      const dPresentacion = d.tipoEmpaque || d.presentacion || p.tipoEmpaque || "—";
+                                      const dMarca = d.marca || d.recipe?.marca || p.marca || "—";
+                                      const dCalibre = d.calibre || p.calibre || "—";
+                                      return (
+                                        <React.Fragment key={d.id ?? idx}>
+                                          <span className='text-gray-600 dark:text-gray-400'>{dFecha}</span>
+                                          <span className='text-gray-700 dark:text-gray-300'>{dProductor}</span>
+                                          <span className='text-gray-700 dark:text-gray-300'>{dVariedad}</span>
+                                          <span className='text-gray-700 dark:text-gray-300'>{dCalibre}</span>
+                                          <span className='text-gray-700 dark:text-gray-300'>{dPresentacion}</span>
+                                          <span className='text-gray-700 dark:text-gray-300'>{dMarca}</span>
+                                          <span className='text-right font-medium text-gray-900 dark:text-white'>{dCajas}</span>
+                                        </React.Fragment>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+
+                        </React.Fragment>
                       );
                     })}
                   </tbody>

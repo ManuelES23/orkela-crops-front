@@ -299,7 +299,6 @@ export const generateCierreEmpaqueReport = async ({
     "fecha",
     "createdAt",
   ]);
-  const produccionRango = filterByRange(produccionesData, ["fechaProduccion"]);
   const embarquesRango = filterByRange(embarquesData, [
     "fechaEmbarque",
     "fecha",
@@ -404,15 +403,48 @@ export const generateCierreEmpaqueReport = async ({
     return colaFlag || colaPorIncompleto;
   };
 
-  const totalProdKg = produccionRango.reduce(
-    (a, p) => a + toNum(p.pesoNetoKg),
+  // Para producción, usar fecha por entrada (detalle) cuando exista.
+  // Esto evita que una cola iniciada ayer pero completada hoy mande las cajas de hoy al día de ayer.
+  const produccionEntradasRango = (produccionesData || []).flatMap((p) => {
+    const isCola = isProduccionCola(p);
+    const detalles = Array.isArray(p.detalles) ? p.detalles : [];
+
+    if (detalles.length > 0) {
+      const enRango = detalles.filter((d) =>
+        inRange(d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha, from, to),
+      );
+
+      return enRango.map((d, i) => ({
+        cajas: toInt(d.cajasAportadas ?? d.totalCajas ?? d.cajas ?? 0),
+        kg: toNum(d.pesoNetoKg ?? 0),
+        isCola,
+        isOnePallet: !isCola && i === 0,
+      }));
+    }
+
+    if (!inRange(p?.fechaProduccion ?? p?.fecha, from, to)) {
+      return [];
+    }
+
+    return [
+      {
+        cajas: toInt(p.totalCajas),
+        kg: toNum(p.pesoNetoKg),
+        isCola,
+        isOnePallet: !isCola,
+      },
+    ];
+  });
+
+  const totalProdKg = produccionEntradasRango.reduce(
+    (a, r) => a + toNum(r.kg),
     0,
   );
-  const totalProdCajas = produccionRango
-    .filter((p) => !isProduccionCola(p))
-    .reduce((a, p) => a + toInt(p.totalCajas), 0);
-  const totalProdPallets = produccionRango.filter(
-    (p) => !isProduccionCola(p),
+  const totalProdCajas = produccionEntradasRango
+    .filter((r) => !r.isCola)
+    .reduce((a, r) => a + toInt(r.cajas), 0);
+  const totalProdPallets = produccionEntradasRango.filter(
+    (r) => !r.isCola && r.isOnePallet,
   ).length;
 
   const totalEmbPallets = embarquesRango.reduce(
@@ -769,13 +801,19 @@ export const generateCierreEmpaqueReport = async ({
         "—";
       const enCuartoFrio = !!p.enCuartoFrio;
       const isCola = isProduccionCola(p);
-      const fecha = (p.fechaProduccion || p.fecha || "").split("T")[0] || "—";
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
       if (detalles.length > 0) {
-        return detalles.map((d, i) => ({
-          fecha,
+        const detallesEnRango = detalles.filter((d) =>
+          inRange(d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha, from, to),
+        );
+
+        return detallesEnRango.map((d, i) => ({
+          fecha:
+            (d.fechaProduccion || p.fechaProduccion || p.fecha || "").split(
+              "T",
+            )[0] || "—",
           presentacion,
           marca,
           calibre,
@@ -791,7 +829,7 @@ export const generateCierreEmpaqueReport = async ({
 
       return [
         {
-          fecha,
+          fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
           presentacion,
           marca,
           calibre,
@@ -803,7 +841,7 @@ export const generateCierreEmpaqueReport = async ({
           isCola,
           isOnePallet: !isCola,
         },
-      ];
+      ].filter((r) => inRange(r.fecha, from, to));
     });
 
   const groupProduccion = (rows) =>
@@ -836,7 +874,7 @@ export const generateCierreEmpaqueReport = async ({
       .filter((r) => r.cajas > 0 || r.colas > 0)
       .sort((a, b) => b.cajas - a.cajas || b.colas - a.colas);
 
-  const produccionDetalle = buildProduccionDetalle(produccionRango);
+  const produccionDetalle = buildProduccionDetalle(produccionesData || []);
   const produccionRows = groupProduccion(produccionDetalle);
   // Cuarto frío muestra TODO el stock actual (sin filtro de fecha)
   const cuartoFrioDetalle = buildProduccionDetalle(

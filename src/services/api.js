@@ -91,15 +91,18 @@ export const fetchAPI = async (endpoint, options = {}) => {
         console.warn(`[API] 401 en ${endpoint}:`, data.message);
       }
 
-      // 401 = sesión inválida/expirada: limpiar storage y forzar login.
-      removeAuthToken();
-      sessionStorage.clear();
+      // Evitar logout agresivo por 401 de endpoints de negocio.
+      // Solo cerrar sesión automáticamente cuando falla la validación central de usuario.
+      if (endpoint.includes("/auth/user")) {
+        removeAuthToken();
+        sessionStorage.clear();
 
-      if (
-        typeof window !== "undefined" &&
-        !window.location.pathname.includes("/login")
-      ) {
-        window.location.assign("/login");
+        if (
+          typeof window !== "undefined" &&
+          !window.location.pathname.includes("/login")
+        ) {
+          window.location.assign("/login");
+        }
       }
 
       throw new Error(
