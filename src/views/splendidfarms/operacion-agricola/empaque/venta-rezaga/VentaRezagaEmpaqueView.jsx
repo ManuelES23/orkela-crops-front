@@ -39,6 +39,14 @@ const statusConfig = {
   },
 };
 
+const getTodayLocalISO = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
 const VentaRezagaFormModal = ({
   isOpen,
   onClose,
@@ -49,7 +57,7 @@ const VentaRezagaFormModal = ({
   const [formData, setFormData] = useState({
     entityId: "",
     comprador: "",
-    fechaVenta: new Date().toISOString().split("T")[0],
+    fechaVenta: getTodayLocalISO(),
     totalPesoKg: "",
     precioKg: "",
     montoTotal: "",
@@ -84,7 +92,7 @@ const VentaRezagaFormModal = ({
       setFormData({
         entityId: entidades[0]?.id || "",
         comprador: "",
-        fechaVenta: new Date().toISOString().split("T")[0],
+        fechaVenta: getTodayLocalISO(),
         totalPesoKg: "",
         precioKg: "",
         montoTotal: "",

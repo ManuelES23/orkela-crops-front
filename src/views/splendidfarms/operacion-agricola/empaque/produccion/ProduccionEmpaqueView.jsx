@@ -61,6 +61,14 @@ const statusConfig = {
   },
 };
 
+const getTodayLocalISO = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
 const getProcesoVariedad = (p) =>
   p?.etapa?.variedad?.nombre ||
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
@@ -147,7 +155,7 @@ const ProduccionFormModal = ({
     procesoId: "",
     entityId: "",
     recipeId: "",
-    fechaProduccion: new Date().toISOString().split("T")[0],
+    fechaProduccion: getTodayLocalISO(),
     turno: "",
     lineaEmpaque: "",
     numeroPallet: "",
@@ -233,7 +241,7 @@ const ProduccionFormModal = ({
         procesoId: "",
         entityId: "",
         recipeId: "",
-        fechaProduccion: new Date().toISOString().split("T")[0],
+        fechaProduccion: getTodayLocalISO(),
         turno: "",
         lineaEmpaque: "",
         numeroPallet: "",
@@ -2252,7 +2260,7 @@ export function ProduccionEmpaqueView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cuarto_frio_${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `cuarto_frio_${getTodayLocalISO()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

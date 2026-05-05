@@ -65,6 +65,14 @@ const subtipoRezagaConfig = {
   },
 };
 
+const getTodayLocalISO = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
 const statusConfig = {
   pendiente: {
     label: "Pendiente",
@@ -725,10 +733,10 @@ export function RezagaEmpaqueView() {
     async (data) => {
       setSaving(true);
       try {
-        await createRezaga({
-          ...data,
-          fecha: fechaSeleccionada || new Date().toISOString().split("T")[0],
-        });
+            await createRezaga({
+              ...data,
+              fecha: fechaSeleccionada || getTodayLocalISO(),
+            });
         alert.success("Rezaga registrada");
         fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
@@ -785,7 +793,7 @@ export function RezagaEmpaqueView() {
       try {
         await createRezaga({
           ...data,
-          fecha: new Date().toISOString().split("T")[0],
+          fecha: getTodayLocalISO(),
         });
         alert.success("Rezaga registrada");
         setPendientesLocal((prev) =>
