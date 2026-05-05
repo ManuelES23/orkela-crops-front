@@ -85,7 +85,9 @@ const getProduccionEffectiveDate = (p) => {
   if (detailDates.length === 0) return baseDate;
 
   if (p?.isCola || detailDates.length > 1) {
-    return [...detailDates].sort((a, b) => a.localeCompare(b)).at(-1) || baseDate;
+    return (
+      [...detailDates].sort((a, b) => a.localeCompare(b)).at(-1) || baseDate
+    );
   }
 
   return baseDate || detailDates[0];
@@ -98,7 +100,8 @@ const getProduccionDateRange = (p) => {
     .map((d) => toIsoDay(d?.fechaProduccion || d?.createdAt))
     .filter(Boolean);
 
-  if (detailDates.length === 0) return { startDate: baseDate, endDate: baseDate };
+  if (detailDates.length === 0)
+    return { startDate: baseDate, endDate: baseDate };
 
   const sortedDates = [...detailDates].sort((a, b) => a.localeCompare(b));
   return {
@@ -2634,12 +2637,13 @@ export function ProduccionEmpaqueView() {
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           <div className='flex items-center gap-1.5'>
                                             <span>{p.numeroPallet || "—"}</span>
-                                            {p.isCola && !p._isVirtualDetail && (
-                                              <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                                <AlertTriangle className='w-3 h-3' />
-                                                Cola
-                                              </span>
-                                            )}
+                                            {p.isCola &&
+                                              !p._isVirtualDetail && (
+                                                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                                  <AlertTriangle className='w-3 h-3' />
+                                                  Cola
+                                                </span>
+                                              )}
                                             {p.isMixto && (
                                               <span className='inline-flex items-center px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs font-medium'>
                                                 Mixto
@@ -2672,24 +2676,26 @@ export function ProduccionEmpaqueView() {
                                           {p.loteProductoTerminado || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
-                                          {p._isVirtualDetail ? (
-                                            p.totalCajas
-                                          ) : (() => {
-                                            const cajasObjetivo = p.isCola
-                                              ? resolveColaTargetBoxes(p)
-                                              : parseInt(p.cajasObjetivo, 10) ||
-                                                0;
-                                            return (
-                                              <>
-                                                {p.totalCajas}
-                                                {cajasObjetivo > 0 && (
-                                                  <span className='text-xs text-gray-400 ml-1'>
-                                                    / {cajasObjetivo}
-                                                  </span>
-                                                )}
-                                              </>
-                                            );
-                                          })()}
+                                          {p._isVirtualDetail
+                                            ? p.totalCajas
+                                            : (() => {
+                                                const cajasObjetivo = p.isCola
+                                                  ? resolveColaTargetBoxes(p)
+                                                  : parseInt(
+                                                      p.cajasObjetivo,
+                                                      10,
+                                                    ) || 0;
+                                                return (
+                                                  <>
+                                                    {p.totalCajas}
+                                                    {cajasObjetivo > 0 && (
+                                                      <span className='text-xs text-gray-400 ml-1'>
+                                                        / {cajasObjetivo}
+                                                      </span>
+                                                    )}
+                                                  </>
+                                                );
+                                              })()}
                                         </td>
                                         <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
                                           {parseFloat(
@@ -2753,31 +2759,63 @@ export function ProduccionEmpaqueView() {
                                                 Detalle de entradas
                                               </p>
                                               <div className='grid grid-cols-[auto_1fr_1fr_auto_auto_auto] gap-x-4 gap-y-1 text-xs'>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>#</span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Proceso</span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Productor / Lote</span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Cajas</span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Peso (kg)</span>
-                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>Fecha</span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  #
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Proceso
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Productor / Lote
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                                  Cajas
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                                  Peso (kg)
+                                                </span>
+                                                <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Fecha
+                                                </span>
                                                 {p.detalles.map((d) => (
                                                   <React.Fragment key={d.id}>
-                                                    <span className='text-gray-600 dark:text-gray-400'>{d.numeroEntrada}</span>
-                                                    <span className='font-mono text-blue-600 dark:text-blue-400'>{d.proceso?.folioProceso || "—"}</span>
+                                                    <span className='text-gray-600 dark:text-gray-400'>
+                                                      {d.numeroEntrada}
+                                                    </span>
+                                                    <span className='font-mono text-blue-600 dark:text-blue-400'>
+                                                      {d.proceso
+                                                        ?.folioProceso || "—"}
+                                                    </span>
                                                     <span className='text-gray-700 dark:text-gray-300'>
                                                       {d.proceso?.productor
                                                         ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
                                                         : "—"}
-                                                      {d.proceso?.lote?.nombre && ` · ${d.proceso.lote.nombre}`}
+                                                      {d.proceso?.lote
+                                                        ?.nombre &&
+                                                        ` · ${d.proceso.lote.nombre}`}
                                                     </span>
-                                                    <span className='text-right font-medium text-gray-900 dark:text-white'>{d.totalCajas}</span>
+                                                    <span className='text-right font-medium text-gray-900 dark:text-white'>
+                                                      {d.totalCajas}
+                                                    </span>
                                                     <span className='text-right text-gray-700 dark:text-gray-300'>
-                                                      {parseFloat(d.pesoNetoKg || 0).toLocaleString("es-MX", { minimumFractionDigits: 1 })}
+                                                      {parseFloat(
+                                                        d.pesoNetoKg || 0,
+                                                      ).toLocaleString(
+                                                        "es-MX",
+                                                        {
+                                                          minimumFractionDigits: 1,
+                                                        },
+                                                      )}
                                                     </span>
                                                     <span className='text-gray-600 dark:text-gray-400'>
                                                       {d.fechaProduccion
-                                                        ? String(d.fechaProduccion).split("T")[0]
+                                                        ? String(
+                                                            d.fechaProduccion,
+                                                          ).split("T")[0]
                                                         : d.createdAt
-                                                          ? String(d.createdAt).split("T")[0]
+                                                          ? String(
+                                                              d.createdAt,
+                                                            ).split("T")[0]
                                                           : "—"}
                                                     </span>
                                                   </React.Fragment>
@@ -3010,146 +3048,154 @@ export function ProduccionEmpaqueView() {
                         p.proceso?.lote?.nombre ||
                         p.proceso?.lote?.numeroLote ||
                         "";
-                      const hasCFDetalles = Array.isArray(p.detalles) && p.detalles.length > 1;
+                      const hasCFDetalles =
+                        Array.isArray(p.detalles) && p.detalles.length > 1;
                       const isCFExpanded = expandedCFRows.has(p.id);
                       return (
                         <React.Fragment key={p.id}>
-                        <tr
-                          key={p.id}
-                          className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasCFDetalles ? "cursor-pointer" : ""}`}
-                          onClick={hasCFDetalles ? () => toggleCFRowExpand(p.id) : undefined}
-                        >
-                          <td className='px-3 py-2.5'>
-                            <input
-                              type='checkbox'
-                              checked={selectedPallets.includes(p.id)}
-                              onChange={() => togglePalletSelection(p.id)}
-                              className='rounded border-gray-300 text-cyan-600 focus:ring-cyan-500'
-                            />
-                          </td>
-                          <td className='px-3 py-2.5'>
-                            <div className='flex items-center gap-1.5'>
-                              <span className='font-mono font-bold text-cyan-700 dark:text-cyan-400'>
-                                {p.numeroPallet || "—"}
-                              </span>
-                              {p.isCola && (
-                                <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-[10px] font-medium'>
-                                  <AlertTriangle className='w-2.5 h-2.5' /> Cola
+                          <tr
+                            key={p.id}
+                            className={`hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors ${hasCFDetalles ? "cursor-pointer" : ""}`}
+                            onClick={
+                              hasCFDetalles
+                                ? () => toggleCFRowExpand(p.id)
+                                : undefined
+                            }
+                          >
+                            <td className='px-3 py-2.5'>
+                              <input
+                                type='checkbox'
+                                checked={selectedPallets.includes(p.id)}
+                                onChange={() => togglePalletSelection(p.id)}
+                                className='rounded border-gray-300 text-cyan-600 focus:ring-cyan-500'
+                              />
+                            </td>
+                            <td className='px-3 py-2.5'>
+                              <div className='flex items-center gap-1.5'>
+                                <span className='font-mono font-bold text-cyan-700 dark:text-cyan-400'>
+                                  {p.numeroPallet || "—"}
                                 </span>
+                                {p.isCola && (
+                                  <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-[10px] font-medium'>
+                                    <AlertTriangle className='w-2.5 h-2.5' />{" "}
+                                    Cola
+                                  </span>
+                                )}
+                                {p.isMixto && (
+                                  <span className='inline-flex items-center px-1 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-[10px] font-medium'>
+                                    Mixto
+                                  </span>
+                                )}
+                                {hasCFDetalles && (
+                                  <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-[10px] font-medium'>
+                                    <ChevronDown
+                                      className={`w-2.5 h-2.5 transition-transform ${isCFExpanded ? "rotate-180" : ""}`}
+                                    />
+                                    {p.detalles.length} registros
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className='px-3 py-2.5 font-mono text-xs text-blue-600 dark:text-blue-400'>
+                              {folio}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {productor || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {variedad || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {lote || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {p.tipoEmpaque || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {p.loteProductoTerminado || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {p.calibre || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
+                              {p.totalCajas}
+                            </td>
+                            <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                              {parseFloat(p.pesoNetoKg || 0).toLocaleString(
+                                "es-MX",
+                                { minimumFractionDigits: 1 },
                               )}
-                              {p.isMixto && (
-                                <span className='inline-flex items-center px-1 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-[10px] font-medium'>
-                                  Mixto
-                                </span>
-                              )}
-                              {hasCFDetalles && (
-                                <span className='inline-flex items-center gap-0.5 px-1 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-[10px] font-medium'>
-                                  <ChevronDown className={`w-2.5 h-2.5 transition-transform ${isCFExpanded ? "rotate-180" : ""}`} />
-                                  {p.detalles.length} registros
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-3 py-2.5 font-mono text-xs text-blue-600 dark:text-blue-400'>
-                            {folio}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {productor || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {variedad || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {lote || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {p.tipoEmpaque || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {p.loteProductoTerminado || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {p.calibre || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
-                            {p.totalCajas}
-                          </td>
-                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
-                            {parseFloat(p.pesoNetoKg || 0).toLocaleString(
-                              "es-MX",
-                              { minimumFractionDigits: 1 },
-                            )}
-                          </td>
-                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
-                            {p.pesoBasculaKg
-                              ? parseFloat(p.pesoBasculaKg).toLocaleString(
-                                  "es-MX",
-                                  { minimumFractionDigits: 1 },
-                                )
-                              : "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                            {getProduccionEffectiveDate(p) || "—"}
-                          </td>
-                          <td className='px-3 py-2.5 text-center'>
-                            <button
-                              onClick={() => handleToggleCF(p)}
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-                                p.enCuartoFrio
-                                  ? "bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-300 dark:hover:bg-cyan-900/50"
-                                  : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-gray-600"
-                              }`}
-                              title={
-                                p.enCuartoFrio
-                                  ? "Retirar de cuarto frío"
-                                  : "Ingresar a cuarto frío"
-                              }
-                            >
-                              {p.enCuartoFrio ? (
-                                <>
-                                  <Snowflake className='w-3.5 h-3.5' /> Sí
-                                </>
-                              ) : (
-                                <>
-                                  <ToggleLeft className='w-3.5 h-3.5' /> No
-                                </>
-                              )}
-                            </button>
-                          </td>
-                          <td className='px-3 py-2.5 text-right'>
-                            <div className='flex items-center justify-end gap-1'>
-                              {p.isCola && (
-                                <button
-                                  onClick={() => handleOpenCompletarCola(p)}
-                                  className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
-                                  title='Completar cola'
-                                >
-                                  <ListPlus className='w-4 h-4' />
-                                </button>
-                              )}
-                              {p.enCuartoFrio && (
-                                <button
-                                  onClick={() => handleOpenPesoBascula(p)}
-                                  className='p-1.5 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400'
-                                  title={
-                                    p.pesoBasculaKg
-                                      ? "Editar peso bascula"
-                                      : "Agregar peso bascula"
-                                  }
-                                >
-                                  <Weight className='w-4 h-4' />
-                                </button>
-                              )}
+                            </td>
+                            <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                              {p.pesoBasculaKg
+                                ? parseFloat(p.pesoBasculaKg).toLocaleString(
+                                    "es-MX",
+                                    { minimumFractionDigits: 1 },
+                                  )
+                                : "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {getProduccionEffectiveDate(p) || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-center'>
                               <button
-                                onClick={() => setPrintingPallet(p)}
-                                className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
-                                title='Imprimir QR'
+                                onClick={() => handleToggleCF(p)}
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                                  p.enCuartoFrio
+                                    ? "bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-300 dark:hover:bg-cyan-900/50"
+                                    : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-gray-600"
+                                }`}
+                                title={
+                                  p.enCuartoFrio
+                                    ? "Retirar de cuarto frío"
+                                    : "Ingresar a cuarto frío"
+                                }
                               >
-                                <Printer className='w-4 h-4' />
+                                {p.enCuartoFrio ? (
+                                  <>
+                                    <Snowflake className='w-3.5 h-3.5' /> Sí
+                                  </>
+                                ) : (
+                                  <>
+                                    <ToggleLeft className='w-3.5 h-3.5' /> No
+                                  </>
+                                )}
                               </button>
-                            </div>
-                          </td>
-                        </tr>
+                            </td>
+                            <td className='px-3 py-2.5 text-right'>
+                              <div className='flex items-center justify-end gap-1'>
+                                {p.isCola && (
+                                  <button
+                                    onClick={() => handleOpenCompletarCola(p)}
+                                    className='p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-lg text-amber-600 dark:text-amber-400'
+                                    title='Completar cola'
+                                  >
+                                    <ListPlus className='w-4 h-4' />
+                                  </button>
+                                )}
+                                {p.enCuartoFrio && (
+                                  <button
+                                    onClick={() => handleOpenPesoBascula(p)}
+                                    className='p-1.5 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400'
+                                    title={
+                                      p.pesoBasculaKg
+                                        ? "Editar peso bascula"
+                                        : "Agregar peso bascula"
+                                    }
+                                  >
+                                    <Weight className='w-4 h-4' />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setPrintingPallet(p)}
+                                  className='p-1.5 hover:bg-cyan-100 dark:hover:bg-cyan-900/30 rounded-lg text-cyan-600 dark:text-cyan-400'
+                                  title='Imprimir QR'
+                                >
+                                  <Printer className='w-4 h-4' />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
 
                           {hasCFDetalles && isCFExpanded && (
                             <tr>
@@ -3162,16 +3208,32 @@ export function ProduccionEmpaqueView() {
                                     Registros del pallet
                                   </p>
                                   <div className='grid grid-cols-[auto_1fr_1fr_auto_1fr_1fr_auto] gap-x-6 gap-y-1 text-xs'>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Fecha</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Productor</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Variedad</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Calibre</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Presentación</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>Marca</span>
-                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>Cajas</span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Fecha
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Productor
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Variedad
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Calibre
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Presentación
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400'>
+                                      Marca
+                                    </span>
+                                    <span className='font-semibold text-gray-500 dark:text-gray-400 text-right'>
+                                      Cajas
+                                    </span>
                                     {p.detalles.map((d, idx) => {
                                       const dFecha = d.fechaProduccion
-                                        ? String(d.fechaProduccion).split("T")[0]
+                                        ? String(d.fechaProduccion).split(
+                                            "T",
+                                          )[0]
                                         : d.createdAt
                                           ? String(d.createdAt).split("T")[0]
                                           : "—";
@@ -3180,8 +3242,10 @@ export function ProduccionEmpaqueView() {
                                         : productor || "—";
                                       const dVariedad =
                                         d.proceso?.etapa?.variedad?.nombre ||
-                                        d.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-                                        variedad || "—";
+                                        d.proceso?.recepcion?.salidaCampo
+                                          ?.variedad?.nombre ||
+                                        variedad ||
+                                        "—";
                                       const dCajasRaw =
                                         d.totalCajas ??
                                         d.total_cajas ??
@@ -3189,21 +3253,47 @@ export function ProduccionEmpaqueView() {
                                         d.cantidadCajas ??
                                         d.cantidad_cajas;
                                       const dCajas =
-                                        dCajasRaw !== undefined && dCajasRaw !== null
-                                          ? Number(dCajasRaw).toLocaleString("es-MX")
+                                        dCajasRaw !== undefined &&
+                                        dCajasRaw !== null
+                                          ? Number(dCajasRaw).toLocaleString(
+                                              "es-MX",
+                                            )
                                           : "—";
-                                      const dPresentacion = d.tipoEmpaque || d.presentacion || p.tipoEmpaque || "—";
-                                      const dMarca = d.marca || d.recipe?.marca || p.marca || "—";
-                                      const dCalibre = d.calibre || p.calibre || "—";
+                                      const dPresentacion =
+                                        d.tipoEmpaque ||
+                                        d.presentacion ||
+                                        p.tipoEmpaque ||
+                                        "—";
+                                      const dMarca =
+                                        d.marca ||
+                                        d.recipe?.marca ||
+                                        p.marca ||
+                                        "—";
+                                      const dCalibre =
+                                        d.calibre || p.calibre || "—";
                                       return (
                                         <React.Fragment key={d.id ?? idx}>
-                                          <span className='text-gray-600 dark:text-gray-400'>{dFecha}</span>
-                                          <span className='text-gray-700 dark:text-gray-300'>{dProductor}</span>
-                                          <span className='text-gray-700 dark:text-gray-300'>{dVariedad}</span>
-                                          <span className='text-gray-700 dark:text-gray-300'>{dCalibre}</span>
-                                          <span className='text-gray-700 dark:text-gray-300'>{dPresentacion}</span>
-                                          <span className='text-gray-700 dark:text-gray-300'>{dMarca}</span>
-                                          <span className='text-right font-medium text-gray-900 dark:text-white'>{dCajas}</span>
+                                          <span className='text-gray-600 dark:text-gray-400'>
+                                            {dFecha}
+                                          </span>
+                                          <span className='text-gray-700 dark:text-gray-300'>
+                                            {dProductor}
+                                          </span>
+                                          <span className='text-gray-700 dark:text-gray-300'>
+                                            {dVariedad}
+                                          </span>
+                                          <span className='text-gray-700 dark:text-gray-300'>
+                                            {dCalibre}
+                                          </span>
+                                          <span className='text-gray-700 dark:text-gray-300'>
+                                            {dPresentacion}
+                                          </span>
+                                          <span className='text-gray-700 dark:text-gray-300'>
+                                            {dMarca}
+                                          </span>
+                                          <span className='text-right font-medium text-gray-900 dark:text-white'>
+                                            {dCajas}
+                                          </span>
                                         </React.Fragment>
                                       );
                                     })}
@@ -3212,7 +3302,6 @@ export function ProduccionEmpaqueView() {
                               </td>
                             </tr>
                           )}
-
                         </React.Fragment>
                       );
                     })}

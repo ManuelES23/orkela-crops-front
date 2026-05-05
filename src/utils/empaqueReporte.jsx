@@ -806,7 +806,11 @@ export const generateCierreEmpaqueReport = async ({
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
       if (detalles.length > 0) {
         const detallesEnRango = detalles.filter((d) =>
-          inRange(d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha, from, to),
+          inRange(
+            d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha,
+            from,
+            to,
+          ),
         );
 
         return detallesEnRango.map((d, i) => ({

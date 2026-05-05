@@ -1128,10 +1128,7 @@ export const CierreEmpaquePDF = ({
             />
           </Section>
 
-          <Section
-            title='Lavado del Día (Histórico)'
-            color={COLORS.blue}
-          >
+          <Section title='Lavado del Día (Histórico)' color={COLORS.blue}>
             <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },
@@ -1217,10 +1214,7 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Producción agrupada */}
-          <Section
-            title='Producción'
-            color={COLORS.emerald}
-          >
+          <Section title='Producción' color={COLORS.emerald}>
             <Table
               columns={[
                 {
@@ -1269,10 +1263,7 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Cuarto Frío agrupado (mismo que producción, filtrado) */}
-          <Section
-            title='Cuarto Frío'
-            color={COLORS.blue}
-          >
+          <Section title='Cuarto Frío' color={COLORS.blue}>
             <Table
               columns={[
                 {
@@ -1321,10 +1312,7 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Embarques agrupados */}
-          <Section
-            title='Embarques y Manifiestos'
-            color={COLORS.blue}
-          >
+          <Section title='Embarques y Manifiestos' color={COLORS.blue}>
             <Table
               columns={[
                 { header: "Manifiesto", flex: 1.2, key: "manifiesto" },
@@ -1366,10 +1354,7 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Rezaga agrupada (sin folio, sin importes) */}
-          <Section
-            title='Rezaga generada'
-            color={COLORS.rose}
-          >
+          <Section title='Rezaga generada' color={COLORS.rose}>
             <Table
               columns={[
                 { header: "Productor", flex: 1.6, key: "productor" },
@@ -1433,7 +1418,6 @@ export const CierreEmpaquePDF = ({
               emptyMessage='Sin ventas de rezaga en el rango'
             />
           </Section>
-
         </View>
 
         <View style={styles.footer} fixed>
