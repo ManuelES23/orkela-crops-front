@@ -460,10 +460,13 @@ export const CierreEmpaquePDF = ({
     pipelineRows,
     pipelineKg,
     pipelineCounts,
+    pipelineStageInfo,
     totalLavadoKg,
     totalLavadoHistoricoKg,
     pendientesLavado,
     pendientesLavadoKg,
+    pendientesLavadoCajas,
+    pendientesLavadoTipoInfo,
     lavadoHistoricoRows,
     pisoRows,
     totalPisoPendienteFolios,
@@ -788,6 +791,25 @@ export const CierreEmpaquePDF = ({
                   >
                     {fmtNum(pendientesLavado)} folios
                   </Text>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      fontWeight: "bold",
+                      color: "#B45309",
+                      marginTop: 3,
+                    }}
+                  >
+                    {`${fmtNum(pendientesLavadoCajas ?? 0)} cajas`}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 5.5,
+                      color: "#92400E",
+                      marginTop: 1,
+                    }}
+                  >
+                    {pendientesLavadoTipoInfo || "Sin tipo"}
+                  </Text>
                 </View>
               </View>
 
@@ -886,6 +908,25 @@ export const CierreEmpaquePDF = ({
                     }}
                   >
                     {fmtNum(pipelineCounts?.lavado ?? 0)} folios
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      fontWeight: "bold",
+                      color: "#3B82F6",
+                      marginTop: 3,
+                    }}
+                  >
+                    {`${fmtNum(pipelineStageInfo?.lavado?.cajas ?? 0)} cajas`}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 5.5,
+                      color: "#1E40AF",
+                      marginTop: 1,
+                    }}
+                  >
+                    {pipelineStageInfo?.lavado?.tipoCargaLabel || "Sin tipo"}
                   </Text>
                 </View>
               </View>
@@ -986,6 +1027,25 @@ export const CierreEmpaquePDF = ({
                   >
                     {fmtNum(pipelineCounts?.enfriando ?? 0)} folios
                   </Text>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      fontWeight: "bold",
+                      color: "#0D9488",
+                      marginTop: 3,
+                    }}
+                  >
+                    {`${fmtNum(pipelineStageInfo?.enfriando?.cajas ?? 0)} cajas`}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 5.5,
+                      color: "#0F766E",
+                      marginTop: 1,
+                    }}
+                  >
+                    {pipelineStageInfo?.enfriando?.tipoCargaLabel || "Sin tipo"}
+                  </Text>
                 </View>
               </View>
 
@@ -1084,6 +1144,25 @@ export const CierreEmpaquePDF = ({
                     }}
                   >
                     {fmtNum(pipelineCounts?.listo_produccion ?? 0)} folios
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      fontWeight: "bold",
+                      color: "#059669",
+                      marginTop: 3,
+                    }}
+                  >
+                    {`${fmtNum(pipelineStageInfo?.listo_produccion?.cajas ?? 0)} cajas`}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 5.5,
+                      color: "#047857",
+                      marginTop: 1,
+                    }}
+                  >
+                    {pipelineStageInfo?.listo_produccion?.tipoCargaLabel || "Sin tipo"}
                   </Text>
                 </View>
               </View>

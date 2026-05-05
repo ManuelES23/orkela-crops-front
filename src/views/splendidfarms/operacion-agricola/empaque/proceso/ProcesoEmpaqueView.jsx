@@ -64,6 +64,30 @@ const getCajasEquivalentesKg = (item) => {
   return pesoDisponibleKg / pesoUnitarioKg;
 };
 
+const getPesoCalculadoKg = (item) => {
+  const cantidad = parseFloat(item?.cantidadDisponible ?? item?.cantidadEntrada ?? 0);
+  const pesoUnitarioKg = getPesoUnitarioKg(getTipoCargaReferencia(item));
+
+  if (
+    Number.isFinite(cantidad) &&
+    cantidad > 0 &&
+    Number.isFinite(pesoUnitarioKg) &&
+    pesoUnitarioKg > 0
+  ) {
+    return cantidad * pesoUnitarioKg;
+  }
+
+  const pesoDisponibleKg = parseFloat(
+    item?.pesoDisponibleKg ?? item?.pesoEntradaKg ?? 0,
+  );
+
+  if (Number.isFinite(pesoDisponibleKg) && pesoDisponibleKg > 0) {
+    return pesoDisponibleKg;
+  }
+
+  return null;
+};
+
 /* ───── Modal Cerrar Proceso ───── */
 const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
   const [cuartoFrio, setCuartoFrio] = useState("");
@@ -708,7 +732,7 @@ export function ProcesoEmpaqueView() {
                             })()}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
-                            {r.pesoDisponibleKg ? (
+                            {getPesoCalculadoKg(r) !== null ? (
                               <span
                                 className={
                                   r.modoKilos
@@ -716,9 +740,10 @@ export function ProcesoEmpaqueView() {
                                     : undefined
                                 }
                               >
-                                {parseFloat(r.pesoDisponibleKg).toLocaleString(
-                                  "es-MX",
-                                )}{" "}
+                                {getPesoCalculadoKg(r).toLocaleString("es-MX", {
+                                  minimumFractionDigits: 1,
+                                  maximumFractionDigits: 1,
+                                })}{" "}
                                 kg
                                 {r.modoKilos && (
                                   <span className='ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 align-middle'>
@@ -841,7 +866,7 @@ export function ProcesoEmpaqueView() {
                             })()}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
-                            {p.pesoDisponibleKg ? (
+                            {getPesoCalculadoKg(p) !== null ? (
                               <span
                                 className={
                                   p.modoKilos
@@ -849,9 +874,10 @@ export function ProcesoEmpaqueView() {
                                     : undefined
                                 }
                               >
-                                {parseFloat(p.pesoDisponibleKg).toLocaleString(
-                                  "es-MX",
-                                )}{" "}
+                                {getPesoCalculadoKg(p).toLocaleString("es-MX", {
+                                  minimumFractionDigits: 1,
+                                  maximumFractionDigits: 1,
+                                })}{" "}
                                 kg
                                 {p.modoKilos && (
                                   <span className='ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 align-middle'>

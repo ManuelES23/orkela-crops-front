@@ -336,6 +336,13 @@ export const generateCierreEmpaqueReport = async ({
     obj?.proceso?.tipoCarga?.nombre ||
     obj?.recepcion?.tipoCarga?.nombre ||
     "Sin tipo";
+  const getTipoCargaInfo = (obj) => {
+    const tc = obj?.tipoCarga || obj?.proceso?.tipoCarga || obj?.recepcion?.tipoCarga;
+    return {
+      nombre: tc?.nombre || "Sin tipo",
+      pesoKg: toNum(tc?.pesoEstimadoKg ?? tc?.peso_estimado_kg),
+    };
+  };
 
   const totalRecepKg = recepcionesRango.reduce(
     (a, r) => a + toNum(r.pesoRecibidoKg),
@@ -530,6 +537,12 @@ export const generateCierreEmpaqueReport = async ({
     ]),
   );
 
+  // En reporte de cierre, el estado "Listo producción" debe reflejar lo disponible en Piso
+  // proveniente de lavado/procesado (misma lógica operativa del módulo).
+  const pisoListoProduccion = (pisoData || []).filter(
+    (item) => item?.source === "lavado" || item?.source === "lavado_remainder",
+  );
+
   const pendienteLavadoKg = (item) => {
     const basculaDisponible = toNum(item?.pesoBasculaDisponibleKg);
     const estimadoDisponible = toNum(item?.pesoDisponibleKg);
@@ -544,11 +557,68 @@ export const generateCierreEmpaqueReport = async ({
     return estimadoDisponible;
   };
 
+  const fmtPesoCaja = (pesoKg) =>
+    Number(pesoKg || 0).toLocaleString("es-MX", {
+      minimumFractionDigits: Number.isInteger(Number(pesoKg || 0)) ? 0 : 1,
+      maximumFractionDigits: 1,
+    });
+
+  const buildPipelineStageInfo = (items, cantidadGetter) => {
+    const rows = Array.isArray(items) ? items : [];
+    const tipoMap = new Map();
+    let cajas = 0;
+
+    rows.forEach((item) => {
+      const cantidad = toInt(
+        cantidadGetter
+          ? cantidadGetter(item)
+          : item?.cantidadDisponible ?? item?.cantidadEntrada ?? item?.cantidadRecibida,
+      );
+      if (cantidad > 0) cajas += cantidad;
+
+      const { nombre, pesoKg } = getTipoCargaInfo(item);
+      const key = `${nombre}__${pesoKg}`;
+      if (!tipoMap.has(key)) tipoMap.set(key, { nombre, pesoKg });
+    });
+
+    const tipos = Array.from(tipoMap.values());
+    const tipoCargaLabel = (() => {
+      if (tipos.length === 0) return "Sin tipo";
+      const formatTipo = (t) =>
+        t.pesoKg > 0
+          ? `${t.nombre} (${fmtPesoCaja(t.pesoKg)} kg/caja)`
+          : t.nombre;
+      if (tipos.length === 1) return formatTipo(tipos[0]);
+      if (tipos.length === 2) return `${formatTipo(tipos[0])} · ${formatTipo(tipos[1])}`;
+      return `${formatTipo(tipos[0])} · ${formatTipo(tipos[1])} +${tipos.length - 2}`;
+    })();
+
+    return { cajas, tipoCargaLabel };
+  };
+
+  const pisoPesoCalculadoKg = (item) => {
+    const cantidad = toNum(item?.cantidadDisponible ?? item?.cantidadEntrada);
+    const pesoUnitario = toNum(
+      item?.tipoCarga?.pesoEstimadoKg ?? item?.tipoCarga?.peso_estimado_kg,
+    );
+    const porTipo = cantidad > 0 && pesoUnitario > 0 ? cantidad * pesoUnitario : 0;
+    if (porTipo > 0) return porTipo;
+    return toNum(item?.pesoDisponibleKg ?? item?.pesoEntradaKg);
+  };
+
   // Buckets visibles: lavando y hidrotermico se excluyen — se muestra lo ya lavado, en reposo y listo
   const pipelineBuckets = ["lavado", "enfriando", "listo_produccion"];
   const pipelineKg = pipelineBuckets.reduce((acc, k) => {
-    const arr = Array.isArray(pipelineFiltrado[k]) ? pipelineFiltrado[k] : [];
-    acc[k] = arr.reduce((a, p) => a + procesoKg(p), 0);
+    const arr =
+      k === "listo_produccion"
+        ? pisoListoProduccion
+        : Array.isArray(pipelineFiltrado[k])
+          ? pipelineFiltrado[k]
+          : [];
+    acc[k] = arr.reduce(
+      (a, p) => a + (k === "listo_produccion" ? pisoPesoCalculadoKg(p) : procesoKg(p)),
+      0,
+    );
     return acc;
   }, {});
   const pendientesLavadoKg = lavadoPendientes.reduce(
@@ -556,11 +626,34 @@ export const generateCierreEmpaqueReport = async ({
     0,
   );
   const pipelineCounts = pipelineBuckets.reduce((acc, k) => {
-    acc[k] = Array.isArray(pipelineFiltrado[k])
-      ? pipelineFiltrado[k].length
-      : 0;
+    const arr =
+      k === "listo_produccion"
+        ? pisoListoProduccion
+        : Array.isArray(pipelineFiltrado[k])
+          ? pipelineFiltrado[k]
+          : [];
+    acc[k] = arr.length;
     return acc;
   }, {});
+
+  const pendientesLavadoInfo = buildPipelineStageInfo(
+    lavadoPendientes,
+    (p) => p?.cantidadDisponible ?? p?.cantidadRecibida,
+  );
+  const pipelineStageInfo = {
+    lavado: buildPipelineStageInfo(
+      pipelineFiltrado.lavado,
+      (p) => p?.cantidadDisponible ?? p?.cantidadEntrada,
+    ),
+    enfriando: buildPipelineStageInfo(
+      pipelineFiltrado.enfriando,
+      (p) => p?.cantidadDisponible ?? p?.cantidadEntrada,
+    ),
+    listo_produccion: buildPipelineStageInfo(
+      pisoListoProduccion,
+      (p) => p?.cantidadDisponible,
+    ),
+  };
 
   // Total pipeline visible: etapas mostradas (excluye lavando e hidrotermico en proceso)
   const totalLavadoKg =
@@ -633,19 +726,29 @@ export const generateCierreEmpaqueReport = async ({
       cantidad: toInt(p?.cantidadDisponible ?? p?.cantidadRecibida),
       kg: pendienteLavadoKg(p),
     })),
-    ...pipelineBuckets.flatMap((st) =>
-      (Array.isArray(pipelineFiltrado[st]) ? pipelineFiltrado[st] : []).map(
-        (p) => ({
-          etapa: statusLabels[st] || st,
-          tipoCarga: getTipoCarga(p),
-          productor: getProductorName(p),
-          variedad: getVariedad(p),
-          lote: getLoteName(p),
-          cantidad: toInt(p?.cantidadDisponible ?? p?.cantidadEntrada),
-          kg: procesoKg(p),
-        }),
-      ),
-    ),
+    ...pipelineBuckets.flatMap((st) => {
+      const arr =
+        st === "listo_produccion"
+          ? pisoListoProduccion
+          : Array.isArray(pipelineFiltrado[st])
+            ? pipelineFiltrado[st]
+            : [];
+      return arr.map((p) => ({
+        etapa: statusLabels[st] || st,
+        tipoCarga: getTipoCarga(p),
+        productor: getProductorName(p),
+        variedad: getVariedad(p),
+        lote: getLoteName(p),
+        cantidad:
+          st === "listo_produccion"
+            ? toInt(p?.cantidadDisponible)
+            : toInt(p?.cantidadDisponible ?? p?.cantidadEntrada),
+        kg:
+          st === "listo_produccion"
+            ? pisoPesoCalculadoKg(p)
+            : procesoKg(p),
+      }));
+    }),
   ];
 
   const stageOrder = {
@@ -735,7 +838,7 @@ export const generateCierreEmpaqueReport = async ({
     variedad: getVariedad(item),
     lote: getLoteName(item),
     cantidad: toInt(item?.cantidadDisponible),
-    kg: toNum(item?.pesoDisponibleKg),
+    kg: pisoPesoCalculadoKg(item),
   }));
 
   const pisoOrder = {
@@ -1060,6 +1163,9 @@ export const generateCierreEmpaqueReport = async ({
     totalLavadoHistoricoKg,
     pendientesLavado: lavadoPendientes.length,
     pendientesLavadoKg,
+    pendientesLavadoCajas: pendientesLavadoInfo.cajas,
+    pendientesLavadoTipoInfo: pendientesLavadoInfo.tipoCargaLabel,
+    pipelineStageInfo,
     lavadoHistoricoRows,
     pisoRows,
     totalPisoPendienteFolios,
