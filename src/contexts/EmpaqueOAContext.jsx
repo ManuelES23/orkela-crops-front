@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import TemporadaOAContext from "./TemporadaOAContext";
 
 /**
  * EmpaqueOAContext
@@ -12,6 +13,7 @@ const EmpaqueOAContext = createContext();
 const STORAGE_KEY = "sentinel_empaque_oa";
 
 export function EmpaqueOAProvider({ children }) {
+  const temporadaCtx = useContext(TemporadaOAContext);
   const [empaqueActivo, setEmpaqueActivo] = useState(() => {
     const saved = sessionStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -37,6 +39,12 @@ export function EmpaqueOAProvider({ children }) {
     setEmpaqueActivo(null);
     sessionStorage.removeItem(STORAGE_KEY);
   }, []);
+
+  // Limpiar empaque automáticamente cuando cambia la temporada activa
+  useEffect(() => {
+    setEmpaqueActivo(null);
+    sessionStorage.removeItem(STORAGE_KEY);
+  }, [temporadaCtx?.temporadaActiva?.id]);
 
   return (
     <EmpaqueOAContext.Provider

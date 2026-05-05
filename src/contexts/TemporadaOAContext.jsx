@@ -10,6 +10,8 @@ import React, { createContext, useContext, useState, useCallback } from "react";
 const TemporadaOAContext = createContext();
 
 const STORAGE_KEY = "sentinel_temporada_oa";
+// Clave del empaque activo — se limpia cuando cambia la temporada
+const EMPAQUE_STORAGE_KEY = "sentinel_empaque_oa";
 
 export function TemporadaOAProvider({ children }) {
   const [temporadaActiva, setTemporadaActiva] = useState(() => {
@@ -25,6 +27,8 @@ export function TemporadaOAProvider({ children }) {
   });
 
   const seleccionarTemporada = useCallback((temporada) => {
+    // Limpiar empaque activo para forzar re-selección con la nueva temporada
+    sessionStorage.removeItem(EMPAQUE_STORAGE_KEY);
     setTemporadaActiva(temporada);
     if (temporada) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(temporada));
@@ -34,6 +38,8 @@ export function TemporadaOAProvider({ children }) {
   }, []);
 
   const limpiarTemporada = useCallback(() => {
+    // Limpiar también el empaque al limpiar la temporada
+    sessionStorage.removeItem(EMPAQUE_STORAGE_KEY);
     setTemporadaActiva(null);
     sessionStorage.removeItem(STORAGE_KEY);
   }, []);
