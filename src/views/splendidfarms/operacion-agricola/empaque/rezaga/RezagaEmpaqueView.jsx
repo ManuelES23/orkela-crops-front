@@ -733,10 +733,10 @@ export function RezagaEmpaqueView() {
     async (data) => {
       setSaving(true);
       try {
-            await createRezaga({
-              ...data,
-              fecha: fechaSeleccionada || getTodayLocalISO(),
-            });
+        await createRezaga({
+          ...data,
+          fecha: fechaSeleccionada || getTodayLocalISO(),
+        });
         alert.success("Rezaga registrada");
         fetchProcesosDelDia(fechaSeleccionada || null);
         fetchRezagas();
