@@ -65,7 +65,9 @@ const getCajasEquivalentesKg = (item) => {
 };
 
 const getPesoCalculadoKg = (item) => {
-  const cantidad = parseFloat(item?.cantidadDisponible ?? item?.cantidadEntrada ?? 0);
+  const cantidad = parseFloat(
+    item?.cantidadDisponible ?? item?.cantidadEntrada ?? 0,
+  );
   const pesoUnitarioKg = getPesoUnitarioKg(getTipoCargaReferencia(item));
 
   if (

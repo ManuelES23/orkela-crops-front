@@ -1162,7 +1162,8 @@ export const CierreEmpaquePDF = ({
                       marginTop: 1,
                     }}
                   >
-                    {pipelineStageInfo?.listo_produccion?.tipoCargaLabel || "Sin tipo"}
+                    {pipelineStageInfo?.listo_produccion?.tipoCargaLabel ||
+                      "Sin tipo"}
                   </Text>
                 </View>
               </View>

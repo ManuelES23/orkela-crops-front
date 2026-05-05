@@ -337,7 +337,8 @@ export const generateCierreEmpaqueReport = async ({
     obj?.recepcion?.tipoCarga?.nombre ||
     "Sin tipo";
   const getTipoCargaInfo = (obj) => {
-    const tc = obj?.tipoCarga || obj?.proceso?.tipoCarga || obj?.recepcion?.tipoCarga;
+    const tc =
+      obj?.tipoCarga || obj?.proceso?.tipoCarga || obj?.recepcion?.tipoCarga;
     return {
       nombre: tc?.nombre || "Sin tipo",
       pesoKg: toNum(tc?.pesoEstimadoKg ?? tc?.peso_estimado_kg),
@@ -572,7 +573,9 @@ export const generateCierreEmpaqueReport = async ({
       const cantidad = toInt(
         cantidadGetter
           ? cantidadGetter(item)
-          : item?.cantidadDisponible ?? item?.cantidadEntrada ?? item?.cantidadRecibida,
+          : (item?.cantidadDisponible ??
+              item?.cantidadEntrada ??
+              item?.cantidadRecibida),
       );
       if (cantidad > 0) cajas += cantidad;
 
@@ -589,7 +592,8 @@ export const generateCierreEmpaqueReport = async ({
           ? `${t.nombre} (${fmtPesoCaja(t.pesoKg)} kg/caja)`
           : t.nombre;
       if (tipos.length === 1) return formatTipo(tipos[0]);
-      if (tipos.length === 2) return `${formatTipo(tipos[0])} · ${formatTipo(tipos[1])}`;
+      if (tipos.length === 2)
+        return `${formatTipo(tipos[0])} · ${formatTipo(tipos[1])}`;
       return `${formatTipo(tipos[0])} · ${formatTipo(tipos[1])} +${tipos.length - 2}`;
     })();
 
@@ -601,7 +605,8 @@ export const generateCierreEmpaqueReport = async ({
     const pesoUnitario = toNum(
       item?.tipoCarga?.pesoEstimadoKg ?? item?.tipoCarga?.peso_estimado_kg,
     );
-    const porTipo = cantidad > 0 && pesoUnitario > 0 ? cantidad * pesoUnitario : 0;
+    const porTipo =
+      cantidad > 0 && pesoUnitario > 0 ? cantidad * pesoUnitario : 0;
     if (porTipo > 0) return porTipo;
     return toNum(item?.pesoDisponibleKg ?? item?.pesoEntradaKg);
   };
@@ -616,7 +621,8 @@ export const generateCierreEmpaqueReport = async ({
           ? pipelineFiltrado[k]
           : [];
     acc[k] = arr.reduce(
-      (a, p) => a + (k === "listo_produccion" ? pisoPesoCalculadoKg(p) : procesoKg(p)),
+      (a, p) =>
+        a + (k === "listo_produccion" ? pisoPesoCalculadoKg(p) : procesoKg(p)),
       0,
     );
     return acc;
@@ -743,10 +749,7 @@ export const generateCierreEmpaqueReport = async ({
           st === "listo_produccion"
             ? toInt(p?.cantidadDisponible)
             : toInt(p?.cantidadDisponible ?? p?.cantidadEntrada),
-        kg:
-          st === "listo_produccion"
-            ? pisoPesoCalculadoKg(p)
-            : procesoKg(p),
+        kg: st === "listo_produccion" ? pisoPesoCalculadoKg(p) : procesoKg(p),
       }));
     }),
   ];
