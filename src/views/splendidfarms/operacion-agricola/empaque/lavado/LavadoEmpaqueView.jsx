@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+﻿import { useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Droplets,
@@ -13,6 +13,7 @@ import {
   Trash2,
   Package,
   X,
+  Scale,
 } from "lucide-react";
 import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTiposCarga } from "../../../../../hooks/splendidfarms/inventory/catalogos";
@@ -1061,6 +1062,229 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   );
 };
 
+/* ───── Modal Iniciar Hidrotérmico (con lote parcial en kg) ───── */
+const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
+  const [kgHidrotermico, setKgHidrotermico] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const isModoKilos = !!proceso?.modoKilos;
+  const kgDisponible = parseFloat(
+    proceso?.pesoDisponibleKg ?? proceso?.pesoEntradaKg ?? 0,
+  );
+  const pesoUnitario = getPesoUnitarioKg({
+    tipoCarga: proceso?.recepcion?.tipoCarga || proceso?.tipoCarga,
+  });
+  const kgNum = parseFloat(kgHidrotermico);
+  const cajasCalculadas =
+    pesoUnitario > 0 && Number.isFinite(kgNum) && kgNum > 0
+      ? Math.max(1, Math.round(kgNum / pesoUnitario))
+      : null;
+  const esLoteParcial =
+    Number.isFinite(kgNum) && kgNum > 0 && kgNum < kgDisponible;
+  const kgRestante = esLoteParcial ? Math.max(0, kgDisponible - kgNum) : 0;
+
+  const submitDisabled =
+    saving ||
+    !kgHidrotermico ||
+    !Number.isFinite(kgNum) ||
+    kgNum <= 0 ||
+    kgNum > kgDisponible;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitDisabled) return;
+    setSaving(true);
+    try {
+      if (isModoKilos) {
+        await onConfirm(proceso.id, kgNum);
+      } else {
+        await onConfirm(proceso.id);
+      }
+      setKgHidrotermico("");
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !proceso) return null;
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-red-50 to-orange-50 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
+          <div>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+              <Thermometer className='w-5 h-5 text-red-600' />
+              Iniciar Hidrotérmico
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5 font-mono'>
+              {proceso.folioProceso}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className='p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+          {/* Info */}
+          <div className='p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-sm space-y-1'>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Productor:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {proceso.productor?.nombre} {proceso.productor?.apellido || ""}
+              </span>
+            </div>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Tipo de carga:
+              </span>
+              <span className='text-gray-800 dark:text-white'>
+                {proceso.tipoCarga?.nombre || "—"}
+              </span>
+            </div>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Kg disponibles:
+              </span>
+              <span className='font-bold text-orange-700 dark:text-orange-300'>
+                {kgDisponible.toLocaleString("es-MX", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                kg
+              </span>
+            </div>
+            {pesoUnitario > 0 && (
+              <div className='flex justify-between'>
+                <span className='text-gray-600 dark:text-gray-400'>
+                  Peso por caja:
+                </span>
+                <span className='text-gray-800 dark:text-white'>
+                  {pesoUnitario.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg/caja
+                </span>
+              </div>
+            )}
+          </div>
+
+          {isModoKilos ? (
+            <>
+              <div>
+                <label
+                  htmlFor='ht-kg'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Kg a enviar a hidrotérmico *
+                </label>
+                <div className='flex items-center gap-2'>
+                  <input
+                    id='ht-kg'
+                    type='number'
+                    min='0.01'
+                    max={kgDisponible}
+                    step='0.01'
+                    value={kgHidrotermico}
+                    onChange={(e) => setKgHidrotermico(e.target.value)}
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-red-500'
+                    placeholder={`Máx: ${kgDisponible}`}
+                    required
+                    autoFocus
+                  />
+                  <button
+                    type='button'
+                    onClick={() => setKgHidrotermico(String(kgDisponible))}
+                    className='px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/60 whitespace-nowrap'
+                  >
+                    Todo
+                  </button>
+                </div>
+              </div>
+
+              {/* Cajas auto-calculadas */}
+              {cajasCalculadas !== null && (
+                <div className='flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
+                  <Scale className='w-4 h-4 text-blue-600 shrink-0' />
+                  <div className='flex-1 text-sm'>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      Cajas calculadas:{" "}
+                    </span>
+                    <span className='font-bold text-blue-700 dark:text-blue-300'>
+                      {cajasCalculadas.toLocaleString("es-MX")} cajas
+                    </span>
+                    <span className='text-gray-400 dark:text-gray-500 text-xs ml-1'>
+                      ({kgNum.toFixed(2)} ÷ {pesoUnitario.toFixed(2)})
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Aviso lote parcial */}
+              {esLoteParcial && Number.isFinite(kgRestante) && (
+                <div className='flex items-start gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg'>
+                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                  <p className='text-xs text-amber-800 dark:text-amber-300'>
+                    Lote parcial: quedarán{" "}
+                    <strong>
+                      {kgRestante.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </strong>{" "}
+                    pendientes en lavado para otro día.
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className='text-sm text-gray-600 dark:text-gray-400'>
+              Se enviará el folio completo (
+              {proceso.cantidadDisponible ?? proceso.cantidadEntrada} uds) a
+              hidrotérmico.
+            </p>
+          )}
+
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={isModoKilos ? submitDisabled : saving}
+              className='px-4 py-2 text-sm text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {saving
+                ? "Iniciando..."
+                : esLoteParcial
+                  ? "Iniciar lote parcial"
+                  : "Iniciar hidrotérmico"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
 /* ───── Tabla de folios por sección ───── */
 const FolioRow = ({
   item,
@@ -1309,6 +1533,10 @@ const LavadoEmpaqueView = () => {
     item: null,
     etapa: null,
   });
+  const [hidrotermicoModal, setHidrotermicoModal] = useState({
+    open: false,
+    item: null,
+  });
 
   const toggleSection = useCallback(
     (key) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] })),
@@ -1353,27 +1581,26 @@ const LavadoEmpaqueView = () => {
   );
 
   const handleLavadoAction = useCallback(
-    async (item) => {
-      const ok = await confirm({
-        title: "Iniciar Hidrotérmico",
-        message: `¿Iniciar hidrotérmico para ${item.folioProceso}?`,
-        confirmText: "Sí, iniciar",
-        type: "warning",
-      });
-      if (!ok) return;
-      try {
-        const res = await iniciarHidrotermico(item.id);
-        alert.success(res.message || "Hidrotérmico iniciado");
-      } catch (err) {
-        alert.error(err.message || "Error al iniciar hidrotérmico");
-      }
-    },
-    [iniciarHidrotermico, confirm, alert],
+    (item) => setHidrotermicoModal({ open: true, item }),
+    [],
   );
 
   const handleHidrotermicoAction = useCallback(
     (item) => setCompletarModal({ open: true, item, etapa: "hidrotermico" }),
     [],
+  );
+
+  const handleHidrotermicoConfirm = useCallback(
+    async (id, kgHidrotermico) => {
+      try {
+        const res = await iniciarHidrotermico(id, kgHidrotermico);
+        alert.success(res.message || "Hidrotérmico iniciado");
+      } catch (err) {
+        alert.error(err.message || "Error al iniciar hidrotérmico");
+        throw err;
+      }
+    },
+    [iniciarHidrotermico, alert],
   );
 
   const handleEnfriandoAction = useCallback(
@@ -1684,6 +1911,13 @@ const LavadoEmpaqueView = () => {
         etapa={completarModal.etapa}
         onSubmit={handleCompletarSubmit}
         tiposCarga={tiposCarga}
+      />
+
+      <IniciarHidrotermicoModal
+        isOpen={hidrotermicoModal.open}
+        onClose={() => setHidrotermicoModal({ open: false, item: null })}
+        proceso={hidrotermicoModal.item}
+        onConfirm={handleHidrotermicoConfirm}
       />
     </motion.div>
   );

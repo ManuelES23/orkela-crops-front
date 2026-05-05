@@ -106,10 +106,14 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
   );
 
   const iniciarHidrotermico = useCallback(
-    async (id) => {
+    async (id, kgHidrotermico) => {
+      const body = kgHidrotermico != null ? { kgHidrotermico } : undefined;
       const data = await fetchAPI(`${API_BASE}/${id}/iniciar-hidrotermico`, {
         method: "POST",
-        headers: contextHeaders,
+        body: body ? JSON.stringify(body) : undefined,
+        headers: body
+          ? { ...contextHeaders, "Content-Type": "application/json" }
+          : contextHeaders,
       });
       await fetchAll();
       return data;

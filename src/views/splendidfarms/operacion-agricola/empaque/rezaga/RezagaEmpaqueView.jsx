@@ -149,7 +149,6 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
           <option value='produccion'>Producción</option>
           <option value='cuarto_frio'>Cuarto Frío</option>
           <option value='lavado'>Lavado</option>
-          <option value='hidrotermico'>Hidrotérmico</option>
         </select>
       </div>
       <div className='w-40'>

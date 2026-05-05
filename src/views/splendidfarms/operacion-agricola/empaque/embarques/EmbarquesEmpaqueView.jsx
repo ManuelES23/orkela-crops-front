@@ -1557,6 +1557,10 @@ const EmbarqueFormModal = ({
       count: sel.length,
       cajas: sel.reduce((s, p) => s + (Number(p.totalCajas) || 0), 0),
       peso: sel.reduce((s, p) => s + (parseFloat(p.pesoNetoKg) || 0), 0),
+      pesoBascula: sel.reduce(
+        (s, p) => s + (parseFloat(p.pesoBasculaKg) || 0),
+        0,
+      ),
     };
   }, [pallets, selectedIds]);
 
@@ -1776,7 +1780,8 @@ const EmbarqueFormModal = ({
                       <div className='flex items-center gap-3 text-sm text-gray-500'>
                         <span>{summary.count} seleccionados</span>
                         <span>{summary.cajas} cajas</span>
-                        <span>{summary.peso.toFixed(1)} kg</span>
+                        <span>{summary.peso.toFixed(1)} kg neto</span>
+                        <span>{summary.pesoBascula.toFixed(1)} kg bascula</span>
                       </div>
                     </div>
                     {loadingPallets ? (
@@ -1808,6 +1813,7 @@ const EmbarqueFormModal = ({
                               <th className='p-3 text-left'>Productor</th>
                               <th className='p-3 text-right'>Cajas</th>
                               <th className='p-3 text-right'>Peso</th>
+                              <th className='p-3 text-right'>Bascula</th>
                             </tr>
                           </thead>
                           <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
@@ -1835,6 +1841,12 @@ const EmbarqueFormModal = ({
                                 </td>
                                 <td className='p-3 text-right'>
                                   {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)}{" "}
+                                  kg
+                                </td>
+                                <td className='p-3 text-right'>
+                                  {(parseFloat(p.pesoBasculaKg) || 0).toFixed(
+                                    1,
+                                  )}{" "}
                                   kg
                                 </td>
                               </tr>
@@ -2940,6 +2952,9 @@ const EmbarquesEmpaqueView = () => {
                                     Cajas
                                   </th>
                                   <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Bascula (kg)
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Status
                                   </th>
                                   <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
@@ -3001,6 +3016,13 @@ const EmbarquesEmpaqueView = () => {
                                         <td className='px-3 py-2.5 text-center text-gray-700 dark:text-gray-300'>
                                           {e.totalCajas}
                                         </td>
+                                        <td className='px-3 py-2.5 text-center text-gray-700 dark:text-gray-300'>
+                                          {parseFloat(
+                                            e.pesoBasculaTotalKg || 0,
+                                          ).toLocaleString("es-MX", {
+                                            minimumFractionDigits: 1,
+                                          })}
+                                        </td>
                                         <td className='px-3 py-2.5 text-center'>
                                           <span
                                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${sc.bg}`}
@@ -3036,7 +3058,7 @@ const EmbarquesEmpaqueView = () => {
                                       {/* EXPANDED ROW */}
                                       {isExpanded && e.detalles?.length > 0 && (
                                         <tr>
-                                          <td colSpan='9' className='p-0'>
+                                          <td colSpan='10' className='p-0'>
                                             <motion.div
                                               initial={{
                                                 height: 0,
@@ -3090,6 +3112,9 @@ const EmbarquesEmpaqueView = () => {
                                                         </th>
                                                         <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
                                                           Peso (kg)
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                          Bascula (kg)
                                                         </th>
                                                       </tr>
                                                     </thead>
@@ -3179,6 +3204,19 @@ const EmbarquesEmpaqueView = () => {
                                                                   },
                                                                 )}
                                                               </td>
+                                                              <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                                                                {parseFloat(
+                                                                  d.pesoBasculaKg ||
+                                                                    d.produccion
+                                                                      ?.pesoBasculaKg ||
+                                                                    0,
+                                                                ).toLocaleString(
+                                                                  "es-MX",
+                                                                  {
+                                                                    minimumFractionDigits: 1,
+                                                                  },
+                                                                )}
+                                                              </td>
                                                             </tr>
                                                             {/* Sub-entries for cola pallets */}
                                                             {hasSubs &&
@@ -3250,6 +3288,9 @@ const EmbarquesEmpaqueView = () => {
                                                                             minimumFractionDigits: 1,
                                                                           },
                                                                         )}
+                                                                      </td>
+                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                        —
                                                                       </td>
                                                                     </tr>
                                                                   );
