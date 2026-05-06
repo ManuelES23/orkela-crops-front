@@ -1,0 +1,131 @@
+import { useState, useCallback, useEffect } from "react";
+import { fetchAPI } from "../../../../services/api";
+
+const API_BASE = "/splendidfarms/operacion-agricola/empaque/salida-rezaga";
+const REZAGA_API_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
+
+const contextHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "empaque",
+  "X-Submodule-Slug": "salida-rezaga",
+};
+
+export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
+  const [salidas, setSalidas] = useState([]);
+  const [rezagaPendienteKg, setRezagaPendienteKg] = useState(0);
+  const [rezagaPendienteCount, setRezagaPendienteCount] = useState(0);
+  const [rezagaPendienteItems, setRezagaPendienteItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchSalidas = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      setLoading(true);
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}?${params}`, {
+        headers: contextHeaders,
+      });
+      setSalidas(data.data || []);
+    } catch (err) {
+      console.error("Error cargando salidas de rezaga:", err);
+      setSalidas([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [temporadaId, entityId]);
+
+  const fetchRezagaPendiente = useCallback(async () => {
+    if (!temporadaId || !entityId) {
+      setRezagaPendienteKg(0);
+      setRezagaPendienteCount(0);
+      setRezagaPendienteItems([]);
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams({
+        temporada_id: String(temporadaId),
+        entity_id: String(entityId),
+        status: "pendiente",
+      });
+      const data = await fetchAPI(`${REZAGA_API_BASE}?${params}`, {
+        headers: contextHeaders,
+      });
+
+      const list = data.data || [];
+      const totalKg = list.reduce(
+        (acc, item) => acc + (parseFloat(item.cantidadKg ?? 0) || 0),
+        0,
+      );
+
+      setRezagaPendienteKg(totalKg);
+      setRezagaPendienteCount(list.length);
+      setRezagaPendienteItems(list);
+    } catch (err) {
+      console.error("Error cargando acumulado de rezaga pendiente:", err);
+      setRezagaPendienteKg(0);
+      setRezagaPendienteCount(0);
+      setRezagaPendienteItems([]);
+    }
+  }, [temporadaId, entityId]);
+
+  const createSalida = useCallback(
+    async (formData) => {
+      const data = await fetchAPI(API_BASE, {
+        method: "POST",
+        body: JSON.stringify({ ...formData, temporadaId }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchSalidas();
+      await fetchRezagaPendiente();
+      return data;
+    },
+    [temporadaId, fetchSalidas, fetchRezagaPendiente],
+  );
+
+  const updateSalida = useCallback(
+    async (id, formData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(formData),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchSalidas();
+      await fetchRezagaPendiente();
+      return data;
+    },
+    [fetchSalidas, fetchRezagaPendiente],
+  );
+
+  const deleteSalida = useCallback(
+    async (id) => {
+      await fetchAPI(`${API_BASE}/${id}`, {
+        method: "DELETE",
+        headers: contextHeaders,
+      });
+      await fetchSalidas();
+      await fetchRezagaPendiente();
+    },
+    [fetchSalidas, fetchRezagaPendiente],
+  );
+
+  useEffect(() => {
+    fetchSalidas();
+    fetchRezagaPendiente();
+  }, [fetchSalidas, fetchRezagaPendiente]);
+
+  return {
+    salidas,
+    rezagaPendienteKg,
+    rezagaPendienteCount,
+    rezagaPendienteItems,
+    loading,
+    fetchSalidas,
+    fetchRezagaPendiente,
+    createSalida,
+    updateSalida,
+    deleteSalida,
+  };
+};

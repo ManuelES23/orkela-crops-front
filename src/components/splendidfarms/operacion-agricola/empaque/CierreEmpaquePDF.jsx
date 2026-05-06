@@ -1468,11 +1468,11 @@ export const CierreEmpaquePDF = ({
             />
           </Section>
 
-          {/* Venta de rezaga: solo cantidad por productor + variedad */}
+          {/* Salida de rezaga: solo cantidad por productor + variedad */}
           <Section
-            title='Venta de Rezaga'
+            title='Salida de Rezaga'
             color={COLORS.amber}
-            subtitle={`Total vendido: ${fmtKg(totalVentaRezagaKg)} (cantidad por productor y variedad)`}
+            subtitle={`Total salida: ${fmtKg(totalVentaRezagaKg)} (cantidad por productor y variedad)`}
           >
             <Table
               columns={[

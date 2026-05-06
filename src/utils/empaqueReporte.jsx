@@ -265,7 +265,7 @@ export const generateCierreEmpaqueReport = async ({
     listGet("/splendidfarms/operacion-agricola/empaque/produccion"),
     listGet("/splendidfarms/operacion-agricola/empaque/embarques"),
     listGet("/splendidfarms/operacion-agricola/empaque/rezaga"),
-    listGet("/splendidfarms/operacion-agricola/empaque/venta-rezaga"),
+    listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
     listGet("/splendidfarms/operacion-agricola/empaque/calidad"),
     fetchAPI(
       `/splendidfarms/operacion-agricola/empaque/lavado/pipeline?${query}`,
@@ -276,7 +276,7 @@ export const generateCierreEmpaqueReport = async ({
     listGet("/splendidfarms/operacion-agricola/empaque/lavado/pendientes"),
     listGet("/splendidfarms/operacion-agricola/empaque/proceso/piso"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
-    listGetHist("/splendidfarms/operacion-agricola/empaque/venta-rezaga"),
+    listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
   ]);
 
   const filterByRange = (items, dateKeys) =>

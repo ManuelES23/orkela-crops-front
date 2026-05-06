@@ -27,7 +27,7 @@ const REPORTS = [
     key: "cierre-dia",
     title: "Cierre del Día",
     description:
-      "Reporte consolidado por fecha o rango: recepciones, lavado, proceso, producción, embarques, manifiestos, rezaga, venta de rezaga y calidad.",
+      "Reporte consolidado por fecha o rango: recepciones, lavado, proceso, producción, embarques, manifiestos, rezaga, salida de rezaga y calidad.",
     icon: ClipboardList,
     color: "indigo",
     available: true,

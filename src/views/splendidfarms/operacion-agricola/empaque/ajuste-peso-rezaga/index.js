@@ -1,0 +1,1 @@
+export { AjustePesoRezagaView } from "./AjustePesoRezagaView";

@@ -998,9 +998,9 @@ export const RezagaDashboard = ({ raw, metrics, filters }) => {
   );
 };
 
-/* ---------------------------- VENTA REZAGA ---------------------------- */
+/* ---------------------------- SALIDA REZAGA ---------------------------- */
 
-export const VentaRezagaDashboard = ({ raw, metrics, filters }) => {
+export const SalidaRezagaDashboard = ({ raw, metrics, filters }) => {
   const data = useFiltered(
     raw.ventasRezaga,
     ["fecha", "fechaVenta", "createdAt"],

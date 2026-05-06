@@ -458,9 +458,14 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.EmbarquesEmpaqueView }),
     ),
   ),
-  "splendidfarms/operacion-agricola/empaque/venta-rezaga": lazy(() =>
-    import("../../views/splendidfarms/operacion-agricola/empaque/venta-rezaga").then(
-      (module) => ({ default: module.VentaRezagaEmpaqueView }),
+  "splendidfarms/operacion-agricola/empaque/salida-rezaga": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/salida-rezaga").then(
+      (module) => ({ default: module.SalidaRezagaEmpaqueView }),
+    ),
+  ),
+  "splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga").then(
+      (module) => ({ default: module.AjustePesoRezagaView }),
     ),
   ),
   "splendidfarms/operacion-agricola/empaque/calidad": lazy(() =>

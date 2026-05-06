@@ -72,7 +72,7 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
         list(`${BASE}/produccion`),
         list(`${BASE}/embarques`),
         list(`${BASE}/rezaga`),
-        list(`${BASE}/venta-rezaga`),
+        list(`${BASE}/salida-rezaga`),
         list(`${BASE}/calidad`),
         fetchAPI(`${BASE}/lavado/pipeline?${q}`, { headers: contextHeaders }),
         list(`${BASE}/lavado/pendientes`),

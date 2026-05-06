@@ -54,7 +54,7 @@ import {
   ProduccionDashboard,
   EmbarquesDashboard,
   RezagaDashboard,
-  VentaRezagaDashboard,
+  SalidaRezagaDashboard,
   CalidadDashboard,
 } from "./SubmoduleDashboards";
 
@@ -72,8 +72,8 @@ const SUBMODULE_VIEWS = [
   { key: "embarques", label: "Embarques", icon: Truck, color: "sky" },
   { key: "rezaga", label: "Rezaga", icon: Trash2, color: "rose" },
   {
-    key: "venta-rezaga",
-    label: "Venta Rezaga",
+    key: "salida-rezaga",
+    label: "Salida Rezaga",
     icon: ShoppingCart,
     color: "amber",
   },
@@ -1000,8 +1000,8 @@ function DashboardEmpaqueInner() {
               }}
             />
           )}
-          {dashboardView === "venta-rezaga" && (
-            <VentaRezagaDashboard
+          {dashboardView === "salida-rezaga" && (
+            <SalidaRezagaDashboard
               raw={raw}
               metrics={metrics}
               filters={{
@@ -1083,7 +1083,7 @@ function DashboardEmpaqueInner() {
                   />
                   <KpiCard
                     icon={ShoppingCart}
-                    label='Venta de Rezaga'
+                    label='Salida de Rezaga'
                     value={fmtMoney(metrics.rezaga?.hoy?.montoVenta)}
                     sub={`${fmtKg(metrics.rezaga?.hoy?.vendidaKg)} vendidos`}
                     color='amber'
