@@ -1,6 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Edit, Trash2, ShoppingCart, Search, X, Calendar, ChevronDown, ChevronRight, Scale, Link, Unlink, Printer } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  ShoppingCart,
+  Search,
+  X,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  Scale,
+  Link,
+  Unlink,
+  Printer,
+  TrendingDown,
+} from "lucide-react";
 import { NotaSalidaRezagaModal } from "./NotaSalidaRezaga";
 import { useSalidaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -8,18 +24,41 @@ import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
-import { Card, DynamicIcon, LoadingScreen } from "../../../../../components/sistema";
+import {
+  Card,
+  DynamicIcon,
+  LoadingScreen,
+} from "../../../../../components/sistema";
 
 const statusConfig = {
-  pendiente: { label: "Pendiente", bg: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300" },
-  pagada: { label: "Completada", bg: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" },
-  cancelada: { label: "Cancelada", bg: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300" },
+  pendiente: {
+    label: "Pendiente",
+    bg: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+  },
+  pagada: {
+    label: "Completada",
+    bg: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+  },
+  cancelada: {
+    label: "Cancelada",
+    bg: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+  },
 };
 
 const tipoSalidaConfig = {
-  venta: { label: "Venta", badge: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" },
-  regalia: { label: "Regalía", badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300" },
-  desecho: { label: "Desecho", badge: "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300" },
+  venta: {
+    label: "Venta",
+    badge: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+  },
+  regalia: {
+    label: "Regalía",
+    badge:
+      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
+  },
+  desecho: {
+    label: "Desecho",
+    badge: "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300",
+  },
 };
 
 const toSafe = (v) => {
@@ -61,7 +100,16 @@ const baseForm = (entityId) => ({
   observaciones: "",
 });
 
-const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezagaPendienteKg, rezagaPendienteCount, rezagaPendienteItems }) => {
+const SalidaFormModal = ({
+  isOpen,
+  onClose,
+  salida,
+  onSave,
+  empaqueActivo,
+  rezagaPendienteKg,
+  rezagaPendienteCount,
+  rezagaPendienteItems,
+}) => {
   const isEditing = Boolean(salida);
   const [form, setForm] = useState(baseForm(empaqueActivo?.id));
   const [rezagaSearch, setRezagaSearch] = useState("");
@@ -74,7 +122,9 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
       setForm({
         entityId: salida.entityId || empaqueActivo?.id || "",
         tipoSalida: salida.tipoSalida || "regalia",
-        fechaVenta: salida.fechaVenta ? String(salida.fechaVenta).split("T")[0] : "",
+        fechaVenta: salida.fechaVenta
+          ? String(salida.fechaVenta).split("T")[0]
+          : "",
         totalPesoKg: salida.totalPesoKg || "",
         comprador: salida.comprador || "",
         precioKg: salida.precioKg || "",
@@ -85,21 +135,40 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
         status: salida.status || "pendiente",
         observaciones: salida.observaciones || "",
       });
-      setDetalles((salida.detalles || []).map((d) => ({
-        rezagaId: d.rezagaId,
-        folioSalidaCampo: d.rezaga?.proceso?.recepcion?.salidaCampo?.folioSalida || "",
-        folioRecepcion: d.rezaga?.proceso?.recepcion?.folioRecepcion || "",
-        folioDisplay: d.rezaga?.proceso?.recepcion?.salidaCampo?.folioSalida || d.rezaga?.proceso?.recepcion?.folioRecepcion || d.rezaga?.folioRezaga || `#${d.rezagaId}`,
-        productor: [d.rezaga?.proceso?.productor?.nombre, d.rezaga?.proceso?.productor?.apellido].filter(Boolean).join(" ") || "Sin productor",
-        productorId: d.rezaga?.proceso?.productor?.id || null,
-        lote: d.rezaga?.proceso?.lote?.nombre || d.rezaga?.proceso?.lote?.numeroLote || "Sin lote",
-        loteId: d.rezaga?.proceso?.lote?.id || null,
-        variedad: d.rezaga?.proceso?.etapa?.variedad?.nombre || d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "-",
-        tipo: d.rezaga?.tipoRezaga || "-",
-        tipoRezaga: d.rezaga?.tipoRezaga || "-",
-        disponibleKg: toSafe(d.pesoKg),
-        pesoKg: String(toSafe(d.pesoKg)),
-      })));
+      setDetalles(
+        (salida.detalles || []).map((d) => ({
+          rezagaId: d.rezagaId,
+          folioSalidaCampo:
+            d.rezaga?.proceso?.recepcion?.salidaCampo?.folioSalida || "",
+          folioRecepcion: d.rezaga?.proceso?.recepcion?.folioRecepcion || "",
+          folioDisplay:
+            d.rezaga?.proceso?.recepcion?.salidaCampo?.folioSalida ||
+            d.rezaga?.proceso?.recepcion?.folioRecepcion ||
+            d.rezaga?.folioRezaga ||
+            `#${d.rezagaId}`,
+          productor:
+            [
+              d.rezaga?.proceso?.productor?.nombre,
+              d.rezaga?.proceso?.productor?.apellido,
+            ]
+              .filter(Boolean)
+              .join(" ") || "Sin productor",
+          productorId: d.rezaga?.proceso?.productor?.id || null,
+          lote:
+            d.rezaga?.proceso?.lote?.nombre ||
+            d.rezaga?.proceso?.lote?.numeroLote ||
+            "Sin lote",
+          loteId: d.rezaga?.proceso?.lote?.id || null,
+          variedad:
+            d.rezaga?.proceso?.etapa?.variedad?.nombre ||
+            d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+            "-",
+          tipo: d.rezaga?.tipoRezaga || "-",
+          tipoRezaga: d.rezaga?.tipoRezaga || "-",
+          disponibleKg: toSafe(d.pesoKg),
+          pesoKg: String(toSafe(d.pesoKg)),
+        })),
+      );
       setGroupKgDraft({});
       return;
     }
@@ -115,29 +184,52 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
     return m;
   }, [detalles]);
 
-  const pool = useMemo(() => (rezagaPendienteItems || []).map((r) => ({
-    id: r.id,
-    folioSalidaCampo: r.proceso?.recepcion?.salidaCampo?.folioSalida || "",
-    folioRecepcion: r.proceso?.recepcion?.folioRecepcion || "",
-    folio: r.proceso?.recepcion?.salidaCampo?.folioSalida || r.proceso?.recepcion?.folioRecepcion || r.folioRezaga,
-    productor: [r.proceso?.productor?.nombre, r.proceso?.productor?.apellido].filter(Boolean).join(" ") || "Sin productor",
-    productorId: r.proceso?.productor?.id || null,
-    lote: r.proceso?.lote?.nombre || r.proceso?.lote?.numeroLote || "Sin lote",
-    loteId: r.proceso?.lote?.id || null,
-    variedad: r.proceso?.etapa?.variedad?.nombre || r.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "-",
-    tipo: r.tipoRezaga,
-    disp: toSafe(r.cantidadKg),
-    sel: selectedMap.get(r.id) || 0,
-  })), [rezagaPendienteItems, selectedMap]);
+  const pool = useMemo(
+    () =>
+      (rezagaPendienteItems || []).map((r) => ({
+        id: r.id,
+        folioSalidaCampo: r.proceso?.recepcion?.salidaCampo?.folioSalida || "",
+        folioRecepcion: r.proceso?.recepcion?.folioRecepcion || "",
+        folio:
+          r.proceso?.recepcion?.salidaCampo?.folioSalida ||
+          r.proceso?.recepcion?.folioRecepcion ||
+          r.folioRezaga,
+        productor:
+          [r.proceso?.productor?.nombre, r.proceso?.productor?.apellido]
+            .filter(Boolean)
+            .join(" ") || "Sin productor",
+        productorId: r.proceso?.productor?.id || null,
+        lote:
+          r.proceso?.lote?.nombre || r.proceso?.lote?.numeroLote || "Sin lote",
+        loteId: r.proceso?.lote?.id || null,
+        variedad:
+          r.proceso?.etapa?.variedad?.nombre ||
+          r.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+          "-",
+        tipo: r.tipoRezaga,
+        disp: toSafe(r.cantidadKg),
+        sel: selectedMap.get(r.id) || 0,
+      })),
+    [rezagaPendienteItems, selectedMap],
+  );
 
   const filteredPool = useMemo(() => {
     const q = rezagaSearch.trim().toLowerCase();
     if (!q) return pool;
-    return pool.filter((p) =>
-      String(p.productor || "").toLowerCase().includes(q) ||
-      String(p.lote || "").toLowerCase().includes(q) ||
-      String(p.folio || "").toLowerCase().includes(q) ||
-      String(p.tipo || "").toLowerCase().includes(q)
+    return pool.filter(
+      (p) =>
+        String(p.productor || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.lote || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.folio || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.tipo || "")
+          .toLowerCase()
+          .includes(q),
     );
   }, [pool, rezagaSearch]);
 
@@ -163,9 +255,13 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
       g.items.push(p);
     });
     const result = Array.from(map.values()).sort((a, b) =>
-      `${a.productor} ${a.lote} ${a.tipo}`.localeCompare(`${b.productor} ${b.lote} ${b.tipo}`)
+      `${a.productor} ${a.lote} ${a.tipo}`.localeCompare(
+        `${b.productor} ${b.lote} ${b.tipo}`,
+      ),
     );
-    result.forEach((g) => { g.totalCajas = cajasDesdeKg(g.totalDisponibleKg); });
+    result.forEach((g) => {
+      g.totalCajas = cajasDesdeKg(g.totalDisponibleKg);
+    });
     return result;
   }, [filteredPool]);
 
@@ -191,13 +287,20 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
       g.items.push(d);
     });
     const result = Array.from(map.values()).sort((a, b) =>
-      `${a.productor} ${a.lote} ${a.tipo}`.localeCompare(`${b.productor} ${b.lote} ${b.tipo}`)
+      `${a.productor} ${a.lote} ${a.tipo}`.localeCompare(
+        `${b.productor} ${b.lote} ${b.tipo}`,
+      ),
     );
-    result.forEach((g) => { g.totalCajas = cajasDesdeKg(g.totalKg); });
+    result.forEach((g) => {
+      g.totalCajas = cajasDesdeKg(g.totalKg);
+    });
     return result;
   }, [detalles]);
 
-  const totalKg = useMemo(() => detalles.reduce((acc, d) => acc + toSafe(d.pesoKg), 0), [detalles]);
+  const totalKg = useMemo(
+    () => detalles.reduce((acc, d) => acc + toSafe(d.pesoKg), 0),
+    [detalles],
+  );
   const isVenta = form.tipoSalida === "venta";
   const excede = !isEditing && totalKg > rezagaPendienteKg;
 
@@ -282,7 +385,10 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
         const lastUsed = toSafe(last.pesoKg);
         const lastMax = toSafe(last.disponibleKg);
         const adjusted = Math.min(lastMax, lastUsed + remaining);
-        rebuilt[rebuilt.length - 1] = { ...last, pesoKg: String(Number(adjusted.toFixed(2))) };
+        rebuilt[rebuilt.length - 1] = {
+          ...last,
+          pesoKg: String(Number(adjusted.toFixed(2))),
+        };
       }
 
       return [...keep, ...rebuilt];
@@ -302,7 +408,12 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
     const payload = {
       ...form,
       totalPesoKg: isEditing ? form.totalPesoKg : totalKg,
-      detalles: isEditing ? undefined : detalles.map((d) => ({ rezagaId: d.rezagaId, pesoKg: toSafe(d.pesoKg) })),
+      detalles: isEditing
+        ? undefined
+        : detalles.map((d) => ({
+            rezagaId: d.rezagaId,
+            pesoKg: toSafe(d.pesoKg),
+          })),
     };
 
     setSaving(true);
@@ -318,46 +429,247 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col max-h-[92vh]'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col max-h-[92vh]'
+      >
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-rose-50 to-rose-100 dark:from-gray-800 dark:to-gray-700'>
           <div>
-            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>{salida ? "Editar salida de rezaga" : "Nueva salida de rezaga"}</h2>
-            <p className='text-sm text-gray-600 dark:text-gray-300 mt-1'>Disponible acumulado: {rezagaPendienteKg.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg · {rezagaPendienteCount} registros</p>
+            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
+              {salida ? "Editar salida de rezaga" : "Nueva salida de rezaga"}
+            </h2>
+            <p className='text-sm text-gray-600 dark:text-gray-300 mt-1'>
+              Disponible acumulado:{" "}
+              {rezagaPendienteKg.toLocaleString("es-MX", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}{" "}
+              kg · {rezagaPendienteCount} registros
+            </p>
           </div>
-          <button onClick={onClose} className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'><X className='w-6 h-6' /></button>
+          <button
+            onClick={onClose}
+            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+          >
+            <X className='w-6 h-6' />
+          </button>
         </div>
 
         <form onSubmit={submit} className='p-6 space-y-5 overflow-y-auto'>
           <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Empaque origen</label><input type='text' value={empaqueActivo?.name || "Sin empaque seleccionado"} placeholder='Empaque seleccionado' readOnly className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 dark:text-white rounded-lg cursor-not-allowed' /></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Tipo de salida <span className='text-red-500'>*</span></label><select value={form.tipoSalida} onChange={(e) => setField("tipoSalida", e.target.value)} className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required><option value='venta'>Venta comercial</option><option value='regalia'>Regalía / donación</option><option value='desecho'>Desecho / destrucción</option></select></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Fecha de salida <span className='text-red-500'>*</span></label><input type='date' value={form.fechaVenta} onChange={(e) => setField("fechaVenta", e.target.value)} placeholder='YYYY-MM-DD' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Cantidad total salida (kg)</label><input type='number' value={isEditing ? form.totalPesoKg : totalKg.toFixed(2)} readOnly placeholder='Se calcula según rezaga cargada' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 dark:text-white rounded-lg cursor-not-allowed' />{!isEditing && detalles.length === 0 && <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>Carga al menos un folio de rezaga.</p>}{excede && <p className='mt-1 text-xs text-red-600 dark:text-red-400'>La cantidad excede lo disponible.</p>}</div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Autoriza <span className='text-red-500'>*</span></label><input type='text' value={form.autorizadoPor} onChange={(e) => setField("autorizadoPor", e.target.value)} placeholder='Nombre de quien autoriza' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Solicita / encargado <span className='text-red-500'>*</span></label><input type='text' value={form.solicitadoPor} onChange={(e) => setField("solicitadoPor", e.target.value)} placeholder='Nombre del solicitante' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Chofer <span className='text-red-500'>*</span></label><input type='text' value={form.chofer} onChange={(e) => setField("chofer", e.target.value)} placeholder='Nombre del chofer' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div>
-            <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Placa <span className='text-red-500'>*</span></label><input type='text' value={form.placa} onChange={(e) => setField("placa", e.target.value)} placeholder='Ej. ABC-123-C' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div>
-            {isVenta && <><div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Cliente <span className='text-red-500'>*</span></label><input type='text' value={form.comprador} onChange={(e) => setField("comprador", e.target.value)} placeholder='Nombre del cliente' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div><div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Importe por kg (interno) <span className='text-red-500'>*</span></label><input type='number' step='0.01' min='0' value={form.precioKg} onChange={(e) => setField("precioKg", e.target.value)} placeholder='Ej. 8.50' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' required /></div></>}
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Empaque origen
+              </label>
+              <input
+                type='text'
+                value={empaqueActivo?.name || "Sin empaque seleccionado"}
+                placeholder='Empaque seleccionado'
+                readOnly
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 dark:text-white rounded-lg cursor-not-allowed'
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Tipo de salida <span className='text-red-500'>*</span>
+              </label>
+              <select
+                value={form.tipoSalida}
+                onChange={(e) => setField("tipoSalida", e.target.value)}
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              >
+                <option value='venta'>Venta comercial</option>
+                <option value='regalia'>Regalía / donación</option>
+                <option value='desecho'>Desecho / destrucción</option>
+              </select>
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Fecha de salida <span className='text-red-500'>*</span>
+              </label>
+              <input
+                type='date'
+                value={form.fechaVenta}
+                onChange={(e) => setField("fechaVenta", e.target.value)}
+                placeholder='YYYY-MM-DD'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Cantidad total salida (kg)
+              </label>
+              <input
+                type='number'
+                value={isEditing ? form.totalPesoKg : totalKg.toFixed(2)}
+                readOnly
+                placeholder='Se calcula según rezaga cargada'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 dark:text-white rounded-lg cursor-not-allowed'
+              />
+              {!isEditing && detalles.length === 0 && (
+                <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
+                  Carga al menos un folio de rezaga.
+                </p>
+              )}
+              {excede && (
+                <p className='mt-1 text-xs text-red-600 dark:text-red-400'>
+                  La cantidad excede lo disponible.
+                </p>
+              )}
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Autoriza <span className='text-red-500'>*</span>
+              </label>
+              <input
+                type='text'
+                value={form.autorizadoPor}
+                onChange={(e) => setField("autorizadoPor", e.target.value)}
+                placeholder='Nombre de quien autoriza'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Solicita / encargado <span className='text-red-500'>*</span>
+              </label>
+              <input
+                type='text'
+                value={form.solicitadoPor}
+                onChange={(e) => setField("solicitadoPor", e.target.value)}
+                placeholder='Nombre del solicitante'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Chofer <span className='text-red-500'>*</span>
+              </label>
+              <input
+                type='text'
+                value={form.chofer}
+                onChange={(e) => setField("chofer", e.target.value)}
+                placeholder='Nombre del chofer'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Placa <span className='text-red-500'>*</span>
+              </label>
+              <input
+                type='text'
+                value={form.placa}
+                onChange={(e) => setField("placa", e.target.value)}
+                placeholder='Ej. ABC-123-C'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                required
+              />
+            </div>
+            {isVenta && (
+              <>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Cliente <span className='text-red-500'>*</span>
+                  </label>
+                  <input
+                    type='text'
+                    value={form.comprador}
+                    onChange={(e) => setField("comprador", e.target.value)}
+                    placeholder='Nombre del cliente'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                    required
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Importe por kg (interno){" "}
+                    <span className='text-red-500'>*</span>
+                  </label>
+                  <input
+                    type='number'
+                    step='0.01'
+                    min='0'
+                    value={form.precioKg}
+                    onChange={(e) => setField("precioKg", e.target.value)}
+                    placeholder='Ej. 8.50'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+                    required
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
             <Card className='p-4 border border-gray-200 dark:border-gray-700'>
-              <div className='flex items-center justify-between mb-3'><h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>Rezaga pendiente consolidada</h3><div className='text-xs text-gray-500 dark:text-gray-400'>{availableGroups.length} grupos</div></div>
-              <div className='relative mb-3'><Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' /><input type='text' value={rezagaSearch} onChange={(e) => setRezagaSearch(e.target.value)} placeholder='Buscar por productor, lote o referencia' className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500 text-sm' /></div>
+              <div className='flex items-center justify-between mb-3'>
+                <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
+                  Rezaga pendiente consolidada
+                </h3>
+                <div className='text-xs text-gray-500 dark:text-gray-400'>
+                  {availableGroups.length} grupos
+                </div>
+              </div>
+              <div className='relative mb-3'>
+                <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+                <input
+                  type='text'
+                  value={rezagaSearch}
+                  onChange={(e) => setRezagaSearch(e.target.value)}
+                  placeholder='Buscar por productor, lote o referencia'
+                  className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500 text-sm'
+                />
+              </div>
               <div className='max-h-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700'>
                 <table className='w-full text-xs'>
-                    <thead className='bg-gray-50 dark:bg-gray-700/50'><tr><th className='px-2 py-2 text-left'>Productor</th><th className='px-2 py-2 text-left'>Lote</th><th className='px-2 py-2 text-left'>Variedad</th><th className='px-2 py-2 text-left'>Tipo rezaga</th><th className='px-2 py-2 text-right'>Cajas (18 kg)</th><th className='px-2 py-2 text-right'>Disponible (kg)</th><th className='px-2 py-2 text-center'>Cargar</th></tr></thead>
+                  <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                    <tr>
+                      <th className='px-2 py-2 text-left'>Productor</th>
+                      <th className='px-2 py-2 text-left'>Lote</th>
+                      <th className='px-2 py-2 text-left'>Variedad</th>
+                      <th className='px-2 py-2 text-left'>Tipo rezaga</th>
+                      <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
+                      <th className='px-2 py-2 text-right'>Disponible (kg)</th>
+                      <th className='px-2 py-2 text-center'>Cargar</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {availableGroups.map((g) => {
                       return (
-                        <tr key={g.key} className='border-t border-gray-100 dark:border-gray-700'>
+                        <tr
+                          key={g.key}
+                          className='border-t border-gray-100 dark:border-gray-700'
+                        >
                           <td className='px-2 py-2'>{g.productor}</td>
                           <td className='px-2 py-2'>{g.lote}</td>
                           <td className='px-2 py-2'>{g.variedad}</td>
                           <td className='px-2 py-2'>{g.tipo}</td>
-                          <td className='px-2 py-2 text-right'>{g.totalCajas.toLocaleString("es-MX")}</td>
-                          <td className='px-2 py-2 text-right'>{g.totalDisponibleKg.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td className='px-2 py-2 text-center'><button type='button' onClick={() => addGroup(g)} disabled={g.totalDisponibleKg <= 0 || isEditing} className='inline-flex items-center justify-center p-1.5 rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200 disabled:opacity-40'><Link className='w-3.5 h-3.5' /></button></td>
+                          <td className='px-2 py-2 text-right'>
+                            {g.totalCajas.toLocaleString("es-MX")}
+                          </td>
+                          <td className='px-2 py-2 text-right'>
+                            {g.totalDisponibleKg.toLocaleString("es-MX", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </td>
+                          <td className='px-2 py-2 text-center'>
+                            <button
+                              type='button'
+                              onClick={() => addGroup(g)}
+                              disabled={g.totalDisponibleKg <= 0 || isEditing}
+                              className='inline-flex items-center justify-center p-1.5 rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200 disabled:opacity-40'
+                            >
+                              <Link className='w-3.5 h-3.5' />
+                            </button>
+                          </td>
                         </tr>
                       );
                     })}
@@ -367,21 +679,79 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
             </Card>
 
             <Card className='p-4 border border-gray-200 dark:border-gray-700'>
-              <div className='flex items-center justify-between mb-3'><h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>Rezaga cargada consolidada</h3><div className='text-xs text-gray-500 dark:text-gray-400'>{selectedGroups.length} grupos · {totalKg.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg</div></div>
-              {detalles.length === 0 ? <div className='text-xs text-gray-500 dark:text-gray-400 p-3 border rounded-lg border-dashed border-gray-300 dark:border-gray-600'>No has cargado rezaga aún.</div> : (
+              <div className='flex items-center justify-between mb-3'>
+                <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
+                  Rezaga cargada consolidada
+                </h3>
+                <div className='text-xs text-gray-500 dark:text-gray-400'>
+                  {selectedGroups.length} grupos ·{" "}
+                  {totalKg.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg
+                </div>
+              </div>
+              {detalles.length === 0 ? (
+                <div className='text-xs text-gray-500 dark:text-gray-400 p-3 border rounded-lg border-dashed border-gray-300 dark:border-gray-600'>
+                  No has cargado rezaga aún.
+                </div>
+              ) : (
                 <div className='max-h-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700'>
                   <table className='w-full text-xs'>
-                    <thead className='bg-gray-50 dark:bg-gray-700/50'><tr><th className='px-2 py-2 text-left'>Productor</th><th className='px-2 py-2 text-left'>Lote</th><th className='px-2 py-2 text-left'>Variedad</th><th className='px-2 py-2 text-left'>Tipo rezaga</th><th className='px-2 py-2 text-right'>Cajas (18 kg)</th><th className='px-2 py-2 text-right'>Kg a cargar</th><th className='px-2 py-2 text-center'>Quitar</th></tr></thead>
+                    <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                      <tr>
+                        <th className='px-2 py-2 text-left'>Productor</th>
+                        <th className='px-2 py-2 text-left'>Lote</th>
+                        <th className='px-2 py-2 text-left'>Variedad</th>
+                        <th className='px-2 py-2 text-left'>Tipo rezaga</th>
+                        <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
+                        <th className='px-2 py-2 text-right'>Kg a cargar</th>
+                        <th className='px-2 py-2 text-center'>Quitar</th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {selectedGroups.map((g) => (
-                        <tr key={g.key} className='border-t border-gray-100 dark:border-gray-700'>
+                        <tr
+                          key={g.key}
+                          className='border-t border-gray-100 dark:border-gray-700'
+                        >
                           <td className='px-2 py-2'>{g.productor}</td>
                           <td className='px-2 py-2'>{g.lote}</td>
                           <td className='px-2 py-2'>{g.variedad}</td>
                           <td className='px-2 py-2'>{g.tipo}</td>
-                          <td className='px-2 py-2 text-right'>{(g.totalCajas || 0).toLocaleString("es-MX")}</td>
-                          <td className='px-2 py-2'><input type='number' min='0.01' step='0.01' max={g.totalDisponibleKg} value={groupKgDraft[g.key] ?? String(Number(g.totalKg.toFixed(2)))} onChange={(e) => updateGroupKg(g.key, e.target.value)} onBlur={() => normalizeGroupKg(g)} placeholder='Kg a cargar del grupo' disabled={isEditing} className='w-full text-right px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md focus:ring-2 focus:ring-rose-500 disabled:opacity-60' /></td>
-                          <td className='px-2 py-2 text-center'><button type='button' onClick={() => removeGroup(g.key)} disabled={isEditing} className='inline-flex items-center justify-center p-1.5 rounded-md bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-40'><Unlink className='w-3.5 h-3.5' /></button></td>
+                          <td className='px-2 py-2 text-right'>
+                            {(g.totalCajas || 0).toLocaleString("es-MX")}
+                          </td>
+                          <td className='px-2 py-2'>
+                            <input
+                              type='number'
+                              min='0.01'
+                              step='0.01'
+                              max={g.totalDisponibleKg}
+                              value={
+                                groupKgDraft[g.key] ??
+                                String(Number(g.totalKg.toFixed(2)))
+                              }
+                              onChange={(e) =>
+                                updateGroupKg(g.key, e.target.value)
+                              }
+                              onBlur={() => normalizeGroupKg(g)}
+                              placeholder='Kg a cargar del grupo'
+                              disabled={isEditing}
+                              className='w-full text-right px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md focus:ring-2 focus:ring-rose-500 disabled:opacity-60'
+                            />
+                          </td>
+                          <td className='px-2 py-2 text-center'>
+                            <button
+                              type='button'
+                              onClick={() => removeGroup(g.key)}
+                              disabled={isEditing}
+                              className='inline-flex items-center justify-center p-1.5 rounded-md bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-40'
+                            >
+                              <Unlink className='w-3.5 h-3.5' />
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -391,12 +761,36 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
             </Card>
           </div>
 
-          <div><label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Observaciones</label><textarea value={form.observaciones} onChange={(e) => setField("observaciones", e.target.value)} rows={3} placeholder='Ej. salida para donación autorizada por gerencia' className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' /></div>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Observaciones
+            </label>
+            <textarea
+              value={form.observaciones}
+              onChange={(e) => setField("observaciones", e.target.value)}
+              rows={3}
+              placeholder='Ej. salida para donación autorizada por gerencia'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+            />
+          </div>
         </form>
 
         <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
-          <button type='button' onClick={onClose} disabled={saving} className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'>Cancelar</button>
-          <button onClick={submit} disabled={saving || excede} className='px-6 py-2.5 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-rose-600/20'>{saving ? "Guardando..." : salida ? "Actualizar" : "Registrar"}</button>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={saving}
+            className='px-6 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium disabled:opacity-50'
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={submit}
+            disabled={saving || excede}
+            className='px-6 py-2.5 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-rose-600/20'
+          >
+            {saving ? "Guardando..." : salida ? "Actualizar" : "Registrar"}
+          </button>
         </div>
       </motion.div>
     </div>
@@ -404,9 +798,19 @@ const SalidaFormModal = ({ isOpen, onClose, salida, onSave, empaqueActivo, rezag
 };
 
 export function SalidaRezagaEmpaqueView() {
+  const navigate = useNavigate();
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
-  const { salidas, rezagaPendienteKg, rezagaPendienteCount, rezagaPendienteItems, loading, createSalida, updateSalida, deleteSalida } = useSalidaRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
+  const {
+    salidas,
+    rezagaPendienteKg,
+    rezagaPendienteCount,
+    rezagaPendienteItems,
+    loading,
+    createSalida,
+    updateSalida,
+    deleteSalida,
+  } = useSalidaRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();
   const alert = useAlert();
@@ -418,13 +822,22 @@ export function SalidaRezagaEmpaqueView() {
 
   const filtered = salidas.filter((item) => {
     const q = search.toLowerCase();
-    return item.folioVenta?.toLowerCase().includes(q) || item.comprador?.toLowerCase().includes(q) || item.solicitadoPor?.toLowerCase().includes(q) || item.autorizadoPor?.toLowerCase().includes(q) || item.chofer?.toLowerCase().includes(q) || item.placa?.toLowerCase().includes(q);
+    return (
+      item.folioVenta?.toLowerCase().includes(q) ||
+      item.comprador?.toLowerCase().includes(q) ||
+      item.solicitadoPor?.toLowerCase().includes(q) ||
+      item.autorizadoPor?.toLowerCase().includes(q) ||
+      item.chofer?.toLowerCase().includes(q) ||
+      item.placa?.toLowerCase().includes(q)
+    );
   });
 
   const groupedByDay = useMemo(() => {
     const groups = {};
     filtered.forEach((item) => {
-      const key = item.fechaVenta ? String(item.fechaVenta).split("T")[0] : "sin-fecha";
+      const key = item.fechaVenta
+        ? String(item.fechaVenta).split("T")[0]
+        : "sin-fecha";
       (groups[key] ||= []).push(item);
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
@@ -433,8 +846,29 @@ export function SalidaRezagaEmpaqueView() {
   const fmtDay = (key) => {
     if (key === "sin-fecha") return "Sin fecha";
     const [y, m, d] = key.split("-");
-    const dias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-    const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const dias = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ];
+    const meses = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
     const date = new Date(+y, +m - 1, +d);
     return `${dias[date.getDay()]} ${+d} ${meses[+m - 1]} ${y}`;
   };
@@ -451,45 +885,284 @@ export function SalidaRezagaEmpaqueView() {
     setModalOpen(false);
   };
 
-  if (!temporadaActiva) return <div className='container mx-auto px-4 md:px-6 py-6'><Card className='p-12 text-center'><Calendar className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' /><p className='text-gray-500 dark:text-gray-400'>Selecciona una temporada</p></Card></div>;
-  if (!empaqueActivo) return <div className='container mx-auto px-4 md:px-6 py-6'><Card className='p-12 text-center'><Scale className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' /><p className='text-gray-500 dark:text-gray-400'>Selecciona un empaque activo para registrar salidas.</p></Card></div>;
-  if (loading && salidas.length === 0) return <LoadingScreen message='Cargando salidas de rezaga...' />;
+  if (!temporadaActiva)
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <Card className='p-12 text-center'>
+          <Calendar className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+          <p className='text-gray-500 dark:text-gray-400'>
+            Selecciona una temporada
+          </p>
+        </Card>
+      </div>
+    );
+  if (!empaqueActivo)
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <Card className='p-12 text-center'>
+          <Scale className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+          <p className='text-gray-500 dark:text-gray-400'>
+            Selecciona un empaque activo para registrar salidas.
+          </p>
+        </Card>
+      </div>
+    );
+  if (loading && salidas.length === 0)
+    return <LoadingScreen message='Cargando salidas de rezaga...' />;
 
   return (
     <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-rose-500 to-rose-600 rounded-xl shadow-lg shadow-rose-500/25'><DynamicIcon name={submodule?.icon || "ShoppingCart"} className='w-8 h-8 text-white' /></div>
+          <div className='p-3 bg-linear-to-br from-rose-500 to-rose-600 rounded-xl shadow-lg shadow-rose-500/25'>
+            <DynamicIcon
+              name={submodule?.icon || "ShoppingCart"}
+              className='w-8 h-8 text-white'
+            />
+          </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>{submodule?.name || "Salida de Rezaga"}</h1>
-            <p className='text-gray-600 dark:text-gray-400 mt-1'>{salidas.length} salidas</p>
-            <p className='text-xs text-rose-600 dark:text-rose-400 mt-1'>Acumulado disponible: {rezagaPendienteKg.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg ({rezagaPendienteCount} registros)</p>
+            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+              {submodule?.name || "Salida de Rezaga"}
+            </h1>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
+              {salidas.length} salidas
+            </p>
+            <p className='text-xs text-rose-600 dark:text-rose-400 mt-1'>
+              Acumulado disponible:{" "}
+              {rezagaPendienteKg.toLocaleString("es-MX", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}{" "}
+              kg ({rezagaPendienteCount} registros)
+            </p>
           </div>
         </div>
-        <button onClick={() => { setSelected(null); setModalOpen(true); }} className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'><Plus className='w-5 h-5' /> Nueva Salida</button>
+        <div className='flex flex-col sm:flex-row gap-2'>
+          <button
+            onClick={() =>
+              navigate(
+                "/splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga",
+              )
+            }
+            className='flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors'
+          >
+            <TrendingDown className='w-5 h-5' /> Ajuste de peso
+          </button>
+          <button
+            onClick={() => {
+              setSelected(null);
+              setModalOpen(true);
+            }}
+            className='flex items-center justify-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' /> Nueva Salida
+          </button>
+        </div>
       </div>
 
-      <Card className='p-4'><div className='relative'><Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' /><input type='text' value={search} onChange={(e) => setSearch(e.target.value)} placeholder='Buscar por folio, cliente, solicitante, chofer o placa...' className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500' /></div></Card>
+      <Card className='p-4'>
+        <div className='relative'>
+          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+          <input
+            type='text'
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder='Buscar por folio, cliente, solicitante, chofer o placa...'
+            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500'
+          />
+        </div>
+      </Card>
 
       {filtered.length === 0 ? (
-        <Card className='p-12 text-center'><ShoppingCart className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' /><p className='text-gray-500 dark:text-gray-400'>{search ? "Sin resultados" : "No hay salidas de rezaga"}</p></Card>
+        <Card className='p-12 text-center'>
+          <ShoppingCart className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
+          <p className='text-gray-500 dark:text-gray-400'>
+            {search ? "Sin resultados" : "No hay salidas de rezaga"}
+          </p>
+        </Card>
       ) : (
         <div className='space-y-3'>
           {groupedByDay.map(([dateKey, items]) => {
             const isCollapsed = collapsedDays[dateKey];
             return (
               <Card key={dateKey} className='overflow-hidden'>
-                <button onClick={() => setCollapsedDays((prev) => ({ ...prev, [dateKey]: !prev[dateKey] }))} className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'>
-                  <div className='flex items-center gap-3'>{isCollapsed ? <ChevronRight className='w-4 h-4 text-gray-400' /> : <ChevronDown className='w-4 h-4 text-gray-400' />}<span className='font-semibold text-gray-800 dark:text-white text-sm'>{fmtDay(dateKey)}</span><span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>{items.length} salida{items.length !== 1 ? "s" : ""}</span></div>
+                <button
+                  onClick={() =>
+                    setCollapsedDays((prev) => ({
+                      ...prev,
+                      [dateKey]: !prev[dateKey],
+                    }))
+                  }
+                  className='w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left'
+                >
+                  <div className='flex items-center gap-3'>
+                    {isCollapsed ? (
+                      <ChevronRight className='w-4 h-4 text-gray-400' />
+                    ) : (
+                      <ChevronDown className='w-4 h-4 text-gray-400' />
+                    )}
+                    <span className='font-semibold text-gray-800 dark:text-white text-sm'>
+                      {fmtDay(dateKey)}
+                    </span>
+                    <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
+                      {items.length} salida{items.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
                 </button>
-                <AnimatePresence initial={false}>{!isCollapsed && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className='overflow-hidden'><div className='overflow-x-auto'><table className='w-full text-sm'><thead className='bg-gray-50/50 dark:bg-gray-700/30'><tr><th className='px-3 py-2 text-left text-xs'>Folio</th><th className='px-3 py-2 text-left text-xs'>Tipo</th><th className='px-3 py-2 text-right text-xs'>Cantidad (kg)</th><th className='px-3 py-2 text-left text-xs'>Cliente</th><th className='px-3 py-2 text-left text-xs'>Autoriza</th><th className='px-3 py-2 text-left text-xs'>Solicita</th><th className='px-3 py-2 text-left text-xs'>Chofer</th><th className='px-3 py-2 text-left text-xs'>Placa</th><th className='px-3 py-2 text-center text-xs'>Estado</th><th className='px-3 py-2 text-center text-xs'>Acciones</th></tr></thead><tbody className='divide-y divide-gray-100 dark:divide-gray-700'>{items.map((v) => { const sc = statusConfig[v.status] || statusConfig.pendiente; const tc = tipoSalidaConfig[v.tipoSalida] || tipoSalidaConfig.regalia; return <tr key={v.id} className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'><td className='px-3 py-2.5 font-mono text-xs font-medium text-rose-600 dark:text-rose-400'>{v.folioVenta}</td><td className='px-3 py-2.5'><span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${tc.badge}`}>{tc.label}</span></td><td className='px-3 py-2.5 text-right'>{toSafe(v.totalPesoKg).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td className='px-3 py-2.5'>{v.comprador || "-"}</td><td className='px-3 py-2.5'>{v.autorizadoPor || "-"}</td><td className='px-3 py-2.5'>{v.solicitadoPor || "-"}</td><td className='px-3 py-2.5'>{v.chofer || "-"}</td><td className='px-3 py-2.5'>{v.placa || "-"}</td><td className='px-3 py-2.5 text-center'><span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}>{sc.label}</span></td><td className='px-3 py-2.5'><div className='flex items-center justify-center gap-1'><button onClick={() => setPrintSalida(v)} className='p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300' title='Imprimir nota'><Printer className='w-4 h-4' /></button><button onClick={() => { setSelected(v); setModalOpen(true); }} className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600' title='Editar'><Edit className='w-4 h-4' /></button><button onClick={() => confirmDelete(`Salida ${v.folioVenta}`, async () => { await deleteSalida(v.id); alert.success("Salida eliminada"); })} className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600' title='Eliminar'><Trash2 className='w-4 h-4' /></button></div></td></tr>; })}</tbody></table></div></motion.div>}</AnimatePresence>
+                <AnimatePresence initial={false}>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className='overflow-hidden'
+                    >
+                      <div className='overflow-x-auto'>
+                        <table className='w-full text-sm'>
+                          <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
+                            <tr>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Folio
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Tipo
+                              </th>
+                              <th className='px-3 py-2 text-right text-xs'>
+                                Cantidad (kg)
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Cliente
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Autoriza
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Solicita
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Chofer
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
+                                Placa
+                              </th>
+                              <th className='px-3 py-2 text-center text-xs'>
+                                Estado
+                              </th>
+                              <th className='px-3 py-2 text-center text-xs'>
+                                Acciones
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                            {items.map((v) => {
+                              const sc =
+                                statusConfig[v.status] ||
+                                statusConfig.pendiente;
+                              const tc =
+                                tipoSalidaConfig[v.tipoSalida] ||
+                                tipoSalidaConfig.regalia;
+                              return (
+                                <tr
+                                  key={v.id}
+                                  className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+                                >
+                                  <td className='px-3 py-2.5 font-mono text-xs font-medium text-rose-600 dark:text-rose-400'>
+                                    {v.folioVenta}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    <span
+                                      className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${tc.badge}`}
+                                    >
+                                      {tc.label}
+                                    </span>
+                                  </td>
+                                  <td className='px-3 py-2.5 text-right'>
+                                    {toSafe(v.totalPesoKg).toLocaleString(
+                                      "es-MX",
+                                      {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                      },
+                                    )}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {v.comprador || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {v.autorizadoPor || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {v.solicitadoPor || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {v.chofer || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {v.placa || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-center'>
+                                    <span
+                                      className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
+                                    >
+                                      {sc.label}
+                                    </span>
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    <div className='flex items-center justify-center gap-1'>
+                                      <button
+                                        onClick={() => setPrintSalida(v)}
+                                        className='p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300'
+                                        title='Imprimir nota'
+                                      >
+                                        <Printer className='w-4 h-4' />
+                                      </button>
+                                      <button
+                                        onClick={() => {
+                                          setSelected(v);
+                                          setModalOpen(true);
+                                        }}
+                                        className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600'
+                                        title='Editar'
+                                      >
+                                        <Edit className='w-4 h-4' />
+                                      </button>
+                                      <button
+                                        onClick={() =>
+                                          confirmDelete(
+                                            `Salida ${v.folioVenta}`,
+                                            async () => {
+                                              await deleteSalida(v.id);
+                                              alert.success("Salida eliminada");
+                                            },
+                                          )
+                                        }
+                                        className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                        title='Eliminar'
+                                      >
+                                        <Trash2 className='w-4 h-4' />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </Card>
             );
           })}
         </div>
       )}
 
-      <NotaSalidaRezagaModal salida={printSalida} onClose={() => setPrintSalida(null)} />
+      <NotaSalidaRezagaModal
+        salida={printSalida}
+        onClose={() => setPrintSalida(null)}
+      />
 
       <SalidaFormModal
         isOpen={modalOpen}

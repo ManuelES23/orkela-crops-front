@@ -12,39 +12,52 @@ const contextHeaders = {
 };
 
 export const useAjustePesoRezaga = (temporadaId, entityId) => {
-  const [ajustes, setAjustes]           = useState([]);
-  const [resumen, setResumen]           = useState({ total_ajustes: 0, total_kg_perdido: 0 });
+  const [ajustes, setAjustes] = useState([]);
+  const [resumen, setResumen] = useState({
+    total_ajustes: 0,
+    total_kg_perdido: 0,
+  });
   const [rezagasPendientes, setRezagasPendientes] = useState([]);
-  const [loading, setLoading]           = useState(false);
+  const [loading, setLoading] = useState(false);
   const [loadingRezaga, setLoadingRezaga] = useState(false);
 
   /* ── Cargar ajustes ── */
-  const fetchAjustes = useCallback(async (filters = {}) => {
-    if (!temporadaId) return;
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({ temporada_id: temporadaId });
-      if (entityId)          params.append("entity_id", entityId);
-      if (filters.rezagaId)  params.append("rezaga_id", filters.rezagaId);
-      if (filters.motivo)    params.append("motivo", filters.motivo);
-      if (filters.fechaDesde) params.append("fecha_desde", filters.fechaDesde);
-      if (filters.fechaHasta) params.append("fecha_hasta", filters.fechaHasta);
-      if (filters.search)    params.append("search", filters.search);
+  const fetchAjustes = useCallback(
+    async (filters = {}) => {
+      if (!temporadaId) return;
+      try {
+        setLoading(true);
+        const params = new URLSearchParams({ temporada_id: temporadaId });
+        if (entityId) params.append("entity_id", entityId);
+        if (filters.rezagaId) params.append("rezaga_id", filters.rezagaId);
+        if (filters.motivo) params.append("motivo", filters.motivo);
+        if (filters.fechaDesde)
+          params.append("fecha_desde", filters.fechaDesde);
+        if (filters.fechaHasta)
+          params.append("fecha_hasta", filters.fechaHasta);
+        if (filters.search) params.append("search", filters.search);
 
-      const data = await fetchAPI(`${API_BASE}?${params}`, { headers: contextHeaders });
-      setAjustes(data.data || []);
-      setResumen(data.resumen || { total_ajustes: 0, total_kg_perdido: 0 });
-    } catch (err) {
-      console.error("Error cargando ajustes de peso:", err);
-      setAjustes([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [temporadaId, entityId]);
+        const data = await fetchAPI(`${API_BASE}?${params}`, {
+          headers: contextHeaders,
+        });
+        setAjustes(data.data || []);
+        setResumen(data.resumen || { total_ajustes: 0, total_kg_perdido: 0 });
+      } catch (err) {
+        console.error("Error cargando ajustes de peso:", err);
+        setAjustes([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [temporadaId, entityId],
+  );
 
   /* ── Cargar rezagas pendientes (para el selector del formulario) ── */
   const fetchRezagasPendientes = useCallback(async () => {
-    if (!temporadaId || !entityId) { setRezagasPendientes([]); return; }
+    if (!temporadaId || !entityId) {
+      setRezagasPendientes([]);
+      return;
+    }
     try {
       setLoadingRezaga(true);
       const params = new URLSearchParams({
@@ -52,7 +65,9 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
         entity_id: String(entityId),
         status: "pendiente",
       });
-      const data = await fetchAPI(`${REZAGA_BASE}?${params}`, { headers: contextHeaders });
+      const data = await fetchAPI(`${REZAGA_BASE}?${params}`, {
+        headers: contextHeaders,
+      });
       setRezagasPendientes(data.data || []);
     } catch (err) {
       console.error("Error cargando rezagas pendientes:", err);
@@ -63,25 +78,31 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
   }, [temporadaId, entityId]);
 
   /* ── CRUD ── */
-  const createAjuste = useCallback(async (formData) => {
-    const data = await fetchAPI(API_BASE, {
-      method: "POST",
-      body: JSON.stringify({ ...formData, temporadaId, entityId }),
-      headers: { ...contextHeaders, "Content-Type": "application/json" },
-    });
-    await fetchAjustes();
-    await fetchRezagasPendientes();
-    return data;
-  }, [temporadaId, entityId, fetchAjustes, fetchRezagasPendientes]);
+  const createAjuste = useCallback(
+    async (formData) => {
+      const data = await fetchAPI(API_BASE, {
+        method: "POST",
+        body: JSON.stringify({ ...formData, temporadaId, entityId }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchAjustes();
+      await fetchRezagasPendientes();
+      return data;
+    },
+    [temporadaId, entityId, fetchAjustes, fetchRezagasPendientes],
+  );
 
-  const deleteAjuste = useCallback(async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
-      method: "DELETE",
-      headers: contextHeaders,
-    });
-    await fetchAjustes();
-    await fetchRezagasPendientes();
-  }, [fetchAjustes, fetchRezagasPendientes]);
+  const deleteAjuste = useCallback(
+    async (id) => {
+      await fetchAPI(`${API_BASE}/${id}`, {
+        method: "DELETE",
+        headers: contextHeaders,
+      });
+      await fetchAjustes();
+      await fetchRezagasPendientes();
+    },
+    [fetchAjustes, fetchRezagasPendientes],
+  );
 
   /* ── Auto-fetch ── */
   useEffect(() => {

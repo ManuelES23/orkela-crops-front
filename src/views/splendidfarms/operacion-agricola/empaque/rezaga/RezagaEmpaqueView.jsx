@@ -95,6 +95,27 @@ const getProcesoVariedad = (p) =>
 
 const getProcesoCultivo = (p) => p?.etapa?.variedad?.cultivo?.nombre || "";
 
+const sanitizeFolio = (value) => {
+  const s = String(value ?? "").trim();
+  if (!s || s === "0") return "";
+  return s;
+};
+
+const getProcesoFolioDisplay = (proceso) =>
+  sanitizeFolio(proceso?.folioProceso) ||
+  sanitizeFolio(proceso?.recepcion?.folioRecepcion) ||
+  sanitizeFolio(proceso?.recepcion?.salidaCampo?.folioSalida) ||
+  `PRO-${proceso?.id ?? "S/F"}`;
+
+const getRezagaFolioDisplay = (rezaga) =>
+  sanitizeFolio(rezaga?.folioRezaga) || `REZ-S/F-${rezaga?.id ?? ""}`;
+
+const getRezagaCantidadDisplayKg = (rezaga) => {
+  const raw = rezaga?.cantidadHistoricaKg ?? rezaga?.cantidadKg;
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : 0;
+};
+
 // ---------- Inline form for adding rezaga to a proceso ----------
 const RezagaInlineForm = ({ proceso, onSave, saving }) => {
   const cultivo = getProcesoCultivo(proceso);
@@ -370,7 +391,7 @@ const ProcesoRezagaCard = ({
   const [expanded, setExpanded] = useState(true);
   const rezagas = proceso.rezagasDelDia || [];
   const totalKg = rezagas.reduce(
-    (a, r) => a + (parseFloat(r.cantidadKg) || 0),
+    (a, r) => a + getRezagaCantidadDisplayKg(r),
     0,
   );
   const productor = proceso.productor
@@ -398,7 +419,7 @@ const ProcesoRezagaCard = ({
           <div>
             <div className='flex items-center gap-2 flex-wrap'>
               <span className='font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
-                {proceso.folioProceso}
+                {getProcesoFolioDisplay(proceso)}
               </span>
               <span className='text-sm text-gray-600 dark:text-gray-300'>
                 {productor}
@@ -461,6 +482,7 @@ const ProcesoRezagaCard = ({
                   <table className='w-full text-sm'>
                     <thead>
                       <tr className='text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                        <th className='px-3 py-2'>Folio Rezaga</th>
                         <th className='px-3 py-2'>Origen</th>
                         <th className='px-3 py-2'>Tipo</th>
                         <th className='px-3 py-2 text-right'>Cantidad (kg)</th>
@@ -487,6 +509,9 @@ const ProcesoRezagaCard = ({
                             key={r.id}
                             className='hover:bg-gray-50 dark:hover:bg-gray-700/30'
                           >
+                            <td className='px-3 py-2 font-mono text-xs font-semibold text-amber-600 dark:text-amber-400'>
+                              {getRezagaFolioDisplay(r)}
+                            </td>
                             <td className='px-3 py-2'>
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${tc.bg}`}
@@ -504,7 +529,7 @@ const ProcesoRezagaCard = ({
                               </span>
                             </td>
                             <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
-                              {parseFloat(r.cantidadKg || 0).toLocaleString(
+                              {getRezagaCantidadDisplayKg(r).toLocaleString(
                                 "es-MX",
                                 { minimumFractionDigits: 1 },
                               )}
@@ -600,7 +625,7 @@ const PendienteRow = ({ proceso, tipoConfig, TcIcon, onSave, saving }) => {
   return (
     <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
       <td className='px-3 py-2 font-mono text-sm font-bold text-amber-600 dark:text-amber-400'>
-        {proceso.folioProceso}
+        {getProcesoFolioDisplay(proceso)}
       </td>
       <td className='px-3 py-2 text-gray-700 dark:text-gray-300 text-sm'>
         {productor}
@@ -698,7 +723,7 @@ export function RezagaEmpaqueView() {
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendientesExpanded, setPendientesExpanded] = useState(true);
-  const [activeTab, setActiveTab] = useState("pendientes");
+  const [activeTab, setActiveTab] = useState("registradas");
   const [pendientesLocal, setPendientesLocal] = useState([]);
   const [editingRezaga, setEditingRezaga] = useState(null);
 
@@ -751,7 +776,7 @@ export function RezagaEmpaqueView() {
 
   const handleDeleteRezaga = useCallback(
     (r) => {
-      const folio = r.folioRezaga || r.proceso?.folioProceso || "—";
+      const folio = getRezagaFolioDisplay(r);
       confirmDelete(`Rezaga ${folio}`, async () => {
         await deleteRezaga(r.id);
         alert.success("Rezaga eliminada");
@@ -819,7 +844,10 @@ export function RezagaEmpaqueView() {
   const filteredProcesos = procesosDelDia.filter((p) => {
     if (!search) return true;
     const term = search.toLowerCase();
-    const folio = (p.folioProceso || "").toLowerCase();
+    const folio = getProcesoFolioDisplay(p).toLowerCase();
+    const foliosRezaga = (p.rezagasDelDia || [])
+      .map((r) => getRezagaFolioDisplay(r).toLowerCase())
+      .join(" ");
     const prod = p.productor
       ? `${p.productor.nombre} ${p.productor.apellido || ""}`.toLowerCase()
       : "";
@@ -829,6 +857,7 @@ export function RezagaEmpaqueView() {
       : "";
     return (
       folio.includes(term) ||
+      foliosRezaga.includes(term) ||
       prod.includes(term) ||
       variedad.includes(term) ||
       lote.includes(term)
@@ -837,7 +866,7 @@ export function RezagaEmpaqueView() {
 
   const totalRezagasKg = procesosDelDia.reduce((acc, p) => {
     const rezs = p.rezagasDelDia || [];
-    return acc + rezs.reduce((a, r) => a + (parseFloat(r.cantidadKg) || 0), 0);
+    return acc + rezs.reduce((a, r) => a + getRezagaCantidadDisplayKg(r), 0);
   }, 0);
 
   const totalRezagasCount = procesosDelDia.reduce(
@@ -874,6 +903,10 @@ export function RezagaEmpaqueView() {
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
               Registro de rezaga por folio procesado
+            </p>
+            <p className='text-xs text-amber-600 dark:text-amber-400 mt-1'>
+              El historial de rezaga se mantiene visible aunque ya exista
+              salida.
             </p>
           </div>
         </div>

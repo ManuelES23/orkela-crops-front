@@ -3,21 +3,44 @@ import { Printer, X } from "lucide-react";
 
 /* ─────────────────────────── helpers ─────────────────────────── */
 const KG_POR_CAJA = 18;
-const toSafe = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+const toSafe = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
 const cajasDesdeKg = (kg) => Math.ceil(toSafe(kg) / KG_POR_CAJA) || 0;
-const fmt2 = (n) => toSafe(n).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt2 = (n) =>
+  toSafe(n).toLocaleString("es-MX", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 const fmtFecha = (str) => {
   if (!str) return "-";
   const [y, m, d] = String(str).split("T")[0].split("-");
-  const meses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio",
-                 "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  const meses = [
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre",
+  ];
   return `${parseInt(d, 10)} de ${meses[parseInt(m, 10) - 1]} de ${y}`;
 };
 
-const TIPO_LABEL = { venta: "Venta comercial", regalia: "Regalía / Donación", desecho: "Desecho / Destrucción" };
+const TIPO_LABEL = {
+  venta: "Venta comercial",
+  regalia: "Regalía / Donación",
+  desecho: "Desecho / Destrucción",
+};
 const TIPO_COLOR = {
-  venta:   "background:#dbeafe;color:#1d4ed8",
+  venta: "background:#dbeafe;color:#1d4ed8",
   regalia: "background:#d1fae5;color:#065f46",
   desecho: "background:#fee2e2;color:#991b1b",
 };
@@ -27,39 +50,46 @@ const buildRows = (detalles = []) => {
   (detalles || []).forEach((d) => {
     const variedad =
       d.rezaga?.proceso?.etapa?.variedad?.nombre ||
-      d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "-";
+      d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+      "-";
     const tipo = d.rezaga?.tipoRezaga || "-";
     const folioRef =
       d.rezaga?.proceso?.recepcion?.salidaCampo?.folioSalida ||
       d.rezaga?.proceso?.recepcion?.folioRecepcion ||
-      d.rezaga?.folioRezaga || `#${d.rezagaId || d.id}`;
+      d.rezaga?.folioRezaga ||
+      `#${d.rezagaId || d.id}`;
     const key = `${variedad}||${tipo}||${folioRef}`;
     if (!map.has(key)) map.set(key, { variedad, tipo, folioRef, kg: 0 });
     map.get(key).kg += toSafe(d.pesoKg);
   });
   return Array.from(map.values()).sort((a, b) =>
-    `${a.variedad} ${a.tipo}`.localeCompare(`${b.variedad} ${b.tipo}`)
+    `${a.variedad} ${a.tipo}`.localeCompare(`${b.variedad} ${b.tipo}`),
   );
 };
 
 /* ─────────────── generador del HTML de impresión ─────────────── */
 const buildPrintHtml = (salida) => {
-  const rows       = buildRows(salida.detalles);
-  const totalKg    = rows.reduce((acc, r) => acc + r.kg, 0);
+  const rows = buildRows(salida.detalles);
+  const totalKg = rows.reduce((acc, r) => acc + r.kg, 0);
   const totalCajas = cajasDesdeKg(totalKg);
-  const esVenta    = salida.tipoSalida === "venta";
-  const tipoColor  = TIPO_COLOR[salida.tipoSalida] || TIPO_COLOR.desecho;
+  const esVenta = salida.tipoSalida === "venta";
+  const tipoColor = TIPO_COLOR[salida.tipoSalida] || TIPO_COLOR.desecho;
 
-  const filasTbody = rows.length === 0
-    ? `<tr><td colspan="5" style="text-align:center;color:#999;padding:8px;border:1px solid #ddd;">Sin detalle disponible</td></tr>`
-    : rows.map((r, i) => `
+  const filasTbody =
+    rows.length === 0
+      ? `<tr><td colspan="5" style="text-align:center;color:#999;padding:8px;border:1px solid #ddd;">Sin detalle disponible</td></tr>`
+      : rows
+          .map(
+            (r, i) => `
         <tr style="${i % 2 === 1 ? "background:#f9f9f9" : ""}">
           <td style="border:1px solid #ddd;padding:5px 6px;font-family:monospace">${r.folioRef}</td>
           <td style="border:1px solid #ddd;padding:5px 6px">${r.variedad}</td>
           <td style="border:1px solid #ddd;padding:5px 6px">${r.tipo}</td>
           <td style="border:1px solid #ddd;padding:5px 6px;text-align:right">${cajasDesdeKg(r.kg).toLocaleString("es-MX")}</td>
           <td style="border:1px solid #ddd;padding:5px 6px;text-align:right">${fmt2(r.kg)}</td>
-        </tr>`).join("");
+        </tr>`,
+          )
+          .join("");
 
   const filaTotal = `
     <tr style="background:#e8e8e8;font-weight:bold">
@@ -68,13 +98,17 @@ const buildPrintHtml = (salida) => {
       <td style="border:1px solid #bbb;padding:5px 6px;text-align:right">${fmt2(totalKg)}</td>
     </tr>`;
 
-  const filaImporte = (esVenta && salida.precioKg) ? `
+  const filaImporte =
+    esVenta && salida.precioKg
+      ? `
     <tr style="background:#f5f5f5">
       <td colspan="4" style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-weight:bold;font-size:10px">Importe total</td>
       <td style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-weight:bold">$${fmt2(totalKg * toSafe(salida.precioKg))}</td>
-    </tr>` : "";
+    </tr>`
+      : "";
 
-  const infoExtra = esVenta ? `
+  const infoExtra = esVenta
+    ? `
     <div style="border-bottom:1px solid #e5e7eb;padding-bottom:4px">
       <div style="font-size:9px;text-transform:uppercase;color:#6b7280;letter-spacing:.05em">Cliente</div>
       <div style="font-size:11px;font-weight:600">${salida.comprador || "-"}</div>
@@ -82,13 +116,16 @@ const buildPrintHtml = (salida) => {
     <div style="border-bottom:1px solid #e5e7eb;padding-bottom:4px">
       <div style="font-size:9px;text-transform:uppercase;color:#6b7280;letter-spacing:.05em">Precio / kg</div>
       <div style="font-size:11px;font-weight:600">${salida.precioKg ? `$${fmt2(salida.precioKg)}` : "-"}</div>
-    </div>` : "";
+    </div>`
+    : "";
 
-  const obsSection = salida.observaciones ? `
+  const obsSection = salida.observaciones
+    ? `
     <div style="margin-bottom:20px">
       <div style="font-size:9px;font-weight:700;text-transform:uppercase;color:#6b7280;letter-spacing:.06em;margin-bottom:4px">Observaciones</div>
       <div style="border:1px solid #d1d5db;border-radius:4px;padding:8px;font-size:11px;min-height:36px">${salida.observaciones}</div>
-    </div>` : "";
+    </div>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -187,7 +224,7 @@ export function NotaSalidaRezagaModal({ salida, onClose }) {
 
   const printHtml = useMemo(
     () => (salida ? buildPrintHtml(salida) : ""),
-    [salida]
+    [salida],
   );
 
   if (!salida) return null;
@@ -200,36 +237,43 @@ export function NotaSalidaRezagaModal({ salida, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl my-4 flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 shrink-0">
+    <div className='fixed inset-0 z-[70] flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto'>
+      <div className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl my-4 flex flex-col'>
+        <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 shrink-0'>
           <div>
-            <h2 className="text-lg font-bold text-gray-800 dark:text-white">Vista previa — Nota de Salida de Rezaga</h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Lo que ves aquí es exactamente lo que se imprimirá.</p>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white'>
+              Vista previa — Nota de Salida de Rezaga
+            </h2>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+              Lo que ves aquí es exactamente lo que se imprimirá.
+            </p>
           </div>
-          <div className="flex items-center gap-2 ml-4 shrink-0">
+          <div className='flex items-center gap-2 ml-4 shrink-0'>
             <button
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-medium transition-colors shadow"
+              className='flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-medium transition-colors shadow'
             >
-              <Printer className="w-4 h-4" /> Imprimir
+              <Printer className='w-4 h-4' /> Imprimir
             </button>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              title="Cerrar"
+              className='p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors'
+              title='Cerrar'
             >
-              <X className="w-5 h-5 text-gray-500" />
+              <X className='w-5 h-5 text-gray-500' />
             </button>
           </div>
         </div>
-        <div className="p-4 bg-gray-100 dark:bg-gray-900 rounded-b-xl">
-          <div className="shadow-xl rounded overflow-hidden" style={{ height: "75vh" }}>
+        <div className='p-4 bg-gray-100 dark:bg-gray-900 rounded-b-xl'>
+          <div
+            className='shadow-xl rounded overflow-hidden'
+            style={{ height: "75vh" }}
+          >
             <iframe
               ref={iframeRef}
-              title="Vista previa nota de salida"
+              title='Vista previa nota de salida'
               srcDoc={printHtml}
-              className="w-full h-full bg-white"
+              className='w-full h-full bg-white'
               style={{ border: "none" }}
             />
           </div>
