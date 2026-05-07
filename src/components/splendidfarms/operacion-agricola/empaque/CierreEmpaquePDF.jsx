@@ -539,7 +539,6 @@ export const CierreEmpaquePDF = ({
             </View>
             <View>
               <Text style={styles.headerTitle}>Cierre del Día · Empaque</Text>
-
             </View>
           </View>
           <View style={styles.headerRight}>

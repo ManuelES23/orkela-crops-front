@@ -1185,8 +1185,9 @@ export const generateCierreEmpaqueReport = async ({
     });
   });
 
-  const salidasRezagaDetalle = Object.values(salidasRezagaAgg).sort((a, b) =>
-    a.folio.localeCompare(b.folio) || a.productor.localeCompare(b.productor),
+  const salidasRezagaDetalle = Object.values(salidasRezagaAgg).sort(
+    (a, b) =>
+      a.folio.localeCompare(b.folio) || a.productor.localeCompare(b.productor),
   );
 
   // Calidad: por muestras (en piezas)
