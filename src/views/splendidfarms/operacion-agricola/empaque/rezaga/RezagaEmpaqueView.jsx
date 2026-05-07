@@ -471,9 +471,10 @@ const ProcesoRezagaCard = ({
                   Fecha rezaga: {fechaRezagaDisplay}
                 </span>
               )}
-              {fechaProcesoDisplay && fechaProcesoDisplay !== fechaRezagaDisplay && (
-                <span>Fecha proceso: {fechaProcesoDisplay}</span>
-              )}
+              {fechaProcesoDisplay &&
+                fechaProcesoDisplay !== fechaRezagaDisplay && (
+                  <span>Fecha proceso: {fechaProcesoDisplay}</span>
+                )}
               {proceso.tipoCarga && (
                 <span>Carga: {proceso.tipoCarga.nombre}</span>
               )}
@@ -1232,13 +1233,15 @@ export function RezagaEmpaqueView() {
                       {formatDateKey(group.dateKey)}
                     </span>
                     <span className='px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs font-medium'>
-                      {group.procesos.length} folio{group.procesos.length !== 1 ? "s" : ""}
+                      {group.procesos.length} folio
+                      {group.procesos.length !== 1 ? "s" : ""}
                     </span>
                   </div>
 
                   <div className='text-right'>
                     <div className='text-sm font-semibold text-gray-900 dark:text-white'>
-                      {group.rezagaCount} rezaga{group.rezagaCount !== 1 ? "s" : ""}
+                      {group.rezagaCount} rezaga
+                      {group.rezagaCount !== 1 ? "s" : ""}
                     </div>
                     <div className='text-xs text-amber-600 dark:text-amber-400 font-medium'>
                       {group.totalKg.toLocaleString("es-MX", {

@@ -505,10 +505,7 @@ export const generateCierreEmpaqueReport = async ({
     .reduce((a, r) => a + getRezagaKg(r), 0);
   const totalRezagaIndicadorKg = totalRezagaLavadoKg + totalRezagaProduccionKg;
 
-  const totalRezagaKg = rezagaRango.reduce(
-    (a, r) => a + getRezagaKg(r),
-    0,
-  );
+  const totalRezagaKg = rezagaRango.reduce((a, r) => a + getRezagaKg(r), 0);
 
   const totalVentaRezagaKg = ventasRezagaRango.reduce(
     (a, v) => a + toNum(v.totalPesoKg),

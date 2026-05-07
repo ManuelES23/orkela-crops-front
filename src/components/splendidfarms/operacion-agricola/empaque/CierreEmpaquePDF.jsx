@@ -623,7 +623,11 @@ export const CierreEmpaquePDF = ({
               />
               <Kpi
                 label='% Rezaga'
-                value={baseGeneralRezagaKg > 0 ? `${rezagaGeneralPct.toFixed(1)}%` : "—"}
+                value={
+                  baseGeneralRezagaKg > 0
+                    ? `${rezagaGeneralPct.toFixed(1)}%`
+                    : "—"
+                }
                 sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`}
                 color={COLORS.amber}
               />
