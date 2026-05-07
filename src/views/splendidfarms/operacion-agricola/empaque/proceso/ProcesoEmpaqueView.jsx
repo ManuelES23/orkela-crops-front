@@ -103,10 +103,12 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
   const total = (parseInt(cuartoFrio) || 0) + (parseInt(fresco) || 0);
   const disponible = proceso?.cantidadDisponible || 0;
   const remainder = disponible - total;
-  const isValid =
-    total > 0 &&
-    total <= disponible &&
-    (!incluirRezaga || (rezagaKg && parseFloat(rezagaKg) > 0));
+  const isZeroDisponible = Number(disponible) === 0;
+  const isValid = isZeroDisponible
+    ? total === 0
+    : total > 0 &&
+      total <= disponible &&
+      (!incluirRezaga || (rezagaKg && parseFloat(rezagaKg) > 0));
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -243,10 +245,17 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
           </div>
 
           {/* Toggle rezaga de producción */}
-          <label className='flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
+          <label
+            className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+              isZeroDisponible
+                ? "opacity-60 cursor-not-allowed border-gray-200 dark:border-gray-600"
+                : "cursor-pointer border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+            }`}
+          >
             <input
               type='checkbox'
               checked={incluirRezaga}
+              disabled={isZeroDisponible}
               onChange={(e) => setIncluirRezaga(e.target.checked)}
               className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
             />
@@ -255,7 +264,9 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
                 Registrar rezaga de producción
               </span>
               <p className='text-xs text-gray-500 dark:text-gray-400'>
-                Si no la registras ahora, quedará pendiente en rezaga
+                {isZeroDisponible
+                  ? "No disponible: este folio no tiene unidades pendientes"
+                  : "Si no la registras ahora, quedará pendiente en rezaga"}
               </p>
             </div>
           </label>
@@ -1033,7 +1044,11 @@ export function ProcesoEmpaqueView() {
                                         p.rezagas || []
                                       ).reduce(
                                         (s, r) =>
-                                          s + (parseFloat(r.cantidadKg) || 0),
+                                          s +
+                                          (parseFloat(
+                                            r.cantidadHistoricaKg ??
+                                              r.cantidadKg,
+                                          ) || 0),
                                         0,
                                       );
                                       return (
@@ -1459,7 +1474,8 @@ export function ProcesoEmpaqueView() {
                                                                     </td>
                                                                     <td className='px-3 py-1.5 text-right font-medium text-gray-900 dark:text-white'>
                                                                       {parseFloat(
-                                                                        rez.cantidadKg ||
+                                                                        rez.cantidadHistoricaKg ??
+                                                                          rez.cantidadKg ??
                                                                           0,
                                                                       ).toLocaleString(
                                                                         "es-MX",

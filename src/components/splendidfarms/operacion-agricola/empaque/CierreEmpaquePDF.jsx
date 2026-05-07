@@ -506,22 +506,21 @@ export const CierreEmpaquePDF = ({
     0,
   );
 
-  const rezagaLavadoPctDelTotalRezaga =
-    totalRezagaIndicadorKg > 0
-      ? (totalRezagaLavadoKg / totalRezagaIndicadorKg) * 100
-      : 0;
-  const rezagaProduccionPctDelTotalRezaga =
-    totalRezagaIndicadorKg > 0
-      ? (totalRezagaProduccionKg / totalRezagaIndicadorKg) * 100
-      : 0;
-
+  // % por proceso:
+  // - Rezaga de lavado sobre kg lavados del dia.
+  // - Rezaga de produccion sobre kg procesados del dia.
+  // % general sobre la suma de ambas bases.
   const rezagaLavadoPctDelLavado =
     totalLavadoFoliosKg > 0
       ? (totalRezagaLavadoKg / totalLavadoFoliosKg) * 100
       : 0;
-  const rezagaProduccionPctDelLavado =
-    totalLavadoFoliosKg > 0
-      ? (totalRezagaProduccionKg / totalLavadoFoliosKg) * 100
+  const rezagaProduccionPctDelProcesado =
+    totalProdKg > 0 ? (totalRezagaProduccionKg / totalProdKg) * 100 : 0;
+
+  const baseGeneralRezagaKg = totalLavadoFoliosKg + totalProdKg;
+  const rezagaGeneralPct =
+    baseGeneralRezagaKg > 0
+      ? (totalRezagaIndicadorKg / baseGeneralRezagaKg) * 100
       : 0;
 
   return (
@@ -624,12 +623,8 @@ export const CierreEmpaquePDF = ({
               />
               <Kpi
                 label='% Rezaga'
-                value={
-                  totalLavadoFoliosKg > 0
-                    ? `${((totalRezagaIndicadorKg / totalLavadoFoliosKg) * 100).toFixed(1)}%`
-                    : "—"
-                }
-                sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelLavado.toFixed(1)}%`}
+                value={baseGeneralRezagaKg > 0 ? `${rezagaGeneralPct.toFixed(1)}%` : "—"}
+                sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`}
                 color={COLORS.amber}
               />
               <Kpi

@@ -29,7 +29,21 @@ export const todayISO = () => {
 
 export const toIsoDay = (val) => {
   if (!val) return "";
-  return String(val).split("T")[0];
+  const raw = String(val).trim();
+
+  // Soporta formatos comunes: YYYY-MM-DD, YYYY-MM-DDTHH:mm:ss y YYYY-MM-DD HH:mm:ss
+  const m = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, "0");
+    const day = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${month}-${day}`;
+  }
+
+  return "";
 };
 
 export const inRange = (value, from, to) => {
@@ -478,20 +492,21 @@ export const generateCierreEmpaqueReport = async ({
 
   const getTipoRezaga = (r) => r.tipoRezaga || "";
   const getSubtipoRezaga = (r) => r.subtipoRezaga || "—";
+  const getRezagaKg = (r) => toNum(r.cantidadHistoricaKg ?? r.cantidadKg);
   const isRezagaProduccion = (r) =>
     normalizeText(getTipoRezaga(r)) === "produccion";
   const isRezagaLavado = (r) => normalizeText(getTipoRezaga(r)) === "lavado";
 
   const totalRezagaLavadoKg = rezagaRango
     .filter(isRezagaLavado)
-    .reduce((a, r) => a + toNum(r.cantidadKg), 0);
+    .reduce((a, r) => a + getRezagaKg(r), 0);
   const totalRezagaProduccionKg = rezagaRango
     .filter(isRezagaProduccion)
-    .reduce((a, r) => a + toNum(r.cantidadKg), 0);
+    .reduce((a, r) => a + getRezagaKg(r), 0);
   const totalRezagaIndicadorKg = totalRezagaLavadoKg + totalRezagaProduccionKg;
 
   const totalRezagaKg = rezagaRango.reduce(
-    (a, r) => a + toNum(r.cantidadKg),
+    (a, r) => a + getRezagaKg(r),
     0,
   );
 
@@ -502,7 +517,7 @@ export const generateCierreEmpaqueReport = async ({
 
   // Rezaga en almacén = total histórico generado (toda la temporada) - total histórico vendido
   const totalRezagaKgHistorico = (rezagasHistData || []).reduce(
-    (a, r) => a + toNum(r.cantidadKg),
+    (a, r) => a + getRezagaKg(r),
     0,
   );
   const totalVentaRezagaKgHistorico = (ventasRezagaHistData || []).reduce(
@@ -1020,7 +1035,7 @@ export const generateCierreEmpaqueReport = async ({
       variedad: getVariedad(r),
       lote: getLoteName(r),
       subtipo: getSubtipoRezaga(r),
-      kg: toNum(r.cantidadKg),
+      kg: getRezagaKg(r),
     }));
   const rezagaRows = groupBy(
     rezagaDetalle,
@@ -1102,7 +1117,7 @@ export const generateCierreEmpaqueReport = async ({
   rezagaRango.forEach((r) => {
     const tc = getTipoCarga(r);
     ensureTc(tc);
-    tipoCargaMap[tc].rezaga += toNum(r.cantidadKg);
+    tipoCargaMap[tc].rezaga += getRezagaKg(r);
   });
   ventasRezagaRango.forEach((v) => {
     (v.detalles || []).forEach((d) => {

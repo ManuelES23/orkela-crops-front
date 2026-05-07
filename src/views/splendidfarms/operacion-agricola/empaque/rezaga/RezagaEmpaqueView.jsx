@@ -73,6 +73,24 @@ const getTodayLocalISO = () => {
   return `${y}-${m}-${day}`;
 };
 
+const getDateKey = (value) => {
+  if (!value) return "sin-fecha";
+  return String(value).split("T")[0];
+};
+
+const formatDateKey = (key) => {
+  if (key === "sin-fecha") return "Sin fecha";
+  const [y, m, d] = String(key).split("-");
+  const date = new Date(Number(y), Number(m) - 1, Number(d));
+  if (Number.isNaN(date.getTime())) return key;
+  return date.toLocaleDateString("es-MX", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
 const statusConfig = {
   pendiente: {
     label: "Pendiente",
@@ -382,6 +400,8 @@ const EditRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
 // ---------- Proceso card with its rezagas ----------
 const ProcesoRezagaCard = ({
   proceso,
+  rezagasOverride,
+  dateGroupKey,
   onAddRezaga,
   onDeleteRezaga,
   onEditRezaga,
@@ -389,7 +409,15 @@ const ProcesoRezagaCard = ({
   saving,
 }) => {
   const [expanded, setExpanded] = useState(true);
-  const rezagas = proceso.rezagasDelDia || [];
+  const rezagas = rezagasOverride || proceso.rezagasDelDia || [];
+  const firstRezagaDate = getDateKey(rezagas[0]?.fecha);
+  const fechaRezagaDisplay =
+    dateGroupKey && dateGroupKey !== "sin-fecha"
+      ? dateGroupKey
+      : firstRezagaDate !== "sin-fecha"
+        ? firstRezagaDate
+        : null;
+  const fechaProcesoDisplay = proceso.fechaProceso || null;
   const totalKg = rezagas.reduce(
     (a, r) => a + getRezagaCantidadDisplayKg(r),
     0,
@@ -437,11 +465,14 @@ const ProcesoRezagaCard = ({
               )}
             </div>
             <div className='flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              {proceso.fechaProceso && (
+              {fechaRezagaDisplay && (
                 <span className='flex items-center gap-1'>
                   <Calendar className='w-3 h-3' />
-                  {proceso.fechaProceso}
+                  Fecha rezaga: {fechaRezagaDisplay}
                 </span>
+              )}
+              {fechaProcesoDisplay && fechaProcesoDisplay !== fechaRezagaDisplay && (
+                <span>Fecha proceso: {fechaProcesoDisplay}</span>
               )}
               {proceso.tipoCarga && (
                 <span>Carga: {proceso.tipoCarga.nombre}</span>
@@ -724,6 +755,7 @@ export function RezagaEmpaqueView() {
   const [saving, setSaving] = useState(false);
   const [pendientesExpanded, setPendientesExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState("registradas");
+  const [collapsedRegDays, setCollapsedRegDays] = useState({});
   const [pendientesLocal, setPendientesLocal] = useState([]);
   const [editingRezaga, setEditingRezaga] = useState(null);
 
@@ -873,6 +905,59 @@ export function RezagaEmpaqueView() {
     (acc, p) => acc + (p.rezagasDelDia?.length || 0),
     0,
   );
+
+  const groupedRegistradasByDate = filteredProcesos
+    .flatMap((proceso) => {
+      const rezagas = proceso.rezagasDelDia || [];
+      return rezagas.map((rezaga) => ({
+        proceso,
+        rezaga,
+        dateKey: getDateKey(rezaga.fecha),
+      }));
+    })
+    .reduce((acc, item) => {
+      if (!acc[item.dateKey]) {
+        acc[item.dateKey] = {};
+      }
+
+      const procesoId = item.proceso.id;
+      if (!acc[item.dateKey][procesoId]) {
+        acc[item.dateKey][procesoId] = {
+          ...item.proceso,
+          rezagasDelDia: [],
+        };
+      }
+
+      acc[item.dateKey][procesoId].rezagasDelDia.push(item.rezaga);
+      return acc;
+    }, {});
+
+  const registeredDateGroups = Object.entries(groupedRegistradasByDate)
+    .map(([dateKey, procesosMap]) => {
+      const procesos = Object.values(procesosMap).sort((a, b) => {
+        const fa = getProcesoFolioDisplay(a);
+        const fb = getProcesoFolioDisplay(b);
+        return fa.localeCompare(fb);
+      });
+
+      const totalKg = procesos.reduce(
+        (sum, p) =>
+          sum +
+          (p.rezagasDelDia || []).reduce(
+            (sub, r) => sub + getRezagaCantidadDisplayKg(r),
+            0,
+          ),
+        0,
+      );
+
+      const rezagaCount = procesos.reduce(
+        (sum, p) => sum + (p.rezagasDelDia?.length || 0),
+        0,
+      );
+
+      return { dateKey, procesos, totalKg, rezagaCount };
+    })
+    .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 
   if (!temporadaActiva)
     return (
@@ -1121,22 +1206,84 @@ export function RezagaEmpaqueView() {
         </Card>
       ) : activeTab === "registradas" ? (
         <div className='space-y-3'>
-          {filteredProcesos.map((p) => (
-            <motion.div
-              key={p.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <ProcesoRezagaCard
-                proceso={p}
-                onAddRezaga={handleAddRezaga}
-                onDeleteRezaga={handleDeleteRezaga}
-                onEditRezaga={setEditingRezaga}
-                canEditRezaga={canEditRezaga}
-                saving={saving}
-              />
-            </motion.div>
-          ))}
+          {registeredDateGroups.map((group) => {
+            const isCollapsed = !!collapsedRegDays[group.dateKey];
+
+            return (
+              <Card key={group.dateKey} className='overflow-hidden'>
+                <button
+                  type='button'
+                  onClick={() =>
+                    setCollapsedRegDays((prev) => ({
+                      ...prev,
+                      [group.dateKey]: !prev[group.dateKey],
+                    }))
+                  }
+                  className='w-full flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/40 hover:bg-gray-100 dark:hover:bg-gray-700/70 transition-colors text-left'
+                >
+                  <div className='flex items-center gap-3'>
+                    {isCollapsed ? (
+                      <ChevronRight className='w-5 h-5 text-gray-500' />
+                    ) : (
+                      <ChevronDown className='w-5 h-5 text-gray-500' />
+                    )}
+                    <Calendar className='w-5 h-5 text-amber-600' />
+                    <span className='font-semibold text-gray-800 dark:text-white capitalize'>
+                      {formatDateKey(group.dateKey)}
+                    </span>
+                    <span className='px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs font-medium'>
+                      {group.procesos.length} folio{group.procesos.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+
+                  <div className='text-right'>
+                    <div className='text-sm font-semibold text-gray-900 dark:text-white'>
+                      {group.rezagaCount} rezaga{group.rezagaCount !== 1 ? "s" : ""}
+                    </div>
+                    <div className='text-xs text-amber-600 dark:text-amber-400 font-medium'>
+                      {group.totalKg.toLocaleString("es-MX", {
+                        minimumFractionDigits: 1,
+                      })}{" "}
+                      kg
+                    </div>
+                  </div>
+                </button>
+
+                <AnimatePresence>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className='overflow-hidden'
+                    >
+                      <div className='p-3 space-y-3 border-t border-gray-200 dark:border-gray-700'>
+                        {group.procesos.map((p) => (
+                          <motion.div
+                            key={`${group.dateKey}-${p.id}`}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                          >
+                            <ProcesoRezagaCard
+                              proceso={p}
+                              rezagasOverride={p.rezagasDelDia}
+                              dateGroupKey={group.dateKey}
+                              onAddRezaga={handleAddRezaga}
+                              onDeleteRezaga={handleDeleteRezaga}
+                              onEditRezaga={setEditingRezaga}
+                              canEditRezaga={canEditRezaga}
+                              saving={saving}
+                            />
+                          </motion.div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Card>
+            );
+          })}
         </div>
       ) : null}
 
