@@ -316,7 +316,6 @@ const Section = ({ title, subtitle, color = COLORS.primary, children }) => (
         <View style={[styles.sectionBar, { backgroundColor: color }]} />
         <Text style={styles.sectionTitleText}>{title}</Text>
       </View>
-      {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
     </View>
     {children}
   </View>
@@ -492,6 +491,7 @@ export const CierreEmpaquePDF = ({
     rezagaAlmacenPendienteKg,
     rezagaRows,
     ventaRezagaRows,
+    salidasRezagaDetalle,
   } = data;
 
   const fechaGen = generatedAt
@@ -539,7 +539,7 @@ export const CierreEmpaquePDF = ({
             </View>
             <View>
               <Text style={styles.headerTitle}>Cierre del Día · Empaque</Text>
-              <Text style={styles.headerSubtitle}>{label}</Text>
+
             </View>
           </View>
           <View style={styles.headerRight}>
@@ -1468,34 +1468,38 @@ export const CierreEmpaquePDF = ({
             />
           </Section>
 
-          {/* Salida de rezaga: solo cantidad por productor + variedad */}
+          {/* Salida de rezaga: detalle por folio con origen */}
           <Section
             title='Salida de Rezaga'
             color={COLORS.amber}
-            subtitle={`Total salida: ${fmtKg(totalVentaRezagaKg)} (cantidad por productor y variedad)`}
+            subtitle={`${salidasRezagaDetalle?.length ?? 0} registro(s) · Total: ${fmtKg(totalVentaRezagaKg)}`}
           >
             <Table
               columns={[
-                { header: "Productor", flex: 1.8, key: "productor" },
-                { header: "Variedad", flex: 1.5, key: "variedad" },
-                { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
+                { header: "Folio", flex: 1.0, key: "folio" },
+                { header: "Tipo salida", flex: 1.1, key: "tipoSalida" },
+                { header: "Productor", flex: 1.7, key: "productor" },
+                { header: "Variedad", flex: 1.3, key: "variedad" },
+                { header: "Lote", flex: 1.1, key: "lote" },
                 {
-                  header: "Kilos vendidos",
-                  flex: 1.2,
+                  header: "Kg salida",
+                  flex: 0.9,
                   key: "kg",
                   align: "right",
                 },
               ]}
-              rows={ventaRezagaRows.slice(0, 80).map((v) => ({
-                tipoCarga: v.tipoCarga,
+              rows={(salidasRezagaDetalle || []).slice(0, 100).map((v) => ({
+                folio: v.folio,
+                tipoSalida: v.tipoSalida,
                 productor: v.productor,
                 variedad: v.variedad,
+                lote: v.lote,
                 kg: fmtKg(v.kg),
               }))}
               totals={{
-                kg: fmtKg(ventaRezagaRows.reduce((s, v) => s + (v.kg || 0), 0)),
+                kg: fmtKg(totalVentaRezagaKg),
               }}
-              emptyMessage='Sin ventas de rezaga en el rango'
+              emptyMessage='Sin salidas de rezaga en el rango'
             />
           </Section>
         </View>

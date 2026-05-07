@@ -88,7 +88,7 @@ export const CierreEmpaqueModal = ({ isOpen, onClose, onPrint, loading }) => {
   };
 
   return (
-    <div className='fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -370,9 +370,20 @@ export const generateCierreEmpaqueReport = async ({
       ? `${productor.nombre || ""} ${productor.apellido || ""}`.trim() || "—"
       : "—";
   const getProductorName = (obj) =>
-    fmtProductor(obj?.productor || obj?.proceso?.productor);
+    fmtProductor(
+      obj?.productor ||
+        obj?.proceso?.productor ||
+        obj?.proceso?.recepcion?.salidaCampo?.productor ||
+        obj?.recepcion?.salidaCampo?.productor ||
+        obj?.salidaCampo?.productor,
+    );
   const getLoteName = (obj) => {
-    const lote = obj?.lote || obj?.proceso?.lote;
+    const lote =
+      obj?.lote ||
+      obj?.proceso?.lote ||
+      obj?.proceso?.recepcion?.salidaCampo?.lote ||
+      obj?.recepcion?.salidaCampo?.lote ||
+      obj?.salidaCampo?.lote;
     if (!lote) return "—";
     return lote.nombre || (lote.numeroLote ? `Lote ${lote.numeroLote}` : "—");
   };
@@ -1125,6 +1136,59 @@ export const generateCierreEmpaqueReport = async ({
     (a, b) => b.kg - a.kg,
   );
 
+  // Salidas de rezaga: detalle por folio (para tabla en PDF)
+  const TIPO_SALIDA_LABEL = {
+    venta: "Venta",
+    regalia: "Regalía",
+    desecho: "Desecho",
+  };
+
+  const salidasRezagaAgg = {};
+  ventasRezagaRango.forEach((v) => {
+    const detalles = Array.isArray(v.detalles) ? v.detalles : [];
+    const folio = v.folioVenta || v.folio || "—";
+    const tipoSalida = TIPO_SALIDA_LABEL[v.tipoSalida] || v.tipoSalida || "—";
+
+    if (detalles.length === 0) {
+      const key = `${folio}__${tipoSalida}__—__—__—`;
+      if (!salidasRezagaAgg[key]) {
+        salidasRezagaAgg[key] = {
+          folio,
+          tipoSalida,
+          productor: "—",
+          variedad: "—",
+          lote: "—",
+          kg: 0,
+        };
+      }
+      salidasRezagaAgg[key].kg += toNum(v.totalPesoKg);
+      return;
+    }
+
+    detalles.forEach((d) => {
+      const rez = d.rezaga || {};
+      const productor = getProductorName(rez);
+      const variedad = getVariedad(rez);
+      const lote = getLoteName(rez);
+      const key = `${folio}__${tipoSalida}__${productor}__${variedad}__${lote}`;
+      if (!salidasRezagaAgg[key]) {
+        salidasRezagaAgg[key] = {
+          folio,
+          tipoSalida,
+          productor,
+          variedad,
+          lote,
+          kg: 0,
+        };
+      }
+      salidasRezagaAgg[key].kg += toNum(d.pesoKg);
+    });
+  });
+
+  const salidasRezagaDetalle = Object.values(salidasRezagaAgg).sort((a, b) =>
+    a.folio.localeCompare(b.folio) || a.productor.localeCompare(b.productor),
+  );
+
   // Calidad: por muestras (en piezas)
   const calidadMuestras = calidadRango.flatMap((c) =>
     (c.muestras || []).map((m) => ({
@@ -1197,6 +1261,7 @@ export const generateCierreEmpaqueReport = async ({
     rezagaAlmacenPendienteKg,
     rezagaRows,
     ventaRezagaRows,
+    salidasRezagaDetalle,
     // Calidad
     totalMuestreos,
     totalMuestras,

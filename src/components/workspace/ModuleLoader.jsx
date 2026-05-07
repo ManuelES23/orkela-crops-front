@@ -633,7 +633,13 @@ const ModuleLoader = () => {
     }
 
     // Vista genérica del módulo: mostrar submódulos disponibles
-    const submodules = getFilteredSubmodulesForModule(module);
+    let submodules = getFilteredSubmodulesForModule(module);
+    
+    // Excluir submódulos específicos según el módulo
+    if (moduleSlug === "empaque") {
+      submodules = submodules.filter((s) => s.slug !== "venta-rezaga");
+    }
+    
     return <GenericModuleView module={module} submodules={submodules} />;
   }
 
