@@ -928,8 +928,7 @@ export const generateCierreEmpaqueReport = async ({
         p?.variedad?.nombre ||
         p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
         "—";
-      const enCuartoFrio =
-        p.enCuartoFrio === true || p.en_cuarto_frio === true;
+      const enCuartoFrio = p.enCuartoFrio === true || p.en_cuarto_frio === true;
       const isCola = isProduccionCola(p);
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
@@ -977,9 +976,7 @@ export const generateCierreEmpaqueReport = async ({
         isOnePallet: !isCola,
       };
 
-      return includeAllDates || inRange(row.fecha, from, to)
-        ? [row]
-        : [];
+      return includeAllDates || inRange(row.fecha, from, to) ? [row] : [];
     });
 
   const groupProduccion = (rows) =>
