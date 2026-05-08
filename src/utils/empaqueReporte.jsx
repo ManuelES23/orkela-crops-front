@@ -915,7 +915,7 @@ export const generateCierreEmpaqueReport = async ({
   );
 
   // Producción agrupada por presentación, marca, calibre, variedad, productor, lote
-  const buildProduccionDetalle = (items) =>
+  const buildProduccionDetalle = (items, includeAllDates = false) =>
     items.flatMap((p) => {
       const presentacion =
         p.presentacion ||
@@ -928,21 +928,24 @@ export const generateCierreEmpaqueReport = async ({
         p?.variedad?.nombre ||
         p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
         "—";
-      const enCuartoFrio = !!p.enCuartoFrio;
+      const enCuartoFrio =
+        p.enCuartoFrio === true || p.en_cuarto_frio === true;
       const isCola = isProduccionCola(p);
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
       if (detalles.length > 0) {
-        const detallesEnRango = detalles.filter((d) =>
-          inRange(
-            d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha,
-            from,
-            to,
-          ),
-        );
+        const detallesFiltrados = includeAllDates
+          ? detalles
+          : detalles.filter((d) =>
+              inRange(
+                d?.fechaProduccion ?? p?.fechaProduccion ?? p?.fecha,
+                from,
+                to,
+              ),
+            );
 
-        return detallesEnRango.map((d, i) => ({
+        return detallesFiltrados.map((d, i) => ({
           fecha:
             (d.fechaProduccion || p.fechaProduccion || p.fecha || "").split(
               "T",
@@ -960,21 +963,23 @@ export const generateCierreEmpaqueReport = async ({
         }));
       }
 
-      return [
-        {
-          fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
-          presentacion,
-          marca,
-          calibre,
-          variedad,
-          productor: getProductorName(p),
-          lote: getLoteName(p),
-          cajas: toInt(p.totalCajas),
-          enCuartoFrio,
-          isCola,
-          isOnePallet: !isCola,
-        },
-      ].filter((r) => inRange(r.fecha, from, to));
+      const row = {
+        fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
+        presentacion,
+        marca,
+        calibre,
+        variedad,
+        productor: getProductorName(p),
+        lote: getLoteName(p),
+        cajas: toInt(p.totalCajas),
+        enCuartoFrio,
+        isCola,
+        isOnePallet: !isCola,
+      };
+
+      return includeAllDates || inRange(row.fecha, from, to)
+        ? [row]
+        : [];
     });
 
   const groupProduccion = (rows) =>
@@ -1011,7 +1016,10 @@ export const generateCierreEmpaqueReport = async ({
   const produccionRows = groupProduccion(produccionDetalle);
   // Cuarto frío muestra TODO el stock actual (sin filtro de fecha)
   const cuartoFrioDetalle = buildProduccionDetalle(
-    produccionesData.filter((p) => p.enCuartoFrio),
+    produccionesData.filter(
+      (p) => p.enCuartoFrio === true || p.en_cuarto_frio === true,
+    ),
+    true,
   );
   const cuartoFrioRows = groupProduccion(cuartoFrioDetalle);
   const totalCuartoFrioCajas = cuartoFrioRows.reduce(
