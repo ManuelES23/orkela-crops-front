@@ -236,6 +236,8 @@ const ProduccionFormModal = ({
     { label: "Detalles", icon: Check, description: "Completar datos" },
   ];
 
+  const minStep = isEditing ? 1 : 0;
+
   useEffect(() => {
     if (produccion) {
       setFormData({
@@ -272,7 +274,7 @@ const ProduccionFormModal = ({
         setPalletPrefix(empaqueActivo?.abbreviation || "PLT");
         setPalletNumber(pallet);
       }
-      setStep(4);
+      setStep(1);
       setContinuandoCola(false);
       if (produccion.recipeId) {
         loadRecipeDetail(produccion.recipeId);
@@ -661,12 +663,12 @@ const ProduccionFormModal = ({
   };
 
   const handleBack = () => {
-    if (step > 0) {
+    if (step > minStep) {
       if (step === 4 && recipeCalibresList.length === 0 && !hasGroups) {
         setStep(1);
       } else if (step === 4 && recipeCalibresList.length === 0) {
         setStep(2);
-      } else if (step === 3 && !hasGroups) {
+      } else if (step === 3 && !hasGroups && !isEditing) {
         setStep(1);
       } else {
         setStep(step - 1);
@@ -748,19 +750,19 @@ const ProduccionFormModal = ({
         </div>
 
         {/* Stepper indicator */}
-        {!isEditing && (
-          <div className='px-6 pt-4 pb-2'>
+        <div className='px-6 pt-4 pb-2'>
             <div className='flex items-center justify-between'>
-              {steps.map((s, i) => {
+              {(isEditing ? steps.slice(1) : steps).map((s, i) => {
+                const idx = isEditing ? i + 1 : i;
                 const Icon = s.icon;
-                const isActive = i === step;
-                const isCompleted = i < step;
+                const isActive = idx === step;
+                const isCompleted = idx < step;
                 const isSkipped =
-                  (i === 2 && !hasGroups) ||
-                  (i === 3 && recipeCalibresList.length === 0);
+                  (idx === 2 && !hasGroups) ||
+                  (idx === 3 && recipeCalibresList.length === 0);
                 return (
                   <div
-                    key={i}
+                    key={idx}
                     className='flex items-center flex-1 last:flex-none'
                   >
                     <div className='flex flex-col items-center'>
@@ -793,10 +795,10 @@ const ProduccionFormModal = ({
                         {s.label}
                       </span>
                     </div>
-                    {i < steps.length - 1 && (
+                    {i < (isEditing ? steps.slice(1) : steps).length - 1 && (
                       <div
                         className={`flex-1 h-0.5 mx-2 -mt-4 ${
-                          i < step
+                          idx < step
                             ? "bg-green-400"
                             : "bg-gray-200 dark:bg-gray-600"
                         }`}
@@ -807,7 +809,6 @@ const ProduccionFormModal = ({
               })}
             </div>
           </div>
-        )}
 
         {/* Body */}
         <div className='p-6 overflow-y-auto flex-1'>
@@ -940,7 +941,7 @@ const ProduccionFormModal = ({
 
           <AnimatePresence mode='wait'>
             {/* Step 0: Proceso */}
-            {step === 0 && (
+            {step === 0 && !isEditing && (
               <motion.div
                 key='step0'
                 initial={{ opacity: 0, x: 20 }}
@@ -1654,7 +1655,7 @@ const ProduccionFormModal = ({
         {/* Footer */}
         <div className='flex items-center justify-between gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
           <div>
-            {step > 0 && !isEditing && (
+            {step > minStep && (
               <button
                 type='button'
                 onClick={handleBack}
@@ -1673,7 +1674,7 @@ const ProduccionFormModal = ({
             >
               Cancelar
             </button>
-            {step < 4 && !isEditing ? (
+            {step < 4 ? (
               <button
                 type='button'
                 onClick={handleNext}

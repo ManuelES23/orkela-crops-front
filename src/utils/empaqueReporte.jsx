@@ -223,6 +223,14 @@ export const generateCierreEmpaqueReport = async ({
     throw new Error("Selecciona una temporada para generar el cierre");
   }
 
+  const tieneHidrotermico =
+    empaque?.usaHidrotermico === true ||
+    empaque?.usa_hidrotermico === true ||
+    empaque?.usaHidrotermico === 1 ||
+    empaque?.usa_hidrotermico === 1 ||
+    empaque?.usaHidrotermico === "1" ||
+    empaque?.usa_hidrotermico === "1";
+
   const params = new URLSearchParams({
     temporada_id: String(temporada.id),
   });
@@ -281,13 +289,17 @@ export const generateCierreEmpaqueReport = async ({
     listGet("/splendidfarms/operacion-agricola/empaque/rezaga"),
     listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
     listGet("/splendidfarms/operacion-agricola/empaque/calidad"),
-    fetchAPI(
-      `/splendidfarms/operacion-agricola/empaque/lavado/pipeline?${query}`,
-      {
-        headers: REPORT_CONTEXT_HEADERS,
-      },
-    ),
-    listGet("/splendidfarms/operacion-agricola/empaque/lavado/pendientes"),
+    tieneHidrotermico
+      ? fetchAPI(
+          `/splendidfarms/operacion-agricola/empaque/lavado/pipeline?${query}`,
+          {
+            headers: REPORT_CONTEXT_HEADERS,
+          },
+        )
+      : Promise.resolve({ data: {} }),
+    tieneHidrotermico
+      ? listGet("/splendidfarms/operacion-agricola/empaque/lavado/pendientes")
+      : Promise.resolve([]),
     listGet("/splendidfarms/operacion-agricola/empaque/proceso/piso"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
@@ -1232,6 +1244,7 @@ export const generateCierreEmpaqueReport = async ({
   );
 
   const reportData = {
+    showLavadoPipeline: tieneHidrotermico,
     // Recepciones
     recepciones: recepcionesRango,
     recepcionesRows,

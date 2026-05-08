@@ -203,7 +203,7 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]'
       >
         <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-amber-50 to-amber-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
           <div>
@@ -224,7 +224,7 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
           <div className='p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm'>
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>Etapa:</span>
@@ -417,12 +417,12 @@ const CompletarEtapaModal = ({
 }) => {
   const [incluirRezaga, setIncluirRezaga] = useState(false);
   const [form, setForm] = useState({
+    kgFinales: "",
     tipoCargaConvertidaId: "",
     cantidadConvertida: "",
     subtipoRezaga: "producto",
     rezagaKg: "",
-    rezagaUnidades: "",
-    rezagaUnidadesPequenas: "",
+    rezagaCajas: "",
     rezagaMotivo: "",
     rezagaObservaciones: "",
   });
@@ -431,36 +431,59 @@ const CompletarEtapaModal = ({
   const etapaLabel = etapa === "lavado" ? "Lavado" : "Hidrotérmico";
   const isModoKilos = !!proceso?.modoKilos;
   const requiereConversion = etapa === "lavado" && isModoKilos;
+  const tipoCargaSeleccionada = useMemo(
+    () =>
+      tiposCarga.find(
+        (tc) => String(tc.id) === String(form.tipoCargaConvertidaId),
+      ) || null,
+    [tiposCarga, form.tipoCargaConvertidaId],
+  );
+  const kgFinalesNum = parseFloat(form.kgFinales) || 0;
+  const cantidadConvertidaNum = parseInt(form.cantidadConvertida, 10) || 0;
+  // Peso promedio real por caja (informativo)
+  const pesoPorCajaReal =
+    kgFinalesNum > 0 && cantidadConvertidaNum > 0
+      ? kgFinalesNum / cantidadConvertidaNum
+      : null;
+  const rezagaKgNum =
+    incluirRezaga && form.rezagaKg ? parseFloat(form.rezagaKg) || 0 : 0;
+  const kgLimiteProceso = parseFloat(
+    proceso?.pesoDisponibleKg || proceso?.pesoEntradaKg || 0,
+  );
+  const kgTotalProcesado = kgFinalesNum + rezagaKgNum;
+  const excedePesoDisponible =
+    requiereConversion && kgLimiteProceso > 0 && kgTotalProcesado > kgLimiteProceso;
   const conversionValida =
     !requiereConversion ||
-    (!!form.tipoCargaConvertidaId &&
-      !!form.cantidadConvertida &&
-      parseInt(form.cantidadConvertida, 10) > 0);
+    (!!form.kgFinales && kgFinalesNum > 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (excedePesoDisponible) return;
     setSaving(true);
     try {
       const payload = {};
 
       if (requiereConversion) {
-        payload.tipoCargaConvertidaId = parseInt(
-          form.tipoCargaConvertidaId,
-          10,
-        );
-        payload.cantidadConvertida = parseInt(form.cantidadConvertida, 10);
+        payload.kgFinales = kgFinalesNum;
+        // Tipo de carga y cajas son informativos (se envían si el usuario los capturó)
+        if (form.tipoCargaConvertidaId) {
+          payload.tipoCargaConvertidaId = parseInt(form.tipoCargaConvertidaId, 10);
+        }
+        if (form.cantidadConvertida && cantidadConvertidaNum > 0) {
+          payload.cantidadConvertida = cantidadConvertidaNum;
+        }
       }
 
       if (incluirRezaga && form.rezagaKg && parseFloat(form.rezagaKg) > 0) {
+        const rezagaCajasNum = form.rezagaCajas
+          ? parseInt(form.rezagaCajas, 10)
+          : 0;
         Object.assign(payload, {
           rezagaKg: parseFloat(form.rezagaKg),
-          rezagaUnidades: form.rezagaUnidades
-            ? parseInt(form.rezagaUnidades)
-            : 0,
-          rezagaUnidadesPequenas:
-            isModoKilos && form.rezagaUnidadesPequenas
-              ? parseInt(form.rezagaUnidadesPequenas)
-              : null,
+          // Mantener ambos campos del backend con el mismo conteo de cajas.
+          rezagaUnidades: rezagaCajasNum,
+          rezagaUnidadesPequenas: isModoKilos ? rezagaCajasNum : null,
           subtipoRezaga: form.subtipoRezaga,
           rezagaMotivo: form.rezagaMotivo || null,
           rezagaObservaciones: form.rezagaObservaciones || null,
@@ -469,12 +492,12 @@ const CompletarEtapaModal = ({
       await onSubmit(proceso.id, Object.keys(payload).length ? payload : null);
       setIncluirRezaga(false);
       setForm({
+        kgFinales: "",
         tipoCargaConvertidaId: "",
         cantidadConvertida: "",
         subtipoRezaga: "producto",
         rezagaKg: "",
-        rezagaUnidades: "",
-        rezagaUnidadesPequenas: "",
+        rezagaCajas: "",
         rezagaMotivo: "",
         rezagaObservaciones: "",
       });
@@ -491,7 +514,7 @@ const CompletarEtapaModal = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]'
       >
         <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-emerald-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
           <div>
@@ -512,7 +535,7 @@ const CompletarEtapaModal = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
           {/* Info del proceso */}
           <div className='p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg text-sm'>
             <div className='flex justify-between'>
@@ -544,20 +567,45 @@ const CompletarEtapaModal = ({
             <div className='space-y-3 p-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20'>
               <div>
                 <h3 className='text-sm font-semibold text-blue-900 dark:text-blue-200'>
-                  Conversión a caja final
+                  Kg finales tras lavado
                 </h3>
                 <p className='text-xs text-blue-700 dark:text-blue-300 mt-1'>
-                  Captura el tipo de carga final y cuántas cajas resultan
-                  después del lavado.
+                  Captura los kilogramos que pasan al siguiente paso. Las cajas
+                  son informativas para verificar el peso real por caja.
                 </p>
               </div>
 
+              {/* Campo principal: kg finales */}
+              <div>
+                <label
+                  htmlFor='ce-kgFinales'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Kg finales *
+                </label>
+                <input
+                  id='ce-kgFinales'
+                  type='number'
+                  min='0.01'
+                  step='0.01'
+                  value={form.kgFinales}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, kgFinales: e.target.value }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder='Ej. 1620.50'
+                  required
+                />
+              </div>
+
+              {/* Tipo de carga (informativo) */}
               <div>
                 <label
                   htmlFor='ce-tipoCargaConvertidaId'
                   className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                 >
-                  Tipo de carga convertido *
+                  Tipo de caja{' '}
+                  <span className='text-gray-400 font-normal'>(informativo)</span>
                 </label>
                 <select
                   id='ce-tipoCargaConvertidaId'
@@ -569,9 +617,8 @@ const CompletarEtapaModal = ({
                     }))
                   }
                   className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                  required={requiereConversion}
                 >
-                  <option value=''>Seleccionar tipo de carga...</option>
+                  <option value=''>Seleccionar tipo de caja...</option>
                   {tiposCarga.map((tc) => (
                     <option key={tc.id} value={tc.id}>
                       {tc.nombre} (
@@ -581,18 +628,20 @@ const CompletarEtapaModal = ({
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}{" "}
-                      kg)
+                      kg est.)
                     </option>
                   ))}
                 </select>
               </div>
 
+              {/* Cajas resultantes (informativo) */}
               <div>
                 <label
                   htmlFor='ce-cantidadConvertida'
                   className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                 >
-                  Cajas resultantes *
+                  Cajas resultantes{' '}
+                  <span className='text-gray-400 font-normal'>(informativo)</span>
                 </label>
                 <input
                   id='ce-cantidadConvertida'
@@ -607,10 +656,81 @@ const CompletarEtapaModal = ({
                     }))
                   }
                   className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                  placeholder='Cantidad de cajas finales'
-                  required={requiereConversion}
+                  placeholder='Cantidad de cajas (opcional)'
                 />
               </div>
+
+              {/* Resumen */}
+              {requiereConversion && (
+                <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-800/60 text-xs space-y-1'>
+                  {/* Feedback peso por caja */}
+                  {pesoPorCajaReal !== null && (
+                    <div className={`flex justify-between font-semibold ${
+                      Math.abs(pesoPorCajaReal - 18) <= 1
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-400'
+                    }`}>
+                      <span>Peso promedio por caja:</span>
+                      <span>
+                        {pesoPorCajaReal.toLocaleString("es-MX", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        kg
+                        {Math.abs(pesoPorCajaReal - 18) <= 1
+                          ? " ✓"
+                          : " (est. 18 kg)"}
+                      </span>
+                    </div>
+                  )}
+                  <div className='flex justify-between text-gray-700 dark:text-gray-300'>
+                    <span>Kg finales capturados:</span>
+                    <span className='font-medium'>
+                      {kgFinalesNum.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </span>
+                  </div>
+                  <div className='flex justify-between text-gray-700 dark:text-gray-300'>
+                    <span>Kg rezaga:</span>
+                    <span className='font-medium'>
+                      {rezagaKgNum.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </span>
+                  </div>
+                  <div className='flex justify-between font-semibold text-gray-900 dark:text-gray-100'>
+                    <span>Total procesado:</span>
+                    <span>
+                      {kgTotalProcesado.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </span>
+                  </div>
+                  <div className='flex justify-between text-blue-700 dark:text-blue-300'>
+                    <span>Límite disponible:</span>
+                    <span className='font-semibold'>
+                      {kgLimiteProceso.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </span>
+                  </div>
+                  {excedePesoDisponible && (
+                    <p className='text-red-600 dark:text-red-400 font-medium'>
+                      Los kg finales + rezaga superan el peso disponible del
+                      proceso. Ajusta los valores para continuar.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -689,52 +809,35 @@ const CompletarEtapaModal = ({
                   </div>
                   <div>
                     <label
-                      htmlFor='ce-rezagaUnidades'
+                      htmlFor='ce-rezagaCajas'
                       className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                     >
-                      Unidades
+                      Cajas (informativo)
                     </label>
                     <input
-                      id='ce-rezagaUnidades'
+                      id='ce-rezagaCajas'
                       type='number'
                       min='0'
                       step='1'
-                      value={form.rezagaUnidades}
+                      value={form.rezagaCajas}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
-                          rezagaUnidades: e.target.value,
+                          rezagaCajas: e.target.value,
                         }))
                       }
                       className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                      placeholder='0'
+                      placeholder='Cantidad de cajas de rezaga'
                     />
                   </div>
                 </div>
 
                 {isModoKilos && (
-                  <div>
-                    <label
-                      htmlFor='ce-rezagaUnidadesPequenas'
-                      className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
-                    >
-                      Cajas pequeñas (informativo)
-                    </label>
-                    <input
-                      id='ce-rezagaUnidadesPequenas'
-                      type='number'
-                      min='0'
-                      step='1'
-                      value={form.rezagaUnidadesPequenas}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          rezagaUnidadesPequenas: e.target.value,
-                        }))
-                      }
-                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                      placeholder='Cantidad de cajas pequeñas'
-                    />
+                  <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-xs text-blue-800 dark:text-blue-200'>
+                    La rezaga usa el mismo tipo de carga seleccionado arriba:{" "}
+                    <span className='font-semibold'>
+                      {tipoCargaSeleccionada?.nombre || "Sin tipo seleccionado"}
+                    </span>
                   </div>
                 )}
 
@@ -795,6 +898,7 @@ const CompletarEtapaModal = ({
               type='submit'
               disabled={
                 saving ||
+                excedePesoDisponible ||
                 !conversionValida ||
                 (incluirRezaga &&
                   (!form.rezagaKg || parseFloat(form.rezagaKg) <= 0))
@@ -870,7 +974,7 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]'
       >
         <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
           <div>
@@ -891,7 +995,7 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
           <div className='p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm space-y-1'>
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>
@@ -1114,7 +1218,7 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]'
       >
         <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-red-50 to-orange-50 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
           <div>
@@ -1135,7 +1239,7 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4'>
+        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
           {/* Info */}
           <div className='p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-sm space-y-1'>
             <div className='flex justify-between'>

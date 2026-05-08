@@ -451,6 +451,7 @@ export const CierreEmpaquePDF = ({
   data,
 }) => {
   const {
+    showLavadoPipeline,
     recepciones,
     recepcionesRows,
     totalRecepKg,
@@ -523,6 +524,8 @@ export const CierreEmpaquePDF = ({
       ? (totalRezagaIndicadorKg / baseGeneralRezagaKg) * 100
       : 0;
 
+  const rezagaPctBaseKg = showLavadoPipeline ? totalLavadoFoliosKg : totalProdKg;
+
   return (
     <Document>
       <Page size='A4' style={styles.page} wrap>
@@ -592,11 +595,13 @@ export const CierreEmpaquePDF = ({
                 value={fmtKg(totalRecepKgEfectivo)}
                 color={COLORS.blue}
               />
-              <Kpi
-                label='Total lavado'
-                value={fmtKg(totalLavadoHistoricoKg)}
-                color={COLORS.amber}
-              />
+              {showLavadoPipeline ? (
+                <Kpi
+                  label='Total lavado'
+                  value={fmtKg(totalLavadoHistoricoKg)}
+                  color={COLORS.amber}
+                />
+              ) : null}
               <Kpi
                 label='Procesado'
                 value={fmtKg(totalProdKg)}
@@ -618,17 +623,25 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Rezaga generada'
                 value={fmtKg(totalRezagaIndicadorKg)}
-                sub={`Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`}
+                sub={
+                  showLavadoPipeline
+                    ? `Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`
+                    : `Producción: ${fmtKg(totalRezagaProduccionKg)}`
+                }
                 color={COLORS.rose}
               />
               <Kpi
                 label='% Rezaga'
                 value={
-                  baseGeneralRezagaKg > 0
-                    ? `${rezagaGeneralPct.toFixed(1)}%`
+                  (showLavadoPipeline ? baseGeneralRezagaKg : totalProdKg) > 0
+                    ? `${(showLavadoPipeline ? rezagaGeneralPct : rezagaProduccionPctDelProcesado).toFixed(1)}%`
                     : "—"
                 }
-                sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`}
+                sub={
+                  showLavadoPipeline
+                    ? `Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
+                    : `Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
+                }
                 color={COLORS.amber}
               />
               <Kpi
@@ -709,11 +722,12 @@ export const CierreEmpaquePDF = ({
           </Section>
 
           {/* Pipeline de Fruta */}
-          <Section
-            title='Pipeline de Fruta'
-            color={COLORS.blue}
-            subtitle='Estado actual en tiempo real — independiente de la fecha del reporte'
-          >
+          {showLavadoPipeline ? (
+            <Section
+              title='Pipeline de Fruta'
+              color={COLORS.blue}
+              subtitle='Estado actual en tiempo real — independiente de la fecha del reporte'
+            >
             {/* Timeline horizontal: 4 etapas conectadas por flechas */}
             <View
               style={{
@@ -1167,7 +1181,7 @@ export const CierreEmpaquePDF = ({
               </View>
             </View>
             {/* Detalle por folio agrupado por etapa */}
-            <Table
+              <Table
               columns={[
                 { header: "Etapa", flex: 1, key: "etapa" },
                 { header: "T. Carga", flex: 1, key: "tipoCarga" },
@@ -1203,11 +1217,13 @@ export const CierreEmpaquePDF = ({
                 kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
               }}
               emptyMessage='Sin fruta en pipeline al cierre'
-            />
-          </Section>
+              />
+            </Section>
+          ) : null}
 
-          <Section title='Lavado del Día (Histórico)' color={COLORS.blue}>
-            <Table
+          {showLavadoPipeline ? (
+            <Section title='Lavado del Día (Histórico)' color={COLORS.blue}>
+              <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },
                 { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
@@ -1243,8 +1259,9 @@ export const CierreEmpaquePDF = ({
                 ),
               }}
               emptyMessage='Sin movimientos a lavado en el periodo'
-            />
-          </Section>
+              />
+            </Section>
+          ) : null}
 
           <Section
             title='Piso'
@@ -1441,7 +1458,12 @@ export const CierreEmpaquePDF = ({
                 { header: "Subtipo", flex: 1, key: "subtipo" },
                 { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
-                { header: "% Lavado", flex: 0.8, key: "pct", align: "right" },
+                {
+                  header: showLavadoPipeline ? "% Lavado" : "% Producción",
+                  flex: 0.8,
+                  key: "pct",
+                  align: "right",
+                },
               ]}
               rows={rezagaRows.slice(0, 80).map((r) => ({
                 productor: r.productor,
@@ -1451,15 +1473,15 @@ export const CierreEmpaquePDF = ({
                 tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
                 pct:
-                  totalLavadoFoliosKg > 0
-                    ? `${((r.kg / totalLavadoFoliosKg) * 100).toFixed(1)}%`
+                  rezagaPctBaseKg > 0
+                    ? `${((r.kg / rezagaPctBaseKg) * 100).toFixed(1)}%`
                     : "—",
               }))}
               totals={{
                 kg: fmtKg(rezagaRows.reduce((s, r) => s + (r.kg || 0), 0)),
                 pct:
-                  totalLavadoFoliosKg > 0
-                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / totalLavadoFoliosKg) * 100).toFixed(1)}%`
+                  rezagaPctBaseKg > 0
+                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / rezagaPctBaseKg) * 100).toFixed(1)}%`
                     : "—",
               }}
               emptyMessage='Sin rezaga en el rango'
