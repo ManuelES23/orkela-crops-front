@@ -224,7 +224,10 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
+        <form
+          onSubmit={handleSubmit}
+          className='p-5 space-y-4 overflow-y-auto flex-1'
+        >
           <div className='p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm'>
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>Etapa:</span>
@@ -452,10 +455,11 @@ const CompletarEtapaModal = ({
   );
   const kgTotalProcesado = kgFinalesNum + rezagaKgNum;
   const excedePesoDisponible =
-    requiereConversion && kgLimiteProceso > 0 && kgTotalProcesado > kgLimiteProceso;
+    requiereConversion &&
+    kgLimiteProceso > 0 &&
+    kgTotalProcesado > kgLimiteProceso;
   const conversionValida =
-    !requiereConversion ||
-    (!!form.kgFinales && kgFinalesNum > 0);
+    !requiereConversion || (!!form.kgFinales && kgFinalesNum > 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -468,7 +472,10 @@ const CompletarEtapaModal = ({
         payload.kgFinales = kgFinalesNum;
         // Tipo de carga y cajas son informativos (se envían si el usuario los capturó)
         if (form.tipoCargaConvertidaId) {
-          payload.tipoCargaConvertidaId = parseInt(form.tipoCargaConvertidaId, 10);
+          payload.tipoCargaConvertidaId = parseInt(
+            form.tipoCargaConvertidaId,
+            10,
+          );
         }
         if (form.cantidadConvertida && cantidadConvertidaNum > 0) {
           payload.cantidadConvertida = cantidadConvertidaNum;
@@ -535,7 +542,10 @@ const CompletarEtapaModal = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
+        <form
+          onSubmit={handleSubmit}
+          className='p-5 space-y-4 overflow-y-auto flex-1'
+        >
           {/* Info del proceso */}
           <div className='p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg text-sm'>
             <div className='flex justify-between'>
@@ -604,8 +614,10 @@ const CompletarEtapaModal = ({
                   htmlFor='ce-tipoCargaConvertidaId'
                   className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                 >
-                  Tipo de caja{' '}
-                  <span className='text-gray-400 font-normal'>(informativo)</span>
+                  Tipo de caja{" "}
+                  <span className='text-gray-400 font-normal'>
+                    (informativo)
+                  </span>
                 </label>
                 <select
                   id='ce-tipoCargaConvertidaId'
@@ -640,8 +652,10 @@ const CompletarEtapaModal = ({
                   htmlFor='ce-cantidadConvertida'
                   className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                 >
-                  Cajas resultantes{' '}
-                  <span className='text-gray-400 font-normal'>(informativo)</span>
+                  Cajas resultantes{" "}
+                  <span className='text-gray-400 font-normal'>
+                    (informativo)
+                  </span>
                 </label>
                 <input
                   id='ce-cantidadConvertida'
@@ -665,11 +679,13 @@ const CompletarEtapaModal = ({
                 <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-800/60 text-xs space-y-1'>
                   {/* Feedback peso por caja */}
                   {pesoPorCajaReal !== null && (
-                    <div className={`flex justify-between font-semibold ${
-                      Math.abs(pesoPorCajaReal - 18) <= 1
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-amber-700 dark:text-amber-400'
-                    }`}>
+                    <div
+                      className={`flex justify-between font-semibold ${
+                        Math.abs(pesoPorCajaReal - 18) <= 1
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-amber-700 dark:text-amber-400"
+                      }`}
+                    >
                       <span>Peso promedio por caja:</span>
                       <span>
                         {pesoPorCajaReal.toLocaleString("es-MX", {
@@ -995,7 +1011,10 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
+        <form
+          onSubmit={handleSubmit}
+          className='p-5 space-y-4 overflow-y-auto flex-1'
+        >
           <div className='p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm space-y-1'>
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>
@@ -1239,7 +1258,10 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='p-5 space-y-4 overflow-y-auto flex-1'>
+        <form
+          onSubmit={handleSubmit}
+          className='p-5 space-y-4 overflow-y-auto flex-1'
+        >
           {/* Info */}
           <div className='p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-sm space-y-1'>
             <div className='flex justify-between'>

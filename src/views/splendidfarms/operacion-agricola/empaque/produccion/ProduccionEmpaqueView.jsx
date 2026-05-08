@@ -751,64 +751,64 @@ const ProduccionFormModal = ({
 
         {/* Stepper indicator */}
         <div className='px-6 pt-4 pb-2'>
-            <div className='flex items-center justify-between'>
-              {(isEditing ? steps.slice(1) : steps).map((s, i) => {
-                const idx = isEditing ? i + 1 : i;
-                const Icon = s.icon;
-                const isActive = idx === step;
-                const isCompleted = idx < step;
-                const isSkipped =
-                  (idx === 2 && !hasGroups) ||
-                  (idx === 3 && recipeCalibresList.length === 0);
-                return (
-                  <div
-                    key={idx}
-                    className='flex items-center flex-1 last:flex-none'
-                  >
-                    <div className='flex flex-col items-center'>
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                          isActive
-                            ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
-                            : isCompleted
-                              ? "bg-green-500 text-white"
-                              : isSkipped
-                                ? "bg-gray-200 dark:bg-gray-600 text-gray-400"
-                                : "bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400"
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <Check className='w-5 h-5' />
-                        ) : (
-                          <Icon className='w-5 h-5' />
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs mt-1 font-medium ${
-                          isActive
-                            ? "text-blue-600 dark:text-blue-400"
-                            : isCompleted
-                              ? "text-green-600 dark:text-green-400"
-                              : "text-gray-400"
-                        }`}
-                      >
-                        {s.label}
-                      </span>
+          <div className='flex items-center justify-between'>
+            {(isEditing ? steps.slice(1) : steps).map((s, i) => {
+              const idx = isEditing ? i + 1 : i;
+              const Icon = s.icon;
+              const isActive = idx === step;
+              const isCompleted = idx < step;
+              const isSkipped =
+                (idx === 2 && !hasGroups) ||
+                (idx === 3 && recipeCalibresList.length === 0);
+              return (
+                <div
+                  key={idx}
+                  className='flex items-center flex-1 last:flex-none'
+                >
+                  <div className='flex flex-col items-center'>
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                        isActive
+                          ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
+                          : isCompleted
+                            ? "bg-green-500 text-white"
+                            : isSkipped
+                              ? "bg-gray-200 dark:bg-gray-600 text-gray-400"
+                              : "bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className='w-5 h-5' />
+                      ) : (
+                        <Icon className='w-5 h-5' />
+                      )}
                     </div>
-                    {i < (isEditing ? steps.slice(1) : steps).length - 1 && (
-                      <div
-                        className={`flex-1 h-0.5 mx-2 -mt-4 ${
-                          idx < step
-                            ? "bg-green-400"
-                            : "bg-gray-200 dark:bg-gray-600"
-                        }`}
-                      />
-                    )}
+                    <span
+                      className={`text-xs mt-1 font-medium ${
+                        isActive
+                          ? "text-blue-600 dark:text-blue-400"
+                          : isCompleted
+                            ? "text-green-600 dark:text-green-400"
+                            : "text-gray-400"
+                      }`}
+                    >
+                      {s.label}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
+                  {i < (isEditing ? steps.slice(1) : steps).length - 1 && (
+                    <div
+                      className={`flex-1 h-0.5 mx-2 -mt-4 ${
+                        idx < step
+                          ? "bg-green-400"
+                          : "bg-gray-200 dark:bg-gray-600"
+                      }`}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
+        </div>
 
         {/* Body */}
         <div className='p-6 overflow-y-auto flex-1'>

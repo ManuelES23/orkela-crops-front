@@ -524,7 +524,9 @@ export const CierreEmpaquePDF = ({
       ? (totalRezagaIndicadorKg / baseGeneralRezagaKg) * 100
       : 0;
 
-  const rezagaPctBaseKg = showLavadoPipeline ? totalLavadoFoliosKg : totalProdKg;
+  const rezagaPctBaseKg = showLavadoPipeline
+    ? totalLavadoFoliosKg
+    : totalProdKg;
 
   return (
     <Document>
@@ -728,495 +730,496 @@ export const CierreEmpaquePDF = ({
               color={COLORS.blue}
               subtitle='Estado actual en tiempo real — independiente de la fecha del reporte'
             >
-            {/* Timeline horizontal: 4 etapas conectadas por flechas */}
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "stretch",
-                marginTop: 4,
-                marginBottom: 10,
-              }}
-              wrap={false}
-            >
-              {/* Etapa 1 — Pendiente de lavar */}
+              {/* Timeline horizontal: 4 etapas conectadas por flechas */}
               <View
                 style={{
-                  flex: 1,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
-                  borderColor: "#FCD34D",
+                  flexDirection: "row",
+                  alignItems: "stretch",
+                  marginTop: 4,
+                  marginBottom: 10,
                 }}
+                wrap={false}
               >
+                {/* Etapa 1 — Pendiente de lavar */}
                 <View
                   style={{
-                    backgroundColor: "#D97706",
-                    borderTopLeftRadius: 5,
-                    borderTopRightRadius: 5,
-                    paddingVertical: 5,
-                    paddingHorizontal: 6,
-                    alignItems: "center",
+                    flex: 1,
+                    borderRadius: 6,
+                    borderWidth: 1.5,
+                    borderColor: "#FCD34D",
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 6,
-                      fontWeight: "bold",
-                      color: "#fff",
-                      textTransform: "uppercase",
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    Pendiente de lavar
-                  </Text>
-                  <Text
-                    style={{ fontSize: 5.5, color: "#FEF3C7", marginTop: 1 }}
-                  >
-                    En recepción
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    backgroundColor: "#FFFBEB",
-                    borderBottomLeftRadius: 5,
-                    borderBottomRightRadius: 5,
-                    paddingVertical: 8,
-                    paddingHorizontal: 6,
-                    alignItems: "center",
-                    flexGrow: 1,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: "bold",
-                      color: "#92400E",
-                    }}
-                  >
-                    {fmtKg(pendientesLavadoKg)}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 7,
-                      color: "#B45309",
-                      marginTop: 3,
-                    }}
-                  >
-                    {fmtNum(pendientesLavado)} folios
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 9,
-                      fontWeight: "bold",
-                      color: "#B45309",
-                      marginTop: 3,
-                    }}
-                  >
-                    {`${fmtNum(pendientesLavadoCajas ?? 0)} cajas`}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 5.5,
-                      color: "#92400E",
-                      marginTop: 1,
-                    }}
-                  >
-                    {pendientesLavadoTipoInfo || "Sin tipo"}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Flecha 1→2 */}
-              <View
-                style={{
-                  justifyContent: "center",
-                  alignItems: "center",
-                  width: 18,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <View
                     style={{
-                      width: 8,
-                      height: 1.5,
-                      backgroundColor: "#CBD5E1",
+                      backgroundColor: "#D97706",
+                      borderTopLeftRadius: 5,
+                      borderTopRightRadius: 5,
+                      paddingVertical: 5,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 6,
+                        fontWeight: "bold",
+                        color: "#fff",
+                        textTransform: "uppercase",
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      Pendiente de lavar
+                    </Text>
+                    <Text
+                      style={{ fontSize: 5.5, color: "#FEF3C7", marginTop: 1 }}
+                    >
+                      En recepción
+                    </Text>
+                  </View>
                   <View
                     style={{
-                      width: 0,
-                      height: 0,
-                      borderTopWidth: 5,
-                      borderTopColor: "transparent",
-                      borderBottomWidth: 5,
-                      borderBottomColor: "transparent",
-                      borderLeftWidth: 7,
-                      borderLeftColor: "#CBD5E1",
+                      backgroundColor: "#FFFBEB",
+                      borderBottomLeftRadius: 5,
+                      borderBottomRightRadius: 5,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
+                      flexGrow: 1,
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: "bold",
+                        color: "#92400E",
+                      }}
+                    >
+                      {fmtKg(pendientesLavadoKg)}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 7,
+                        color: "#B45309",
+                        marginTop: 3,
+                      }}
+                    >
+                      {fmtNum(pendientesLavado)} folios
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        fontWeight: "bold",
+                        color: "#B45309",
+                        marginTop: 3,
+                      }}
+                    >
+                      {`${fmtNum(pendientesLavadoCajas ?? 0)} cajas`}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 5.5,
+                        color: "#92400E",
+                        marginTop: 1,
+                      }}
+                    >
+                      {pendientesLavadoTipoInfo || "Sin tipo"}
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              {/* Etapa 2 — Lavado ✓ / Pendiente hidrotérmico */}
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
-                  borderColor: "#93C5FD",
-                }}
-              >
+                {/* Flecha 1→2 */}
                 <View
                   style={{
-                    backgroundColor: "#2563EB",
-                    borderTopLeftRadius: 5,
-                    borderTopRightRadius: 5,
-                    paddingVertical: 5,
-                    paddingHorizontal: 6,
+                    justifyContent: "center",
                     alignItems: "center",
+                    width: 18,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 6,
-                      fontWeight: "bold",
-                      color: "#fff",
-                      textTransform: "uppercase",
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    Lavado ✓
-                  </Text>
-                  <Text
-                    style={{ fontSize: 5.5, color: "#BFDBFE", marginTop: 1 }}
-                  >
-                    Pend. hidrotérmico
-                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View
+                      style={{
+                        width: 8,
+                        height: 1.5,
+                        backgroundColor: "#CBD5E1",
+                      }}
+                    />
+                    <View
+                      style={{
+                        width: 0,
+                        height: 0,
+                        borderTopWidth: 5,
+                        borderTopColor: "transparent",
+                        borderBottomWidth: 5,
+                        borderBottomColor: "transparent",
+                        borderLeftWidth: 7,
+                        borderLeftColor: "#CBD5E1",
+                      }}
+                    />
+                  </View>
                 </View>
+
+                {/* Etapa 2 — Lavado ✓ / Pendiente hidrotérmico */}
                 <View
                   style={{
-                    backgroundColor: "#EFF6FF",
-                    borderBottomLeftRadius: 5,
-                    borderBottomRightRadius: 5,
-                    paddingVertical: 8,
-                    paddingHorizontal: 6,
-                    alignItems: "center",
-                    flexGrow: 1,
+                    flex: 1,
+                    borderRadius: 6,
+                    borderWidth: 1.5,
+                    borderColor: "#93C5FD",
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: "bold",
-                      color: "#1D4ED8",
-                    }}
-                  >
-                    {fmtKg(pipelineKg?.lavado ?? 0)}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 7,
-                      color: "#3B82F6",
-                      marginTop: 3,
-                    }}
-                  >
-                    {fmtNum(pipelineCounts?.lavado ?? 0)} folios
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 9,
-                      fontWeight: "bold",
-                      color: "#3B82F6",
-                      marginTop: 3,
-                    }}
-                  >
-                    {`${fmtNum(pipelineStageInfo?.lavado?.cajas ?? 0)} cajas`}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 5.5,
-                      color: "#1E40AF",
-                      marginTop: 1,
-                    }}
-                  >
-                    {pipelineStageInfo?.lavado?.tipoCargaLabel || "Sin tipo"}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Flecha 2→3 */}
-              <View
-                style={{
-                  justifyContent: "center",
-                  alignItems: "center",
-                  width: 18,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <View
                     style={{
-                      width: 8,
-                      height: 1.5,
-                      backgroundColor: "#CBD5E1",
+                      backgroundColor: "#2563EB",
+                      borderTopLeftRadius: 5,
+                      borderTopRightRadius: 5,
+                      paddingVertical: 5,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 6,
+                        fontWeight: "bold",
+                        color: "#fff",
+                        textTransform: "uppercase",
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      Lavado ✓
+                    </Text>
+                    <Text
+                      style={{ fontSize: 5.5, color: "#BFDBFE", marginTop: 1 }}
+                    >
+                      Pend. hidrotérmico
+                    </Text>
+                  </View>
                   <View
                     style={{
-                      width: 0,
-                      height: 0,
-                      borderTopWidth: 5,
-                      borderTopColor: "transparent",
-                      borderBottomWidth: 5,
-                      borderBottomColor: "transparent",
-                      borderLeftWidth: 7,
-                      borderLeftColor: "#CBD5E1",
+                      backgroundColor: "#EFF6FF",
+                      borderBottomLeftRadius: 5,
+                      borderBottomRightRadius: 5,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
+                      flexGrow: 1,
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: "bold",
+                        color: "#1D4ED8",
+                      }}
+                    >
+                      {fmtKg(pipelineKg?.lavado ?? 0)}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 7,
+                        color: "#3B82F6",
+                        marginTop: 3,
+                      }}
+                    >
+                      {fmtNum(pipelineCounts?.lavado ?? 0)} folios
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        fontWeight: "bold",
+                        color: "#3B82F6",
+                        marginTop: 3,
+                      }}
+                    >
+                      {`${fmtNum(pipelineStageInfo?.lavado?.cajas ?? 0)} cajas`}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 5.5,
+                        color: "#1E40AF",
+                        marginTop: 1,
+                      }}
+                    >
+                      {pipelineStageInfo?.lavado?.tipoCargaLabel || "Sin tipo"}
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              {/* Etapa 3 — En reposo / Enfriando */}
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
-                  borderColor: "#5EEAD4",
-                }}
-              >
+                {/* Flecha 2→3 */}
                 <View
                   style={{
-                    backgroundColor: "#0D9488",
-                    borderTopLeftRadius: 5,
-                    borderTopRightRadius: 5,
-                    paddingVertical: 5,
-                    paddingHorizontal: 6,
+                    justifyContent: "center",
                     alignItems: "center",
+                    width: 18,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 6,
-                      fontWeight: "bold",
-                      color: "#fff",
-                      textTransform: "uppercase",
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    En reposo
-                  </Text>
-                  <Text
-                    style={{ fontSize: 5.5, color: "#CCFBF1", marginTop: 1 }}
-                  >
-                    Post hidrotérmico
-                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View
+                      style={{
+                        width: 8,
+                        height: 1.5,
+                        backgroundColor: "#CBD5E1",
+                      }}
+                    />
+                    <View
+                      style={{
+                        width: 0,
+                        height: 0,
+                        borderTopWidth: 5,
+                        borderTopColor: "transparent",
+                        borderBottomWidth: 5,
+                        borderBottomColor: "transparent",
+                        borderLeftWidth: 7,
+                        borderLeftColor: "#CBD5E1",
+                      }}
+                    />
+                  </View>
                 </View>
+
+                {/* Etapa 3 — En reposo / Enfriando */}
                 <View
                   style={{
-                    backgroundColor: "#F0FDFA",
-                    borderBottomLeftRadius: 5,
-                    borderBottomRightRadius: 5,
-                    paddingVertical: 8,
-                    paddingHorizontal: 6,
-                    alignItems: "center",
-                    flexGrow: 1,
+                    flex: 1,
+                    borderRadius: 6,
+                    borderWidth: 1.5,
+                    borderColor: "#5EEAD4",
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: "bold",
-                      color: "#0F766E",
-                    }}
-                  >
-                    {fmtKg(pipelineKg?.enfriando ?? 0)}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 7,
-                      color: "#0D9488",
-                      marginTop: 3,
-                    }}
-                  >
-                    {fmtNum(pipelineCounts?.enfriando ?? 0)} folios
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 9,
-                      fontWeight: "bold",
-                      color: "#0D9488",
-                      marginTop: 3,
-                    }}
-                  >
-                    {`${fmtNum(pipelineStageInfo?.enfriando?.cajas ?? 0)} cajas`}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 5.5,
-                      color: "#0F766E",
-                      marginTop: 1,
-                    }}
-                  >
-                    {pipelineStageInfo?.enfriando?.tipoCargaLabel || "Sin tipo"}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Flecha 3→4 */}
-              <View
-                style={{
-                  justifyContent: "center",
-                  alignItems: "center",
-                  width: 18,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <View
                     style={{
-                      width: 8,
-                      height: 1.5,
-                      backgroundColor: "#CBD5E1",
+                      backgroundColor: "#0D9488",
+                      borderTopLeftRadius: 5,
+                      borderTopRightRadius: 5,
+                      paddingVertical: 5,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 6,
+                        fontWeight: "bold",
+                        color: "#fff",
+                        textTransform: "uppercase",
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      En reposo
+                    </Text>
+                    <Text
+                      style={{ fontSize: 5.5, color: "#CCFBF1", marginTop: 1 }}
+                    >
+                      Post hidrotérmico
+                    </Text>
+                  </View>
                   <View
                     style={{
-                      width: 0,
-                      height: 0,
-                      borderTopWidth: 5,
-                      borderTopColor: "transparent",
-                      borderBottomWidth: 5,
-                      borderBottomColor: "transparent",
-                      borderLeftWidth: 7,
-                      borderLeftColor: "#CBD5E1",
+                      backgroundColor: "#F0FDFA",
+                      borderBottomLeftRadius: 5,
+                      borderBottomRightRadius: 5,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
+                      flexGrow: 1,
                     }}
-                  />
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: "bold",
+                        color: "#0F766E",
+                      }}
+                    >
+                      {fmtKg(pipelineKg?.enfriando ?? 0)}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 7,
+                        color: "#0D9488",
+                        marginTop: 3,
+                      }}
+                    >
+                      {fmtNum(pipelineCounts?.enfriando ?? 0)} folios
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        fontWeight: "bold",
+                        color: "#0D9488",
+                        marginTop: 3,
+                      }}
+                    >
+                      {`${fmtNum(pipelineStageInfo?.enfriando?.cajas ?? 0)} cajas`}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 5.5,
+                        color: "#0F766E",
+                        marginTop: 1,
+                      }}
+                    >
+                      {pipelineStageInfo?.enfriando?.tipoCargaLabel ||
+                        "Sin tipo"}
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              {/* Etapa 4 — Listo producción */}
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
-                  borderColor: "#6EE7B7",
-                }}
-              >
+                {/* Flecha 3→4 */}
                 <View
                   style={{
-                    backgroundColor: "#059669",
-                    borderTopLeftRadius: 5,
-                    borderTopRightRadius: 5,
-                    paddingVertical: 5,
-                    paddingHorizontal: 6,
+                    justifyContent: "center",
                     alignItems: "center",
+                    width: 18,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 6,
-                      fontWeight: "bold",
-                      color: "#fff",
-                      textTransform: "uppercase",
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    Listo producción
-                  </Text>
-                  <Text
-                    style={{ fontSize: 5.5, color: "#D1FAE5", marginTop: 1 }}
-                  >
-                    Listo para empacar
-                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View
+                      style={{
+                        width: 8,
+                        height: 1.5,
+                        backgroundColor: "#CBD5E1",
+                      }}
+                    />
+                    <View
+                      style={{
+                        width: 0,
+                        height: 0,
+                        borderTopWidth: 5,
+                        borderTopColor: "transparent",
+                        borderBottomWidth: 5,
+                        borderBottomColor: "transparent",
+                        borderLeftWidth: 7,
+                        borderLeftColor: "#CBD5E1",
+                      }}
+                    />
+                  </View>
                 </View>
+
+                {/* Etapa 4 — Listo producción */}
                 <View
                   style={{
-                    backgroundColor: "#ECFDF5",
-                    borderBottomLeftRadius: 5,
-                    borderBottomRightRadius: 5,
-                    paddingVertical: 8,
-                    paddingHorizontal: 6,
-                    alignItems: "center",
-                    flexGrow: 1,
+                    flex: 1,
+                    borderRadius: 6,
+                    borderWidth: 1.5,
+                    borderColor: "#6EE7B7",
                   }}
                 >
-                  <Text
+                  <View
                     style={{
-                      fontSize: 13,
-                      fontWeight: "bold",
-                      color: "#065F46",
+                      backgroundColor: "#059669",
+                      borderTopLeftRadius: 5,
+                      borderTopRightRadius: 5,
+                      paddingVertical: 5,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
                     }}
                   >
-                    {fmtKg(pipelineKg?.listo_produccion ?? 0)}
-                  </Text>
-                  <Text
+                    <Text
+                      style={{
+                        fontSize: 6,
+                        fontWeight: "bold",
+                        color: "#fff",
+                        textTransform: "uppercase",
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      Listo producción
+                    </Text>
+                    <Text
+                      style={{ fontSize: 5.5, color: "#D1FAE5", marginTop: 1 }}
+                    >
+                      Listo para empacar
+                    </Text>
+                  </View>
+                  <View
                     style={{
-                      fontSize: 7,
-                      color: "#059669",
-                      marginTop: 3,
+                      backgroundColor: "#ECFDF5",
+                      borderBottomLeftRadius: 5,
+                      borderBottomRightRadius: 5,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
+                      flexGrow: 1,
                     }}
                   >
-                    {fmtNum(pipelineCounts?.listo_produccion ?? 0)} folios
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 9,
-                      fontWeight: "bold",
-                      color: "#059669",
-                      marginTop: 3,
-                    }}
-                  >
-                    {`${fmtNum(pipelineStageInfo?.listo_produccion?.cajas ?? 0)} cajas`}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 5.5,
-                      color: "#047857",
-                      marginTop: 1,
-                    }}
-                  >
-                    {pipelineStageInfo?.listo_produccion?.tipoCargaLabel ||
-                      "Sin tipo"}
-                  </Text>
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: "bold",
+                        color: "#065F46",
+                      }}
+                    >
+                      {fmtKg(pipelineKg?.listo_produccion ?? 0)}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 7,
+                        color: "#059669",
+                        marginTop: 3,
+                      }}
+                    >
+                      {fmtNum(pipelineCounts?.listo_produccion ?? 0)} folios
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        fontWeight: "bold",
+                        color: "#059669",
+                        marginTop: 3,
+                      }}
+                    >
+                      {`${fmtNum(pipelineStageInfo?.listo_produccion?.cajas ?? 0)} cajas`}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 5.5,
+                        color: "#047857",
+                        marginTop: 1,
+                      }}
+                    >
+                      {pipelineStageInfo?.listo_produccion?.tipoCargaLabel ||
+                        "Sin tipo"}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
-            {/* Detalle por folio agrupado por etapa */}
+              {/* Detalle por folio agrupado por etapa */}
               <Table
-              columns={[
-                { header: "Etapa", flex: 1, key: "etapa" },
-                { header: "T. Carga", flex: 1, key: "tipoCarga" },
-                { header: "Productor", flex: 1.2, key: "productor" },
-                { header: "Variedad", flex: 0.9, key: "variedad" },
-                { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
-                {
-                  header: "Cant.",
-                  flex: 0.8,
-                  key: "cantidad",
-                  align: "right",
-                },
-                { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
-              ]}
-              rows={pipelineRows.slice(0, 120).map((r) => ({
-                etapa: r.etapa,
-                tipoCarga: r.tipoCarga,
-                productor: r.productor,
-                variedad: r.variedad,
-                lote: r.lote,
-                folios: fmtNum(r.folios),
-                cantidad: fmtNum(r.cantidad),
-                kg: fmtKg(r.kg),
-              }))}
-              totals={{
-                folios: fmtNum(
-                  pipelineRows.reduce((s, r) => s + (r.folios || 0), 0),
-                ),
-                cantidad: fmtNum(
-                  pipelineRows.reduce((s, r) => s + (r.cantidad || 0), 0),
-                ),
-                kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
-              }}
-              emptyMessage='Sin fruta en pipeline al cierre'
+                columns={[
+                  { header: "Etapa", flex: 1, key: "etapa" },
+                  { header: "T. Carga", flex: 1, key: "tipoCarga" },
+                  { header: "Productor", flex: 1.2, key: "productor" },
+                  { header: "Variedad", flex: 0.9, key: "variedad" },
+                  { header: "Lote", flex: 0.9, key: "lote" },
+                  { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
+                  {
+                    header: "Cant.",
+                    flex: 0.8,
+                    key: "cantidad",
+                    align: "right",
+                  },
+                  { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
+                ]}
+                rows={pipelineRows.slice(0, 120).map((r) => ({
+                  etapa: r.etapa,
+                  tipoCarga: r.tipoCarga,
+                  productor: r.productor,
+                  variedad: r.variedad,
+                  lote: r.lote,
+                  folios: fmtNum(r.folios),
+                  cantidad: fmtNum(r.cantidad),
+                  kg: fmtKg(r.kg),
+                }))}
+                totals={{
+                  folios: fmtNum(
+                    pipelineRows.reduce((s, r) => s + (r.folios || 0), 0),
+                  ),
+                  cantidad: fmtNum(
+                    pipelineRows.reduce((s, r) => s + (r.cantidad || 0), 0),
+                  ),
+                  kg: fmtKg(pipelineRows.reduce((s, r) => s + (r.kg || 0), 0)),
+                }}
+                emptyMessage='Sin fruta en pipeline al cierre'
               />
             </Section>
           ) : null}
@@ -1224,41 +1227,49 @@ export const CierreEmpaquePDF = ({
           {showLavadoPipeline ? (
             <Section title='Lavado del Día (Histórico)' color={COLORS.blue}>
               <Table
-              columns={[
-                { header: "Fecha", flex: 0.9, key: "fecha" },
-                { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
-                { header: "Productor", flex: 1.4, key: "productor" },
-                { header: "Variedad", flex: 0.9, key: "variedad" },
-                { header: "Lote", flex: 0.9, key: "lote" },
-                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
-                { header: "Cajas", flex: 0.7, key: "cantidad", align: "right" },
-                { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
-              ]}
-              rows={lavadoHistoricoRows.slice(0, 120).map((r) => ({
-                fecha: r.fecha,
-                tipoCarga: r.tipoCarga,
-                productor: r.productor,
-                variedad: r.variedad,
-                lote: r.lote,
-                folios: fmtNum(r.folios),
-                cantidad: fmtNum(r.cantidad),
-                kg: fmtKg(r.kg),
-              }))}
-              totals={{
-                folios: fmtNum(
-                  lavadoHistoricoRows.reduce((s, r) => s + (r.folios || 0), 0),
-                ),
-                cantidad: fmtNum(
-                  lavadoHistoricoRows.reduce(
-                    (s, r) => s + (r.cantidad || 0),
-                    0,
+                columns={[
+                  { header: "Fecha", flex: 0.9, key: "fecha" },
+                  { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
+                  { header: "Productor", flex: 1.4, key: "productor" },
+                  { header: "Variedad", flex: 0.9, key: "variedad" },
+                  { header: "Lote", flex: 0.9, key: "lote" },
+                  { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
+                  {
+                    header: "Cajas",
+                    flex: 0.7,
+                    key: "cantidad",
+                    align: "right",
+                  },
+                  { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
+                ]}
+                rows={lavadoHistoricoRows.slice(0, 120).map((r) => ({
+                  fecha: r.fecha,
+                  tipoCarga: r.tipoCarga,
+                  productor: r.productor,
+                  variedad: r.variedad,
+                  lote: r.lote,
+                  folios: fmtNum(r.folios),
+                  cantidad: fmtNum(r.cantidad),
+                  kg: fmtKg(r.kg),
+                }))}
+                totals={{
+                  folios: fmtNum(
+                    lavadoHistoricoRows.reduce(
+                      (s, r) => s + (r.folios || 0),
+                      0,
+                    ),
                   ),
-                ),
-                kg: fmtKg(
-                  lavadoHistoricoRows.reduce((s, r) => s + (r.kg || 0), 0),
-                ),
-              }}
-              emptyMessage='Sin movimientos a lavado en el periodo'
+                  cantidad: fmtNum(
+                    lavadoHistoricoRows.reduce(
+                      (s, r) => s + (r.cantidad || 0),
+                      0,
+                    ),
+                  ),
+                  kg: fmtKg(
+                    lavadoHistoricoRows.reduce((s, r) => s + (r.kg || 0), 0),
+                  ),
+                }}
+                emptyMessage='Sin movimientos a lavado en el periodo'
               />
             </Section>
           ) : null}
