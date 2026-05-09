@@ -2858,10 +2858,7 @@ export function ProduccionEmpaqueView() {
                   (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
                   0,
                 );
-                const dayPallets = countUniquePallets(
-                  items,
-                  (p) => !p.isCola,
-                );
+                const dayPallets = countUniquePallets(items, (p) => !p.isCola);
                 const dayColas = countUniquePallets(items, (p) => p.isCola);
                 return (
                   <Card key={dateKey} className='overflow-hidden'>
