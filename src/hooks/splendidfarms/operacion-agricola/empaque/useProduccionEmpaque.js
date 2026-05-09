@@ -256,10 +256,10 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   );
 
   const mixtearColas = useCallback(
-    async (mixItems) => {
+    async (mixItems, numeroPallet = null) => {
       const data = await fetchAPI(`${API_BASE}/mixtear-colas`, {
         method: "POST",
-        body: JSON.stringify({ mixItems }),
+        body: JSON.stringify({ mixItems, numeroPallet }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchProducciones();

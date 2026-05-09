@@ -2067,6 +2067,9 @@ export function ProduccionEmpaqueView() {
   const [mixtearDraft, setMixtearDraft] = useState([]);
   const [mixteandoColas, setMixteandoColas] = useState(false);
   const [mixtearError, setMixtearError] = useState("");
+  const [mixtearNumeroPallet, setMixtearNumeroPallet] = useState("");
+  const [mixtearNumeroPalletSugerido, setMixtearNumeroPalletSugerido] =
+    useState("");
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -2381,6 +2384,12 @@ export function ProduccionEmpaqueView() {
       return;
     }
 
+    let numeroPalletSugerido = "";
+    if (fetchNextPalletNumber && empaqueActivo?.id) {
+      const nextData = await fetchNextPalletNumber(empaqueActivo.id);
+      numeroPalletSugerido = nextData?.fullPallet || "";
+    }
+
     setMixtearDraft(
       seleccionados.map((p) => ({
         id: p.id,
@@ -2393,6 +2402,8 @@ export function ProduccionEmpaqueView() {
         recipeItems: p.recipe?.items || [],
       })),
     );
+    setMixtearNumeroPalletSugerido(numeroPalletSugerido);
+    setMixtearNumeroPallet(numeroPalletSugerido);
     setMixtearError("");
     setMixtearModalOpen(true);
   };
@@ -2508,11 +2519,14 @@ export function ProduccionEmpaqueView() {
           colaId: item.id,
           cajas: item.cajasTomarNumero,
         })),
+        mixtearNumeroPallet?.trim() || null,
       );
       setSelectedPallets([]);
       setExpandedCFRows(new Set());
       setMixtearModalOpen(false);
       setMixtearDraft([]);
+      setMixtearNumeroPallet("");
+      setMixtearNumeroPalletSugerido("");
       alert.success(
         res.message ||
           `Pallet mixto creado con ${totalCajasTomar.toLocaleString()} cajas`,
@@ -3748,6 +3762,8 @@ export function ProduccionEmpaqueView() {
           setMixtearModalOpen(false);
           setMixtearDraft([]);
           setMixtearError("");
+          setMixtearNumeroPallet("");
+          setMixtearNumeroPalletSugerido("");
         }}
         title='Mixtear colas (parcial)'
       >
@@ -3762,6 +3778,34 @@ export function ProduccionEmpaqueView() {
               {mixtearError}
             </div>
           )}
+
+          <div className='grid grid-cols-1 gap-2'>
+            <label className='text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+              Número de pallet mixto
+            </label>
+            <div className='flex items-center gap-2'>
+              <input
+                type='text'
+                value={mixtearNumeroPallet}
+                onChange={(e) => setMixtearNumeroPallet(e.target.value)}
+                placeholder={mixtearNumeroPalletSugerido || "Ej. PAL-0101"}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500'
+              />
+              {mixtearNumeroPalletSugerido && (
+                <button
+                  type='button'
+                  onClick={() => setMixtearNumeroPallet(mixtearNumeroPalletSugerido)}
+                  className='px-3 py-2 text-xs rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-900/50 whitespace-nowrap'
+                >
+                  Usar sugerido
+                </button>
+              )}
+            </div>
+            <p className='text-xs text-gray-500 dark:text-gray-400'>
+              Puedes editarlo manualmente. Si lo dejas vacío, el sistema asigna
+              el siguiente consecutivo.
+            </p>
+          </div>
 
           <div className='max-h-72 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg'>
             <table className='w-full text-sm'>
@@ -3899,6 +3943,8 @@ export function ProduccionEmpaqueView() {
                 setMixtearModalOpen(false);
                 setMixtearDraft([]);
                 setMixtearError("");
+                setMixtearNumeroPallet("");
+                setMixtearNumeroPalletSugerido("");
               }}
               className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
               disabled={mixteandoColas}
