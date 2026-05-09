@@ -276,6 +276,11 @@ const formatCalibreBreakdown = (observaciones) => {
     .join(", ");
 };
 
+const normalizePalletName = (value) =>
+  String(value || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 const ProduccionFormModal = ({
   isOpen,
   onClose,
@@ -2514,12 +2519,14 @@ export function ProduccionEmpaqueView() {
     try {
       setMixteandoColas(true);
       setMixtearError("");
+      const numeroPalletNormalizado = normalizePalletName(mixtearNumeroPallet);
+
       const res = await mixtearColas(
         mixItems.map((item) => ({
           colaId: item.id,
           cajas: item.cajasTomarNumero,
         })),
-        mixtearNumeroPallet?.trim() || null,
+        numeroPalletNormalizado || null,
       );
       setSelectedPallets([]);
       setExpandedCFRows(new Set());
@@ -3788,6 +3795,9 @@ export function ProduccionEmpaqueView() {
                 type='text'
                 value={mixtearNumeroPallet}
                 onChange={(e) => setMixtearNumeroPallet(e.target.value)}
+                onBlur={(e) =>
+                  setMixtearNumeroPallet(normalizePalletName(e.target.value))
+                }
                 placeholder={mixtearNumeroPalletSugerido || "Ej. PAL-0101"}
                 className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500'
               />
