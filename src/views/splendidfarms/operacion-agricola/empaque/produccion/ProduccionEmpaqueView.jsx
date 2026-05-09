@@ -31,6 +31,7 @@ import {
   ToggleLeft,
   ToggleRight,
   ListPlus,
+  Undo2,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useProduccionEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -174,6 +175,105 @@ const formatProcesoLabel = (p) => {
   const variedad = getProcesoVariedad(p);
   const parts = [p.folioProceso, productor, lote, variedad].filter(Boolean);
   return parts.join(" · ");
+};
+
+// Funciones para extraer información de pallets mixtos
+const getUniqueProcesosInfo = (detalles) => {
+  if (!Array.isArray(detalles) || detalles.length === 0) return {};
+
+  const productores = new Set();
+  const calibres = new Set();
+  const marcas = new Set();
+  const lotes = new Set();
+  const folios = new Set();
+
+  detalles.forEach((detalle) => {
+    // Productor
+    if (
+      detalle?.proceso?.productor?.nombre ||
+      detalle?.proceso?.productor?.apellido
+    ) {
+      const nombre =
+        `${detalle.proceso.productor.nombre || ""} ${detalle.proceso.productor.apellido || ""}`.trim();
+      if (nombre) productores.add(nombre);
+    }
+
+    // Calibre - buscar en múltiples ubicaciones
+    const calibreVal = detalle?.calibre;
+    if (calibreVal) {
+      calibres.add(String(calibreVal));
+    }
+
+    // Marca - buscar en múltiples ubicaciones
+    const marcaVal =
+      detalle?.marca || detalle?.tipoEmpaque || detalle?.tipo_empaque;
+    if (marcaVal) {
+      marcas.add(String(marcaVal));
+    }
+
+    // Lote - buscar en múltiples ubicaciones
+    const loteVal =
+      detalle?.proceso?.lote?.nombre ||
+      detalle?.proceso?.lote?.numeroLote ||
+      detalle?.lote;
+    if (loteVal) {
+      lotes.add(String(loteVal));
+    }
+
+    // Folio de recepción (acceso cruzado a recepción)
+    if (detalle?.proceso?.recepcion?.id) {
+      // Usar el id de recepción como identificador único del folio
+      folios.add(detalle.proceso.recepcion.id);
+    }
+  });
+
+  return {
+    productores: Array.from(productores),
+    calibres: Array.from(calibres),
+    marcas: Array.from(marcas),
+    lotes: Array.from(lotes),
+    folios: Array.from(folios),
+  };
+};
+
+const formatMixtoInfo = (info, field) => {
+  if (!info || !info[field] || info[field].length === 0) return "—";
+  if (info[field].length === 1) return info[field][0];
+  return `${info[field].length} ${field}`;
+};
+
+const extractMixtureStructure = (observaciones) => {
+  if (!observaciones || typeof observaciones !== "string") return null;
+  if (!observaciones.includes('"type":"mixture"')) return null;
+
+  const start = observaciones.indexOf("{");
+  const end = observaciones.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+
+  try {
+    const parsed = JSON.parse(observaciones.slice(start, end + 1));
+    if (parsed?.type !== "mixture") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const formatCalibreBreakdown = (observaciones) => {
+  const structure = extractMixtureStructure(observaciones);
+  const breakdown = Array.isArray(structure?.calibre_breakdown)
+    ? structure.calibre_breakdown
+    : [];
+
+  if (breakdown.length === 0) return "";
+
+  return breakdown
+    .map((item) => {
+      const calibre = item?.calibre || "SIN_CALIBRE";
+      const cajas = Number(item?.cajas || 0);
+      return `${calibre}: ${cajas.toLocaleString("es-MX")}`;
+    })
+    .join(", ");
 };
 
 const ProduccionFormModal = ({
@@ -1936,13 +2036,15 @@ export function ProduccionEmpaqueView() {
     toggleCuartoFrioMasivo,
     actualizarPesoBascula,
     completarCola,
+    mixtearColas,
+    revertirMixteo,
   } = useProduccionEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
     temporadaActiva?.cultivo?.id,
   );
   const { submodule } = useWorkspace();
-  const { confirmDelete } = useConfirm();
+  const { confirmDelete, confirmWarning } = useConfirm();
   const alert = useAlert();
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -1961,6 +2063,10 @@ export function ProduccionEmpaqueView() {
   const [pesoBasculaModalMode, setPesoBasculaModalMode] = useState("ingresar");
   const [pesoBasculaInput, setPesoBasculaInput] = useState("");
   const [guardandoBascula, setGuardandoBascula] = useState(false);
+  const [mixtearModalOpen, setMixtearModalOpen] = useState(false);
+  const [mixtearDraft, setMixtearDraft] = useState([]);
+  const [mixteandoColas, setMixteandoColas] = useState(false);
+  const [mixtearError, setMixtearError] = useState("");
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -2171,6 +2277,21 @@ export function ProduccionEmpaqueView() {
     }
   };
 
+  const handleRevertirMixteo = (pallet) => {
+    confirmWarning(
+      "Deshacer mixteo",
+      `¿Revertir el pallet mixto "${pallet.numeroPallet}" y reconstruir sus colas origen?`,
+      async () => {
+        try {
+          const res = await revertirMixteo(pallet.id);
+          alert.success(res.message || "Mixteo revertido exitosamente");
+        } catch (err) {
+          alert.error(err.message || "Error al revertir mixteo");
+        }
+      },
+    );
+  };
+
   const handleOpenPesoBascula = (pallet) => {
     setPesoBasculaModalMode("actualizar");
     setPesoBasculaModalPallet(pallet);
@@ -2234,6 +2355,172 @@ export function ProduccionEmpaqueView() {
       setSelectedPallets([]);
     } catch (err) {
       alert.error(err.message || "Error al actualizar pallets");
+    }
+  };
+
+  const handleMixtearColas = async () => {
+    if (selectedPallets.length < 2) {
+      alert.warning("Selecciona al menos 2 colas para mixtear");
+      return;
+    }
+
+    const seleccionados = cuartoFrio.filter((p) =>
+      selectedPallets.includes(p.id),
+    );
+
+    if (seleccionados.length < 2) {
+      alert.warning(
+        "No se encontraron suficientes colas válidas en la selección",
+      );
+      return;
+    }
+
+    const noColas = seleccionados.filter((p) => !p.isCola);
+    if (noColas.length > 0) {
+      alert.warning("Solo puedes mixtear registros que sean cola");
+      return;
+    }
+
+    setMixtearDraft(
+      seleccionados.map((p) => ({
+        id: p.id,
+        numeroPallet: p.numeroPallet,
+        disponible: parseInt(p.totalCajas) || 0,
+        limiteReceta: parseInt(p.cajasObjetivo) || parseInt(p.totalCajas) || 0,
+        cajasTomar: parseInt(p.totalCajas) || 0,
+        enCuartoFrio: !!p.enCuartoFrio,
+        recipeId: p.recipe?.id || null,
+        recipeItems: p.recipe?.items || [],
+      })),
+    );
+    setMixtearError("");
+    setMixtearModalOpen(true);
+  };
+
+  const handleChangeMixtearCajas = (id, value) => {
+    setMixtearError("");
+
+    if (value === "") {
+      setMixtearDraft((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                cajasTomar: "",
+              }
+            : item,
+        ),
+      );
+      return;
+    }
+
+    const parsed = Number.parseInt(value, 10);
+    setMixtearDraft((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              cajasTomar: Number.isFinite(parsed) ? parsed : "",
+            }
+          : item,
+      ),
+    );
+  };
+
+  const handleConfirmMixtear = async () => {
+    if (mixtearDraft.length < 2) {
+      setMixtearError("Selecciona al menos 2 colas para mixtear");
+      return;
+    }
+
+    const mixItems = mixtearDraft.map((item) => ({
+      ...item,
+      cajasTomarNumero: Number.parseInt(String(item.cajasTomar), 10),
+    }));
+
+    const invalidos = mixItems.filter(
+      (item) =>
+        !Number.isInteger(item.cajasTomarNumero) ||
+        item.cajasTomarNumero <= 0 ||
+        item.cajasTomarNumero > Math.min(item.disponible, item.limiteReceta),
+    );
+
+    if (invalidos.length > 0) {
+      setMixtearError(
+        "Verifica las cajas a tomar: deben ser mayores a 0 y no exceder el límite de receta/disponible por cola",
+      );
+      return;
+    }
+
+    const totalCajasTomar = mixItems.reduce(
+      (acc, item) => acc + item.cajasTomarNumero,
+      0,
+    );
+
+    // Verificar si todas las colas comparten la misma receta
+    const recetasUnicas = mixtearDraft
+      .map((item) => item.recipeId)
+      .filter(Boolean);
+    const compartenReceta =
+      recetasUnicas.length > 1
+        ? recetasUnicas.every((r) => r === recetasUnicas[0])
+        : recetasUnicas.length === 1;
+
+    let limitePalletMixto = 0;
+
+    if (compartenReceta && recetasUnicas.length > 0) {
+      // Todas comparten la MISMA receta: buscar el límite de "Caja"
+      const primerItem = mixtearDraft[0];
+
+      if (primerItem.recipeItems && Array.isArray(primerItem.recipeItems)) {
+        // Buscar por group_key O groupKey (camelCase)
+        const cajaItem = primerItem.recipeItems.find(
+          (item) => item.group_key === "Caja" || item.groupKey === "Caja",
+        );
+
+        if (cajaItem) {
+          limitePalletMixto = parseInt(cajaItem.quantity) || 0;
+        }
+      }
+    }
+
+    if (limitePalletMixto === 0) {
+      // Fallback: usar el mínimo individual
+      const limitesTotales = mixItems
+        .map((item) => Math.min(item.disponible, item.limiteReceta))
+        .filter((limit) => Number.isFinite(limit) && limit > 0);
+      limitePalletMixto =
+        limitesTotales.length > 0 ? Math.min(...limitesTotales) : 0;
+    }
+
+    if (limitePalletMixto > 0 && totalCajasTomar > limitePalletMixto) {
+      setMixtearError(
+        `El pallet mixto excede el límite permitido (${limitePalletMixto} cajas)`,
+      );
+      return;
+    }
+
+    try {
+      setMixteandoColas(true);
+      setMixtearError("");
+      const res = await mixtearColas(
+        mixItems.map((item) => ({
+          colaId: item.id,
+          cajas: item.cajasTomarNumero,
+        })),
+      );
+      setSelectedPallets([]);
+      setExpandedCFRows(new Set());
+      setMixtearModalOpen(false);
+      setMixtearDraft([]);
+      alert.success(
+        res.message ||
+          `Pallet mixto creado con ${totalCajasTomar.toLocaleString()} cajas`,
+      );
+    } catch (err) {
+      setMixtearError(err.message || "Error al mixtear colas");
+    } finally {
+      setMixteandoColas(false);
     }
   };
 
@@ -2598,12 +2885,40 @@ export function ProduccionEmpaqueView() {
                                   const sc =
                                     statusConfig[p.status] ||
                                     statusConfig.empacado;
-                                  const folio =
-                                    p.proceso?.folioProceso ||
-                                    p.folioProduccion;
-                                  const productor = p.proceso?.productor
-                                    ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
-                                    : "—";
+
+                                  // Para pallets mixtos, extraer info agregada de detalles
+                                  const isMixto = p.isMixto;
+                                  const mixtoInfo = isMixto
+                                    ? getUniqueProcesosInfo(p.detalles || [])
+                                    : null;
+
+                                  const folio = isMixto
+                                    ? p.folioProduccion || "—"
+                                    : p.proceso?.folioProceso ||
+                                      p.folioProduccion;
+
+                                  const productor = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "productores")
+                                    : p.proceso?.productor
+                                      ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+                                      : "—";
+
+                                  const calibreBreakdown = isMixto
+                                    ? formatCalibreBreakdown(p.observaciones)
+                                    : "";
+                                  const calibre = isMixto
+                                    ? calibreBreakdown ||
+                                      formatMixtoInfo(mixtoInfo, "calibres")
+                                    : p.calibre || "—";
+
+                                  const marca = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "marcas")
+                                    : p.marca || "—";
+
+                                  const lote = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "lotes")
+                                    : p.loteProductoTerminado || "—";
+
                                   const hasDetalles =
                                     !p._isVirtualDetail &&
                                     p.detalles &&
@@ -2665,16 +2980,16 @@ export function ProduccionEmpaqueView() {
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {p.presentacion ||
                                             p.tipoEmpaque ||
-                                            "—"}
+                                            marca}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                                          {p.calibre || "—"}
+                                          {calibre}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {p.etiqueta || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                                          {p.loteProductoTerminado || "—"}
+                                          {lote}
                                         </td>
                                         <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
                                           {p._isVirtualDetail
@@ -2916,25 +3231,35 @@ export function ProduccionEmpaqueView() {
               </select>
 
               {/* Acciones masivas */}
-              {selectedPallets.length > 0 && (
-                <div className='flex items-center gap-2 ml-auto'>
+              <div className='flex items-center gap-2 ml-auto'>
+                {selectedPallets.length > 0 && (
                   <span className='text-sm text-gray-500 dark:text-gray-400'>
                     {selectedPallets.length} seleccionado(s)
                   </span>
-                  <button
-                    onClick={() => handleBulkToggle(true)}
-                    className='flex items-center gap-1 px-3 py-1.5 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-200 dark:hover:bg-cyan-900/50 rounded-lg text-sm font-medium transition-colors'
-                  >
-                    <Snowflake className='w-3.5 h-3.5' /> Ingresar
-                  </button>
-                  <button
-                    onClick={() => handleBulkToggle(false)}
-                    className='flex items-center gap-1 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/50 rounded-lg text-sm font-medium transition-colors'
-                  >
-                    <ToggleRight className='w-3.5 h-3.5' /> Retirar
-                  </button>
-                </div>
-              )}
+                )}
+                <button
+                  onClick={handleMixtearColas}
+                  disabled={selectedPallets.length < 2}
+                  className='flex items-center gap-1 px-3 py-1.5 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-900/50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                  title='Unificar colas en un pallet mixto'
+                >
+                  <ListPlus className='w-3.5 h-3.5' /> Mixtear colas
+                </button>
+                <button
+                  onClick={() => handleBulkToggle(true)}
+                  disabled={selectedPallets.length === 0}
+                  className='flex items-center gap-1 px-3 py-1.5 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-200 dark:hover:bg-cyan-900/50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  <Snowflake className='w-3.5 h-3.5' /> Ingresar
+                </button>
+                <button
+                  onClick={() => handleBulkToggle(false)}
+                  disabled={selectedPallets.length === 0}
+                  className='flex items-center gap-1 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  <ToggleRight className='w-3.5 h-3.5' /> Retirar
+                </button>
+              </div>
 
               {/* Export */}
               <div
@@ -3035,20 +3360,51 @@ export function ProduccionEmpaqueView() {
                     {cuartoFrioFiltered.map((p) => {
                       const sc =
                         statusConfig[p.status] || statusConfig.empacado;
-                      const folio =
-                        p.proceso?.folioProceso || p.folioProduccion || "";
-                      const productor = p.proceso?.productor
-                        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
-                        : "";
+
+                      // Para pallets mixtos, extraer info agregada de detalles
+                      const isMixto = p.isMixto;
+                      const mixtoInfo = isMixto
+                        ? getUniqueProcesosInfo(p.detalles || [])
+                        : null;
+
+                      const folio = isMixto
+                        ? p.folioProduccion || "—"
+                        : p.proceso?.folioProceso || p.folioProduccion || "";
+
+                      const productor = isMixto
+                        ? formatMixtoInfo(mixtoInfo, "productores")
+                        : p.proceso?.productor
+                          ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+                          : "";
+
                       const variedad =
                         p.variedad?.nombre ||
                         p.proceso?.etapa?.variedad?.nombre ||
                         p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
                         "";
-                      const lote =
-                        p.proceso?.lote?.nombre ||
-                        p.proceso?.lote?.numeroLote ||
-                        "";
+
+                      const lote = isMixto
+                        ? formatMixtoInfo(mixtoInfo, "lotes")
+                        : p.proceso?.lote?.nombre ||
+                          p.proceso?.lote?.numeroLote ||
+                          "";
+
+                      const calibreBreakdown = isMixto
+                        ? formatCalibreBreakdown(p.observaciones)
+                        : "";
+                      const calibre = isMixto
+                        ? calibreBreakdown ||
+                          formatMixtoInfo(mixtoInfo, "calibres")
+                        : p.calibre || "—";
+
+                      const marca = isMixto
+                        ? formatMixtoInfo(mixtoInfo, "marcas")
+                        : p.marca || p.tipoEmpaque || "—";
+
+                      const loteProductoTerminado = isMixto
+                        ? formatMixtoInfo(mixtoInfo, "lotes")
+                        : p.loteProductoTerminado || "—";
+
                       const hasCFDetalles =
                         Array.isArray(p.detalles) && p.detalles.length > 1;
                       const isCFExpanded = expandedCFRows.has(p.id);
@@ -3110,13 +3466,13 @@ export function ProduccionEmpaqueView() {
                               {lote || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                              {p.tipoEmpaque || "—"}
+                              {marca || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                              {p.loteProductoTerminado || "—"}
+                              {loteProductoTerminado}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                              {p.calibre || "—"}
+                              {calibre || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
                               {p.totalCajas}
@@ -3185,6 +3541,15 @@ export function ProduccionEmpaqueView() {
                                     }
                                   >
                                     <Weight className='w-4 h-4' />
+                                  </button>
+                                )}
+                                {p.isMixto && (
+                                  <button
+                                    onClick={() => handleRevertirMixteo(p)}
+                                    className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400'
+                                    title='Deshacer mixteo y reconstruir colas origen'
+                                  >
+                                    <Undo2 className='w-4 h-4' />
                                   </button>
                                 )}
                                 <button
@@ -3270,8 +3635,7 @@ export function ProduccionEmpaqueView() {
                                         d.recipe?.marca ||
                                         p.marca ||
                                         "—";
-                                      const dCalibre =
-                                        d.calibre || p.calibre || "—";
+                                      const dCalibre = d.calibre || "—";
                                       return (
                                         <React.Fragment key={d.id ?? idx}>
                                           <span className='text-gray-600 dark:text-gray-400'>
@@ -3376,6 +3740,181 @@ export function ProduccionEmpaqueView() {
         }}
         onConfirm={handleConfirmIngresoCuartoFrio}
       />
+
+      <Modal
+        isOpen={mixtearModalOpen}
+        onClose={() => {
+          if (mixteandoColas) return;
+          setMixtearModalOpen(false);
+          setMixtearDraft([]);
+          setMixtearError("");
+        }}
+        title='Mixtear colas (parcial)'
+      >
+        <div className='space-y-4'>
+          <p className='text-sm text-gray-600 dark:text-gray-300'>
+            Indica cuántas cajas tomar de cada cola. El remanente se conserva
+            como cola.
+          </p>
+
+          {mixtearError && (
+            <div className='rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-sm text-red-700 dark:text-red-300'>
+              {mixtearError}
+            </div>
+          )}
+
+          <div className='max-h-72 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg'>
+            <table className='w-full text-sm'>
+              <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                <tr>
+                  <th className='px-3 py-2 text-left text-gray-600 dark:text-gray-300'>
+                    Cola
+                  </th>
+                  <th className='px-3 py-2 text-right text-gray-600 dark:text-gray-300'>
+                    Disponible
+                  </th>
+                  <th className='px-3 py-2 text-right text-gray-600 dark:text-gray-300'>
+                    Limite receta
+                  </th>
+                  <th className='px-3 py-2 text-right text-gray-600 dark:text-gray-300'>
+                    Cajas a tomar
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {mixtearDraft.map((item) => (
+                  <tr
+                    key={item.id}
+                    className='border-t border-gray-100 dark:border-gray-700'
+                  >
+                    <td className='px-3 py-2 text-gray-800 dark:text-white'>
+                      <div className='font-medium'>{item.numeroPallet}</div>
+                      <div className='text-xs text-gray-500 dark:text-gray-400'>
+                        {item.enCuartoFrio
+                          ? "En cuarto frío"
+                          : "Fuera de cuarto frío"}
+                      </div>
+                    </td>
+                    <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                      {item.disponible.toLocaleString()}
+                    </td>
+                    <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                      {Math.min(
+                        item.disponible,
+                        item.limiteReceta,
+                      ).toLocaleString()}
+                    </td>
+                    <td className='px-3 py-2'>
+                      <input
+                        type='number'
+                        min={1}
+                        max={Math.min(item.disponible, item.limiteReceta)}
+                        value={item.cajasTomar}
+                        onFocus={(e) => {
+                          e.target.select();
+                        }}
+                        onChange={(e) =>
+                          handleChangeMixtearCajas(item.id, e.target.value)
+                        }
+                        className='w-28 ml-auto block px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-right focus:ring-2 focus:ring-violet-500'
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className='flex items-center justify-between text-sm'>
+            <span className='text-gray-600 dark:text-gray-300'>
+              Total a mixtear
+            </span>
+            <span className='font-semibold text-gray-900 dark:text-white'>
+              {mixtearDraft
+                .reduce(
+                  (acc, item) =>
+                    acc +
+                    (Number.isFinite(
+                      Number.parseInt(String(item.cajasTomar), 10),
+                    )
+                      ? Number.parseInt(String(item.cajasTomar), 10)
+                      : 0),
+                  0,
+                )
+                .toLocaleString()}{" "}
+              cajas
+            </span>
+          </div>
+
+          <div className='flex items-center justify-between text-xs text-gray-500 dark:text-gray-400'>
+            <span>Límite del pallet mixto</span>
+            <span>
+              {(() => {
+                // Verificar si todas las colas comparten la misma receta
+                const recetasUnicas = mixtearDraft
+                  .map((item) => item.recipeId)
+                  .filter(Boolean);
+                const compartenReceta =
+                  recetasUnicas.length > 1
+                    ? recetasUnicas.every((r) => r === recetasUnicas[0])
+                    : recetasUnicas.length === 1;
+
+                let limitePalletMixto = 0;
+
+                if (compartenReceta && recetasUnicas.length > 0) {
+                  const primerItem = mixtearDraft[0];
+                  if (
+                    primerItem.recipeItems &&
+                    Array.isArray(primerItem.recipeItems)
+                  ) {
+                    const cajaItem = primerItem.recipeItems.find(
+                      (item) =>
+                        item.group_key === "Caja" || item.groupKey === "Caja",
+                    );
+                    if (cajaItem) {
+                      limitePalletMixto = parseInt(cajaItem.quantity) || 0;
+                    }
+                  }
+                }
+
+                if (limitePalletMixto === 0) {
+                  const limits = mixtearDraft
+                    .map((item) => Math.min(item.disponible, item.limiteReceta))
+                    .filter((limit) => Number.isFinite(limit) && limit > 0);
+                  limitePalletMixto =
+                    limits.length > 0 ? Math.min(...limits) : 0;
+                }
+
+                return limitePalletMixto > 0
+                  ? `${limitePalletMixto.toLocaleString()} cajas`
+                  : "Sin límite";
+              })()}
+            </span>
+          </div>
+
+          <div className='flex justify-end gap-3 pt-2'>
+            <button
+              onClick={() => {
+                if (mixteandoColas) return;
+                setMixtearModalOpen(false);
+                setMixtearDraft([]);
+                setMixtearError("");
+              }}
+              className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
+              disabled={mixteandoColas}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmMixtear}
+              className='px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition-colors disabled:opacity-60'
+              disabled={mixteandoColas || mixtearDraft.length < 2}
+            >
+              {mixteandoColas ? "Mixteando..." : "Crear pallet mixto"}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <ProduccionFormModal
         key={modalKey}

@@ -255,6 +255,34 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     [fetchProducciones],
   );
 
+  const mixtearColas = useCallback(
+    async (mixItems) => {
+      const data = await fetchAPI(`${API_BASE}/mixtear-colas`, {
+        method: "POST",
+        body: JSON.stringify({ mixItems }),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const revertirMixteo = useCallback(
+    async (produccionId) => {
+      const data = await fetchAPI(
+        `${API_BASE}/${produccionId}/revertir-mixteo`,
+        {
+          method: "POST",
+          headers: { ...contextHeaders, "Content-Type": "application/json" },
+        },
+      );
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
   const buscarPorQr = useCallback(async (qrCode) => {
     const data = await fetchAPI(`${API_BASE}/buscar-qr`, {
       method: "POST",
@@ -285,6 +313,8 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     toggleCuartoFrioMasivo,
     actualizarPesoBascula,
     completarCola,
+    mixtearColas,
+    revertirMixteo,
     buscarPorQr,
   };
 };
