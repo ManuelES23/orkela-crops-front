@@ -3794,7 +3794,9 @@ export function ProduccionEmpaqueView() {
               {mixtearNumeroPalletSugerido && (
                 <button
                   type='button'
-                  onClick={() => setMixtearNumeroPallet(mixtearNumeroPalletSugerido)}
+                  onClick={() =>
+                    setMixtearNumeroPallet(mixtearNumeroPalletSugerido)
+                  }
                   className='px-3 py-2 text-xs rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-900/50 whitespace-nowrap'
                 >
                   Usar sugerido
