@@ -281,6 +281,21 @@ const normalizePalletName = (value) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const getPalletUniqueKey = (pallet) => {
+  const numero = normalizePalletName(pallet?.numeroPallet);
+  if (numero) return numero;
+  return `id:${String(pallet?.id || "sin-id")}`;
+};
+
+const countUniquePallets = (items, predicate = () => true) => {
+  const keys = new Set();
+  (items || []).forEach((item) => {
+    if (!predicate(item)) return;
+    keys.add(getPalletUniqueKey(item));
+  });
+  return keys.size;
+};
+
 const ProduccionFormModal = ({
   isOpen,
   onClose,
@@ -2167,6 +2182,15 @@ export function ProduccionEmpaqueView() {
     );
   });
 
+  // Contar pallets únicos por ID (excluir colas, contar cada pallet solo una vez aunque tenga múltiples detalles)
+  const palletsPrincipales = useMemo(() => {
+    return countUniquePallets(filtered, (p) => !p.isCola);
+  }, [filtered]);
+
+  const totalColas = useMemo(() => {
+    return countUniquePallets(filtered, (p) => p.isCola);
+  }, [filtered]);
+
   const totalCajas = filtered.reduce(
     (a, p) => a + (parseInt(p.totalCajas) || 0),
     0,
@@ -2177,6 +2201,7 @@ export function ProduccionEmpaqueView() {
   );
 
   const groupedByDay = useMemo(() => {
+    // Mostrar todos (pallets + colas), pero agrupar por día
     const groups = {};
     filtered.forEach((p) => {
       const hasMulti = Array.isArray(p.detalles) && p.detalles.length > 1;
@@ -2263,9 +2288,22 @@ export function ProduccionEmpaqueView() {
     0,
   );
 
-  const cuartoFrioEnFrio = cuartoFrio.filter((p) => p.enCuartoFrio).length;
-  const cuartoFrioFuera = cuartoFrio.filter((p) => !p.enCuartoFrio).length;
-  const cuartoFrioColas = cuartoFrio.filter((p) => p.isCola).length;
+  const cuartoFrioPallets = useMemo(
+    () => countUniquePallets(cuartoFrio, (p) => !p.isCola),
+    [cuartoFrio],
+  );
+  const cuartoFrioEnFrio = useMemo(
+    () => countUniquePallets(cuartoFrio, (p) => !!p.enCuartoFrio),
+    [cuartoFrio],
+  );
+  const cuartoFrioFuera = useMemo(
+    () => countUniquePallets(cuartoFrio, (p) => !p.enCuartoFrio),
+    [cuartoFrio],
+  );
+  const cuartoFrioColas = useMemo(
+    () => countUniquePallets(cuartoFrio, (p) => p.isCola),
+    [cuartoFrio],
+  );
 
   const handleToggleCF = async (pallet) => {
     if (!pallet.enCuartoFrio) {
@@ -2737,8 +2775,8 @@ export function ProduccionEmpaqueView() {
               {submodule?.name || "Producción"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              {producciones.length} registros · {totalCajas.toLocaleString()}{" "}
-              cajas ·{" "}
+              {palletsPrincipales} pallets · {totalColas} colas ·{" "}
+              {totalCajas.toLocaleString()} cajas ·{" "}
               {totalPeso.toLocaleString("es-MX", { minimumFractionDigits: 0 })}{" "}
               kg
             </p>
@@ -2801,7 +2839,7 @@ export function ProduccionEmpaqueView() {
       {/* Tab: Producción */}
       {activeTab === "produccion" && (
         <>
-          {filtered.length === 0 ? (
+          {groupedByDay.length === 0 ? (
             <Card className='p-12 text-center'>
               <Package className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
               <p className='text-gray-500 dark:text-gray-400'>
@@ -2820,6 +2858,11 @@ export function ProduccionEmpaqueView() {
                   (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
                   0,
                 );
+                const dayPallets = countUniquePallets(
+                  items,
+                  (p) => !p.isCola,
+                );
+                const dayColas = countUniquePallets(items, (p) => p.isCola);
                 return (
                   <Card key={dateKey} className='overflow-hidden'>
                     <button
@@ -2836,7 +2879,10 @@ export function ProduccionEmpaqueView() {
                           {formatDiaGrupo(dateKey)}
                         </span>
                         <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
-                          {items.length} pallet{items.length !== 1 ? "s" : ""}
+                          {dayPallets} pallet{dayPallets !== 1 ? "s" : ""}
+                        </span>
+                        <span className='text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full'>
+                          {dayColas} cola{dayColas !== 1 ? "s" : ""}
                         </span>
                       </div>
                       <div className='flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400'>
@@ -3186,7 +3232,7 @@ export function ProduccionEmpaqueView() {
           <div className='grid grid-cols-2 md:grid-cols-5 gap-4'>
             <Card className='p-4 text-center'>
               <p className='text-2xl font-bold text-cyan-600 dark:text-cyan-400'>
-                {cuartoFrio.length}
+                {cuartoFrioPallets}
               </p>
               <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                 Pallets totales

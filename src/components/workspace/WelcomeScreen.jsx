@@ -88,16 +88,11 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               className='flex justify-center mb-8'
             >
               <div className='relative'>
-                <div className='w-24 h-24 sm:w-28 sm:h-28 bg-white dark:bg-gray-800 rounded-3xl flex items-center justify-center shadow-2xl overflow-visible'>
+                <div className='flex items-center justify-center'>
                   <img
-                    src='/img/logos/icono-logo.blanco.png'
+                    src='/img/sentinel/Logo-Sentinel-cortina.png'
                     alt='Sentinel'
-                    className='w-16 h-16 object-contain'
-                    style={{
-                      transform: "scale(4.2)",
-                      filter:
-                        "brightness(0) saturate(100%) invert(32%) sepia(93%) saturate(1754%) hue-rotate(213deg) brightness(95%) contrast(93%)",
-                    }}
+                    className='w-44 sm:w-52 lg:w-64 h-auto object-contain drop-shadow-2xl'
                   />
                 </div>
                 <motion.div
@@ -123,9 +118,6 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5, duration: 0.6 }}
             >
-              <h1 className='text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-4'>
-                ¡Bienvenido a SENTINEL!
-              </h1>
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

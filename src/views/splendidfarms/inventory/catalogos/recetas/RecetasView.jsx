@@ -360,49 +360,37 @@ const RecipeFormModal = ({
     e.preventDefault();
     setSaving(true);
     try {
-      const dataToSave = {
-        ...formData,
-        items: [
-          ...ingredients.map((ing, idx) => ({
-            productId: ing.productId,
-            quantity: ing.quantity,
-            unitId: ing.unitId || "",
-            wastePercentage: ing.wastePercentage || 0,
-            costPerUnit: ing.costPerUnit || "",
-            isOptional: ing.isOptional || false,
-            soloInterno: ing.soloInterno || false,
-            sortOrder: idx,
-            groupKey: null,
-            isDefault: true,
-          })),
-          ...Object.entries(groups).flatMap(([groupKey, items]) =>
-            items.map((item, idx) => ({
-              productId: item.productId,
-              quantity: item.quantity,
-              unitId: item.unitId || "",
-              wastePercentage: item.wastePercentage || 0,
-              costPerUnit: item.costPerUnit || "",
-              isOptional: false,
-              soloInterno: item.soloInterno || false,
-              sortOrder: 1000 + idx,
-              groupKey,
-              isDefault: item.isDefault ?? false,
-              calibreId: item.calibreId || null,
-            })),
-          ),
-        ],
-        calibres: recipeCalibres.map((rc) => ({
-          calibreId: rc.calibreId,
-          plus: (rc.plus || []).map((p) => ({
-            productId: p.productId,
-            isOrganic: p.isOrganic ?? false,
-            notes: p.notes || "",
-          })),
-        })),
-      };
-      await onSave(dataToSave);
-    } finally {
-      setSaving(false);
+      const formData = { ...recipeForm };
+
+      if (
+        formData.recipeType === "empaque" &&
+        formData.categoryName === "Pallet"
+      ) {
+        const cajaGroupExists = formData.groups.some(
+          (group) => group.name === "Caja",
+        );
+        if (!cajaGroupExists) {
+          formData.groups.push({
+            name: "Caja",
+            quantity: 1,
+            unit: "Caja",
+          });
+        }
+      }
+
+      if (selectedRecipe) {
+        await updateRecipe(selectedRecipe.id, formData);
+        alert.success("Receta actualizada correctamente");
+      } else {
+        await createRecipe(formData);
+        alert.success("Receta creada correctamente");
+      }
+
+      setIsFormOpen(false);
+      fetchRecipes();
+    } catch (err) {
+      alert.error(err.message || "Error al guardar la receta");
+      throw err;
     }
   };
 
@@ -455,14 +443,91 @@ const RecipeFormModal = ({
 
   // ── Manejo de grupos intercambiables ──
 
+  const findGroupKeyByName = (groupName, sourceGroups = groups) => {
+    const target = String(groupName || "")
+      .trim()
+      .toLowerCase();
+    if (!target) return null;
+    return (
+      Object.keys(sourceGroups).find(
+        (key) =>
+          String(key || "")
+            .trim()
+            .toLowerCase() === target,
+      ) || null
+    );
+  };
+
+  const selectedCategoryIsPallet = useMemo(() => {
+    if (!formData.categoryId) return false;
+
+    const selectedCategory = categories.find(
+      (category) => String(category.id) === String(formData.categoryId),
+    );
+
+    if (!selectedCategory?.name) return false;
+
+    const normalizedName = String(selectedCategory.name)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+    return normalizedName.includes("pallet");
+  }, [formData.categoryId, categories]);
+
+  const shouldAutoCajaGroup =
+    formData.recipeType === "empaque" && selectedCategoryIsPallet;
+
+  useEffect(() => {
+    if (!shouldAutoCajaGroup) return;
+
+    setGroups((prev) => {
+      const existingCajaKey = findGroupKeyByName("caja", prev);
+      if (existingCajaKey) {
+        if (existingCajaKey === "Caja") return prev;
+        const { [existingCajaKey]: existingItems = [], ...rest } = prev;
+        return {
+          ...rest,
+          Caja: existingItems,
+        };
+      }
+
+      return {
+        ...prev,
+        Caja: [],
+      };
+    });
+  }, [shouldAutoCajaGroup]);
+
+  useEffect(() => {
+    if (shouldAutoCajaGroup) return;
+
+    setGroups((prev) => {
+      const existingCajaKey = findGroupKeyByName("caja", prev);
+      if (!existingCajaKey) return prev;
+
+      const cajaItems = prev[existingCajaKey] || [];
+      if (cajaItems.length > 0) return prev;
+
+      const next = { ...prev };
+      delete next[existingCajaKey];
+      return next;
+    });
+  }, [shouldAutoCajaGroup]);
+
   const handleCreateGroup = () => {
     const name = newGroupName.trim();
-    if (!name || groups[name]) return;
+    if (!name || findGroupKeyByName(name)) return;
     setGroups((prev) => ({ ...prev, [name]: [] }));
     setNewGroupName("");
   };
 
   const handleDeleteGroup = (groupKey) => {
+    if (shouldAutoCajaGroup && findGroupKeyByName("caja") === groupKey) {
+      return;
+    }
+
     setGroups((prev) => {
       const next = { ...prev };
       delete next[groupKey];
@@ -684,7 +749,7 @@ const RecipeFormModal = ({
                 />
               </div>
 
-              <div className='grid grid-cols-2 md:grid-cols-5 gap-3'>
+              <div className='grid grid-cols-2 md:grid-cols-6 gap-3'>
                 <div>
                   <label className='block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'>
                     Categoría
@@ -773,7 +838,10 @@ const RecipeFormModal = ({
                   <select
                     value={formData.recipeType}
                     onChange={(e) =>
-                      setFormData({ ...formData, recipeType: e.target.value })
+                      setFormData({
+                        ...formData,
+                        recipeType: e.target.value,
+                      })
                     }
                     className='w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
                   >
@@ -1162,17 +1230,17 @@ const RecipeFormModal = ({
                               {product?.name || "—"}
                             </span>
                             {product?.brand?.name && (
-                              <span className='text-xs px-1 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
+                              <span className='text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
                                 {product.brand.name}
                               </span>
                             )}
                             {ing.isOptional && (
-                              <span className='text-xs px-1 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
+                              <span className='text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
                                 Opcional
                               </span>
                             )}
                             {ing.soloInterno && (
-                              <span className='text-xs px-1 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
+                              <span className='text-xs px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
                                 <Lock className='w-3 h-3' />
                                 Interno
                               </span>
@@ -1276,7 +1344,7 @@ const RecipeFormModal = ({
                     type='button'
                     onClick={handleCreateGroup}
                     disabled={
-                      !newGroupName.trim() || groups[newGroupName.trim()]
+                      !newGroupName.trim() || !!findGroupKeyByName(newGroupName)
                     }
                     className='flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0'
                   >
@@ -1319,8 +1387,17 @@ const RecipeFormModal = ({
                         <button
                           type='button'
                           onClick={() => handleDeleteGroup(groupKey)}
-                          className='p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
-                          title='Eliminar grupo'
+                          disabled={
+                            shouldAutoCajaGroup &&
+                            findGroupKeyByName("caja") === groupKey
+                          }
+                          className='p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed'
+                          title={
+                            shouldAutoCajaGroup &&
+                            findGroupKeyByName("caja") === groupKey
+                              ? "Grupo Caja requerido para recetas de empaque tipo pallet"
+                              : "Eliminar grupo"
+                          }
                         >
                           <Trash2 className='w-3.5 h-3.5' />
                         </button>
@@ -1488,17 +1565,17 @@ const RecipeFormModal = ({
                                     {product?.name || "—"}
                                   </span>
                                   {product?.brand?.name && (
-                                    <span className='text-xs px-1 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
+                                    <span className='text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
                                       {product.brand.name}
                                     </span>
                                   )}
                                   {item.isDefault && (
-                                    <span className='text-xs px-1 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
+                                    <span className='text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
                                       Default
                                     </span>
                                   )}
                                   {item.soloInterno && (
-                                    <span className='text-xs px-1 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
+                                    <span className='text-xs px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300 shrink-0 flex items-center gap-0.5'>
                                       <Lock className='w-3 h-3' />
                                       Interno
                                     </span>
@@ -2415,7 +2492,7 @@ const RecipeDetailModal = ({
                             ${cost.toFixed(2)}
                           </p>
                         </div>
-                        <div className='text-center min-w-[80px]'>
+                        <div className='text-center min-w-20'>
                           <p className='text-xs text-gray-400 dark:text-gray-500'>
                             Subtotal
                           </p>
@@ -2439,7 +2516,7 @@ const RecipeDetailModal = ({
                       {/* Botón eliminar */}
                       <button
                         onClick={() => handleDeleteItem(item.id)}
-                        className='p-1.5 text-gray-300 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0'
+                        className='p-1.5 text-gray-300 dark:text-gray-600 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0'
                         title='Eliminar'
                       >
                         <Trash2 className='w-4 h-4' />
@@ -2507,12 +2584,12 @@ const RecipeDetailModal = ({
                                   {item.product?.name || "—"}
                                 </span>
                                 {item.product?.brand?.name && (
-                                  <span className='text-xs px-1 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
+                                  <span className='text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 shrink-0'>
                                     {item.product.brand.name}
                                   </span>
                                 )}
                                 {item.isDefault && (
-                                  <span className='text-xs px-1 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
+                                  <span className='text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300 shrink-0'>
                                     Default
                                   </span>
                                 )}
@@ -3017,8 +3094,26 @@ const RecetasView = () => {
     }
   };
 
-  const handleSave = async (formData) => {
+  const handleSave = async () => {
     try {
+      const formData = { ...recipeForm };
+
+      if (
+        formData.recipeType === "empaque" &&
+        formData.categoryName === "Pallet"
+      ) {
+        const cajaGroupExists = formData.groups.some(
+          (group) => group.name === "Caja",
+        );
+        if (!cajaGroupExists) {
+          formData.groups.push({
+            name: "Caja",
+            quantity: 1,
+            unit: "Caja",
+          });
+        }
+      }
+
       if (selectedRecipe) {
         await updateRecipe(selectedRecipe.id, formData);
         alert.success("Receta actualizada correctamente");
@@ -3026,6 +3121,7 @@ const RecetasView = () => {
         await createRecipe(formData);
         alert.success("Receta creada correctamente");
       }
+
       setIsFormOpen(false);
       fetchRecipes();
     } catch (err) {
