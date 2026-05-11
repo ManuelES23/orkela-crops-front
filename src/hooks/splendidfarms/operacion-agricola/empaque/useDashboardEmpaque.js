@@ -112,7 +112,9 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
       isHoy(p.fechaProduccion || p.fecha || p.createdAt),
     );
     // Para embarques, priorizar fecha operativa; createdAt puede desfasar el reporte diario.
-    const embHoy = data.embarques.filter((e) => isHoy(e.fechaEmbarque || e.fecha));
+    const embHoy = data.embarques.filter((e) =>
+      isHoy(e.fechaEmbarque || e.fecha),
+    );
     const rezHoy = data.rezagas.filter((r) => isHoy(r.fecha || r.createdAt));
     const venRezHoy = data.ventasRezaga.filter((v) =>
       isHoy(v.fechaVenta || v.fecha || v.createdAt),
