@@ -619,9 +619,6 @@ export const AbonosView = () => {
                           <th className='px-4 py-3 text-right text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider'>
                             Abono
                           </th>
-                          <th className='px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider'>
-                            Status
-                          </th>
                           <th className='px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider'>
                             Acciones
                           </th>
@@ -631,7 +628,7 @@ export const AbonosView = () => {
                         {movimientos.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={8}
+                              colSpan={7}
                               className='px-4 py-12 text-center text-gray-500 dark:text-gray-400'
                             >
                               <AlertCircle className='h-8 w-8 mx-auto mb-2 text-gray-400' />
@@ -679,18 +676,6 @@ export const AbonosView = () => {
                                 </td>
                                 <td className='px-4 py-3 text-right font-medium text-emerald-700 dark:text-emerald-400'>
                                   {m.abono > 0 ? formatMoney(m.abono) : "—"}
-                                </td>
-                                <td className='px-4 py-3 text-center'>
-                                  {m.tipo === "liquidacion" && (
-                                    <span
-                                      className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                                        STATUS_COLORS_LIQ[m.status] ||
-                                        "bg-gray-100 text-gray-700"
-                                      }`}
-                                    >
-                                      {m.status}
-                                    </span>
-                                  )}
                                 </td>
                                 <td className='px-4 py-3 text-right'>
                                   {m.tipo === "abono" && abonoFull && (

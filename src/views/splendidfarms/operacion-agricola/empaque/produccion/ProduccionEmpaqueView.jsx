@@ -79,7 +79,10 @@ const toIsoDay = (value) => {
 // Las aportaciones posteriores se muestran como registros separados por fecha.
 const getProduccionEffectiveDate = (p) => {
   const baseDate = toIsoDay(
-    (p?.isCola ? p?.createdAt : null) || p?.fechaProduccion || p?.fecha || p?.createdAt,
+    (p?.isCola ? p?.createdAt : null) ||
+      p?.fechaProduccion ||
+      p?.fecha ||
+      p?.createdAt,
   );
   if (baseDate) return baseDate;
 
@@ -209,7 +212,8 @@ const getUniqueProcesosInfo = (detalles) => {
     }
 
     // Etiqueta - para pallets mixtos, consolidar etiquetas de cada entrada
-    const etiquetaVal = detalle?.etiqueta || detalle?.label || detalle?.etiqueta_nombre;
+    const etiquetaVal =
+      detalle?.etiqueta || detalle?.label || detalle?.etiqueta_nombre;
     if (etiquetaVal) {
       etiquetas.add(String(etiquetaVal));
     }
@@ -2246,7 +2250,8 @@ export function ProduccionEmpaqueView() {
         }
 
         detalles.forEach((d, idx) => {
-          const dateKey = toIsoDay(d.fechaProduccion || d.createdAt) || baseDate;
+          const dateKey =
+            toIsoDay(d.fechaProduccion || d.createdAt) || baseDate;
           pushToGroup(dateKey, {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
@@ -3073,7 +3078,9 @@ export function ProduccionEmpaqueView() {
                                             )}
                                             {hasDetalles && (
                                               <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
-                                                {p._totalEntradas || p.detalles.length} registros
+                                                {p._totalEntradas ||
+                                                  p.detalles.length}{" "}
+                                                registros
                                               </span>
                                             )}
                                             {p._isVirtualDetail && (

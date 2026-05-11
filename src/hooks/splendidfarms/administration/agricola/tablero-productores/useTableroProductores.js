@@ -78,6 +78,35 @@ export const useTableroProductores = () => {
     [],
   );
 
+  // Pre-carga en background (sin afectar estado `cargando`)
+  const prefetchDetallesProductores = useCallback(
+    async (productorIds, filtros = {}) => {
+      if (!filtros.temporada_id || !productorIds?.length) return {};
+      const params = new URLSearchParams();
+      params.append("temporada_id", filtros.temporada_id);
+      if (filtros.fecha_inicio) params.append("fecha_inicio", filtros.fecha_inicio);
+      if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
+
+      const results = {};
+      await Promise.all(
+        productorIds.map(async (id) => {
+          try {
+            const response = await fetch(`${BASE_URL}/${id}?${params}`, {
+              headers: getHeaders(),
+            });
+            if (!response.ok) return;
+            const result = await response.json();
+            if (result?.data) results[id] = result.data;
+          } catch {
+            // ignorar errores en background
+          }
+        }),
+      );
+      return results;
+    },
+    [],
+  );
+
   return {
     datos,
     detalleProductor,
@@ -85,5 +114,6 @@ export const useTableroProductores = () => {
     error,
     cargarTablero,
     cargarDetalleProductor,
+    prefetchDetallesProductores,
   };
 };

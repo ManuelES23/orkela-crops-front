@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { pdf } from "@react-pdf/renderer";
 import {
   BarChart3,
   ChevronDown,
@@ -17,10 +18,15 @@ import {
   Box,
   AlertTriangle,
   Percent,
+  Download,
 } from "lucide-react";
 import { useAlert } from "../../../../../contexts/AlertContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { API_URL } from "../../../../../config/api.config";
+import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
 import { useTableroProductores } from "../../../../../hooks/splendidfarms/administration/agricola/tablero-productores/useTableroProductores";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
+import { EstadoCuentaPDF } from "../../../../../components/splendidfarms/administration/agricola/tablero-productores/EstadoCuentaPDF";
 
 const formatMoney = (v) => {
   const num = parseFloat(v);
@@ -40,9 +46,95 @@ const formatNum = (v, decimals = 2) => {
   return num.toLocaleString("es-MX", { maximumFractionDigits: decimals });
 };
 
+const toNum = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const calcExcedenteRezagaPct = (row) => {
+  const explicito = toNum(row?.excedente_rezaga_pct);
+  if (explicito > 0) return explicito;
+  const real = toNum(row?.porcentaje_rezaga);
+  const aceptada = toNum(row?.convenio_porcentaje_rezaga);
+  return Math.max(0, real - aceptada);
+};
+
+const calcDescuentoRezaga = (row) => {
+  const backend = toNum(row?.descuento_rezaga);
+  if (backend > 0) return backend;
+
+  const subtotal = toNum(row?.subtotal);
+  const excedentePct = calcExcedenteRezagaPct(row);
+  return subtotal > 0 && excedentePct > 0
+    ? (subtotal * excedentePct) / 100
+    : 0;
+};
+
+const calcSubtotalNeto = (row) => {
+  const backend = toNum(row?.subtotal_neto);
+  if (backend > 0) return backend;
+  const subtotal = toNum(row?.subtotal);
+  return subtotal - calcDescuentoRezaga(row);
+};
+
 const MODALIDAD_LABELS = {
   compra_directa: "Compra Directa",
   consignacion: "Consignación",
+};
+
+const extractRecepcionesDesglose = (item) => {
+  const recepcionesCandidates = [
+    item?.recepciones_desglose,
+    item?.recepcionesDesglose,
+    item?.recepciones_sin_convenio,
+    item?.recepcionesSinConvenio,
+    item?.recepciones,
+    item?.entradas_empaque,
+    item?.entradasEmpaque,
+    item?.desglose_recepciones,
+    item?.desgloseRecepciones,
+  ];
+
+  return (
+    recepcionesCandidates.find((arr) => Array.isArray(arr) && arr.length > 0) ||
+    recepcionesCandidates.find((arr) => Array.isArray(arr)) ||
+    []
+  );
+};
+
+const getBackendOrigin = () => {
+  const cleanApi = String(API_URL || "").replace(/\/+$/, "");
+  const withoutApi = cleanApi.replace(/\/api$/i, "");
+  try {
+    return new URL(withoutApi).origin;
+  } catch {
+    return typeof window !== "undefined" ? window.location.origin : "";
+  }
+};
+
+const resolveAssetUrl = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  if (
+    raw.startsWith("http://") ||
+    raw.startsWith("https://") ||
+    raw.startsWith("data:") ||
+    raw.startsWith("blob:")
+  ) {
+    return raw;
+  }
+
+  const backendOrigin = getBackendOrigin();
+  const webOrigin = typeof window !== "undefined" ? window.location.origin : "";
+
+  if (raw.startsWith("/storage/") || raw.startsWith("storage/")) {
+    const path = raw.startsWith("/") ? raw : `/${raw}`;
+    return `${backendOrigin}${path}`;
+  }
+  if (raw.startsWith("/")) {
+    return `${webOrigin}${raw}`;
+  }
+  return `${webOrigin}/${raw}`;
 };
 
 export const TableroProductoresView = () => {
@@ -52,8 +144,10 @@ export const TableroProductoresView = () => {
     cargando,
     cargarTablero,
     cargarDetalleProductor,
+    prefetchDetallesProductores,
   } = useTableroProductores();
   const { temporadas, cargarTemporadas } = useTemporadas();
+  const { enterprise } = useWorkspace();
   const alert = useAlert();
 
   const [temporadaId, setTemporadaId] = useState("");
@@ -61,8 +155,13 @@ export const TableroProductoresView = () => {
   const [fechaFin, setFechaFin] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [expandido, setExpandido] = useState(null);
-  const [expandidoConvenio, setExpandidoConvenio] = useState(null);
+  const [detalleExpandido, setDetalleExpandido] = useState({});
+  const [cargandoExpandidoId, setCargandoExpandidoId] = useState(null);
   const [mostrarDetalle, setMostrarDetalle] = useState(null);
+  const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState("");
+  const [previewPdfFileName, setPreviewPdfFileName] = useState("");
+  const [mostrarPreviewPdf, setMostrarPreviewPdf] = useState(false);
 
   useEffect(() => {
     cargarTemporadas();
@@ -84,6 +183,22 @@ export const TableroProductoresView = () => {
     if (temporadaId) handleBuscar();
   }, [temporadaId]);
 
+  // Pre-cargar detalles de todos los productores en background al recibir datos
+  useEffect(() => {
+    if (!datos?.productores?.length || !temporadaId) return;
+    setDetalleExpandido({});
+    const ids = datos.productores.map((p) => p.productor?.id).filter(Boolean);
+    prefetchDetallesProductores(ids, {
+      temporada_id: temporadaId,
+      fecha_inicio: fechaInicio || undefined,
+      fecha_fin: fechaFin || undefined,
+    }).then((results) => {
+      if (Object.keys(results).length > 0) {
+        setDetalleExpandido(results);
+      }
+    });
+  }, [datos]);
+
   const handleVerDetalle = async (productorId) => {
     const result = await cargarDetalleProductor(productorId, {
       temporada_id: temporadaId,
@@ -92,6 +207,183 @@ export const TableroProductoresView = () => {
     });
     if (result) setMostrarDetalle(productorId);
   };
+
+  const handleExportarEstadoCuentaPdf = useCallback(async () => {
+    if (!detalleProductor) return;
+
+    try {
+      setExportandoPdf(true);
+
+      const temporadaNombre =
+        temporadas.find((t) => String(t.id) === String(temporadaId))?.nombre ||
+        "Temporada";
+
+      let empresaLogoUrl = null;
+      if (enterprise?.id) {
+        try {
+          const res = await enterprisesAPI.getLogoData(enterprise.id);
+          empresaLogoUrl =
+            res?.data?.logoDataUrl || res?.data?.logo_data_url || null;
+        } catch {
+          const rawEnterpriseLogo =
+            enterprise?.logoUrl ||
+            enterprise?.logo_url ||
+            enterprise?.logo ||
+            enterprise?.branding?.logo ||
+            enterprise?.branding?.logoUrl ||
+            enterprise?.branding?.logo_url ||
+            "";
+          empresaLogoUrl = resolveAssetUrl(rawEnterpriseLogo);
+        }
+      }
+
+      let sentinelLogoUrl = null;
+      try {
+        const response = await fetch("/img/logos/sentinel-icon.png");
+        const logoBlob = await response.blob();
+        sentinelLogoUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(logoBlob);
+        });
+      } catch {
+        const origin =
+          typeof window !== "undefined" ? window.location.origin : "";
+        sentinelLogoUrl = `${origin}/img/logos/sentinel-icon.png`;
+      }
+
+      const productorId = detalleProductor?.productor?.id;
+      let abonosResumen = {};
+      let abonosMovimientos = [];
+
+      if (productorId) {
+        const params = new URLSearchParams();
+        if (temporadaId) params.append("temporada_id", String(temporadaId));
+        if (fechaInicio) params.append("fecha_inicio", String(fechaInicio));
+        if (fechaFin) params.append("fecha_fin", String(fechaFin));
+
+        try {
+          const estadoAbonos = await fetchAPI(
+            `/splendidfarms/administration/compras-agricolas/abonos/estado-cuenta/${productorId}${
+              params.toString() ? `?${params.toString()}` : ""
+            }`,
+          );
+          abonosResumen = estadoAbonos?.data?.resumen || {};
+          abonosMovimientos = (estadoAbonos?.data?.movimientos || []).filter(
+            (mov) => mov?.tipo === "abono",
+          );
+        } catch {
+          // No bloquear la exportación si falla la consulta de abonos.
+          abonosResumen = {};
+          abonosMovimientos = [];
+        }
+      }
+
+      const blob = await pdf(
+        <EstadoCuentaPDF
+          productor={detalleProductor.productor}
+          rows={detalleProductor.estado_cuenta_rows || []}
+          totales={detalleProductor.totales || {}}
+          abonosResumen={abonosResumen}
+          abonosMovimientos={abonosMovimientos}
+          temporadaNombre={temporadaNombre}
+          fechaInicio={fechaInicio || null}
+          fechaFin={fechaFin || null}
+          empresaLogoUrl={empresaLogoUrl}
+          sentinelLogoUrl={sentinelLogoUrl}
+        />,
+      ).toBlob();
+
+      const nombre = `${detalleProductor?.productor?.nombre || "productor"}_${detalleProductor?.productor?.apellido || ""}`
+        .trim()
+        .replace(/\s+/g, "_")
+        .toLowerCase();
+
+      const fileName = `estado_cuenta_${nombre || "productor"}.pdf`;
+
+      const url = URL.createObjectURL(blob);
+
+      if (previewPdfUrl) {
+        URL.revokeObjectURL(previewPdfUrl);
+      }
+
+      setPreviewPdfUrl(url);
+      setPreviewPdfFileName(fileName);
+      setMostrarPreviewPdf(true);
+    } catch (error) {
+      alert.error("No fue posible exportar el PDF del estado de cuenta");
+    } finally {
+      setExportandoPdf(false);
+    }
+  }, [
+    detalleProductor,
+    temporadas,
+    temporadaId,
+    fechaInicio,
+    fechaFin,
+    previewPdfUrl,
+    enterprise,
+  ]);
+
+  const handleDescargarPreviewPdf = useCallback(() => {
+    if (!previewPdfUrl) return;
+    const a = document.createElement("a");
+    a.href = previewPdfUrl;
+    a.download = previewPdfFileName || "estado_cuenta.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }, [previewPdfUrl, previewPdfFileName]);
+
+  const handleCerrarPreviewPdf = useCallback(() => {
+    setMostrarPreviewPdf(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewPdfUrl) {
+        URL.revokeObjectURL(previewPdfUrl);
+      }
+    };
+  }, [previewPdfUrl]);
+
+  const handleToggleExpandido = useCallback(
+    async (productorId) => {
+      if (expandido === productorId) {
+        setExpandido(null);
+        return;
+      }
+
+      setExpandido(productorId);
+
+      if (detalleExpandido[productorId]) {
+        return;
+      }
+
+      setCargandoExpandidoId(productorId);
+      try {
+        const result = await cargarDetalleProductor(productorId, {
+          temporada_id: temporadaId,
+          fecha_inicio: fechaInicio || undefined,
+          fecha_fin: fechaFin || undefined,
+        });
+
+        if (result) {
+          setDetalleExpandido((prev) => ({ ...prev, [productorId]: result }));
+        }
+      } finally {
+        setCargandoExpandidoId(null);
+      }
+    },
+    [
+      expandido,
+      detalleExpandido,
+      cargarDetalleProductor,
+      temporadaId,
+      fechaInicio,
+      fechaFin,
+    ],
+  );
 
   // Filter productores by search
   const productoresFiltrados = (datos?.productores || []).filter((p) => {
@@ -298,13 +590,7 @@ export const TableroProductoresView = () => {
                 {/* Row principal */}
                 <div className='flex items-center gap-4 px-5 py-4'>
                   <button
-                    onClick={() =>
-                      setExpandido(
-                        expandido === item.productor?.id
-                          ? null
-                          : item.productor?.id,
-                      )
-                    }
+                    onClick={() => handleToggleExpandido(item.productor?.id)}
                     className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
                   >
                     {expandido === item.productor?.id ? (
@@ -333,27 +619,38 @@ export const TableroProductoresView = () => {
                       </span>
                     </div>
                     <div>
-                      <span className='text-xs text-gray-400'>Salidas</span>
+                      <span className='text-xs text-gray-400'>Entradas</span>
                       <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                        {item.totales?.total_salidas || 0}
+                        {extractRecepcionesDesglose(item).length}
                       </p>
                     </div>
                     <div>
                       <span className='text-xs text-gray-400'>Monto Bruto</span>
                       <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                        {formatMoney(item.totales?.monto_bruto)}
+                        {formatMoney(
+                          detalleExpandido[item.productor?.id]?.totales?.monto_bruto
+                          ?? item.totales?.monto_bruto
+                        )}
                       </p>
                     </div>
                     <div>
                       <span className='text-xs text-gray-400'>Monto Neto</span>
                       <p className='text-sm font-bold text-emerald-600 dark:text-emerald-400'>
-                        {formatMoney(item.totales?.monto_neto)}
+                        {formatMoney(
+                          detalleExpandido[item.productor?.id]?.totales?.monto_neto
+                          ?? item.totales?.monto_neto
+                        )}
                       </p>
-                      {item.totales?.descuento_rezaga > 0 && (
-                        <span className='text-xs text-amber-500'>
-                          -{formatMoney(item.totales?.descuento_rezaga)} rezaga
-                        </span>
-                      )}
+                      {(() => {
+                        const descuento =
+                          detalleExpandido[item.productor?.id]?.totales?.descuento_rezaga
+                          ?? item.totales?.descuento_rezaga;
+                        return descuento > 0 ? (
+                          <span className='text-xs text-amber-500'>
+                            -{formatMoney(descuento)} rezaga
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
 
@@ -376,225 +673,161 @@ export const TableroProductoresView = () => {
                       className='border-t border-gray-200 dark:border-gray-700'
                     >
                       <div className='px-5 py-4 bg-gray-50 dark:bg-gray-800/50 space-y-3'>
-                        {(item.convenios || []).map((conv, idx) => (
-                          <div
-                            key={idx}
-                            className='rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 overflow-hidden'
-                          >
-                            <div
-                              className='flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600/30'
-                              onClick={() =>
-                                setExpandidoConvenio(
-                                  expandidoConvenio ===
-                                    `${item.productor?.id}-${idx}`
-                                    ? null
-                                    : `${item.productor?.id}-${idx}`,
-                                )
-                              }
-                            >
-                              {expandidoConvenio ===
-                              `${item.productor?.id}-${idx}` ? (
-                                <ChevronUp className='h-4 w-4 text-gray-400' />
-                              ) : (
-                                <ChevronDown className='h-4 w-4 text-gray-400' />
-                              )}
-                              <div className='flex-1 grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm'>
-                                <div>
-                                  <span className='text-xs text-gray-400'>
-                                    Folio
-                                  </span>
-                                  <p className='font-mono font-medium text-gray-800 dark:text-white'>
-                                    {conv.convenio?.folio_convenio}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className='text-xs text-gray-400'>
-                                    Cultivo
-                                  </span>
-                                  <p className='text-gray-700 dark:text-gray-300'>
-                                    {conv.cultivo}
-                                    {conv.variedad ? ` — ${conv.variedad}` : ""}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className='text-xs text-gray-400'>
-                                    Modalidad
-                                  </span>
-                                  <p className='text-gray-700 dark:text-gray-300'>
-                                    {MODALIDAD_LABELS[
-                                      conv.convenio?.modalidad
-                                    ] || conv.convenio?.modalidad}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className='text-xs text-gray-400'>
-                                    Salidas
-                                  </span>
-                                  <p className='text-gray-700 dark:text-gray-300'>
-                                    {conv.total_salidas}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className='text-xs text-gray-400'>
-                                    Neto
-                                  </span>
-                                  <p className='font-medium text-emerald-600 dark:text-emerald-400'>
-                                    {formatMoney(conv.monto_neto)}
-                                  </p>
-                                  {conv.descuento_rezaga > 0 && (
-                                    <span className='text-xs text-amber-500'>
-                                      Rezaga {conv.convenio?.porcentaje_rezaga}%
-                                    </span>
-                                  )}
+                        {cargandoExpandidoId === item.productor?.id ? (
+                          <div className='flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
+                            <Loader2 className='h-4 w-4 animate-spin' />
+                            Cargando estado de cuenta...
+                          </div>
+                        ) : (
+                          (() => {
+                            const detalle = detalleExpandido[item.productor?.id];
+                            const rows = Array.isArray(detalle?.estado_cuenta_rows)
+                              ? detalle.estado_cuenta_rows
+                              : [];
+
+                            if (rows.length === 0) {
+                              return (
+                                <p className='text-sm text-gray-400 italic'>
+                                  Sin movimientos para este productor en el período.
+                                </p>
+                              );
+                            }
+
+                            return (
+                              <div className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-700'>
+                                <div className='overflow-x-auto'>
+                                  <table className='w-full text-sm'>
+                                    <thead>
+                                      <tr className='text-xs border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Convenio
+                                        </th>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Folio
+                                        </th>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Fecha
+                                        </th>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Tipo Carga
+                                        </th>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Lote
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Cant.
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                          Báscula
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                          Rezaga (kg)
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                          % Rezaga
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          % Aceptada
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Precio
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Subtotal
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-red-600 dark:text-red-400 font-semibold'>
+                                          Desc. Exced.
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                          Neto
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {rows.map((row, rowIdx) => (
+                                        <tr
+                                          key={row.id || rowIdx}
+                                          className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                                        >
+                                          <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
+                                            {row.convenio_folio || 'Sin convenio'}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
+                                            {row.folio || '—'}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                            {row.fecha || '—'}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                            {row.tipo_carga || '—'}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                            {row.lote || '—'}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                            {formatNum(row.cantidad ?? 0, 0)}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-emerald-600 dark:text-emerald-400 font-medium'>
+                                            {formatNum(row.peso_bascula_kg ?? row.recibido_kg ?? 0)} kg
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
+                                            {formatNum(row.rezaga_lavado_kg ?? 0)} kg
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
+                                            {formatNum(row.porcentaje_rezaga ?? 0)}%
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                            {formatNum(row.convenio_porcentaje_rezaga ?? 0)}%
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                            {formatMoney(row.precio_unitario ?? 0)}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right font-medium text-gray-800 dark:text-white'>
+                                            {formatMoney(row.subtotal ?? 0)}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right font-medium text-red-600 dark:text-red-400'>
+                                            -{formatMoney(calcDescuentoRezaga(row))}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right font-semibold text-emerald-600 dark:text-emerald-400'>
+                                            {formatMoney(calcSubtotalNeto(row))}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                    <tfoot>
+                                      <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-bold bg-gray-100 dark:bg-gray-700 text-sm'>
+                                        <td colSpan='5' className='py-2.5 px-2 text-gray-800 dark:text-white'>
+                                          Totales
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
+                                          {formatNum(detalle?.totales?.total_cantidad ?? 0, 0)}
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
+                                          {formatNum(detalle?.totales?.total_kilos ?? 0)} kg
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-amber-600 dark:text-amber-400'>
+                                          {formatNum(detalle?.totales?.total_rezaga_kg ?? 0)} kg
+                                        </td>
+                                        <td colSpan='3' className='py-2.5 px-2 text-right text-gray-500 dark:text-gray-400 text-xs'>
+                                          
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
+                                          {formatMoney(detalle?.totales?.monto_bruto ?? 0)}
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-red-600 dark:text-red-400'>
+                                          -{formatMoney(detalle?.totales?.descuento_rezaga ?? 0)}
+                                        </td>
+                                        <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
+                                          {formatMoney(detalle?.totales?.monto_neto ?? 0)}
+                                        </td>
+                                      </tr>
+                                    </tfoot>
+                                  </table>
                                 </div>
                               </div>
-                            </div>
-
-                            {/* Salidas detail */}
-                            <AnimatePresence>
-                              {expandidoConvenio ===
-                                `${item.productor?.id}-${idx}` && (
-                                <motion.div
-                                  initial={{ height: 0, opacity: 0 }}
-                                  animate={{ height: "auto", opacity: 1 }}
-                                  exit={{ height: 0, opacity: 0 }}
-                                  className='border-t border-gray-100 dark:border-gray-600'
-                                >
-                                  <div className='px-4 py-3 bg-gray-50 dark:bg-gray-800/30'>
-                                    {(conv.salidas || []).length > 0 ? (
-                                      <div className='overflow-x-auto'>
-                                        <table className='w-full text-sm'>
-                                          <thead>
-                                            <tr className='text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-600'>
-                                              <th className='text-left py-2 px-2'>
-                                                Folio
-                                              </th>
-                                              <th className='text-left py-2 px-2'>
-                                                Fecha
-                                              </th>
-                                              <th className='text-left py-2 px-2'>
-                                                Tipo Carga
-                                              </th>
-                                              <th className='text-right py-2 px-2'>
-                                                Cantidad
-                                              </th>
-                                              <th className='text-right py-2 px-2'>
-                                                Peso (kg)
-                                              </th>
-                                              <th className='text-right py-2 px-2'>
-                                                Precio Unit.
-                                              </th>
-                                              <th className='text-right py-2 px-2'>
-                                                Subtotal
-                                              </th>
-                                            </tr>
-                                          </thead>
-                                          <tbody>
-                                            {conv.salidas.map((s, si) => (
-                                              <tr
-                                                key={si}
-                                                className='border-b border-gray-100 dark:border-gray-700/50'
-                                              >
-                                                <td className='py-1.5 px-2 font-mono text-xs text-gray-700 dark:text-gray-300'>
-                                                  {s.folio_salida}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                                  {s.fecha}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                                  {s.tipo_carga || "—"}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                                  {s.cantidad}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                                  {parseFloat(
-                                                    s.peso_neto_kg || 0,
-                                                  ).toLocaleString("es-MX", {
-                                                    maximumFractionDigits: 2,
-                                                  })}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                                  {formatMoney(
-                                                    s.precio_unitario,
-                                                  )}
-                                                </td>
-                                                <td className='py-1.5 px-2 text-right font-medium text-gray-800 dark:text-white'>
-                                                  {formatMoney(s.subtotal)}
-                                                </td>
-                                              </tr>
-                                            ))}
-                                          </tbody>
-                                          <tfoot>
-                                            <tr className='border-t border-gray-300 dark:border-gray-600 font-medium'>
-                                              <td
-                                                colSpan={3}
-                                                className='py-2 px-2 text-gray-600 dark:text-gray-300'
-                                              >
-                                                Totales
-                                              </td>
-                                              <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
-                                                {conv.total_cantidad}
-                                              </td>
-                                              <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
-                                                {parseFloat(
-                                                  conv.total_kilos || 0,
-                                                ).toLocaleString("es-MX", {
-                                                  maximumFractionDigits: 2,
-                                                })}{" "}
-                                                kg
-                                              </td>
-                                              <td className='py-2 px-2'></td>
-                                              <td className='py-2 px-2 text-right text-gray-800 dark:text-white'>
-                                                {formatMoney(conv.monto_bruto)}
-                                              </td>
-                                            </tr>
-                                            {conv.descuento_rezaga > 0 && (
-                                              <tr className='text-amber-600 dark:text-amber-400'>
-                                                <td
-                                                  colSpan={6}
-                                                  className='py-1 px-2 text-right text-xs'
-                                                >
-                                                  Descuento Rezaga (
-                                                  {
-                                                    conv.convenio
-                                                      ?.porcentaje_rezaga
-                                                  }
-                                                  %)
-                                                </td>
-                                                <td className='py-1 px-2 text-right text-xs'>
-                                                  -
-                                                  {formatMoney(
-                                                    conv.descuento_rezaga,
-                                                  )}
-                                                </td>
-                                              </tr>
-                                            )}
-                                            <tr className='text-emerald-600 dark:text-emerald-400 font-bold'>
-                                              <td
-                                                colSpan={6}
-                                                className='py-1 px-2 text-right'
-                                              >
-                                                Neto
-                                              </td>
-                                              <td className='py-1 px-2 text-right'>
-                                                {formatMoney(conv.monto_neto)}
-                                              </td>
-                                            </tr>
-                                          </tfoot>
-                                        </table>
-                                      </div>
-                                    ) : (
-                                      <p className='text-sm text-gray-400 italic'>
-                                        Sin salidas en este período
-                                      </p>
-                                    )}
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        ))}
+                            );
+                          })()
+                        )}
                       </div>
                     </motion.div>
                   )}
@@ -641,13 +874,28 @@ export const TableroProductoresView = () => {
                     )}
                   </p>
                 </div>
-                <button
-                  onClick={() => setMostrarDetalle(null)}
-                  className='rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-                  aria-label='Cerrar'
-                >
-                  <X className='h-5 w-5' />
-                </button>
+                <div className='flex items-center gap-2'>
+                  <button
+                    onClick={handleExportarEstadoCuentaPdf}
+                    disabled={exportandoPdf}
+                    className='inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-300 dark:hover:bg-indigo-900/30'
+                    title='Exportar Estado de Cuenta en PDF'
+                  >
+                    {exportandoPdf ? (
+                      <Loader2 className='h-4 w-4 animate-spin' />
+                    ) : (
+                      <Download className='h-4 w-4' />
+                    )}
+                    Exportar PDF
+                  </button>
+                  <button
+                    onClick={() => setMostrarDetalle(null)}
+                    className='rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    aria-label='Cerrar'
+                  >
+                    <X className='h-5 w-5' />
+                  </button>
+                </div>
               </div>
 
               <div className='p-6 space-y-6'>
@@ -744,8 +992,138 @@ export const TableroProductoresView = () => {
                   </div>
                 </div>
 
+                {/* Tabla unificada de estado de cuenta (convenio por fila) */}
+                {Array.isArray(detalleProductor.estado_cuenta_rows) &&
+                  detalleProductor.estado_cuenta_rows.length > 0 && (
+                    <div className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden'>
+                      <div className='bg-gray-50 dark:bg-gray-700 px-4 py-3 flex flex-wrap gap-3 justify-between items-center'>
+                        <div>
+                          <p className='text-sm font-semibold text-gray-800 dark:text-white'>
+                            Estado de Cuenta Detallado
+                          </p>
+                          <p className='text-xs text-gray-500 dark:text-gray-400'>
+                            Asignación por fecha de inicio de convenio (hasta antes del siguiente convenio)
+                          </p>
+                        </div>
+                        <span className='text-xs text-gray-500 dark:text-gray-400'>
+                          Registros: {detalleProductor.estado_cuenta_rows.length}
+                        </span>
+                      </div>
+
+                      <div className='overflow-x-auto'>
+                        <table className='w-full text-sm'>
+                          <thead>
+                            <tr className='text-xs border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Convenio
+                              </th>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Folio
+                              </th>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Fecha
+                              </th>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Variedad
+                              </th>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                T. Carga
+                              </th>
+                              <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Lote
+                              </th>
+                              <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Cant.
+                              </th>
+                              <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                Peso Báscula
+                              </th>
+                              <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                Rezaga (kg)
+                              </th>
+                              <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                % Rezaga
+                              </th>
+                              <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                % Rezaga Acept.
+                              </th>
+                              <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Precio
+                              </th>
+                              <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                Subtotal
+                              </th>
+                              <th className='text-right py-2 px-2 text-red-600 dark:text-red-400 font-semibold'>
+                                Desc. Exced.
+                              </th>
+                              <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                Neto
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detalleProductor.estado_cuenta_rows.map((row, rowIdx) => (
+                              <tr
+                                key={row.id || rowIdx}
+                                className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                              >
+                                <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
+                                  {row.convenio_folio || 'Sin convenio'}
+                                </td>
+                                <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
+                                  {row.folio || '—'}
+                                </td>
+                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                  {row.fecha || '—'}
+                                </td>
+                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                  {row.variedad || '—'}
+                                </td>
+                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                  {row.tipo_carga || '—'}
+                                </td>
+                                <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                  {row.lote || '—'}
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                  {formatNum(row.cantidad ?? 0, 0)}
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-emerald-600 dark:text-emerald-400 font-medium'>
+                                  {formatNum(row.peso_bascula_kg ?? row.recibido_kg ?? 0)} kg
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
+                                  {formatNum(row.rezaga_lavado_kg ?? 0)} kg
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                  {formatNum(row.porcentaje_rezaga ?? 0)}%
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                  {formatNum(row.convenio_porcentaje_rezaga ?? 0)}%
+                                </td>
+                                <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                  {formatMoney(row.precio_unitario ?? 0)}
+                                </td>
+                                <td className='py-1.5 px-2 text-right font-medium text-gray-800 dark:text-white'>
+                                  {formatMoney(row.subtotal ?? 0)}
+                                </td>
+                                <td className='py-1.5 px-2 text-right font-medium text-red-600 dark:text-red-400'>
+                                  -{formatMoney(calcDescuentoRezaga(row))}
+                                </td>
+                                <td className='py-1.5 px-2 text-right font-semibold text-emerald-600 dark:text-emerald-400'>
+                                  {formatMoney(calcSubtotalNeto(row))}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
                 {/* Convenios con salidas detalladas */}
-                {(detalleProductor.convenios || []).map((conv, idx) => (
+                {(!Array.isArray(detalleProductor.estado_cuenta_rows) ||
+                  detalleProductor.estado_cuenta_rows.length === 0) &&
+                  (detalleProductor.convenios || []).map((conv, idx) => (
                   <div
                     key={idx}
                     className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden'
@@ -1063,11 +1441,157 @@ export const TableroProductoresView = () => {
                     </div>
                   </div>
                 ))}
+
+                {/* Desglose de recepciones */}
+                {(!Array.isArray(detalleProductor.estado_cuenta_rows) ||
+                  detalleProductor.estado_cuenta_rows.length === 0) &&
+                  (() => {
+                  const recepcionesDesglose = extractRecepcionesDesglose(detalleProductor);
+
+                  return (
+                    <div className='mt-3 rounded-lg border border-yellow-200 dark:border-yellow-900/40 bg-yellow-50 dark:bg-yellow-900/10 p-3'>
+                      <h4 className='text-xs font-semibold text-yellow-700 dark:text-yellow-400 mb-3 flex items-center gap-1'>
+                        <AlertTriangle className='h-3 w-3' />
+                        Desglose de Entradas a Empaque (Detectadas: {recepcionesDesglose.length})
+                      </h4>
+                      {recepcionesDesglose.length === 0 ? (
+                        <div className='rounded-md border border-dashed border-yellow-300 dark:border-yellow-900/40 p-3 text-xs text-yellow-800 dark:text-yellow-300'>
+                          No hay entradas de empaque en el arreglo esperado para este productor.
+                        </div>
+                      ) : (
+                        <div className='space-y-2'>
+                          {recepcionesDesglose.map((rec, recIdx) => {
+                            const porcentajeRezaga =
+                              rec.porcentaje_rezaga ?? rec.porcentajeRezaga ?? 0;
+
+                            return (
+                              <div
+                                key={rec.id || recIdx}
+                                className='rounded-md border border-yellow-200 dark:border-yellow-900/30 bg-white dark:bg-gray-800 p-3'
+                              >
+                                <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
+                                  <p className='font-mono text-xs font-semibold text-gray-800 dark:text-gray-100'>
+                                    {rec.folio_recepcion || rec.folioRecepcion || 'Sin folio'}
+                                  </p>
+                                  <span className={`text-xs font-bold px-2 py-0.5 rounded ${
+                                    porcentajeRezaga > 5
+                                      ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                      : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                  }`}>
+                                    Rezaga {formatNum(porcentajeRezaga)}%
+                                  </span>
+                                </div>
+
+                                <div className='grid grid-cols-2 md:grid-cols-4 gap-2 text-xs'>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Fecha recepción</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {rec.fecha_recepcion || rec.fechaRecepcion || rec.fecha || '-'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Variedad</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {rec.variedad || '-'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Báscula (kg)</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {formatNum(
+                                        rec.peso_bascula_kg ??
+                                          rec.pesoBasculaKg ??
+                                          rec.peso_kg ??
+                                          rec.pesoKg ??
+                                          0,
+                                      )}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Rezaga lavado (kg)</p>
+                                    <p className='font-medium text-amber-600 dark:text-amber-400'>
+                                      {formatNum(rec.rezaga_lavado_kg ?? rec.rezagaLavadoKg ?? 0)}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Tipo carga</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {rec.tipo_carga || rec.tipoCarga || '-'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Lote</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {rec.lote || '-'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className='text-gray-500 dark:text-gray-400'>Cantidad</p>
+                                    <p className='font-medium text-gray-800 dark:text-gray-200'>
+                                      {formatNum(rec.cantidad ?? 0, 0)}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </motion.div>
           </div>
         )}
       </div>
+
+      {mostrarPreviewPdf && (
+        <div className='fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4'>
+          <div className='w-full max-w-7xl h-[90vh] rounded-xl bg-white shadow-2xl dark:bg-gray-900 overflow-hidden border border-gray-200 dark:border-gray-700'>
+            <div className='flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-3 bg-white dark:bg-gray-900'>
+              <div>
+                <h4 className='text-sm font-semibold text-gray-800 dark:text-white'>
+                  Vista previa - Estado de Cuenta (PDF)
+                </h4>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Revisa el documento antes de descargar
+                </p>
+              </div>
+              <div className='flex items-center gap-2'>
+                <button
+                  onClick={handleDescargarPreviewPdf}
+                  className='inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700'
+                >
+                  <Download className='h-4 w-4' />
+                  Descargar PDF
+                </button>
+                <button
+                  onClick={handleCerrarPreviewPdf}
+                  className='rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  aria-label='Cerrar vista previa PDF'
+                >
+                  <X className='h-5 w-5' />
+                </button>
+              </div>
+            </div>
+
+            <div className='h-[calc(90vh-64px)] bg-gray-100 dark:bg-gray-800'>
+              {previewPdfUrl ? (
+                <iframe
+                  src={previewPdfUrl}
+                  title='Vista previa PDF Estado de Cuenta'
+                  className='w-full h-full border-0'
+                />
+              ) : (
+                <div className='h-full flex items-center justify-center text-sm text-gray-500 dark:text-gray-400'>
+                  No se pudo cargar la vista previa
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
