@@ -124,6 +124,28 @@ const extractOriginMeta = (item) => {
   };
 };
 
+const normalizePalletName = (value) =>
+  String(value || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const getPalletUniqueKey = (pallet) => {
+  const numero = normalizePalletName(
+    pallet?.numeroPallet || pallet?.numero_pallet,
+  );
+  if (numero) return numero;
+  return `id:${String(pallet?.id || "sin-id")}`;
+};
+
+const countUniquePallets = (items, predicate = () => true) => {
+  const keys = new Set();
+  (items || []).forEach((item) => {
+    if (!predicate(item)) return;
+    keys.add(getPalletUniqueKey(item));
+  });
+  return keys.size;
+};
+
 const useFiltered = (list, dateFields, filters) =>
   useMemo(() => {
     if (!Array.isArray(list)) return [];
@@ -641,7 +663,7 @@ export const ProcesoDashboard = ({ raw, filters }) => {
 
 /* ----------------------------- PRODUCCIÓN ------------------------------ */
 
-export const ProduccionDashboard = ({ raw, metrics, filters }) => {
+export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
   const data = useFiltered(
     raw.producciones,
     ["fechaProduccion", "fecha", "createdAt"],
@@ -649,10 +671,8 @@ export const ProduccionDashboard = ({ raw, metrics, filters }) => {
   );
   const totals = useMemo(
     () => ({
-      pallets: data.reduce(
-        (a, p) => a + Number(p.totalPallets || p.total_pallets || 0),
-        0,
-      ),
+      pallets: countUniquePallets(data, (p) => !p.isCola),
+      colas: countUniquePallets(data, (p) => p.isCola),
       cajas: data.reduce(
         (a, p) => a + Number(p.totalCajas || p.total_cajas || 0),
         0,
@@ -665,15 +685,37 @@ export const ProduccionDashboard = ({ raw, metrics, filters }) => {
     }),
     [data],
   );
-  const serie = useMemo(
-    () =>
-      buildDailySeries(data, ["fechaProduccion", "fecha", "createdAt"], {
-        pallets: (p) => Number(p.totalPallets || p.total_pallets || 0),
-        cajas: (p) => Number(p.totalCajas || p.total_cajas || 0),
-        kg: (p) => Number(p.pesoNetoKg || p.peso_neto_kg || 0),
-      }),
-    [data],
-  );
+  const serie = useMemo(() => {
+    const map = {};
+    data.forEach((item) => {
+      const day = toIsoDay(
+        getDate(item, ["fechaProduccion", "fecha", "createdAt"]),
+      );
+      if (!day) return;
+      if (!map[day]) {
+        map[day] = {
+          day,
+          _palletKeys: new Set(),
+          cajas: 0,
+          kg: 0,
+        };
+      }
+      if (!item.isCola) map[day]._palletKeys.add(getPalletUniqueKey(item));
+      map[day].cajas += Number(item.totalCajas || item.total_cajas || 0);
+      map[day].kg += Number(item.pesoNetoKg || item.peso_neto_kg || 0);
+    });
+
+    return Object.values(map)
+      .sort((a, b) => a.day.localeCompare(b.day))
+      .map((d) => ({
+        day: d.day,
+        dayLabel: shortDay(d.day),
+        pallets: d._palletKeys.size,
+        cajas: d.cajas,
+        kg: d.kg,
+      }))
+      .slice(-31);
+  }, [data]);
   const topProductores = useMemo(
     () =>
       buildTop(
@@ -691,7 +733,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters }) => {
           icon={Package}
           label='Pallets'
           value={fmtNum(totals.pallets)}
-          sub={`${fmtNum(totals.registros)} registros`}
+          sub={`${fmtNum(totals.colas)} colas · ${fmtNum(totals.registros)} registros`}
           color='emerald'
         />
         <KpiCard
@@ -709,8 +751,8 @@ export const ProduccionDashboard = ({ raw, metrics, filters }) => {
         <KpiCard
           icon={Snowflake}
           label='En cuarto frío'
-          value={`${fmtNum(metrics.produccion?.enCuartoFrio)} pallets`}
-          sub='snapshot actual'
+          value={`${fmtNum(snapshot?.enCuartoFrioPallets ?? metrics.produccion?.enCuartoFrio)} pallets`}
+          sub={`${fmtNum(snapshot?.enCuartoFrioColas || 0)} colas · snapshot actual`}
           color='sky'
         />
       </div>

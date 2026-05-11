@@ -95,6 +95,14 @@ const fmtMoney = (n) =>
 
 const toIsoDay = (value) => (value ? String(value).split("T")[0] : "");
 
+const todayISO = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
 const getDateValue = (item, fields) => {
   for (const f of fields) {
     if (item?.[f]) return item[f];
@@ -174,6 +182,28 @@ const extractOriginMeta = (item) => {
     zonaId,
     zonaName: zonaName || (zonaId ? `Zona ${zonaId}` : "Sin zona"),
   };
+};
+
+const normalizePalletName = (value) =>
+  String(value || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const getPalletUniqueKey = (pallet) => {
+  const numero = normalizePalletName(
+    pallet?.numeroPallet || pallet?.numero_pallet,
+  );
+  if (numero) return numero;
+  return `id:${String(pallet?.id || "sin-id")}`;
+};
+
+const countUniquePallets = (items, predicate = () => true) => {
+  const keys = new Set();
+  (items || []).forEach((item) => {
+    if (!predicate(item)) return;
+    keys.add(getPalletUniqueKey(item));
+  });
+  return keys.size;
 };
 
 const getPresetDates = (preset) => {
@@ -477,6 +507,28 @@ function DashboardEmpaqueInner() {
     empaqueActivo?.id,
   );
 
+  const productionSnapshot = useMemo(() => {
+    const producciones = raw.producciones || [];
+    const hoy = todayISO();
+    const produccionesHoy = producciones.filter(
+      (p) =>
+        toIsoDay(getDateValue(p, ["fechaProduccion", "fecha", "createdAt"])) ===
+        hoy,
+    );
+    const enCuartoFrio = producciones.filter(
+      (p) => p.status !== "embarcado" && !!p.enCuartoFrio,
+    );
+
+    return {
+      hoyPallets: countUniquePallets(produccionesHoy, (p) => !p.isCola),
+      hoyColas: countUniquePallets(produccionesHoy, (p) => p.isCola),
+      temporadaPallets: countUniquePallets(producciones, (p) => !p.isCola),
+      temporadaColas: countUniquePallets(producciones, (p) => p.isCola),
+      enCuartoFrioPallets: countUniquePallets(enCuartoFrio, (p) => !p.isCola),
+      enCuartoFrioColas: countUniquePallets(enCuartoFrio, (p) => p.isCola),
+    };
+  }, [raw.producciones]);
+
   const lavadoStages = useMemo(
     () => [
       {
@@ -624,11 +676,20 @@ function DashboardEmpaqueInner() {
         r.pesoRecibidoKg || r.peso_recibido_kg || 0,
       );
     });
+    const dailyProductionMap = {};
     producciones.forEach((p) => {
       const day = toIsoDay(
         getDateValue(p, ["fechaProduccion", "fecha", "createdAt"]),
       );
       if (!day) return;
+      dailyProductionMap[day] = dailyProductionMap[day] || {
+        pallets: new Set(),
+        colas: new Set(),
+      };
+      const key = getPalletUniqueKey(p);
+      if (p.isCola) dailyProductionMap[day].colas.add(key);
+      else dailyProductionMap[day].pallets.add(key);
+
       dailyMap[day] = dailyMap[day] || {
         day,
         recepciones: 0,
@@ -640,8 +701,21 @@ function DashboardEmpaqueInner() {
         rezagaKg: 0,
         calidadCumple: null,
       };
-      dailyMap[day].pallets += Number(p.totalPallets || p.total_pallets || 0);
       dailyMap[day].producidoKg += Number(p.pesoNetoKg || p.peso_neto_kg || 0);
+    });
+    Object.entries(dailyProductionMap).forEach(([day, aggregate]) => {
+      dailyMap[day] = dailyMap[day] || {
+        day,
+        recepciones: 0,
+        recepcionKg: 0,
+        pallets: 0,
+        producidoKg: 0,
+        embarcadoPallets: 0,
+        embarcadoKg: 0,
+        rezagaKg: 0,
+        calidadCumple: null,
+      };
+      dailyMap[day].pallets = aggregate.pallets.size;
     });
     embarques.forEach((e) => {
       const day = toIsoDay(
@@ -779,10 +853,8 @@ function DashboardEmpaqueInner() {
     return {
       totals: {
         recepciones: recepciones.length,
-        pallets: producciones.reduce(
-          (acc, p) => acc + Number(p.totalPallets || p.total_pallets || 0),
-          0,
-        ),
+        pallets: countUniquePallets(producciones, (p) => !p.isCola),
+        colas: countUniquePallets(producciones, (p) => p.isCola),
         embarques: embarques.length,
         rezagaKg: rezagas.reduce(
           (acc, r) => acc + Number(r.cantidadKg || r.cantidad_kg || 0),
@@ -966,6 +1038,7 @@ function DashboardEmpaqueInner() {
             <ProduccionDashboard
               raw={raw}
               metrics={metrics}
+              snapshot={productionSnapshot}
               filters={{
                 filterFrom,
                 filterTo,
@@ -1070,8 +1143,8 @@ function DashboardEmpaqueInner() {
                   <KpiCard
                     icon={Package}
                     label='Producción'
-                    value={`${fmtNum(metrics.produccion?.hoy?.pallets)} pallets`}
-                    sub={`${fmtNum(metrics.produccion?.hoy?.cajas)} cajas · ${fmtKg(metrics.produccion?.hoy?.pesoKg)}`}
+                    value={`${fmtNum(productionSnapshot.hoyPallets)} pallets`}
+                    sub={`${fmtNum(productionSnapshot.hoyColas)} colas · ${fmtNum(metrics.produccion?.hoy?.cajas)} cajas · ${fmtKg(metrics.produccion?.hoy?.pesoKg)}`}
                     color='emerald'
                   />
                   <KpiCard
@@ -1116,8 +1189,8 @@ function DashboardEmpaqueInner() {
                   <KpiCard
                     icon={Package}
                     label='Pallets producidos'
-                    value={fmtNum(metrics.produccion?.temporada?.pallets)}
-                    sub={`${fmtNum(metrics.produccion?.temporada?.cajas)} cajas`}
+                    value={fmtNum(productionSnapshot.temporadaPallets)}
+                    sub={`${fmtNum(productionSnapshot.temporadaColas)} colas · ${fmtNum(metrics.produccion?.temporada?.cajas)} cajas`}
                     color='emerald'
                   />
                   <KpiCard
@@ -1137,8 +1210,8 @@ function DashboardEmpaqueInner() {
                   <KpiCard
                     icon={Snowflake}
                     label='En Cuarto Frío'
-                    value={`${fmtNum(metrics.produccion?.enCuartoFrio)} pallets`}
-                    sub='snapshot actual'
+                    value={`${fmtNum(productionSnapshot.enCuartoFrioPallets)} pallets`}
+                    sub={`${fmtNum(productionSnapshot.enCuartoFrioColas)} colas · snapshot actual`}
                     color='sky'
                   />
                   <KpiCard
@@ -1417,7 +1490,7 @@ function DashboardEmpaqueInner() {
                     icon={Truck}
                     label='Embarques'
                     value={fmtNum(analytics.totals.embarques)}
-                    sub={`${fmtNum(analytics.totals.pallets)} pallets`}
+                    sub={`${fmtNum(analytics.totals.pallets)} pallets · ${fmtNum(analytics.totals.colas)} colas`}
                     color='blue'
                   />
                   <KpiCard
