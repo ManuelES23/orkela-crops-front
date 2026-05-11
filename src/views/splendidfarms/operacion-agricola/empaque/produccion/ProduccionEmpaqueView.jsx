@@ -75,23 +75,19 @@ const toIsoDay = (value) => {
   return String(value).split("T")[0];
 };
 
-// En colas (o pallets con múltiples entradas), usar la última fecha de detalle
-// para reflejar el día real de la última producción/completado.
+// La fecha base del pallet no debe moverse al completar cola en otro día.
+// Las aportaciones posteriores se muestran como registros separados por fecha.
 const getProduccionEffectiveDate = (p) => {
-  const baseDate = toIsoDay(p?.fechaProduccion || p?.fecha || p?.createdAt);
-  const detailDates = (Array.isArray(p?.detalles) ? p.detalles : [])
+  const baseDate = toIsoDay(
+    (p?.isCola ? p?.createdAt : null) || p?.fechaProduccion || p?.fecha || p?.createdAt,
+  );
+  if (baseDate) return baseDate;
+
+  const firstDetailDate = (Array.isArray(p?.detalles) ? p.detalles : [])
     .map((d) => toIsoDay(d?.fechaProduccion || d?.createdAt))
-    .filter(Boolean);
+    .find(Boolean);
 
-  if (detailDates.length === 0) return baseDate;
-
-  if (p?.isCola || detailDates.length > 1) {
-    return (
-      [...detailDates].sort((a, b) => a.localeCompare(b)).at(-1) || baseDate
-    );
-  }
-
-  return baseDate || detailDates[0];
+  return firstDetailDate || "";
 };
 
 // Calcular rango de fechas: inicio y fin de producción
@@ -184,6 +180,7 @@ const getUniqueProcesosInfo = (detalles) => {
   const productores = new Set();
   const calibres = new Set();
   const marcas = new Set();
+  const etiquetas = new Set();
   const lotes = new Set();
   const folios = new Set();
 
@@ -211,6 +208,12 @@ const getUniqueProcesosInfo = (detalles) => {
       marcas.add(String(marcaVal));
     }
 
+    // Etiqueta - para pallets mixtos, consolidar etiquetas de cada entrada
+    const etiquetaVal = detalle?.etiqueta || detalle?.label || detalle?.etiqueta_nombre;
+    if (etiquetaVal) {
+      etiquetas.add(String(etiquetaVal));
+    }
+
     // Lote - buscar en múltiples ubicaciones
     const loteVal =
       detalle?.proceso?.lote?.nombre ||
@@ -231,6 +234,7 @@ const getUniqueProcesosInfo = (detalles) => {
     productores: Array.from(productores),
     calibres: Array.from(calibres),
     marcas: Array.from(marcas),
+    etiquetas: Array.from(etiquetas),
     lotes: Array.from(lotes),
     folios: Array.from(folios),
   };
@@ -2203,24 +2207,58 @@ export function ProduccionEmpaqueView() {
   const groupedByDay = useMemo(() => {
     // Mostrar todos (pallets + colas), pero agrupar por día
     const groups = {};
+
+    const pushToGroup = (dateKey, row) => {
+      (groups[dateKey || "sin-fecha"] ||= []).push(row);
+    };
+
     filtered.forEach((p) => {
-      const hasMulti = Array.isArray(p.detalles) && p.detalles.length > 1;
-      if (hasMulti) {
-        p.detalles.forEach((d, idx) => {
-          const dateKey =
-            toIsoDay(d.fechaProduccion || d.createdAt) || "sin-fecha";
-          (groups[dateKey] ||= []).push({
+      const detalles = Array.isArray(p.detalles) ? p.detalles : [];
+      const baseDate = getProduccionEffectiveDate(p) || "sin-fecha";
+
+      if (detalles.length > 0) {
+        const totalCajasPallet = parseInt(p.totalCajas, 10) || 0;
+        const totalPesoPallet = parseFloat(p.pesoNetoKg) || 0;
+        const totalCajasDetalles = detalles.reduce(
+          (acc, d) => acc + (parseInt(d.totalCajas, 10) || 0),
+          0,
+        );
+        const totalPesoDetalles = detalles.reduce(
+          (acc, d) => acc + (parseFloat(d.pesoNetoKg) || 0),
+          0,
+        );
+
+        const baseCajas = Math.max(totalCajasPallet - totalCajasDetalles, 0);
+        const basePeso = Math.max(totalPesoPallet - totalPesoDetalles, 0);
+        const hasBaseRegistro = baseCajas > 0 || basePeso > 0;
+        const totalRegistros = detalles.length + (hasBaseRegistro ? 1 : 0);
+
+        if (hasBaseRegistro) {
+          pushToGroup(baseDate, {
+            ...p,
+            _virtualKey: `${p.id}_base`,
+            _isVirtualBase: true,
+            _hasMultipleRegistros: totalRegistros > 1,
+            _totalEntradas: totalRegistros,
+            totalCajas: baseCajas,
+            pesoNetoKg: basePeso,
+          });
+        }
+
+        detalles.forEach((d, idx) => {
+          const dateKey = toIsoDay(d.fechaProduccion || d.createdAt) || baseDate;
+          pushToGroup(dateKey, {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
             _isVirtualDetail: true,
-            _totalEntradas: p.detalles.length,
+            _hasMultipleRegistros: totalRegistros > 1,
+            _totalEntradas: totalRegistros,
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
           });
         });
       } else {
-        const key = getProduccionEffectiveDate(p) || "sin-fecha";
-        (groups[key] ||= []).push(p);
+        pushToGroup(baseDate, p);
       }
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
@@ -2979,14 +3017,18 @@ export function ProduccionEmpaqueView() {
                                     ? formatMixtoInfo(mixtoInfo, "marcas")
                                     : p.marca || "—";
 
+                                  const etiqueta = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "etiquetas")
+                                    : p.etiqueta || "—";
+
                                   const lote = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "lotes")
                                     : p.loteProductoTerminado || "—";
 
                                   const hasDetalles =
                                     !p._isVirtualDetail &&
-                                    p.detalles &&
-                                    p.detalles.length > 1;
+                                    (p._hasMultipleRegistros ||
+                                      (p.detalles && p.detalles.length > 1));
                                   const isExpanded = expandedRows.has(p.id);
                                   return (
                                     <React.Fragment key={p._virtualKey || p.id}>
@@ -3031,12 +3073,12 @@ export function ProduccionEmpaqueView() {
                                             )}
                                             {hasDetalles && (
                                               <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
-                                                {p.detalles.length} entradas
+                                                {p._totalEntradas || p.detalles.length} registros
                                               </span>
                                             )}
                                             {p._isVirtualDetail && (
                                               <span className='inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
-                                                {p._totalEntradas} entradas
+                                                {p._totalEntradas} registros
                                               </span>
                                             )}
                                           </div>
@@ -3050,7 +3092,7 @@ export function ProduccionEmpaqueView() {
                                           {calibre}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                                          {p.etiqueta || "—"}
+                                          {etiqueta}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {lote}
