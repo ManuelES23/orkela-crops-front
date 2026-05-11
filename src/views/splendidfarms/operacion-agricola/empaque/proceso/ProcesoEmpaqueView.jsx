@@ -90,6 +90,29 @@ const getPesoCalculadoKg = (item) => {
   return null;
 };
 
+const normalizeUnitMode = (value) => {
+  const text = String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (text.includes("kg") || text.includes("kilo")) return "kg";
+  if (text.includes("bin")) return "bin";
+  return "caja";
+};
+
+const getItemUnitMode = (item) => {
+  const tipoCargaNombre =
+    item?.tipoCarga?.nombre || item?.recepcion?.tipoCarga?.nombre;
+  return normalizeUnitMode(tipoCargaNombre);
+};
+
+const getUnitLabel = (mode) => {
+  if (mode === "kg") return "kg";
+  if (mode === "bin") return "bins";
+  return "cajas";
+};
+
 /* ───── Modal Cerrar Proceso ───── */
 const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
   const [cuartoFrio, setCuartoFrio] = useState("");
@@ -417,6 +440,30 @@ export function ProcesoEmpaqueView() {
     0,
   );
 
+  const unitMode = useMemo(() => {
+    const merged = [...pisoFiltered, ...enProceso];
+    if (merged.length > 0) {
+      const counts = merged.reduce(
+        (acc, item) => {
+          const key = getItemUnitMode(item);
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        },
+        { kg: 0, bin: 0, caja: 0 },
+      );
+
+      if (counts.kg >= counts.bin && counts.kg >= counts.caja) return "kg";
+      if (counts.bin >= counts.kg && counts.bin >= counts.caja) return "bin";
+      return "caja";
+    }
+
+    const cultivoNombre = temporadaActiva?.cultivo?.nombre || "";
+    return normalizeUnitMode(cultivoNombre);
+  }, [pisoFiltered, enProceso, temporadaActiva]);
+
+  const unitLabel = getUnitLabel(unitMode);
+  const showKgEquivalence = unitMode !== "kg";
+
   // Procesos cerrados (consumidos) — folios con desglose
   // Incluye 'procesado' Y 'en_proceso' con consumo previo acumulado
   // (cuando se reabre el remanente, el folio sigue mostrando lo ya consumido)
@@ -487,7 +534,7 @@ export function ProcesoEmpaqueView() {
     const fromLavado = r.source === "lavado" || r.source === "lavado_remainder";
     const ok = await confirm({
       title: "Mover a Procesando",
-      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} cajas) a procesando?`,
+      message: `¿Mover folio ${r.folio} (${r.cantidadDisponible} ${unitLabel}) a procesando?`,
       confirmText: "Sí, procesar",
       type: "info",
     });
@@ -505,7 +552,7 @@ export function ProcesoEmpaqueView() {
   const handleDevolverAPiso = async (p) => {
     const ok = await confirm({
       title: "Devolver a Piso",
-      message: `¿Devolver folio ${p.folioProceso} (${p.cantidadDisponible} uds) a piso?`,
+      message: `¿Devolver folio ${p.folioProceso} (${p.cantidadDisponible} ${unitLabel}) a piso?`,
       confirmText: "Sí, devolver",
       type: "warning",
     });
@@ -603,10 +650,10 @@ export function ProcesoEmpaqueView() {
         Cantidad
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-        Cajas Rec.
+        Recibido ({unitLabel})
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-        Cajas Eq. kg
+        {showKgEquivalence ? "Eq. kg" : "Referencia"}
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
         Peso
@@ -633,8 +680,8 @@ export function ProcesoEmpaqueView() {
               {submodule?.name || "Proceso"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              Piso: {pisoFiltered.length} folios ({totalPiso} uds) · Procesando:{" "}
-              {enProceso.length} folios ({totalProcesando} uds)
+              Piso: {pisoFiltered.length} folios ({totalPiso} {unitLabel}) · Procesando:{" "}
+              {enProceso.length} folios ({totalProcesando} {unitLabel})
             </p>
           </div>
         </div>
@@ -666,7 +713,7 @@ export function ProcesoEmpaqueView() {
               Piso
             </h2>
             <span className='px-2.5 py-0.5 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 rounded-full text-sm font-medium'>
-              {pisoFiltered.length} folios · {totalPiso} uds
+              {pisoFiltered.length} folios · {totalPiso} {unitLabel}
             </span>
           </div>
           {pisoExpanded ? (
@@ -733,6 +780,7 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
                             {(() => {
+                              if (!showKgEquivalence) return "—";
                               const cajasEquivalentesKg =
                                 getCajasEquivalentesKg(r);
 
@@ -800,7 +848,7 @@ export function ProcesoEmpaqueView() {
               Procesando
             </h2>
             <span className='px-2.5 py-0.5 bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium'>
-              {enProceso.length} folios · {totalProcesando} uds
+              {enProceso.length} folios · {totalProcesando} {unitLabel}
             </span>
           </div>
           {procesandoExpanded ? (
@@ -867,6 +915,7 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
                             {(() => {
+                              if (!showKgEquivalence) return "—";
                               const cajasEquivalentesKg =
                                 getCajasEquivalentesKg(p);
 
@@ -1098,8 +1147,9 @@ export function ProcesoEmpaqueView() {
                                                   consumido * pesoUnit;
                                                 return (
                                                   <>
-                                                    {consumido} cajas
-                                                    {pesoConsumido > 0 ? (
+                                                    {consumido} {unitLabel}
+                                                    {unitMode !== "kg" &&
+                                                    pesoConsumido > 0 ? (
                                                       <span className='text-xs text-gray-400 ml-1'>
                                                         (
                                                         {pesoConsumido.toLocaleString(
