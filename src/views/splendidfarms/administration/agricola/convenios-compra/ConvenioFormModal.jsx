@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  X,
-  Handshake,
-  Loader2,
-  DollarSign,
-} from "lucide-react";
+import { X, Handshake, Loader2, DollarSign } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
@@ -33,10 +28,9 @@ export const ConvenioFormModal = ({
     productor_id: convenio?.productor_id || "",
     variedad_id: convenio?.variedad_id || "",
     modalidad: convenio?.modalidad || "compra_directa",
-    calculo_por_kilos:
-      esEdicion
-        ? (convenio?.calculo_por_kilos || convenio?.calculoPorKilos || false)
-        : false,
+    calculo_por_kilos: esEdicion
+      ? convenio?.calculo_por_kilos || convenio?.calculoPorKilos || false
+      : false,
     status: convenio?.status || "borrador",
     fecha_inicio:
       convenio?.fecha_inicio?.split("T")[0] ||
@@ -406,7 +400,8 @@ export const ConvenioFormModal = ({
                 </h4>
               </div>
               <p className='mb-2 text-xs text-gray-500 dark:text-gray-400'>
-                La vigencia del precio se toma de Fecha Inicio y Fecha Fin del convenio.
+                La vigencia del precio se toma de Fecha Inicio y Fecha Fin del
+                convenio.
               </p>
 
               {cargandoTipos ? (
@@ -436,7 +431,11 @@ export const ConvenioFormModal = ({
                           <select
                             value={precio?.tipo_carga_id || ""}
                             onChange={(e) =>
-                              actualizarPrecio(0, "tipo_carga_id", e.target.value)
+                              actualizarPrecio(
+                                0,
+                                "tipo_carga_id",
+                                e.target.value,
+                              )
                             }
                             required={form.modalidad === "compra_directa"}
                             className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
@@ -466,7 +465,11 @@ export const ConvenioFormModal = ({
                             min='0'
                             value={precio?.precio_unitario || ""}
                             onChange={(e) =>
-                              actualizarPrecio(0, "precio_unitario", e.target.value)
+                              actualizarPrecio(
+                                0,
+                                "precio_unitario",
+                                e.target.value,
+                              )
                             }
                             required={form.modalidad === "compra_directa"}
                             className='w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'

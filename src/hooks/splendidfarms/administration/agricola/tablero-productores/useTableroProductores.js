@@ -84,7 +84,8 @@ export const useTableroProductores = () => {
       if (!filtros.temporada_id || !productorIds?.length) return {};
       const params = new URLSearchParams();
       params.append("temporada_id", filtros.temporada_id);
-      if (filtros.fecha_inicio) params.append("fecha_inicio", filtros.fecha_inicio);
+      if (filtros.fecha_inicio)
+        params.append("fecha_inicio", filtros.fecha_inicio);
       if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
 
       const results = {};

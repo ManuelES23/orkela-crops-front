@@ -309,13 +309,17 @@ export const EstadoCuentaPDF = ({
               )}
             </View>
             <View>
-              <Text style={styles.headerTitle}>Estado de Cuenta - Productor</Text>
+              <Text style={styles.headerTitle}>
+                Estado de Cuenta - Productor
+              </Text>
               <Text style={styles.headerSub}>Tablero de Productores</Text>
             </View>
           </View>
 
           <View style={styles.headerRight}>
-            <Text style={[styles.headerSub, { textAlign: "right" }]}>Generado: {hoy}</Text>
+            <Text style={[styles.headerSub, { textAlign: "right" }]}>
+              Generado: {hoy}
+            </Text>
             <View style={styles.logoBox}>
               {sentinelLogoUrl ? (
                 <Image src={sentinelLogoUrl} style={styles.logoImage} />
@@ -350,46 +354,132 @@ export const EstadoCuentaPDF = ({
         <View style={styles.body}>
           <Text style={styles.sectionTitle}>Resumen</Text>
           <View style={styles.kpiRow}>
-            <View style={[styles.kpi, { borderLeftColor: COLORS.primary }]}> 
+            <View style={[styles.kpi, { borderLeftColor: COLORS.primary }]}>
               <Text style={styles.kpiLabel}>Total Salidas</Text>
-              <Text style={styles.kpiValue}>{totales?.total_salidas ?? rows.length}</Text>
+              <Text style={styles.kpiValue}>
+                {totales?.total_salidas ?? rows.length}
+              </Text>
             </View>
-            <View style={[styles.kpi, { borderLeftColor: COLORS.emerald }]}> 
+            <View style={[styles.kpi, { borderLeftColor: COLORS.emerald }]}>
               <Text style={styles.kpiLabel}>Total Kilos</Text>
-              <Text style={styles.kpiValue}>{formatNum(totales?.total_kilos)} kg</Text>
+              <Text style={styles.kpiValue}>
+                {formatNum(totales?.total_kilos)} kg
+              </Text>
             </View>
-            <View style={[styles.kpi, { borderLeftColor: COLORS.amber }]}> 
+            <View style={[styles.kpi, { borderLeftColor: COLORS.amber }]}>
               <Text style={styles.kpiLabel}>Total Rezaga</Text>
-              <Text style={styles.kpiValue}>{formatNum(totales?.total_rezaga_kg)} kg</Text>
+              <Text style={styles.kpiValue}>
+                {formatNum(totales?.total_rezaga_kg)} kg
+              </Text>
             </View>
-            <View style={[styles.kpi, { borderLeftColor: COLORS.rose }]}> 
+            <View style={[styles.kpi, { borderLeftColor: COLORS.rose }]}>
               <Text style={styles.kpiLabel}>Monto Neto</Text>
-              <Text style={styles.kpiValue}>{formatMoney(totales?.monto_neto)}</Text>
+              <Text style={styles.kpiValue}>
+                {formatMoney(totales?.monto_neto)}
+              </Text>
             </View>
           </View>
 
           <Text style={styles.sectionTitle}>Detalle de Estado de Cuenta</Text>
           <View style={styles.table}>
             <View style={styles.tHead}>
-              <Text style={[styles.tHeadCell, { width: colW.convenio }]}>Convenio</Text>
-              <Text style={[styles.tHeadCell, { width: colW.folio }]}>Folio</Text>
-              <Text style={[styles.tHeadCell, { width: colW.fecha }]}>Fecha</Text>
-              <Text style={[styles.tHeadCell, { width: colW.tipo }]}>Tipo Carga</Text>
+              <Text style={[styles.tHeadCell, { width: colW.convenio }]}>
+                Convenio
+              </Text>
+              <Text style={[styles.tHeadCell, { width: colW.folio }]}>
+                Folio
+              </Text>
+              <Text style={[styles.tHeadCell, { width: colW.fecha }]}>
+                Fecha
+              </Text>
+              <Text style={[styles.tHeadCell, { width: colW.tipo }]}>
+                Tipo Carga
+              </Text>
               <Text style={[styles.tHeadCell, { width: colW.lote }]}>Lote</Text>
-              <Text style={[styles.tHeadCell, { width: colW.cant, textAlign: "right" }]}>Cant</Text>
-              <Text style={[styles.tHeadCell, { width: colW.bascula, textAlign: "right" }]}>Bascula</Text>
-              <Text style={[styles.tHeadCell, { width: colW.rezagaKg, textAlign: "right" }]}>Rezaga (kg)</Text>
-              <Text style={[styles.tHeadCell, { width: colW.rezagaPct, textAlign: "right" }]}>% Rezaga</Text>
-              <Text style={[styles.tHeadCell, { width: colW.aceptada, textAlign: "right" }]}>% Aceptada</Text>
-              <Text style={[styles.tHeadCell, { width: colW.precio, textAlign: "right" }]}>Precio</Text>
-              <Text style={[styles.tHeadCell, { width: colW.subtotal, textAlign: "right" }]}>Subtotal</Text>
-              <Text style={[styles.tHeadCell, { width: colW.descuento, textAlign: "right" }]}>Desc</Text>
-              <Text style={[styles.tHeadCell, { width: colW.neto, textAlign: "right" }]}>Neto</Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.cant, textAlign: "right" },
+                ]}
+              >
+                Cant
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.bascula, textAlign: "right" },
+                ]}
+              >
+                Bascula
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.rezagaKg, textAlign: "right" },
+                ]}
+              >
+                Rezaga (kg)
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.rezagaPct, textAlign: "right" },
+                ]}
+              >
+                % Rezaga
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.aceptada, textAlign: "right" },
+                ]}
+              >
+                % Aceptada
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.precio, textAlign: "right" },
+                ]}
+              >
+                Precio
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.subtotal, textAlign: "right" },
+                ]}
+              >
+                Subtotal
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.descuento, textAlign: "right" },
+                ]}
+              >
+                Desc
+              </Text>
+              <Text
+                style={[
+                  styles.tHeadCell,
+                  { width: colW.neto, textAlign: "right" },
+                ]}
+              >
+                Neto
+              </Text>
             </View>
 
             {rows.length === 0 ? (
               <View style={styles.tRow}>
-                <Text style={[styles.tCell, { width: "100%", textAlign: "center", color: COLORS.muted }]}>Sin registros</Text>
+                <Text
+                  style={[
+                    styles.tCell,
+                    { width: "100%", textAlign: "center", color: COLORS.muted },
+                  ]}
+                >
+                  Sin registros
+                </Text>
               </View>
             ) : (
               rows.map((row, idx) => {
@@ -398,21 +488,106 @@ export const EstadoCuentaPDF = ({
                 const isAlt = idx % 2 === 1;
 
                 return (
-                  <View key={`${row?.id || "row"}-${idx}`} style={[styles.tRow, isAlt ? styles.tRowAlt : null]}>
-                    <Text style={[styles.tCell, { width: colW.convenio }]}>{row?.convenio_folio || "Sin convenio"}</Text>
-                    <Text style={[styles.tCell, { width: colW.folio }]}>{row?.folio || "-"}</Text>
-                    <Text style={[styles.tCell, { width: colW.fecha }]}>{row?.fecha || "-"}</Text>
-                    <Text style={[styles.tCell, { width: colW.tipo }]}>{row?.tipo_carga || "-"}</Text>
-                    <Text style={[styles.tCell, { width: colW.lote }]}>{row?.lote || "-"}</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.cant }]}>{formatNum(row?.cantidad, 0)}</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.bascula }]}>{formatNum(row?.peso_bascula_kg ?? row?.recibido_kg)} kg</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.rezagaKg }]}>{formatNum(row?.rezaga_lavado_kg)} kg</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.rezagaPct }]}>{formatNum(row?.porcentaje_rezaga)}%</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.aceptada }]}>{formatNum(row?.convenio_porcentaje_rezaga)}%</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.precio }]}>{formatMoney(row?.precio_unitario)}</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.subtotal }]}>{formatMoney(row?.subtotal)}</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.descuento }]}>{formatMoney(descuento)}</Text>
-                    <Text style={[styles.tCell, styles.tCellRight, { width: colW.neto }]}>{formatMoney(neto)}</Text>
+                  <View
+                    key={`${row?.id || "row"}-${idx}`}
+                    style={[styles.tRow, isAlt ? styles.tRowAlt : null]}
+                  >
+                    <Text style={[styles.tCell, { width: colW.convenio }]}>
+                      {row?.convenio_folio || "Sin convenio"}
+                    </Text>
+                    <Text style={[styles.tCell, { width: colW.folio }]}>
+                      {row?.folio || "-"}
+                    </Text>
+                    <Text style={[styles.tCell, { width: colW.fecha }]}>
+                      {row?.fecha || "-"}
+                    </Text>
+                    <Text style={[styles.tCell, { width: colW.tipo }]}>
+                      {row?.tipo_carga || "-"}
+                    </Text>
+                    <Text style={[styles.tCell, { width: colW.lote }]}>
+                      {row?.lote || "-"}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.cant },
+                      ]}
+                    >
+                      {formatNum(row?.cantidad, 0)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.bascula },
+                      ]}
+                    >
+                      {formatNum(row?.peso_bascula_kg ?? row?.recibido_kg)} kg
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.rezagaKg },
+                      ]}
+                    >
+                      {formatNum(row?.rezaga_lavado_kg)} kg
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.rezagaPct },
+                      ]}
+                    >
+                      {formatNum(row?.porcentaje_rezaga)}%
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.aceptada },
+                      ]}
+                    >
+                      {formatNum(row?.convenio_porcentaje_rezaga)}%
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.precio },
+                      ]}
+                    >
+                      {formatMoney(row?.precio_unitario)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.subtotal },
+                      ]}
+                    >
+                      {formatMoney(row?.subtotal)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.descuento },
+                      ]}
+                    >
+                      {formatMoney(descuento)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tCell,
+                        styles.tCellRight,
+                        { width: colW.neto },
+                      ]}
+                    >
+                      {formatMoney(neto)}
+                    </Text>
                   </View>
                 );
               })
@@ -420,36 +595,96 @@ export const EstadoCuentaPDF = ({
 
             <View style={styles.totalsRow}>
               <Text style={[styles.totalsCell, { width: "46%" }]}>Totales</Text>
-              <Text style={[styles.totalsCell, { width: colW.cant, textAlign: "right" }]}>{formatNum(totales?.total_cantidad, 0)}</Text>
-              <Text style={[styles.totalsCell, { width: colW.bascula, textAlign: "right" }]}>{formatNum(totales?.total_kilos)} kg</Text>
-              <Text style={[styles.totalsCell, { width: colW.rezagaKg, textAlign: "right" }]}>{formatNum(totales?.total_rezaga_kg)} kg</Text>
-              <Text style={[styles.totalsCell, { width: colW.rezagaPct }]}></Text>
-              <Text style={[styles.totalsCell, { width: colW.aceptada }]}></Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  { width: colW.cant, textAlign: "right" },
+                ]}
+              >
+                {formatNum(totales?.total_cantidad, 0)}
+              </Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  { width: colW.bascula, textAlign: "right" },
+                ]}
+              >
+                {formatNum(totales?.total_kilos)} kg
+              </Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  { width: colW.rezagaKg, textAlign: "right" },
+                ]}
+              >
+                {formatNum(totales?.total_rezaga_kg)} kg
+              </Text>
+              <Text
+                style={[styles.totalsCell, { width: colW.rezagaPct }]}
+              ></Text>
+              <Text
+                style={[styles.totalsCell, { width: colW.aceptada }]}
+              ></Text>
               <Text style={[styles.totalsCell, { width: colW.precio }]}></Text>
-              <Text style={[styles.totalsCell, { width: colW.subtotal, textAlign: "right" }]}>{formatMoney(totales?.monto_bruto)}</Text>
-              <Text style={[styles.totalsCell, { width: colW.descuento, textAlign: "right" }]}>{formatMoney(totales?.descuento_rezaga)}</Text>
-              <Text style={[styles.totalsCell, { width: colW.neto, textAlign: "right", color: COLORS.emerald }]}>{formatMoney(totales?.monto_neto)}</Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  { width: colW.subtotal, textAlign: "right" },
+                ]}
+              >
+                {formatMoney(totales?.monto_bruto)}
+              </Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  { width: colW.descuento, textAlign: "right" },
+                ]}
+              >
+                {formatMoney(totales?.descuento_rezaga)}
+              </Text>
+              <Text
+                style={[
+                  styles.totalsCell,
+                  {
+                    width: colW.neto,
+                    textAlign: "right",
+                    color: COLORS.emerald,
+                  },
+                ]}
+              >
+                {formatMoney(totales?.monto_neto)}
+              </Text>
             </View>
           </View>
 
           <Text style={styles.sectionTitle}>Abonos Registrados</Text>
           <View style={styles.abonosKpiRow}>
-            <View style={[styles.abonosKpi, { borderLeftColor: COLORS.emerald }]}> 
+            <View
+              style={[styles.abonosKpi, { borderLeftColor: COLORS.emerald }]}
+            >
               <Text style={styles.kpiLabel}>Total Abonado</Text>
               <Text style={styles.kpiValue}>
-                {formatMoney(pickNum(abonosResumen, "total_abonos", "totalAbonos"))}
+                {formatMoney(
+                  pickNum(abonosResumen, "total_abonos", "totalAbonos"),
+                )}
               </Text>
             </View>
-            <View style={[styles.abonosKpi, { borderLeftColor: COLORS.amber }]}> 
+            <View style={[styles.abonosKpi, { borderLeftColor: COLORS.amber }]}>
               <Text style={styles.kpiLabel}>Saldo a Pagar</Text>
               <Text style={styles.kpiValue}>
-                {formatMoney(pickNum(abonosResumen, "saldo_a_pagar", "saldoAPagar"))}
+                {formatMoney(
+                  pickNum(abonosResumen, "saldo_a_pagar", "saldoAPagar"),
+                )}
               </Text>
             </View>
-            <View style={[styles.abonosKpi, { borderLeftColor: COLORS.primary }]}> 
+            <View
+              style={[styles.abonosKpi, { borderLeftColor: COLORS.primary }]}
+            >
               <Text style={styles.kpiLabel}>Saldo a Favor</Text>
               <Text style={styles.kpiValue}>
-                {formatMoney(pickNum(abonosResumen, "saldo_a_favor", "saldoAFavor"))}
+                {formatMoney(
+                  pickNum(abonosResumen, "saldo_a_favor", "saldoAFavor"),
+                )}
               </Text>
             </View>
           </View>
@@ -459,20 +694,46 @@ export const EstadoCuentaPDF = ({
               <Text style={[styles.tHeadCell, { width: "16%" }]}>Folio</Text>
               <Text style={[styles.tHeadCell, { width: "14%" }]}>Fecha</Text>
               <Text style={[styles.tHeadCell, { width: "45%" }]}>Concepto</Text>
-              <Text style={[styles.tHeadCell, { width: "25%", textAlign: "right" }]}>Monto Abonado</Text>
+              <Text
+                style={[styles.tHeadCell, { width: "25%", textAlign: "right" }]}
+              >
+                Monto Abonado
+              </Text>
             </View>
 
             {abonosMovimientos.length === 0 ? (
               <View style={styles.tRow}>
-                <Text style={[styles.tCell, { width: "100%", textAlign: "center", color: COLORS.muted }]}>Sin abonos registrados</Text>
+                <Text
+                  style={[
+                    styles.tCell,
+                    { width: "100%", textAlign: "center", color: COLORS.muted },
+                  ]}
+                >
+                  Sin abonos registrados
+                </Text>
               </View>
             ) : (
               abonosMovimientos.map((mov, idx) => (
-                <View key={`${mov?.id || "abono"}-${idx}`} style={[styles.tRow, idx % 2 === 1 ? styles.tRowAlt : null]}>
-                  <Text style={[styles.tCell, { width: "16%" }]}>{mov?.folio || "-"}</Text>
-                  <Text style={[styles.tCell, { width: "14%" }]}>{mov?.fecha || "-"}</Text>
-                  <Text style={[styles.tCell, { width: "45%" }]}>{mov?.concepto || "Abono"}</Text>
-                  <Text style={[styles.tCell, styles.tCellRight, { width: "25%", color: COLORS.emerald }]}>
+                <View
+                  key={`${mov?.id || "abono"}-${idx}`}
+                  style={[styles.tRow, idx % 2 === 1 ? styles.tRowAlt : null]}
+                >
+                  <Text style={[styles.tCell, { width: "16%" }]}>
+                    {mov?.folio || "-"}
+                  </Text>
+                  <Text style={[styles.tCell, { width: "14%" }]}>
+                    {mov?.fecha || "-"}
+                  </Text>
+                  <Text style={[styles.tCell, { width: "45%" }]}>
+                    {mov?.concepto || "Abono"}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.tCell,
+                      styles.tCellRight,
+                      { width: "25%", color: COLORS.emerald },
+                    ]}
+                  >
                     {formatMoney(mov?.abono)}
                   </Text>
                 </View>
