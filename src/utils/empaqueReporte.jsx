@@ -231,6 +231,8 @@ export const generateCierreEmpaqueReport = async ({
     empaque?.usaHidrotermico === "1" ||
     empaque?.usa_hidrotermico === "1";
 
+  const asOfDate = to || from || todayISO();
+
   const params = new URLSearchParams({
     temporada_id: String(temporada.id),
   });
@@ -254,6 +256,13 @@ export const generateCierreEmpaqueReport = async ({
   if (empaque?.id) histParams.append("entity_id", String(empaque.id));
   const histQuery = histParams.toString();
 
+  const histAsOfParams = new URLSearchParams({
+    temporada_id: String(temporada.id),
+    as_of_date: asOfDate,
+  });
+  if (empaque?.id) histAsOfParams.append("entity_id", String(empaque.id));
+  const histAsOfQuery = histAsOfParams.toString();
+
   const listGet = async (path) => {
     const response = await fetchAPI(`${path}?${query}`, {
       headers: REPORT_CONTEXT_HEADERS,
@@ -268,6 +277,13 @@ export const generateCierreEmpaqueReport = async ({
     return response?.data || [];
   };
 
+  const listGetHistAsOf = async (path) => {
+    const response = await fetchAPI(`${path}?${histAsOfQuery}`, {
+      headers: REPORT_CONTEXT_HEADERS,
+    });
+    return response?.data || [];
+  };
+
   const [
     recepcionesData,
     procesosData,
@@ -276,9 +292,9 @@ export const generateCierreEmpaqueReport = async ({
     rezagasData,
     ventasRezagaData,
     calidadData,
-    lavadoPipelineData,
-    lavadoPendientesData,
-    pisoData,
+    recepcionesHistData,
+    procesosHistData,
+    produccionesHistData,
     rezagasHistData,
     ventasRezagaHistData,
   ] = await Promise.all([
@@ -289,18 +305,9 @@ export const generateCierreEmpaqueReport = async ({
     listGet("/splendidfarms/operacion-agricola/empaque/rezaga"),
     listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
     listGet("/splendidfarms/operacion-agricola/empaque/calidad"),
-    tieneHidrotermico
-      ? fetchAPI(
-          `/splendidfarms/operacion-agricola/empaque/lavado/pipeline?${query}`,
-          {
-            headers: REPORT_CONTEXT_HEADERS,
-          },
-        )
-      : Promise.resolve({ data: {} }),
-    tieneHidrotermico
-      ? listGet("/splendidfarms/operacion-agricola/empaque/lavado/pendientes")
-      : Promise.resolve([]),
-    listGet("/splendidfarms/operacion-agricola/empaque/proceso/piso"),
+    listGetHist("/splendidfarms/operacion-agricola/empaque/recepciones"),
+    listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/proceso"),
+    listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/produccion"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
     listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
   ]);
@@ -361,6 +368,13 @@ export const generateCierreEmpaqueReport = async ({
     obj?.proceso?.tipoCarga?.nombre ||
     obj?.recepcion?.tipoCarga?.nombre ||
     "Sin tipo";
+
+  const getUnidadFromTipoCarga = (tipoCargaNombre) => {
+    const text = normalizeText(tipoCargaNombre);
+    if (text.includes("kg") || text.includes("kilo")) return "kg";
+    if (text.includes("bin")) return "bins";
+    return "cajas";
+  };
   const getTipoCargaInfo = (obj) => {
     const tc =
       obj?.tipoCarga || obj?.proceso?.tipoCarga || obj?.recepcion?.tipoCarga;
@@ -550,30 +564,150 @@ export const generateCierreEmpaqueReport = async ({
       calidadConCumple.length
     : null;
 
-  const pipeline = lavadoPipelineData?.data || {};
-  // Sin filtro de fecha — refleja el estado actual del pipeline (como Cuarto Frío)
-  const lavadoPendientes = lavadoPendientesData || [];
+  const atOrBefore = (value, cutoff) => {
+    const day = toIsoDay(value);
+    return !!day && day <= cutoff;
+  };
 
-  const procesoFechaReferencia = (proceso) =>
-    proceso?.fechaListoProduccion ||
-    proceso?.fechaEnfriamiento ||
-    proceso?.fechaHidrotermico ||
-    proceso?.fechaLavado ||
-    proceso?.fechaProceso ||
-    proceso?.fechaEntrada ||
-    proceso?.fecha ||
-    proceso?.createdAt;
-
-  // Sin filtro de fecha — el pipeline muestra siempre el estado actual (snapshot en tiempo real)
-  const pipelineFiltrado = Object.fromEntries(
-    Object.entries(pipeline).map(([status, items]) => [
-      status,
-      Array.isArray(items) ? items : [],
-    ]),
+  const recepcionesHastaCorte = (recepcionesHistData || []).filter((r) =>
+    atOrBefore(r?.fechaRecepcion ?? r?.fecha ?? r?.createdAt, asOfDate),
   );
 
-  // En reporte de cierre, el estado "Listo producción" debe reflejar lo disponible en Piso
-  // proveniente de lavado/procesado (misma lógica operativa del módulo).
+  const procesosSnapshot = (procesosHistData || []).filter((p) => {
+    const refDate = p?.fechaEntrada ?? p?.createdAt ?? p?.fecha;
+    return !refDate || atOrBefore(refDate, asOfDate);
+  });
+
+  const pipelineFiltrado = {
+    lavado: [],
+    enfriando: [],
+    listo_produccion: [],
+    hidrotermico: [],
+    lavando: [],
+  };
+
+  procesosSnapshot.forEach((p) => {
+    const st = String(p?.status || "").toLowerCase();
+    if (st === "lavando" || st === "lavado") {
+      pipelineFiltrado.lavado.push(p);
+      return;
+    }
+    if (st === "enfriando") {
+      pipelineFiltrado.enfriando.push(p);
+      return;
+    }
+    if (st === "listo_produccion") {
+      pipelineFiltrado.listo_produccion.push(p);
+      return;
+    }
+    if (st === "hidrotermico") {
+      pipelineFiltrado.hidrotermico.push(p);
+      return;
+    }
+    if (st === "lavando") {
+      pipelineFiltrado.lavando.push(p);
+    }
+  });
+
+  const procesosPorRecepcion = procesosSnapshot.reduce((acc, p) => {
+    const rid = p?.recepcionId ?? p?.recepcion_id;
+    if (!rid) return acc;
+    if (!acc[rid]) acc[rid] = [];
+    acc[rid].push(p);
+    return acc;
+  }, {});
+
+  const lavadoPendientes = recepcionesHastaCorte.reduce((acc, rec) => {
+    const recId = rec?.id;
+    const vinculados = recId ? procesosPorRecepcion[recId] || [] : [];
+
+    const usadasCajasLegacy = vinculados
+      .filter((p) => !(p?.modoKilos ?? p?.modo_kilos))
+      .reduce(
+        (sum, p) => sum + toInt(p?.cantidadEntrada ?? p?.cantidad_entrada),
+        0,
+      );
+
+    const usadasCajasModoKilos = vinculados
+      .filter((p) => p?.modoKilos ?? p?.modo_kilos)
+      .reduce(
+        (sum, p) => sum + toInt(p?.cantidadEntrada ?? p?.cantidad_entrada),
+        0,
+      );
+
+    const usadasKgEnModoKilos = vinculados
+      .filter((p) => p?.modoKilos ?? p?.modo_kilos)
+      .reduce(
+        (sum, p) => sum + toNum(p?.pesoEntradaKg ?? p?.peso_entrada_kg),
+        0,
+      );
+
+    const pesoBascula = toNum(rec?.pesoBascula ?? rec?.peso_bascula);
+    const totalCajas = toInt(rec?.cantidadRecibida ?? rec?.cantidad_recibida);
+    const puedeModoKilos = tieneHidrotermico && pesoBascula > 0;
+
+    const usadasKgEnModoCajas =
+      pesoBascula > 0 && totalCajas > 0
+        ? (usadasCajasLegacy / totalCajas) * pesoBascula
+        : 0;
+
+    const pesoBasculaDisponibleKg = Math.max(
+      0,
+      pesoBascula - usadasKgEnModoKilos - usadasKgEnModoCajas,
+    );
+
+    const disponibleCajas = Math.max(
+      0,
+      totalCajas - usadasCajasLegacy - usadasCajasModoKilos,
+    );
+
+    const pesoUnitario = toNum(
+      rec?.tipoCarga?.pesoEstimadoKg ?? rec?.tipoCarga?.peso_estimado_kg,
+    );
+    const pesoEstimadoDisponibleKg = disponibleCajas * pesoUnitario;
+
+    const aparecePendiente = puedeModoKilos
+      ? pesoBasculaDisponibleKg > 0
+      : disponibleCajas > 0;
+
+    if (!aparecePendiente) return acc;
+
+    acc.push({
+      ...rec,
+      cantidadDisponible: disponibleCajas,
+      cantidadRecibida: totalCajas,
+      pesoDisponibleKg: pesoEstimadoDisponibleKg,
+      pesoBasculaDisponibleKg,
+      puedeModoKilos,
+      source: "recepcion",
+    });
+
+    return acc;
+  }, []);
+
+  const pisoData = tieneHidrotermico
+    ? procesosSnapshot
+        .filter((p) => {
+          const st = String(p?.status || "").toLowerCase();
+          return (
+            st === "listo_produccion" ||
+            (st === "procesado" &&
+              toInt(p?.cantidadDisponible ?? p?.cantidad_disponible) > 0)
+          );
+        })
+        .map((p) => ({
+          ...p,
+          source:
+            String(p?.status || "").toLowerCase() === "procesado"
+              ? "lavado_remainder"
+              : "lavado",
+          cantidadDisponible: toInt(
+            p?.cantidadDisponible ?? p?.cantidad_disponible,
+          ),
+          pesoDisponibleKg: toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg),
+        }))
+    : lavadoPendientes;
+
   const pisoListoProduccion = (pisoData || []).filter(
     (item) => item?.source === "lavado" || item?.source === "lavado_remainder",
   );
@@ -874,6 +1008,7 @@ export const generateCierreEmpaqueReport = async ({
     productor: getProductorName(item),
     variedad: getVariedad(item),
     lote: getLoteName(item),
+    unidad: getUnidadFromTipoCarga(getTipoCarga(item)),
     cantidad: toInt(item?.cantidadDisponible),
     kg: pisoPesoCalculadoKg(item),
   }));
@@ -887,7 +1022,7 @@ export const generateCierreEmpaqueReport = async ({
   const pisoRows = groupBy(
     pisoDetalle,
     (r) =>
-      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.unidad}`,
     {
       init: (r) => ({
         etapa: r.etapa,
@@ -895,6 +1030,7 @@ export const generateCierreEmpaqueReport = async ({
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
+        unidad: r.unidad,
         folios: 0,
         cantidad: 0,
         kg: 0,
@@ -916,6 +1052,18 @@ export const generateCierreEmpaqueReport = async ({
     (sum, r) => sum + (r.cantidad || 0),
     0,
   );
+  const pisoCantidadPorUnidad = pisoRows.reduce((acc, r) => {
+    const unidad = r.unidad || "cajas";
+    acc[unidad] = (acc[unidad] || 0) + (r.cantidad || 0);
+    return acc;
+  }, {});
+  const pisoCantidadResumen = Object.entries(pisoCantidadPorUnidad)
+    .filter(([, qty]) => qty > 0)
+    .map(
+      ([unidad, qty]) =>
+        `${Number(qty || 0).toLocaleString("es-MX")} ${unidad}`,
+    )
+    .join(" · ");
   const totalPisoPendienteKg = pisoRows.reduce(
     (sum, r) => sum + (r.kg || 0),
     0,
@@ -1022,10 +1170,14 @@ export const generateCierreEmpaqueReport = async ({
 
   const produccionDetalle = buildProduccionDetalle(produccionesData || []);
   const produccionRows = groupProduccion(produccionDetalle);
-  // Cuarto frío muestra TODO el stock actual (sin filtro de fecha)
+  // Cuarto frío histórico al corte: usa producciones con snapshot as_of_date.
   const cuartoFrioDetalle = buildProduccionDetalle(
-    produccionesData.filter(
-      (p) => p.enCuartoFrio === true || p.en_cuarto_frio === true,
+    (produccionesHistData || []).filter(
+      (p) =>
+        p.enCuartoFrio === true ||
+        p.en_cuarto_frio === true ||
+        p.enCuartoFrioHistorico === true ||
+        p.en_cuarto_frio_historico === true,
     ),
     true,
   );
@@ -1244,6 +1396,7 @@ export const generateCierreEmpaqueReport = async ({
 
   const reportData = {
     showLavadoPipeline: tieneHidrotermico,
+    asOfDate,
     // Recepciones
     recepciones: recepcionesRango,
     recepcionesRows,
@@ -1267,6 +1420,7 @@ export const generateCierreEmpaqueReport = async ({
     pisoRows,
     totalPisoPendienteFolios,
     totalPisoPendienteCajas,
+    pisoCantidadResumen,
     totalPisoPendienteKg,
     // Producción
     totalProdPallets,

@@ -452,6 +452,7 @@ export const CierreEmpaquePDF = ({
 }) => {
   const {
     showLavadoPipeline,
+    asOfDate,
     recepciones,
     recepcionesRows,
     totalRecepKg,
@@ -471,6 +472,7 @@ export const CierreEmpaquePDF = ({
     pisoRows,
     totalPisoPendienteFolios,
     totalPisoPendienteCajas,
+    pisoCantidadResumen,
     totalPisoPendienteKg,
     totalProdPallets,
     totalProdCajas,
@@ -728,7 +730,7 @@ export const CierreEmpaquePDF = ({
             <Section
               title='Pipeline de Fruta'
               color={COLORS.blue}
-              subtitle='Estado actual en tiempo real — independiente de la fecha del reporte'
+              subtitle={`Estado histórico al corte del ${asOfDate || to}`}
             >
               {/* Timeline horizontal: 4 etapas conectadas por flechas */}
               <View
@@ -1277,7 +1279,7 @@ export const CierreEmpaquePDF = ({
           <Section
             title='Piso'
             color={COLORS.amber}
-            subtitle={`${fmtNum(totalPisoPendienteFolios)} folios · ${fmtNum(totalPisoPendienteCajas)} cajas pendientes · ${fmtKg(totalPisoPendienteKg)}`}
+            subtitle={`${fmtNum(totalPisoPendienteFolios)} folios · ${pisoCantidadResumen || `${fmtNum(totalPisoPendienteCajas)} cajas`} pendientes · ${fmtKg(totalPisoPendienteKg)}`}
           >
             <Table
               columns={[
@@ -1288,7 +1290,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Lote", flex: 0.9, key: "lote" },
                 { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                 {
-                  header: "Cajas",
+                  header: "Cantidad",
                   flex: 0.8,
                   key: "cantidad",
                   align: "right",
@@ -1307,12 +1309,13 @@ export const CierreEmpaquePDF = ({
                 variedad: r.variedad,
                 lote: r.lote,
                 folios: fmtNum(r.folios),
-                cantidad: fmtNum(r.cantidad),
+                cantidad: `${fmtNum(r.cantidad)} ${r.unidad || "cajas"}`,
                 kg: fmtKg(r.kg),
               }))}
               totals={{
                 folios: fmtNum(totalPisoPendienteFolios),
-                cantidad: fmtNum(totalPisoPendienteCajas),
+                cantidad:
+                  pisoCantidadResumen || fmtNum(totalPisoPendienteCajas),
                 kg: fmtKg(totalPisoPendienteKg),
               }}
               emptyMessage='Sin pendientes en piso para el siguiente día'

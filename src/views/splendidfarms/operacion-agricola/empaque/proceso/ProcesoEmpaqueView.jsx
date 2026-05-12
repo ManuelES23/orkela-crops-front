@@ -680,8 +680,9 @@ export function ProcesoEmpaqueView() {
               {submodule?.name || "Proceso"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              Piso: {pisoFiltered.length} folios ({totalPiso} {unitLabel}) · Procesando:{" "}
-              {enProceso.length} folios ({totalProcesando} {unitLabel})
+              Piso: {pisoFiltered.length} folios ({totalPiso} {unitLabel}) ·
+              Procesando: {enProceso.length} folios ({totalProcesando}{" "}
+              {unitLabel})
             </p>
           </div>
         </div>
