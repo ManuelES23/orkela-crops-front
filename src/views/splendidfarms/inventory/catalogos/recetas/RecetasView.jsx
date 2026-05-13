@@ -246,6 +246,7 @@ const RecipeFormModal = ({
   const [recipeCalibres, setRecipeCalibres] = useState([]);
   const [localCalibres, setLocalCalibres] = useState([]);
   const [loadingCalibres, setLoadingCalibres] = useState(false);
+  const alert = useAlert();
   const isDark = useIsDark();
   const selectStyles = getReactSelectStyles(isDark);
 
@@ -360,37 +361,52 @@ const RecipeFormModal = ({
     e.preventDefault();
     setSaving(true);
     try {
-      const formData = { ...recipeForm };
+      const fixedItems = ingredients.map((item) => ({
+        productId: item.productId || item.product?.id,
+        quantity: Number(item.quantity || 0),
+        unitId: item.unitId || item.product?.unit?.id || null,
+        wastePercentage: Number(item.wastePercentage || 0),
+        costPerUnit: Number(item.costPerUnit || 0),
+        isOptional: !!item.isOptional,
+        soloInterno: !!item.soloInterno,
+      }));
 
-      if (
-        formData.recipeType === "empaque" &&
-        formData.categoryName === "Pallet"
-      ) {
-        const cajaGroupExists = formData.groups.some(
-          (group) => group.name === "Caja",
-        );
-        if (!cajaGroupExists) {
-          formData.groups.push({
-            name: "Caja",
-            quantity: 1,
-            unit: "Caja",
-          });
-        }
-      }
+      const groupedItems = Object.entries(groups).flatMap(([groupKey, items]) =>
+        items.map((item) => ({
+          productId: item.productId || item.product?.id,
+          quantity: Number(item.quantity || 0),
+          unitId: item.unitId || item.product?.unit?.id || null,
+          wastePercentage: Number(item.wastePercentage || 0),
+          costPerUnit: Number(item.costPerUnit || 0),
+          isOptional: !!item.isOptional,
+          groupKey,
+          isDefault: !!item.isDefault,
+          soloInterno: !!item.soloInterno,
+          calibreId: item.calibreId || null,
+        })),
+      );
 
-      if (selectedRecipe) {
-        await updateRecipe(selectedRecipe.id, formData);
-        alert.success("Receta actualizada correctamente");
-      } else {
-        await createRecipe(formData);
-        alert.success("Receta creada correctamente");
-      }
+      const payload = {
+        ...formData,
+        outputQuantity: Number(formData.outputQuantity || 1),
+        pesoPieza: formData.pesoPieza === "" ? null : Number(formData.pesoPieza),
+        items: [...fixedItems, ...groupedItems],
+        calibres: recipeCalibres.map((rc) => ({
+          calibreId: rc.calibreId || rc.calibre?.id,
+          plus: (rc.plus || []).map((p) => ({
+            productId: p.productId || p.product?.id,
+            isOrganic: !!p.isOrganic,
+            notes: p.notes || "",
+          })),
+        })),
+      };
 
-      setIsFormOpen(false);
-      fetchRecipes();
+      await onSave(payload);
+      onClose();
     } catch (err) {
       alert.error(err.message || "Error al guardar la receta");
-      throw err;
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -3094,31 +3110,13 @@ const RecetasView = () => {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (recipeData) => {
     try {
-      const formData = { ...recipeForm };
-
-      if (
-        formData.recipeType === "empaque" &&
-        formData.categoryName === "Pallet"
-      ) {
-        const cajaGroupExists = formData.groups.some(
-          (group) => group.name === "Caja",
-        );
-        if (!cajaGroupExists) {
-          formData.groups.push({
-            name: "Caja",
-            quantity: 1,
-            unit: "Caja",
-          });
-        }
-      }
-
       if (selectedRecipe) {
-        await updateRecipe(selectedRecipe.id, formData);
+        await updateRecipe(selectedRecipe.id, recipeData);
         alert.success("Receta actualizada correctamente");
       } else {
-        await createRecipe(formData);
+        await createRecipe(recipeData);
         alert.success("Receta creada correctamente");
       }
 
@@ -3126,7 +3124,6 @@ const RecetasView = () => {
       fetchRecipes();
     } catch (err) {
       alert.error(err.message || "Error al guardar la receta");
-      throw err;
     }
   };
 
