@@ -1193,6 +1193,7 @@ export const CierreEmpaquePDF = ({
                   { header: "Productor", flex: 1.2, key: "productor" },
                   { header: "Variedad", flex: 0.9, key: "variedad" },
                   { header: "Lote", flex: 0.9, key: "lote" },
+                  { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
                   { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                   {
                     header: "Cant.",
@@ -1208,6 +1209,7 @@ export const CierreEmpaquePDF = ({
                   productor: r.productor,
                   variedad: r.variedad,
                   lote: r.lote,
+                  loteEmpaque: r.loteEmpaque,
                   folios: fmtNum(r.folios),
                   cantidad: fmtNum(r.cantidad),
                   kg: fmtKg(r.kg),
@@ -1235,6 +1237,7 @@ export const CierreEmpaquePDF = ({
                   { header: "Productor", flex: 1.4, key: "productor" },
                   { header: "Variedad", flex: 0.9, key: "variedad" },
                   { header: "Lote", flex: 0.9, key: "lote" },
+                  { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
                   { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                   {
                     header: "Cajas",
@@ -1250,6 +1253,7 @@ export const CierreEmpaquePDF = ({
                   productor: r.productor,
                   variedad: r.variedad,
                   lote: r.lote,
+                  loteEmpaque: r.loteEmpaque,
                   folios: fmtNum(r.folios),
                   cantidad: fmtNum(r.cantidad),
                   kg: fmtKg(r.kg),
@@ -1288,6 +1292,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
                 { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
                 {
                   header: "Cantidad",
@@ -1308,6 +1313,7 @@ export const CierreEmpaquePDF = ({
                 productor: r.productor,
                 variedad: r.variedad,
                 lote: r.lote,
+                loteEmpaque: r.loteEmpaque,
                 folios: fmtNum(r.folios),
                 cantidad: `${fmtNum(r.cantidad)} ${r.unidad || "cajas"}`,
                 kg: fmtKg(r.kg),
@@ -1336,6 +1342,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 1.0, key: "variedad" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
                 {
                   header: "Pallets",
                   flex: 0.6,
@@ -1352,6 +1359,7 @@ export const CierreEmpaquePDF = ({
                 variedad: p.variedad,
                 productor: p.productor,
                 lote: p.lote,
+                loteEmpaque: p.loteEmpaque,
                 pallets: p.pallets > 0 ? fmtNum(p.pallets) : "—",
                 cajas: fmtNum(p.cajas),
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
@@ -1385,6 +1393,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Variedad", flex: 1.0, key: "variedad" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Lote", flex: 0.9, key: "lote" },
+                { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
                 {
                   header: "Pallets",
                   flex: 0.6,
@@ -1401,6 +1410,7 @@ export const CierreEmpaquePDF = ({
                 variedad: p.variedad,
                 productor: p.productor,
                 lote: p.lote,
+                loteEmpaque: p.loteEmpaque,
                 pallets: p.pallets > 0 ? fmtNum(p.pallets) : "—",
                 cajas: fmtNum(p.cajas),
                 colas: p.colas > 0 ? fmtNum(p.colas) : "—",
@@ -1469,6 +1479,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Productor", flex: 1.6, key: "productor" },
                 { header: "Variedad", flex: 1.1, key: "variedad" },
                 { header: "Lote", flex: 1, key: "lote" },
+                { header: "Lote Emp.", flex: 1.1, key: "loteEmpaque" },
                 { header: "Subtipo", flex: 1, key: "subtipo" },
                 { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
@@ -1483,6 +1494,7 @@ export const CierreEmpaquePDF = ({
                 productor: r.productor,
                 variedad: r.variedad,
                 lote: r.lote,
+                loteEmpaque: r.loteEmpaque,
                 subtipo: r.subtipo,
                 tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
@@ -1515,6 +1527,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Productor", flex: 1.7, key: "productor" },
                 { header: "Variedad", flex: 1.3, key: "variedad" },
                 { header: "Lote", flex: 1.1, key: "lote" },
+                { header: "Lote Emp.", flex: 1.2, key: "loteEmpaque" },
                 {
                   header: "Kg salida",
                   flex: 0.9,
@@ -1528,6 +1541,7 @@ export const CierreEmpaquePDF = ({
                 productor: v.productor,
                 variedad: v.variedad,
                 lote: v.lote,
+                loteEmpaque: v.loteEmpaque,
                 kg: fmtKg(v.kg),
               }))}
               totals={{

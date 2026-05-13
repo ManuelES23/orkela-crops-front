@@ -37,6 +37,13 @@ const getVariedad = (item) =>
   item?.salidaCampo?.variedad?.nombre ||
   "";
 
+const getLoteEmpaque = (item) =>
+  item?.loteProductoTerminado ||
+  item?.lote_producto_terminado ||
+  item?.recepcion?.loteProductoTerminado ||
+  item?.recepcion?.lote_producto_terminado ||
+  "—";
+
 const getPesoUnitarioKg = (tipoCarga) => {
   const value = tipoCarga?.pesoEstimadoKg ?? tipoCarga?.peso_estimado_kg ?? 0;
   const parsed = parseFloat(value);
@@ -641,6 +648,9 @@ export function ProcesoEmpaqueView() {
         Lote
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+        Lote Empaque
+      </th>
+      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
         Variedad
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
@@ -756,6 +766,9 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
                             {r.lote?.nombre || r.lote?.numeroLote || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {getLoteEmpaque(r)}
                           </td>
                           <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
                             {getVariedad(r) || "—"}
@@ -891,6 +904,9 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
                             {p.lote?.nombre || p.lote?.numeroLote || "—"}
+                          </td>
+                          <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                            {getLoteEmpaque(p)}
                           </td>
                           <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
                             {getVariedad(p) || "—"}
@@ -1066,6 +1082,9 @@ export function ProcesoEmpaqueView() {
                                       <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                         Variedad
                                       </th>
+                                      <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                        Lote Empaque
+                                      </th>
                                       <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-right'>
                                         Entrada
                                       </th>
@@ -1126,6 +1145,9 @@ export function ProcesoEmpaqueView() {
                                             </td>
                                             <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
                                               {getVariedad(p) || "—"}
+                                            </td>
+                                            <td className='px-4 py-3 text-gray-700 dark:text-gray-300'>
+                                              {getLoteEmpaque(p)}
                                             </td>
                                             <td className='px-4 py-3 text-right font-medium text-gray-900 dark:text-white'>
                                               {(() => {

@@ -434,6 +434,16 @@ export const generateCierreEmpaqueReport = async ({
     obj?.etapa?.variedad?.nombre ||
     obj?.salidaCampo?.variedad?.nombre ||
     "—";
+  const getLoteEmpaque = (obj) =>
+    obj?.loteProductoTerminado ||
+    obj?.lote_producto_terminado ||
+    obj?.recepcion?.loteProductoTerminado ||
+    obj?.recepcion?.lote_producto_terminado ||
+    obj?.proceso?.recepcion?.loteProductoTerminado ||
+    obj?.proceso?.recepcion?.lote_producto_terminado ||
+    obj?.rezaga?.proceso?.recepcion?.loteProductoTerminado ||
+    obj?.rezaga?.proceso?.recepcion?.lote_producto_terminado ||
+    "—";
 
   const procesoKg = (p) => {
     if (p?.modoKilos) {
@@ -897,6 +907,7 @@ export const generateCierreEmpaqueReport = async ({
       productor: getProductorName(p),
       variedad: getVariedad(p),
       lote: getLoteName(p),
+      loteEmpaque: getLoteEmpaque(p),
       cantidad: toInt(p?.cantidadDisponible ?? p?.cantidadRecibida),
       kg: pendienteLavadoKg(p),
     })),
@@ -913,6 +924,7 @@ export const generateCierreEmpaqueReport = async ({
         productor: getProductorName(p),
         variedad: getVariedad(p),
         lote: getLoteName(p),
+        loteEmpaque: getLoteEmpaque(p),
         cantidad:
           st === "listo_produccion"
             ? toInt(p?.cantidadDisponible)
@@ -932,7 +944,7 @@ export const generateCierreEmpaqueReport = async ({
   const pipelineRows = groupBy(
     pipelineConsolidadoDetalle,
     (r) =>
-      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}`,
     {
       init: (r) => ({
         etapa: r.etapa,
@@ -940,6 +952,7 @@ export const generateCierreEmpaqueReport = async ({
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
+        loteEmpaque: r.loteEmpaque,
         folios: 0,
         cantidad: 0,
         kg: 0,
@@ -963,6 +976,7 @@ export const generateCierreEmpaqueReport = async ({
       productor: getProductorName(p),
       variedad: getVariedad(p),
       lote: getLoteName(p),
+      loteEmpaque: getLoteEmpaque(p),
       cantidad: toInt(p?.cantidadEntrada),
       kg: procesoKgEntrada(p),
     }));
@@ -975,7 +989,7 @@ export const generateCierreEmpaqueReport = async ({
   const lavadoHistoricoRows = groupBy(
     lavadoHistoricoDetalle,
     (r) =>
-      `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+      `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}`,
     {
       init: (r) => ({
         fecha: r.fecha,
@@ -983,6 +997,7 @@ export const generateCierreEmpaqueReport = async ({
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
+        loteEmpaque: r.loteEmpaque,
         folios: 0,
         cantidad: 0,
         kg: 0,
@@ -1008,6 +1023,7 @@ export const generateCierreEmpaqueReport = async ({
     productor: getProductorName(item),
     variedad: getVariedad(item),
     lote: getLoteName(item),
+    loteEmpaque: getLoteEmpaque(item),
     unidad: getUnidadFromTipoCarga(getTipoCarga(item)),
     cantidad: toInt(item?.cantidadDisponible),
     kg: pisoPesoCalculadoKg(item),
@@ -1022,7 +1038,7 @@ export const generateCierreEmpaqueReport = async ({
   const pisoRows = groupBy(
     pisoDetalle,
     (r) =>
-      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.unidad}`,
+      `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}__${r.unidad}`,
     {
       init: (r) => ({
         etapa: r.etapa,
@@ -1030,6 +1046,7 @@ export const generateCierreEmpaqueReport = async ({
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
+        loteEmpaque: r.loteEmpaque,
         unidad: r.unidad,
         folios: 0,
         cantidad: 0,
@@ -1114,6 +1131,7 @@ export const generateCierreEmpaqueReport = async ({
           variedad,
           productor: getProductorName(d.proceso || d),
           lote: getLoteName(d.proceso || d),
+          loteEmpaque: getLoteEmpaque(d.proceso || d),
           cajas: toInt(d.cajasAportadas ?? d.totalCajas ?? d.cajas ?? 0),
           enCuartoFrio,
           isCola,
@@ -1129,6 +1147,7 @@ export const generateCierreEmpaqueReport = async ({
         variedad,
         productor: getProductorName(p),
         lote: getLoteName(p),
+        loteEmpaque: getLoteEmpaque(p),
         cajas: toInt(p.totalCajas),
         enCuartoFrio,
         isCola,
@@ -1142,7 +1161,7 @@ export const generateCierreEmpaqueReport = async ({
     groupBy(
       rows,
       (r) =>
-        `${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}`,
+        `${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}__${r.loteEmpaque}`,
       {
         init: (r) => ({
           presentacion: r.presentacion,
@@ -1151,6 +1170,7 @@ export const generateCierreEmpaqueReport = async ({
           variedad: r.variedad,
           productor: r.productor,
           lote: r.lote,
+          loteEmpaque: r.loteEmpaque,
           pallets: 0,
           cajas: 0,
           colas: 0,
@@ -1199,19 +1219,21 @@ export const generateCierreEmpaqueReport = async ({
       productor: getProductorName(r),
       variedad: getVariedad(r),
       lote: getLoteName(r),
+      loteEmpaque: getLoteEmpaque(r),
       subtipo: getSubtipoRezaga(r),
       kg: getRezagaKg(r),
     }));
   const rezagaRows = groupBy(
     rezagaDetalle,
     (r) =>
-      `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.subtipo}`,
+      `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}__${r.subtipo}`,
     {
       init: (r) => ({
         tipoCarga: r.tipoCarga,
         productor: r.productor,
         variedad: r.variedad,
         lote: r.lote,
+        loteEmpaque: r.loteEmpaque,
         subtipo: r.subtipo,
         kg: 0,
       }),
@@ -1305,9 +1327,16 @@ export const generateCierreEmpaqueReport = async ({
       const tipoCarga = getTipoCarga(rez);
       const productor = getProductorName(rez);
       const variedad = getVariedad(rez);
-      const key = `${tipoCarga}__${productor}__${variedad}`;
+      const loteEmpaque = getLoteEmpaque(rez);
+      const key = `${tipoCarga}__${productor}__${variedad}__${loteEmpaque}`;
       if (!ventaRezagaAgg[key]) {
-        ventaRezagaAgg[key] = { tipoCarga, productor, variedad, kg: 0 };
+        ventaRezagaAgg[key] = {
+          tipoCarga,
+          productor,
+          variedad,
+          loteEmpaque,
+          kg: 0,
+        };
       }
       ventaRezagaAgg[key].kg += toNum(d.pesoKg);
     });
@@ -1330,7 +1359,7 @@ export const generateCierreEmpaqueReport = async ({
     const tipoSalida = TIPO_SALIDA_LABEL[v.tipoSalida] || v.tipoSalida || "—";
 
     if (detalles.length === 0) {
-      const key = `${folio}__${tipoSalida}__—__—__—`;
+      const key = `${folio}__${tipoSalida}__—__—__—__—`;
       if (!salidasRezagaAgg[key]) {
         salidasRezagaAgg[key] = {
           folio,
@@ -1338,6 +1367,7 @@ export const generateCierreEmpaqueReport = async ({
           productor: "—",
           variedad: "—",
           lote: "—",
+          loteEmpaque: "—",
           kg: 0,
         };
       }
@@ -1350,7 +1380,8 @@ export const generateCierreEmpaqueReport = async ({
       const productor = getProductorName(rez);
       const variedad = getVariedad(rez);
       const lote = getLoteName(rez);
-      const key = `${folio}__${tipoSalida}__${productor}__${variedad}__${lote}`;
+      const loteEmpaque = getLoteEmpaque(rez);
+      const key = `${folio}__${tipoSalida}__${productor}__${variedad}__${lote}__${loteEmpaque}`;
       if (!salidasRezagaAgg[key]) {
         salidasRezagaAgg[key] = {
           folio,
@@ -1358,6 +1389,7 @@ export const generateCierreEmpaqueReport = async ({
           productor,
           variedad,
           lote,
+          loteEmpaque,
           kg: 0,
         };
       }

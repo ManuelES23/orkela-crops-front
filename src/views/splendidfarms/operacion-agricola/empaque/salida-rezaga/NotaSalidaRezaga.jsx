@@ -58,8 +58,14 @@ const buildRows = (detalles = []) => {
       d.rezaga?.proceso?.recepcion?.folioRecepcion ||
       d.rezaga?.folioRezaga ||
       `#${d.rezagaId || d.id}`;
-    const key = `${variedad}||${tipo}||${folioRef}`;
-    if (!map.has(key)) map.set(key, { variedad, tipo, folioRef, kg: 0 });
+    const loteEmpaque =
+      d.rezaga?.proceso?.recepcion?.loteProductoTerminado ||
+      d.rezaga?.proceso?.recepcion?.lote_producto_terminado ||
+      "-";
+    const key = `${variedad}||${tipo}||${folioRef}||${loteEmpaque}`;
+    if (!map.has(key)) {
+      map.set(key, { variedad, tipo, folioRef, loteEmpaque, kg: 0 });
+    }
     map.get(key).kg += toSafe(d.pesoKg);
   });
   return Array.from(map.values()).sort((a, b) =>
@@ -77,13 +83,14 @@ const buildPrintHtml = (salida) => {
 
   const filasTbody =
     rows.length === 0
-      ? `<tr><td colspan="5" style="text-align:center;color:#999;padding:8px;border:1px solid #ddd;">Sin detalle disponible</td></tr>`
+      ? `<tr><td colspan="6" style="text-align:center;color:#999;padding:8px;border:1px solid #ddd;">Sin detalle disponible</td></tr>`
       : rows
           .map(
             (r, i) => `
         <tr style="${i % 2 === 1 ? "background:#f9f9f9" : ""}">
           <td style="border:1px solid #ddd;padding:5px 6px;font-family:monospace">${r.folioRef}</td>
           <td style="border:1px solid #ddd;padding:5px 6px">${r.variedad}</td>
+          <td style="border:1px solid #ddd;padding:5px 6px">${r.loteEmpaque}</td>
           <td style="border:1px solid #ddd;padding:5px 6px">${r.tipo}</td>
           <td style="border:1px solid #ddd;padding:5px 6px;text-align:right">${cajasDesdeKg(r.kg).toLocaleString("es-MX")}</td>
           <td style="border:1px solid #ddd;padding:5px 6px;text-align:right">${fmt2(r.kg)}</td>
@@ -93,7 +100,7 @@ const buildPrintHtml = (salida) => {
 
   const filaTotal = `
     <tr style="background:#e8e8e8;font-weight:bold">
-      <td colspan="3" style="border:1px solid #bbb;padding:5px 6px;text-align:right;text-transform:uppercase;font-size:10px">Total</td>
+      <td colspan="4" style="border:1px solid #bbb;padding:5px 6px;text-align:right;text-transform:uppercase;font-size:10px">Total</td>
       <td style="border:1px solid #bbb;padding:5px 6px;text-align:right">${totalCajas.toLocaleString("es-MX")}</td>
       <td style="border:1px solid #bbb;padding:5px 6px;text-align:right">${fmt2(totalKg)}</td>
     </tr>`;
@@ -102,7 +109,7 @@ const buildPrintHtml = (salida) => {
     esVenta && salida.precioKg
       ? `
     <tr style="background:#f5f5f5">
-      <td colspan="4" style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-weight:bold;font-size:10px">Importe total</td>
+      <td colspan="5" style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-weight:bold;font-size:10px">Importe total</td>
       <td style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-weight:bold">$${fmt2(totalKg * toSafe(salida.precioKg))}</td>
     </tr>`
       : "";
@@ -190,6 +197,7 @@ const buildPrintHtml = (salida) => {
       <tr style="background:#f0f0f0">
         <th style="border:1px solid #bbb;padding:5px 6px;text-align:left;font-size:10px;text-transform:uppercase">Folio Referencia</th>
         <th style="border:1px solid #bbb;padding:5px 6px;text-align:left;font-size:10px;text-transform:uppercase">Variedad</th>
+        <th style="border:1px solid #bbb;padding:5px 6px;text-align:left;font-size:10px;text-transform:uppercase">Lote Empaque</th>
         <th style="border:1px solid #bbb;padding:5px 6px;text-align:left;font-size:10px;text-transform:uppercase">Tipo Rezaga</th>
         <th style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-size:10px;text-transform:uppercase">Cajas (18 kg)</th>
         <th style="border:1px solid #bbb;padding:5px 6px;text-align:right;font-size:10px;text-transform:uppercase">Kg</th>
@@ -237,7 +245,7 @@ export function NotaSalidaRezagaModal({ salida, onClose }) {
   };
 
   return (
-    <div className='fixed inset-0 z-[70] flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto'>
+    <div className='fixed inset-0 z-70 flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto'>
       <div className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl my-4 flex flex-col'>
         <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 shrink-0'>
           <div>

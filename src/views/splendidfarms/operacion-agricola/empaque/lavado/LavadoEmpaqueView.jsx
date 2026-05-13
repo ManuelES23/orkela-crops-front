@@ -106,6 +106,13 @@ const getVariedadNombre = (item) =>
   item?.variedad_nombre ||
   "—";
 
+const getLoteEmpaque = (item) =>
+  item?.loteProductoTerminado ||
+  item?.lote_producto_terminado ||
+  item?.recepcion?.loteProductoTerminado ||
+  item?.recepcion?.lote_producto_terminado ||
+  "—";
+
 const getPesoUnitarioKg = (item) => {
   const value =
     item?.tipoCarga?.pesoEstimadoKg ?? item?.tipoCarga?.peso_estimado_kg ?? 0;
@@ -1427,6 +1434,7 @@ const FolioRow = ({
   const lote = item.lote
     ? `${item.lote.nombre || ""} ${item.lote.numeroLote || ""}`.trim()
     : "—";
+  const loteEmpaque = getLoteEmpaque(item);
   const tipoCarga = item.tipoCarga?.nombre || "—";
   // En "pendientes" el flag es puedeModoKilos (recepción candidata).
   // En el resto del pipeline el flag es modoKilos (proceso ya creado).
@@ -1481,6 +1489,9 @@ const FolioRow = ({
       </td>
       <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
         {lote}
+      </td>
+      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+        {loteEmpaque}
       </td>
       <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
         {tipoCarga}
@@ -1964,6 +1975,9 @@ const LavadoEmpaqueView = () => {
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                                 Lote
+                              </th>
+                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                                Lote Empaque
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
                                 Tipo Carga

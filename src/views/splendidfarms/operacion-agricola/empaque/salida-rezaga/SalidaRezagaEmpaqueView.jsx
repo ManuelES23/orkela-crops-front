@@ -72,7 +72,11 @@ const groupKeyFrom = (item) => {
   const p = item?.productorId || item?.productor || "sin-productor";
   const l = item?.loteId || item?.lote || "sin-lote";
   const t = item?.tipo || item?.tipoRezaga || "sin-tipo";
-  return `${p}__${l}__${t}`;
+  const lp =
+    item?.loteProductoTerminado ||
+    item?.lote_producto_terminado ||
+    "sin-lote-empaque";
+  return `${p}__${l}__${t}__${lp}`;
 };
 
 const cajasDesdeKg = (kg) => Math.ceil(toSafe(kg) / KG_POR_CAJA) || 0;
@@ -159,6 +163,10 @@ const SalidaFormModal = ({
             d.rezaga?.proceso?.lote?.numeroLote ||
             "Sin lote",
           loteId: d.rezaga?.proceso?.lote?.id || null,
+          loteProductoTerminado:
+            d.rezaga?.proceso?.recepcion?.loteProductoTerminado ||
+            d.rezaga?.proceso?.recepcion?.lote_producto_terminado ||
+            "",
           variedad:
             d.rezaga?.proceso?.etapa?.variedad?.nombre ||
             d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
@@ -202,6 +210,10 @@ const SalidaFormModal = ({
         lote:
           r.proceso?.lote?.nombre || r.proceso?.lote?.numeroLote || "Sin lote",
         loteId: r.proceso?.lote?.id || null,
+        loteProductoTerminado:
+          r.proceso?.recepcion?.loteProductoTerminado ||
+          r.proceso?.recepcion?.lote_producto_terminado ||
+          "",
         variedad:
           r.proceso?.etapa?.variedad?.nombre ||
           r.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
@@ -246,6 +258,7 @@ const SalidaFormModal = ({
           lote: p.lote,
           variedad: p.variedad || "-",
           tipo: p.tipo,
+          loteProductoTerminado: p.loteProductoTerminado || "",
           totalDisponibleKg: 0,
           items: [],
         });
@@ -276,6 +289,7 @@ const SalidaFormModal = ({
           lote: d.lote || "Sin lote",
           variedad: d.variedad || "-",
           tipo: d.tipo || d.tipoRezaga || "-",
+          loteProductoTerminado: d.loteProductoTerminado || "",
           totalKg: 0,
           totalDisponibleKg: 0,
           items: [],
@@ -330,6 +344,7 @@ const SalidaFormModal = ({
           productorId: item.productorId,
           lote: item.lote,
           loteId: item.loteId,
+          loteProductoTerminado: item.loteProductoTerminado || "",
           variedad: item.variedad || "-",
           tipo: item.tipo,
           tipoRezaga: item.tipo,
@@ -633,6 +648,7 @@ const SalidaFormModal = ({
                     <tr>
                       <th className='px-2 py-2 text-left'>Productor</th>
                       <th className='px-2 py-2 text-left'>Lote</th>
+                      <th className='px-2 py-2 text-left'>Lote Empaque</th>
                       <th className='px-2 py-2 text-left'>Variedad</th>
                       <th className='px-2 py-2 text-left'>Tipo rezaga</th>
                       <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
@@ -649,6 +665,9 @@ const SalidaFormModal = ({
                         >
                           <td className='px-2 py-2'>{g.productor}</td>
                           <td className='px-2 py-2'>{g.lote}</td>
+                          <td className='px-2 py-2'>
+                            {g.loteProductoTerminado || "—"}
+                          </td>
                           <td className='px-2 py-2'>{g.variedad}</td>
                           <td className='px-2 py-2'>{g.tipo}</td>
                           <td className='px-2 py-2 text-right'>
@@ -703,6 +722,7 @@ const SalidaFormModal = ({
                       <tr>
                         <th className='px-2 py-2 text-left'>Productor</th>
                         <th className='px-2 py-2 text-left'>Lote</th>
+                        <th className='px-2 py-2 text-left'>Lote Empaque</th>
                         <th className='px-2 py-2 text-left'>Variedad</th>
                         <th className='px-2 py-2 text-left'>Tipo rezaga</th>
                         <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
@@ -718,6 +738,9 @@ const SalidaFormModal = ({
                         >
                           <td className='px-2 py-2'>{g.productor}</td>
                           <td className='px-2 py-2'>{g.lote}</td>
+                          <td className='px-2 py-2'>
+                            {g.loteProductoTerminado || "—"}
+                          </td>
                           <td className='px-2 py-2'>{g.variedad}</td>
                           <td className='px-2 py-2'>{g.tipo}</td>
                           <td className='px-2 py-2 text-right'>
@@ -1035,6 +1058,9 @@ export function SalidaRezagaEmpaqueView() {
                                 Cliente
                               </th>
                               <th className='px-3 py-2 text-left text-xs'>
+                                Lote Empaque
+                              </th>
+                              <th className='px-3 py-2 text-left text-xs'>
                                 Autoriza
                               </th>
                               <th className='px-3 py-2 text-left text-xs'>
@@ -1088,6 +1114,27 @@ export function SalidaRezagaEmpaqueView() {
                                   </td>
                                   <td className='px-3 py-2.5'>
                                     {v.comprador || "-"}
+                                  </td>
+                                  <td className='px-3 py-2.5'>
+                                    {(() => {
+                                      const values = [
+                                        ...new Set(
+                                          (v.detalles || [])
+                                            .map(
+                                              (d) =>
+                                                d?.rezaga?.proceso?.recepcion
+                                                  ?.loteProductoTerminado ||
+                                                d?.rezaga?.proceso?.recepcion
+                                                  ?.lote_producto_terminado ||
+                                                "",
+                                            )
+                                            .filter(Boolean),
+                                        ),
+                                      ];
+                                      return values.length > 0
+                                        ? values.join(", ")
+                                        : "-";
+                                    })()}
                                   </td>
                                   <td className='px-3 py-2.5'>
                                     {v.autorizadoPor || "-"}

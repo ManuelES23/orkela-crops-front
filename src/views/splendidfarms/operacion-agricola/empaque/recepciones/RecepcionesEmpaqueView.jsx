@@ -85,7 +85,7 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
   if (!isOpen) return null;
 
   return (
-    <div className='fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -170,6 +170,7 @@ const RecepcionFormModal = ({
     tieneWeLote: false,
     claveWe: "",
     loteOrigen: "",
+    loteProductoTerminado: "",
     vehiculo: "",
     chofer: "",
     esBatanga: false,
@@ -255,6 +256,7 @@ const RecepcionFormModal = ({
         tieneWeLote: !!(recepcion.claveWe || recepcion.loteOrigen),
         claveWe: recepcion.claveWe || "",
         loteOrigen: recepcion.loteOrigen || "",
+        loteProductoTerminado: recepcion.loteProductoTerminado || "",
         vehiculo: recepcion.vehiculo || "",
         chofer: recepcion.chofer || "",
         esBatanga: recepcion.esBatanga ?? false,
@@ -281,6 +283,7 @@ const RecepcionFormModal = ({
         tieneWeLote: false,
         claveWe: "",
         loteOrigen: "",
+        loteProductoTerminado: "",
         vehiculo: "",
         chofer: "",
         esBatanga: false,
@@ -375,6 +378,9 @@ const RecepcionFormModal = ({
       if (!formData.tieneWeLote) {
         payload.claveWe = null;
         payload.loteOrigen = null;
+      }
+      if (!payload.loteProductoTerminado) {
+        payload.loteProductoTerminado = null;
       }
       if (mode === "manual" && pesoCalculado > 0) {
         payload.pesoRecibidoKg = pesoCalculado;
@@ -1120,6 +1126,24 @@ const RecepcionFormModal = ({
                     }
                     className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
                     placeholder='Lote de origen'
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Lote de Producto Terminado
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.loteProductoTerminado}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        loteProductoTerminado: e.target.value,
+                      })
+                    }
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
+                    placeholder='Lote empaque'
                     maxLength={100}
                   />
                 </div>
@@ -1969,6 +1993,9 @@ export function RecepcionesEmpaqueView() {
                               <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Clave Web
                               </th>
+                              <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Lote Empaque
+                              </th>
                               <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Estado
                               </th>
@@ -2029,6 +2056,9 @@ export function RecepcionesEmpaqueView() {
                                   </td>
                                   <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300 font-mono text-xs'>
                                     {r.claveWe || r.clave_we || "—"}
+                                  </td>
+                                  <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300 font-mono text-xs'>
+                                    {r.loteProductoTerminado || r.lote_producto_terminado || "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-center'>
                                     <span

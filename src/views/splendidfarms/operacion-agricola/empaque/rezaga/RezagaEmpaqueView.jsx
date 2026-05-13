@@ -111,6 +111,13 @@ const getProcesoVariedad = (p) =>
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 
+const getProcesoLoteEmpaque = (p) =>
+  p?.loteProductoTerminado ||
+  p?.lote_producto_terminado ||
+  p?.recepcion?.loteProductoTerminado ||
+  p?.recepcion?.lote_producto_terminado ||
+  "—";
+
 const getProcesoCultivo = (p) => p?.etapa?.variedad?.cultivo?.nombre || "";
 
 const sanitizeFolio = (value) => {
@@ -517,6 +524,7 @@ const ProcesoRezagaCard = ({
                         <th className='px-3 py-2'>Folio Rezaga</th>
                         <th className='px-3 py-2'>Origen</th>
                         <th className='px-3 py-2'>Tipo</th>
+                        <th className='px-3 py-2'>Lote Empaque</th>
                         <th className='px-3 py-2 text-right'>Cantidad (kg)</th>
                         <th className='px-3 py-2'>Observaciones</th>
                         <th className='px-3 py-2'>Fecha</th>
@@ -559,6 +567,9 @@ const ProcesoRezagaCard = ({
                                 <ScIcon className='w-3 h-3' />
                                 {sc.label}
                               </span>
+                            </td>
+                            <td className='px-3 py-2 text-gray-600 dark:text-gray-400'>
+                              {getProcesoLoteEmpaque(r?.proceso)}
                             </td>
                             <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
                               {getRezagaCantidadDisplayKg(r).toLocaleString(
@@ -639,6 +650,7 @@ const PendienteRow = ({ proceso, tipoConfig, TcIcon, onSave, saving }) => {
   const lote = proceso.lote
     ? `${proceso.lote.nombre || proceso.lote.numeroLote || ""}`
     : "—";
+  const loteEmpaque = getProcesoLoteEmpaque(proceso);
 
   const handleSave = () => {
     if (!cantidadKg || parseFloat(cantidadKg) <= 0) return;
@@ -667,6 +679,9 @@ const PendienteRow = ({ proceso, tipoConfig, TcIcon, onSave, saving }) => {
       </td>
       <td className='px-3 py-2 text-gray-600 dark:text-gray-400 text-sm'>
         {lote}
+      </td>
+      <td className='px-3 py-2 text-gray-600 dark:text-gray-400 text-sm'>
+        {loteEmpaque}
       </td>
       <td className='px-3 py-2 text-right text-sm font-medium text-gray-900 dark:text-white'>
         {parseFloat(proceso.pesoEntradaKg || 0).toLocaleString("es-MX", {
@@ -1143,6 +1158,7 @@ export function RezagaEmpaqueView() {
                             <th className='px-3 py-2'>Productor</th>
                             <th className='px-3 py-2'>Variedad</th>
                             <th className='px-3 py-2'>Lote</th>
+                            <th className='px-3 py-2'>Lote Empaque</th>
                             <th className='px-3 py-2 text-right'>
                               Peso Entrada
                             </th>

@@ -185,6 +185,7 @@ const getUniqueProcesosInfo = (detalles) => {
   const marcas = new Set();
   const etiquetas = new Set();
   const lotes = new Set();
+  const lotesEmpaque = new Set();
   const folios = new Set();
 
   detalles.forEach((detalle) => {
@@ -227,6 +228,17 @@ const getUniqueProcesosInfo = (detalles) => {
       lotes.add(String(loteVal));
     }
 
+    const loteEmpaqueVal =
+      detalle?.proceso?.recepcion?.loteProductoTerminado ||
+      detalle?.proceso?.recepcion?.lote_producto_terminado ||
+      detalle?.recepcion?.loteProductoTerminado ||
+      detalle?.recepcion?.lote_producto_terminado ||
+      detalle?.loteProductoTerminado ||
+      detalle?.lote_producto_terminado;
+    if (loteEmpaqueVal) {
+      lotesEmpaque.add(String(loteEmpaqueVal));
+    }
+
     // Folio de recepción (acceso cruzado a recepción)
     if (detalle?.proceso?.recepcion?.id) {
       // Usar el id de recepción como identificador único del folio
@@ -240,6 +252,7 @@ const getUniqueProcesosInfo = (detalles) => {
     marcas: Array.from(marcas),
     etiquetas: Array.from(etiquetas),
     lotes: Array.from(lotes),
+    lotesEmpaque: Array.from(lotesEmpaque),
     folios: Array.from(folios),
   };
 };
@@ -1282,7 +1295,7 @@ const ProduccionFormModal = ({
                             <div className='flex items-center justify-between'>
                               <div className='flex items-center gap-3'>
                                 {isSelected && (
-                                  <Check className='w-5 h-5 text-teal-600 dark:text-teal-400 flex-shrink-0' />
+                                  <Check className='w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0' />
                                 )}
                                 <div>
                                   {brandName && (
@@ -1301,7 +1314,7 @@ const ProduccionFormModal = ({
                                 </div>
                               </div>
                               {item.isDefault && (
-                                <span className='text-xs bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full flex-shrink-0'>
+                                <span className='text-xs bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full shrink-0'>
                                   Predeterminado
                                 </span>
                               )}
@@ -1744,7 +1757,7 @@ const ProduccionFormModal = ({
                         }}
                         className='sr-only peer'
                       />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-amber-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-amber-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
                     </label>
                     <div>
                       <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
@@ -1768,7 +1781,7 @@ const ProduccionFormModal = ({
                         onChange={(e) => setMarcarCompleto(e.target.checked)}
                         className='sr-only peer'
                       />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                      <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
                     </label>
                     <div>
                       <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
@@ -3135,7 +3148,13 @@ export function ProduccionEmpaqueView() {
                                     Etiqueta
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
-                                    Lote PT
+                                    Marca
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Lote de Producto Terminado
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Lote Empaque
                                   </th>
                                   <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Cajas
@@ -3188,9 +3207,19 @@ export function ProduccionEmpaqueView() {
                                     ? formatMixtoInfo(mixtoInfo, "etiquetas")
                                     : p.etiqueta || "—";
 
-                                  const lote = isMixto
+                                  const loteProductoTerminado = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "lotes")
                                     : p.loteProductoTerminado || "—";
+
+                                  const loteEmpaque = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "lotesEmpaque")
+                                    : p.proceso?.recepcion
+                                          ?.loteProductoTerminado ||
+                                      p.proceso?.recepcion
+                                        ?.lote_producto_terminado ||
+                                      p.recepcion?.loteProductoTerminado ||
+                                      p.recepcion?.lote_producto_terminado ||
+                                      "—";
 
                                   const hasDetalles =
                                     !p._isVirtualDetail &&
@@ -3264,7 +3293,13 @@ export function ProduccionEmpaqueView() {
                                           {etiqueta}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                                          {lote}
+                                          {marca || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {loteProductoTerminado}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {loteEmpaque}
                                         </td>
                                         <td className='px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white'>
                                           {p._isVirtualDetail
@@ -3613,13 +3648,13 @@ export function ProduccionEmpaqueView() {
                         Variedad
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Lote
-                      </th>
-                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Empaque
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
-                        Lote PT
+                        Lote de Producto Terminado
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Lote Empaque
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Calibre
@@ -3690,6 +3725,14 @@ export function ProduccionEmpaqueView() {
                         ? formatMixtoInfo(mixtoInfo, "lotes")
                         : p.loteProductoTerminado || "—";
 
+                      const loteEmpaque = isMixto
+                        ? formatMixtoInfo(mixtoInfo, "lotesEmpaque")
+                        : p.proceso?.recepcion?.loteProductoTerminado ||
+                          p.proceso?.recepcion?.lote_producto_terminado ||
+                          p.recepcion?.loteProductoTerminado ||
+                          p.recepcion?.lote_producto_terminado ||
+                          "—";
+
                       const hasCFDetalles =
                         Array.isArray(p.detalles) && p.detalles.length > 1;
                       const isCFExpanded = expandedCFRows.has(p.id);
@@ -3748,13 +3791,13 @@ export function ProduccionEmpaqueView() {
                               {variedad || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                              {lote || "—"}
-                            </td>
-                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                               {marca || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                               {loteProductoTerminado}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {loteEmpaque}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                               {calibre || "—"}
@@ -3850,8 +3893,8 @@ export function ProduccionEmpaqueView() {
 
                           {hasCFDetalles && isCFExpanded && (
                             <tr>
-                              <td
-                                colSpan={15}
+                                          <td
+                                            colSpan={14}
                                 className='px-8 py-3 bg-cyan-50/50 dark:bg-cyan-900/10 border-b border-cyan-100 dark:border-cyan-800'
                               >
                                 <div className='space-y-2'>

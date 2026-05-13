@@ -198,7 +198,7 @@ const TruckCroquis = ({
       {/* Horizontal Truck */}
       <div className='flex items-stretch gap-0 w-full overflow-x-auto pb-3'>
         {/* Cab */}
-        <div className='flex-shrink-0 flex items-center'>
+        <div className='shrink-0 flex items-center'>
           <div className='w-20 bg-linear-to-r from-gray-200 to-gray-300 dark:from-gray-600 dark:to-gray-700 rounded-l-3xl border-2 border-r-0 border-gray-300 dark:border-gray-600 flex flex-col items-center justify-center self-stretch gap-1'>
             <Truck className='w-7 h-7 text-gray-500 dark:text-gray-400' />
             <span className='text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider'>
@@ -287,7 +287,7 @@ const TruckCroquis = ({
         </div>
 
         {/* Doors */}
-        <div className='flex-shrink-0 flex flex-col items-center justify-center gap-2'>
+        <div className='shrink-0 flex flex-col items-center justify-center gap-2'>
           <div className='w-5 flex-1 max-h-20 bg-linear-to-r from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-500 rounded-r-xl border-2 border-l-0 border-gray-400 dark:border-gray-500' />
           <div className='w-5 flex-1 max-h-20 bg-linear-to-r from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-500 rounded-r-xl border-2 border-l-0 border-gray-400 dark:border-gray-500' />
         </div>
@@ -331,7 +331,7 @@ const PalletPickerModal = ({
   });
 
   return (
-    <div className='fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-70 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -398,7 +398,7 @@ const PalletPickerModal = ({
                   onClick={() => onSelect(p.id)}
                   className='w-full flex items-center gap-4 px-5 py-3 text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group'
                 >
-                  <div className='flex-shrink-0 w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40 transition-colors'>
+                  <div className='shrink-0 w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40 transition-colors'>
                     <Package className='w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors' />
                   </div>
                   <div className='flex-1 min-w-0'>
@@ -418,7 +418,7 @@ const PalletPickerModal = ({
                       {getLote(p) ? ` · ${getLote(p)}` : ""}
                     </p>
                   </div>
-                  <div className='flex-shrink-0 text-right'>
+                  <div className='shrink-0 text-right'>
                     <p className='text-sm font-semibold text-gray-700 dark:text-gray-300'>
                       {p.totalCajas}{" "}
                       <span className='text-xs font-normal text-gray-400'>
@@ -429,7 +429,7 @@ const PalletPickerModal = ({
                       {(parseFloat(p.pesoNetoKg) || 0).toFixed(1)} kg
                     </p>
                   </div>
-                  <ChevronRight className='w-4 h-4 text-gray-300 group-hover:text-blue-400 transition-colors flex-shrink-0' />
+                  <ChevronRight className='w-4 h-4 text-gray-300 group-hover:text-blue-400 transition-colors shrink-0' />
                 </button>
               ))}
             </div>
@@ -964,9 +964,9 @@ const PreEmbarqueScannerModal = ({
                         }`}
                       >
                         {lastScanResult.success ? (
-                          <CheckCircle2 className='w-5 h-5 flex-shrink-0' />
+                          <CheckCircle2 className='w-5 h-5 shrink-0' />
                         ) : (
-                          <XCircle className='w-5 h-5 flex-shrink-0' />
+                          <XCircle className='w-5 h-5 shrink-0' />
                         )}
                         <span className='flex-1'>{lastScanResult.message}</span>
                         <button
@@ -992,9 +992,9 @@ const PreEmbarqueScannerModal = ({
                           }`}
                         >
                           {log.success ? (
-                            <CheckCircle2 className='w-3 h-3 flex-shrink-0' />
+                            <CheckCircle2 className='w-3 h-3 shrink-0' />
                           ) : (
-                            <XCircle className='w-3 h-3 flex-shrink-0' />
+                            <XCircle className='w-3 h-3 shrink-0' />
                           )}
                           <span className='truncate'>{log.message}</span>
                         </div>
@@ -1093,9 +1093,9 @@ const PreEmbarqueScannerModal = ({
                         }`}
                       >
                         {log.success ? (
-                          <CheckCircle2 className='w-4 h-4 flex-shrink-0' />
+                          <CheckCircle2 className='w-4 h-4 shrink-0' />
                         ) : (
-                          <XCircle className='w-4 h-4 flex-shrink-0' />
+                          <XCircle className='w-4 h-4 shrink-0' />
                         )}
                         <span className='text-xs font-mono text-gray-400 dark:text-gray-500'>
                           {log.time.toLocaleTimeString()}
@@ -3113,7 +3113,10 @@ const EmbarquesEmpaqueView = () => {
                                                           Calibre
                                                         </th>
                                                         <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Lote PT
+                                                          Lote de Producto Terminado
+                                                        </th>
+                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                          Lote Empaque
                                                         </th>
                                                         <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
                                                           Cajas
@@ -3196,7 +3199,10 @@ const EmbarquesEmpaqueView = () => {
                                                               </td>
                                                               <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
                                                                 {d.loteProductoTerminado ||
-                                                                  d.lote ||
+                                                                  "—"}
+                                                              </td>
+                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                {d.lote ||
                                                                   "—"}
                                                               </td>
                                                               <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
