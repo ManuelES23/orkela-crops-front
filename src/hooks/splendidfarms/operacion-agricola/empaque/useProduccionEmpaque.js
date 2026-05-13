@@ -283,6 +283,49 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     [fetchProducciones],
   );
 
+  const revertirMixteoCola = useCallback(
+    async (produccionId, payload) => {
+      const data = await fetchAPI(
+        `${API_BASE}/${produccionId}/revertir-mixteo-cola`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          headers: { ...contextHeaders, "Content-Type": "application/json" },
+        },
+      );
+      await fetchProducciones();
+      return data;
+    },
+    [fetchProducciones],
+  );
+
+  const updateProduccionDetalle = useCallback(
+    async (produccionId, detalleId, data) => {
+      const response = await fetchAPI(
+        `${API_BASE}/${produccionId}/detalle/${detalleId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(data),
+          headers: { ...contextHeaders, "Content-Type": "application/json" },
+        },
+      );
+      await fetchProducciones();
+      return response;
+    },
+    [fetchProducciones],
+  );
+
+  const deleteProduccionDetalle = useCallback(
+    async (produccionId, detalleId) => {
+      await fetchAPI(`${API_BASE}/${produccionId}/detalle/${detalleId}`, {
+        method: "DELETE",
+        headers: contextHeaders,
+      });
+      await fetchProducciones();
+    },
+    [fetchProducciones],
+  );
+
   const buscarPorQr = useCallback(async (qrCode) => {
     const data = await fetchAPI(`${API_BASE}/buscar-qr`, {
       method: "POST",
@@ -308,6 +351,8 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     fetchColaPallets,
     createProduccion,
     updateProduccion,
+    updateProduccionDetalle,
+    deleteProduccionDetalle,
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
@@ -315,6 +360,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     completarCola,
     mixtearColas,
     revertirMixteo,
+    revertirMixteoCola,
     buscarPorQr,
   };
 };

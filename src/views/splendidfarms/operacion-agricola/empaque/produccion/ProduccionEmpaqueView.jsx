@@ -267,6 +267,30 @@ const extractMixtureStructure = (observaciones) => {
   }
 };
 
+const extractMixSourceColaIdFromObservaciones = (observaciones) => {
+  if (!observaciones || typeof observaciones !== "string") return null;
+  const match = observaciones.match(/MIXSRC:(\d+)/);
+  if (!match) return null;
+  const id = parseInt(match[1], 10);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+const extractLegacyMixSourceNumeroPallets = (observaciones) => {
+  if (!observaciones || typeof observaciones !== "string") return [];
+  const marker = "mixteo de colas:";
+  const lower = observaciones.toLowerCase();
+  const idx = lower.indexOf(marker);
+  if (idx < 0) return [];
+
+  const raw = observaciones.slice(idx + marker.length).trim();
+  if (!raw) return [];
+
+  return raw
+    .split(",")
+    .map((item) => normalizePalletName(item))
+    .filter(Boolean);
+};
+
 const formatCalibreBreakdown = (observaciones) => {
   const structure = extractMixtureStructure(observaciones);
   const breakdown = Array.isArray(structure?.calibre_breakdown)
@@ -2059,6 +2083,8 @@ export function ProduccionEmpaqueView() {
     fetchColaPallets,
     createProduccion,
     updateProduccion,
+    updateProduccionDetalle,
+    deleteProduccionDetalle,
     deleteProduccion,
     toggleCuartoFrio,
     toggleCuartoFrioMasivo,
@@ -2066,6 +2092,7 @@ export function ProduccionEmpaqueView() {
     completarCola,
     mixtearColas,
     revertirMixteo,
+    revertirMixteoCola,
   } = useProduccionEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
@@ -2098,6 +2125,10 @@ export function ProduccionEmpaqueView() {
   const [mixtearNumeroPallet, setMixtearNumeroPallet] = useState("");
   const [mixtearNumeroPalletSugerido, setMixtearNumeroPalletSugerido] =
     useState("");
+  const [revertirMixteoModalOpen, setRevertirMixteoModalOpen] =
+    useState(false);
+  const [revertirMixteoPallet, setRevertirMixteoPallet] = useState(null);
+  const [revirtiendoMixteoCola, setRevirtiendoMixteoCola] = useState(false);
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -2122,14 +2153,33 @@ export function ProduccionEmpaqueView() {
   };
   const handleDelete = (p) => {
     const folio = p.proceso?.folioProceso || p.folioProduccion;
-    confirmDelete(`Producción ${folio}`, async () => {
+    const label = p._isVirtualDetail
+      ? `registro de cola en producción ${folio}`
+      : `Producción ${folio}`;
+    confirmDelete(label, async () => {
+      if (p._isVirtualDetail) {
+        if (!p._detalleId) {
+          alert.error("No se pudo identificar el registro específico a eliminar");
+          return;
+        }
+
+        await deleteProduccionDetalle(p.id, p._detalleId);
+        alert.success("Registro de cola eliminado");
+        return;
+      }
+
       await deleteProduccion(p.id);
       alert.success("Producción eliminada");
     });
   };
   const handleSave = async (data) => {
     if (selected) {
-      await updateProduccion(selected.id, data);
+      // Si es un registro virtual detail, actualizar el detalle específico
+      if (selected._isVirtualDetail && selected._detalleId) {
+        await updateProduccionDetalle(selected.id, selected._detalleId, data);
+      } else {
+        await updateProduccion(selected.id, data);
+      }
       alert.success("Producción actualizada");
     } else {
       await createProduccion(data);
@@ -2256,8 +2306,10 @@ export function ProduccionEmpaqueView() {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
             _isVirtualDetail: true,
+            _detalleId: d.id,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
+            calibre: d.calibre || p.calibre || "",
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
           });
@@ -2366,6 +2418,77 @@ export function ProduccionEmpaqueView() {
     }
   };
 
+  const sourceColasRevertibles = useMemo(() => {
+    if (!revertirMixteoPallet) return [];
+
+    const structure = extractMixtureStructure(revertirMixteoPallet.observaciones);
+    if (Array.isArray(structure?.source_colas) && structure.source_colas.length) {
+      return structure.source_colas
+        .map((cola) => ({
+          id: parseInt(cola?.id, 10),
+          numeroPallet: cola?.numero_pallet || `COLA-${cola?.id || "?"}`,
+          cajas: parseInt(cola?.cajas, 10) || 0,
+          pesoNetoKg: parseFloat(cola?.peso_neto_kg) || 0,
+        }))
+        .filter((cola) => Number.isInteger(cola.id) && cola.id > 0);
+    }
+
+    const fallback = new Map();
+    (revertirMixteoPallet.detalles || []).forEach((detalle) => {
+      const sourceId = extractMixSourceColaIdFromObservaciones(
+        detalle?.observaciones,
+      );
+      if (!sourceId) return;
+      const prev = fallback.get(sourceId) || {
+        id: sourceId,
+        numeroPallet: `COLA-${String(sourceId).padStart(4, "0")}`,
+        cajas: 0,
+        pesoNetoKg: 0,
+      };
+      prev.cajas += parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
+      prev.pesoNetoKg += parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
+      fallback.set(sourceId, prev);
+    });
+
+    const fallbackList = Array.from(fallback.values());
+    if (fallbackList.length > 0) return fallbackList;
+
+    const byProceso = new Map();
+    (revertirMixteoPallet.detalles || []).forEach((detalle) => {
+      const procesoId = parseInt(detalle?.procesoId || detalle?.proceso_id || detalle?.proceso?.id || 0, 10);
+      if (!procesoId) return;
+      const prev = byProceso.get(procesoId) || {
+        id: null,
+        procesoId,
+        numeroPallet: `Proceso ${detalle?.proceso?.folioProceso || procesoId}`,
+        cajas: 0,
+        pesoNetoKg: 0,
+      };
+      prev.cajas += parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
+      prev.pesoNetoKg += parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
+      byProceso.set(procesoId, prev);
+    });
+
+    const byProcesoList = Array.from(byProceso.values());
+    if (byProcesoList.length > 0) return byProcesoList;
+
+    const legacyNumeros = extractLegacyMixSourceNumeroPallets(
+      revertirMixteoPallet.observaciones,
+    );
+
+    return legacyNumeros.map((numeroPallet) => ({
+      id: null,
+      numeroPallet,
+      cajas: 0,
+      pesoNetoKg: 0,
+    }));
+  }, [revertirMixteoPallet]);
+
+  const handleOpenRevertirMixteo = (pallet) => {
+    setRevertirMixteoPallet(pallet);
+    setRevertirMixteoModalOpen(true);
+  };
+
   const handleRevertirMixteo = (pallet) => {
     confirmWarning(
       "Deshacer mixteo",
@@ -2374,8 +2497,39 @@ export function ProduccionEmpaqueView() {
         try {
           const res = await revertirMixteo(pallet.id);
           alert.success(res.message || "Mixteo revertido exitosamente");
+          setRevertirMixteoModalOpen(false);
+          setRevertirMixteoPallet(null);
         } catch (err) {
           alert.error(err.message || "Error al revertir mixteo");
+        }
+      },
+    );
+  };
+
+  const handleRevertirMixteoCola = (sourceCola) => {
+    if (!revertirMixteoPallet?.id) return;
+
+    confirmWarning(
+      "Quitar cola del mixteo",
+      `¿Regresar la cola "${sourceCola.numeroPallet}" como cola independiente y quitarla del pallet mixto?`,
+      async () => {
+        try {
+          setRevirtiendoMixteoCola(true);
+          const res = await revertirMixteoCola(
+            revertirMixteoPallet.id,
+            {
+              sourceColaId: sourceCola.id || undefined,
+              sourceColaNumeroPallet: sourceCola.numeroPallet || undefined,
+              sourceProcesoId: sourceCola.procesoId || undefined,
+            },
+          );
+          alert.success(res.message || "Cola separada del mixteo");
+          setRevertirMixteoModalOpen(false);
+          setRevertirMixteoPallet(null);
+        } catch (err) {
+          alert.error(err.message || "Error al separar cola del mixteo");
+        } finally {
+          setRevirtiendoMixteoCola(false);
         }
       },
     );
@@ -3010,13 +3164,10 @@ export function ProduccionEmpaqueView() {
                                       ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
                                       : "—";
 
-                                  const calibreBreakdown = isMixto
-                                    ? formatCalibreBreakdown(p.observaciones)
-                                    : "";
-                                  const calibre = isMixto
-                                    ? calibreBreakdown ||
-                                      formatMixtoInfo(mixtoInfo, "calibres")
-                                    : p.calibre || "—";
+                                  const calibre =
+                                    p.calibre ||
+                                    p.detalles?.find((d) => d?.calibre)?.calibre ||
+                                    "—";
 
                                   const marca = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "marcas")
@@ -3152,6 +3303,18 @@ export function ProduccionEmpaqueView() {
                                                 title='Completar cola'
                                               >
                                                 <ListPlus className='w-4 h-4' />
+                                              </button>
+                                            )}
+                                            {p.isMixto && !p._isVirtualDetail && (
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenRevertirMixteo(p);
+                                                }}
+                                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400'
+                                                title='Deshacer mixteo'
+                                              >
+                                                <Undo2 className='w-4 h-4' />
                                               </button>
                                             )}
                                             <button
@@ -3502,13 +3665,10 @@ export function ProduccionEmpaqueView() {
                           p.proceso?.lote?.numeroLote ||
                           "";
 
-                      const calibreBreakdown = isMixto
-                        ? formatCalibreBreakdown(p.observaciones)
-                        : "";
-                      const calibre = isMixto
-                        ? calibreBreakdown ||
-                          formatMixtoInfo(mixtoInfo, "calibres")
-                        : p.calibre || "—";
+                      const calibre =
+                        p.calibre ||
+                        p.detalles?.find((d) => d?.calibre)?.calibre ||
+                        "—";
 
                       const marca = isMixto
                         ? formatMixtoInfo(mixtoInfo, "marcas")
@@ -3658,7 +3818,7 @@ export function ProduccionEmpaqueView() {
                                 )}
                                 {p.isMixto && (
                                   <button
-                                    onClick={() => handleRevertirMixteo(p)}
+                                    onClick={() => handleOpenRevertirMixteo(p)}
                                     className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400'
                                     title='Deshacer mixteo y reconstruir colas origen'
                                   >
@@ -3748,7 +3908,7 @@ export function ProduccionEmpaqueView() {
                                         d.recipe?.marca ||
                                         p.marca ||
                                         "—";
-                                      const dCalibre = d.calibre || "—";
+                                      const dCalibre = d.calibre || p.calibre || "—";
                                       return (
                                         <React.Fragment key={d.id ?? idx}>
                                           <span className='text-gray-600 dark:text-gray-400'>
@@ -3853,6 +4013,87 @@ export function ProduccionEmpaqueView() {
         }}
         onConfirm={handleConfirmIngresoCuartoFrio}
       />
+
+      <Modal
+        isOpen={revertirMixteoModalOpen}
+        onClose={() => {
+          if (revirtiendoMixteoCola) return;
+          setRevertirMixteoModalOpen(false);
+          setRevertirMixteoPallet(null);
+        }}
+        title='Deshacer mixteo'
+      >
+        <div className='space-y-4'>
+          <p className='text-sm text-gray-600 dark:text-gray-300'>
+            Selecciona una cola para quitarla del pallet mixto y restaurarla
+            como cola independiente. Después podrás eliminarla si ya no se
+            necesita.
+          </p>
+
+          <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2'>
+            <p className='text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+              Pallet mixto
+            </p>
+            <p className='text-sm font-semibold text-gray-900 dark:text-white'>
+              {revertirMixteoPallet?.numeroPallet || "—"}
+            </p>
+          </div>
+
+          {sourceColasRevertibles.length === 0 ? (
+            <p className='text-sm text-amber-700 dark:text-amber-300'>
+              No se pudieron identificar colas origen para este pallet mixto.
+            </p>
+          ) : (
+            <div className='max-h-72 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-100 dark:divide-gray-700'>
+              {sourceColasRevertibles.map((cola) => (
+                <div
+                  key={cola.id}
+                  className='px-3 py-2 flex items-center justify-between gap-3'
+                >
+                  <div>
+                    <p className='text-sm font-medium text-gray-900 dark:text-white'>
+                      {cola.numeroPallet}
+                    </p>
+                    <p className='text-xs text-gray-500 dark:text-gray-400'>
+                      {cola.cajas > 0
+                        ? `${cola.cajas.toLocaleString()} cajas · ${cola.pesoNetoKg.toLocaleString("es-MX", { minimumFractionDigits: 1 })} kg`
+                        : "Origen detectado por historial legacy"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleRevertirMixteoCola(cola)}
+                    disabled={revirtiendoMixteoCola}
+                    className='px-3 py-1.5 text-xs rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/50 disabled:opacity-60'
+                  >
+                    Quitar del mixteo
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className='flex items-center justify-between gap-3 pt-2'>
+            <button
+              onClick={() => {
+                if (revirtiendoMixteoCola) return;
+                setRevertirMixteoModalOpen(false);
+                setRevertirMixteoPallet(null);
+              }}
+              className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
+              disabled={revirtiendoMixteoCola}
+            >
+              Cerrar
+            </button>
+            <button
+              onClick={() => handleRevertirMixteo(revertirMixteoPallet)}
+              className='px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-60'
+              disabled={revirtiendoMixteoCola || !revertirMixteoPallet}
+            >
+              Deshacer mixteo completo
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={mixtearModalOpen}
