@@ -389,7 +389,8 @@ const RecipeFormModal = ({
       const payload = {
         ...formData,
         outputQuantity: Number(formData.outputQuantity || 1),
-        pesoPieza: formData.pesoPieza === "" ? null : Number(formData.pesoPieza),
+        pesoPieza:
+          formData.pesoPieza === "" ? null : Number(formData.pesoPieza),
         items: [...fixedItems, ...groupedItems],
         calibres: recipeCalibres.map((rc) => ({
           calibreId: rc.calibreId || rc.calibre?.id,
