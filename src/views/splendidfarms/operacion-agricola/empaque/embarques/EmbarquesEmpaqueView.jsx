@@ -3113,7 +3113,8 @@ const EmbarquesEmpaqueView = () => {
                                                           Calibre
                                                         </th>
                                                         <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Lote de Producto Terminado
+                                                          Lote de Producto
+                                                          Terminado
                                                         </th>
                                                         <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
                                                           Lote Empaque
@@ -3202,8 +3203,7 @@ const EmbarquesEmpaqueView = () => {
                                                                   "—"}
                                                               </td>
                                                               <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {d.lote ||
-                                                                  "—"}
+                                                                {d.lote || "—"}
                                                               </td>
                                                               <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
                                                                 {d.cajas}

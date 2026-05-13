@@ -3214,7 +3214,7 @@ export function ProduccionEmpaqueView() {
                                   const loteEmpaque = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "lotesEmpaque")
                                     : p.proceso?.recepcion
-                                          ?.loteProductoTerminado ||
+                                        ?.loteProductoTerminado ||
                                       p.proceso?.recepcion
                                         ?.lote_producto_terminado ||
                                       p.recepcion?.loteProductoTerminado ||
@@ -3893,8 +3893,8 @@ export function ProduccionEmpaqueView() {
 
                           {hasCFDetalles && isCFExpanded && (
                             <tr>
-                                          <td
-                                            colSpan={14}
+                              <td
+                                colSpan={14}
                                 className='px-8 py-3 bg-cyan-50/50 dark:bg-cyan-900/10 border-b border-cyan-100 dark:border-cyan-800'
                               >
                                 <div className='space-y-2'>

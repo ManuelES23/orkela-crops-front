@@ -2058,7 +2058,9 @@ export function RecepcionesEmpaqueView() {
                                     {r.claveWe || r.clave_we || "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-gray-600 dark:text-gray-300 font-mono text-xs'>
-                                    {r.loteProductoTerminado || r.lote_producto_terminado || "—"}
+                                    {r.loteProductoTerminado ||
+                                      r.lote_producto_terminado ||
+                                      "—"}
                                   </td>
                                   <td className='px-3 py-2.5 text-center'>
                                     <span
