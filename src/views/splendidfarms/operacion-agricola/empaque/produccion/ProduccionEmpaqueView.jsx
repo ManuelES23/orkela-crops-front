@@ -2125,8 +2125,7 @@ export function ProduccionEmpaqueView() {
   const [mixtearNumeroPallet, setMixtearNumeroPallet] = useState("");
   const [mixtearNumeroPalletSugerido, setMixtearNumeroPalletSugerido] =
     useState("");
-  const [revertirMixteoModalOpen, setRevertirMixteoModalOpen] =
-    useState(false);
+  const [revertirMixteoModalOpen, setRevertirMixteoModalOpen] = useState(false);
   const [revertirMixteoPallet, setRevertirMixteoPallet] = useState(null);
   const [revirtiendoMixteoCola, setRevirtiendoMixteoCola] = useState(false);
 
@@ -2159,7 +2158,9 @@ export function ProduccionEmpaqueView() {
     confirmDelete(label, async () => {
       if (p._isVirtualDetail) {
         if (!p._detalleId) {
-          alert.error("No se pudo identificar el registro específico a eliminar");
+          alert.error(
+            "No se pudo identificar el registro específico a eliminar",
+          );
           return;
         }
 
@@ -2421,8 +2422,13 @@ export function ProduccionEmpaqueView() {
   const sourceColasRevertibles = useMemo(() => {
     if (!revertirMixteoPallet) return [];
 
-    const structure = extractMixtureStructure(revertirMixteoPallet.observaciones);
-    if (Array.isArray(structure?.source_colas) && structure.source_colas.length) {
+    const structure = extractMixtureStructure(
+      revertirMixteoPallet.observaciones,
+    );
+    if (
+      Array.isArray(structure?.source_colas) &&
+      structure.source_colas.length
+    ) {
       return structure.source_colas
         .map((cola) => ({
           id: parseInt(cola?.id, 10),
@@ -2445,8 +2451,10 @@ export function ProduccionEmpaqueView() {
         cajas: 0,
         pesoNetoKg: 0,
       };
-      prev.cajas += parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
-      prev.pesoNetoKg += parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
+      prev.cajas +=
+        parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
+      prev.pesoNetoKg +=
+        parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
       fallback.set(sourceId, prev);
     });
 
@@ -2455,7 +2463,10 @@ export function ProduccionEmpaqueView() {
 
     const byProceso = new Map();
     (revertirMixteoPallet.detalles || []).forEach((detalle) => {
-      const procesoId = parseInt(detalle?.procesoId || detalle?.proceso_id || detalle?.proceso?.id || 0, 10);
+      const procesoId = parseInt(
+        detalle?.procesoId || detalle?.proceso_id || detalle?.proceso?.id || 0,
+        10,
+      );
       if (!procesoId) return;
       const prev = byProceso.get(procesoId) || {
         id: null,
@@ -2464,8 +2475,10 @@ export function ProduccionEmpaqueView() {
         cajas: 0,
         pesoNetoKg: 0,
       };
-      prev.cajas += parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
-      prev.pesoNetoKg += parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
+      prev.cajas +=
+        parseInt(detalle?.totalCajas || detalle?.total_cajas || 0, 10) || 0;
+      prev.pesoNetoKg +=
+        parseFloat(detalle?.pesoNetoKg || detalle?.peso_neto_kg || 0) || 0;
       byProceso.set(procesoId, prev);
     });
 
@@ -2515,14 +2528,11 @@ export function ProduccionEmpaqueView() {
       async () => {
         try {
           setRevirtiendoMixteoCola(true);
-          const res = await revertirMixteoCola(
-            revertirMixteoPallet.id,
-            {
-              sourceColaId: sourceCola.id || undefined,
-              sourceColaNumeroPallet: sourceCola.numeroPallet || undefined,
-              sourceProcesoId: sourceCola.procesoId || undefined,
-            },
-          );
+          const res = await revertirMixteoCola(revertirMixteoPallet.id, {
+            sourceColaId: sourceCola.id || undefined,
+            sourceColaNumeroPallet: sourceCola.numeroPallet || undefined,
+            sourceProcesoId: sourceCola.procesoId || undefined,
+          });
           alert.success(res.message || "Cola separada del mixteo");
           setRevertirMixteoModalOpen(false);
           setRevertirMixteoPallet(null);
@@ -3166,7 +3176,8 @@ export function ProduccionEmpaqueView() {
 
                                   const calibre =
                                     p.calibre ||
-                                    p.detalles?.find((d) => d?.calibre)?.calibre ||
+                                    p.detalles?.find((d) => d?.calibre)
+                                      ?.calibre ||
                                     "—";
 
                                   const marca = isMixto
@@ -3305,18 +3316,19 @@ export function ProduccionEmpaqueView() {
                                                 <ListPlus className='w-4 h-4' />
                                               </button>
                                             )}
-                                            {p.isMixto && !p._isVirtualDetail && (
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  handleOpenRevertirMixteo(p);
-                                                }}
-                                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400'
-                                                title='Deshacer mixteo'
-                                              >
-                                                <Undo2 className='w-4 h-4' />
-                                              </button>
-                                            )}
+                                            {p.isMixto &&
+                                              !p._isVirtualDetail && (
+                                                <button
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleOpenRevertirMixteo(p);
+                                                  }}
+                                                  className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400'
+                                                  title='Deshacer mixteo'
+                                                >
+                                                  <Undo2 className='w-4 h-4' />
+                                                </button>
+                                              )}
                                             <button
                                               onClick={(e) => {
                                                 e.stopPropagation();
@@ -3908,7 +3920,8 @@ export function ProduccionEmpaqueView() {
                                         d.recipe?.marca ||
                                         p.marca ||
                                         "—";
-                                      const dCalibre = d.calibre || p.calibre || "—";
+                                      const dCalibre =
+                                        d.calibre || p.calibre || "—";
                                       return (
                                         <React.Fragment key={d.id ?? idx}>
                                           <span className='text-gray-600 dark:text-gray-400'>
