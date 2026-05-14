@@ -19,6 +19,7 @@ import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-a
 import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-agricola/shared/useTiposCargaOA";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
+import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { Card, LoadingScreen } from "../../../../../components/sistema";
@@ -1527,6 +1528,8 @@ const FolioRow = ({
   onRezaga,
   onDevolver,
   onDevolverALavado,
+  onResetear,
+  canResetear,
   usaHidrotermico,
 }) => {
   const productor = item.productor
@@ -1652,6 +1655,17 @@ const FolioRow = ({
       </td>
       <td className='px-4 py-3 text-right'>
         <div className='flex items-center justify-end gap-1'>
+          {sectionKey !== "pendientes" && canResetear && (
+            <button
+              onClick={() => onResetear(item)}
+              className='p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/30'
+              title='Reiniciar recorrido a pendiente de lavar'
+              aria-label='Reiniciar recorrido a pendiente de lavar'
+            >
+              <Undo2 className='w-4 h-4' />
+            </button>
+          )}
+
           {sectionKey === "pendientes" && (
             <button
               onClick={() => onAction(item)}
@@ -1693,14 +1707,24 @@ const FolioRow = ({
           )}
 
           {sectionKey === "lavado" && usaHidrotermico && (
-            <button
-              onClick={() => onAction(item)}
-              className='p-1.5 rounded-lg text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30'
-              title='Iniciar hidrotérmico'
-              aria-label='Iniciar hidrotérmico'
-            >
-              <Thermometer className='w-4 h-4' />
-            </button>
+            <>
+              <button
+                onClick={() => onDevolverALavado(item)}
+                className='p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
+                title='Devolver a lavando'
+                aria-label='Devolver a lavando'
+              >
+                <Undo2 className='w-4 h-4' />
+              </button>
+              <button
+                onClick={() => onAction(item)}
+                className='p-1.5 rounded-lg text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30'
+                title='Iniciar hidrotérmico'
+                aria-label='Iniciar hidrotérmico'
+              >
+                <Thermometer className='w-4 h-4' />
+              </button>
+            </>
           )}
 
           {sectionKey === "hidrotermico" && (
@@ -1744,6 +1768,7 @@ const FolioRow = ({
 const LavadoEmpaqueView = () => {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
+  const { submodule, hasSubmodulePermission } = useWorkspace();
   const { confirm } = useConfirm();
   const alert = useAlert();
 
@@ -1765,6 +1790,7 @@ const LavadoEmpaqueView = () => {
     registrarRezaga,
     devolverAPiso,
     devolverALavado,
+    resetearFolio,
   } = useLavadoEmpaque(temporadaId, entityId);
   const { tiposCarga } = useTiposCargaOA(cultivoId);
 
@@ -1788,6 +1814,10 @@ const LavadoEmpaqueView = () => {
     open: false,
     item: null,
   });
+
+  const canResetearRecorrido = submodule?.id
+    ? hasSubmodulePermission(submodule.id, "reiniciar_recorrido")
+    : false;
 
   const toggleSection = useCallback(
     (key) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] })),
@@ -1894,23 +1924,56 @@ const LavadoEmpaqueView = () => {
 
   const handleDevolverALavado = useCallback(
     async (item) => {
+      const devolverALavando = item?.status === "lavado";
       const ok = await confirm({
-        title: "Devolver a Esperando Hidrotérmico",
-        message: `¿Devolver folio ${item.folioProceso} a lavado (esperando hidrotérmico)?`,
+        title: devolverALavando
+          ? "Devolver a Lavando"
+          : "Devolver a Esperando Hidrotérmico",
+        message: devolverALavando
+          ? `¿Devolver folio ${item.folioProceso} a lavando? Se restaurarán los datos previos del pendiente de lavado.`
+          : `¿Devolver folio ${item.folioProceso} a lavado (esperando hidrotérmico)?`,
         confirmText: "Sí, devolver",
         type: "warning",
       });
       if (!ok) return;
       try {
         const res = await devolverALavado(item.id);
-        alert.success(res.message || "Devuelto a esperando hidrotérmico");
+        alert.success(
+          res.message ||
+            (devolverALavando
+              ? "Devuelto a lavando"
+              : "Devuelto a esperando hidrotérmico"),
+        );
       } catch (err) {
         alert.error(
-          err.message || "Error al devolver a esperando hidrotérmico",
+          err.message ||
+            (devolverALavando
+              ? "Error al devolver a lavando"
+              : "Error al devolver a esperando hidrotérmico"),
         );
       }
     },
     [devolverALavado, confirm, alert],
+  );
+
+  const handleResetearFolio = useCallback(
+    async (item) => {
+      const ok = await confirm({
+        title: "Reiniciar Recorrido",
+        message: `¿Reiniciar recorrido del folio ${item.folioProceso} y regresarlo a pendientes de lavar? Se eliminará su avance actual en lavado/hidrotérmico.`,
+        confirmText: "Sí, reiniciar",
+        type: "warning",
+      });
+      if (!ok) return;
+
+      try {
+        const res = await resetearFolio(item.id);
+        alert.success(res.message || "Recorrido reiniciado y folio regresado a pendientes de lavar");
+      } catch (err) {
+        alert.error(err.message || "Error al reiniciar recorrido");
+      }
+    },
+    [resetearFolio, confirm, alert],
   );
 
   const handleRezaga = useCallback(
@@ -2145,6 +2208,8 @@ const LavadoEmpaqueView = () => {
                                 onRezaga={handleRezaga}
                                 onDevolver={handleDevolver}
                                 onDevolverALavado={handleDevolverALavado}
+                                onResetear={handleResetearFolio}
+                                canResetear={canResetearRecorrido}
                                 usaHidrotermico={usaHidrotermico}
                               />
                             ))}

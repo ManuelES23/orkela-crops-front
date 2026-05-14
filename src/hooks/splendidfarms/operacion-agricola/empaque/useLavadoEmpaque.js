@@ -190,6 +190,18 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     [fetchAll],
   );
 
+  const resetearFolio = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/resetear-folio`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -210,5 +222,6 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     registrarRezaga,
     devolverAPiso,
     devolverALavado,
+    resetearFolio,
   };
 };
