@@ -1968,7 +1968,10 @@ const LavadoEmpaqueView = () => {
 
       try {
         const res = await resetearFolio(item.id);
-        alert.success(res.message || "Recorrido reiniciado y folio regresado a pendientes de lavar");
+        alert.success(
+          res.message ||
+            "Recorrido reiniciado y folio regresado a pendientes de lavar",
+        );
       } catch (err) {
         alert.error(err.message || "Error al reiniciar recorrido");
       }
