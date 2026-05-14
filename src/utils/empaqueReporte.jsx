@@ -350,6 +350,8 @@ export const generateCierreEmpaqueReport = async ({
 
   const toNum = (v) => parseFloat(v || 0) || 0;
   const toInt = (v) => parseInt(v || 0) || 0;
+  const isTrueLike = (v) =>
+    v === true || v === 1 || v === "1" || String(v).toLowerCase() === "true";
   const normalizeText = (v) =>
     String(v || "")
       .normalize("NFD")
@@ -1104,7 +1106,11 @@ export const generateCierreEmpaqueReport = async ({
         p?.variedad?.nombre ||
         p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
         "—";
-      const enCuartoFrio = p.enCuartoFrio === true || p.en_cuarto_frio === true;
+      const enCuartoFrio =
+        isTrueLike(p.enCuartoFrio) ||
+        isTrueLike(p.en_cuarto_frio) ||
+        isTrueLike(p.enCuartoFrioHistorico) ||
+        isTrueLike(p.en_cuarto_frio_historico);
       const isCola = isProduccionCola(p);
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
@@ -1194,10 +1200,10 @@ export const generateCierreEmpaqueReport = async ({
   const cuartoFrioDetalle = buildProduccionDetalle(
     (produccionesHistData || []).filter(
       (p) =>
-        p.enCuartoFrio === true ||
-        p.en_cuarto_frio === true ||
-        p.enCuartoFrioHistorico === true ||
-        p.en_cuarto_frio_historico === true,
+        isTrueLike(p.enCuartoFrio) ||
+        isTrueLike(p.en_cuarto_frio) ||
+        isTrueLike(p.enCuartoFrioHistorico) ||
+        isTrueLike(p.en_cuarto_frio_historico),
     ),
     true,
   );
