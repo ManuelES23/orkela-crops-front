@@ -987,7 +987,8 @@ const ProduccionFormModal = ({
             (() => {
               const getDetalleVariedad = (d) =>
                 d?.proceso?.recepcion?.variedad?.nombre ||
-                d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "";
+                d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+                "";
               return (
                 <div className='mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 space-y-2'>
                   <div className='flex items-center justify-between'>

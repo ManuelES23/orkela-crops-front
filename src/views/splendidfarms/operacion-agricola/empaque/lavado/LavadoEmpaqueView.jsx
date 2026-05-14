@@ -1030,7 +1030,10 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
         if (!cant || cant <= 0 || cant > disponible) return;
         const kg = round2(cant * pesoEstimadoCajaCampoKg);
         if (!kg || kg <= 0 || kg > disponibleKg) return;
-        await onConfirm(recepcion.recepcionId, { cantidad: cant, cantidadKg: kg });
+        await onConfirm(recepcion.recepcionId, {
+          cantidad: cant,
+          cantidadKg: kg,
+        });
       } else {
         const cant = parseInt(cantidad);
         if (!cant || cant <= 0 || cant > disponible) return;
@@ -1179,7 +1182,8 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
                 </button>
               </div>
               <p className='mt-2 text-xs text-blue-700 dark:text-blue-300'>
-                Peso a mover calculado: {kgCalculadosModoKilos.toLocaleString("es-MX", {
+                Peso a mover calculado:{" "}
+                {kgCalculadosModoKilos.toLocaleString("es-MX", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}{" "}
@@ -1547,16 +1551,19 @@ const FolioRow = ({
       ? isModoKilos
         ? item.pesoBasculaDisponibleKg
         : item.pesoDisponibleKg
-      : item.pesoDisponibleKg ?? item.pesoEntradaKg;
+      : (item.pesoDisponibleKg ?? item.pesoEntradaKg);
   const pesoUnitarioKg = getPesoUnitarioKg({ tipoCarga: tipoCargaReferencia });
   const cantidadDisponibleBruta = Number(item?.cantidadDisponible ?? 0);
   const cantidad =
     sectionKey === "pendientes"
-      ? (cantidadDisponibleBruta > 0
+      ? cantidadDisponibleBruta > 0
         ? cantidadDisponibleBruta
         : item.pesoBasculaDisponibleKg && pesoUnitarioKg > 0
-          ? Math.max(0, Math.round(item.pesoBasculaDisponibleKg / pesoUnitarioKg))
-          : null)
+          ? Math.max(
+              0,
+              Math.round(item.pesoBasculaDisponibleKg / pesoUnitarioKg),
+            )
+          : null
       : (item.cantidadDisponible ?? item.cantidadEntrada);
   const pesoNumerico = parseFloat(peso || 0);
   const cajasBaseEstimacion = (() => {
