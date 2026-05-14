@@ -120,6 +120,8 @@ const getPesoUnitarioKg = (item) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
 const consolidarFoliosListoProduccion = (items = []) => {
   const grouped = new Map();
 
@@ -239,7 +241,7 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
             <div className='flex justify-between'>
               <span className='text-gray-600 dark:text-gray-400'>Etapa:</span>
               <span className='font-medium text-gray-800 dark:text-white capitalize'>
-                {proceso.status === "lavando" ? "Lavado" : "Hidrotérmico"}
+                Lavado
               </span>
             </div>
             <div className='flex justify-between mt-1'>
@@ -416,7 +418,7 @@ const RezagaModal = ({ isOpen, onClose, proceso, onSubmit }) => {
   );
 };
 
-/* ───── Modal Completar Etapa (con rezaga opcional) ───── */
+/* ───── Modal Completar Etapa (rezaga solo en lavado) ───── */
 const CompletarEtapaModal = ({
   isOpen,
   onClose,
@@ -439,6 +441,7 @@ const CompletarEtapaModal = ({
   const [saving, setSaving] = useState(false);
 
   const etapaLabel = etapa === "lavado" ? "Lavado" : "Hidrotérmico";
+  const permiteRezaga = etapa === "lavado";
   const isModoKilos = !!proceso?.modoKilos;
   const requiereConversion = etapa === "lavado" && isModoKilos;
   const tipoCargaSeleccionada = useMemo(
@@ -448,6 +451,12 @@ const CompletarEtapaModal = ({
       ) || null,
     [tiposCarga, form.tipoCargaConvertidaId],
   );
+  const pesoEstimadoTipoCarga = parseFloat(
+    tipoCargaSeleccionada?.pesoEstimadoKg ||
+      tipoCargaSeleccionada?.peso_estimado_kg ||
+      0,
+  );
+  const pesoReferenciaCaja = pesoEstimadoTipoCarga > 0 ? pesoEstimadoTipoCarga : 18;
   const kgFinalesNum = parseFloat(form.kgFinales) || 0;
   const cantidadConvertidaNum = parseInt(form.cantidadConvertida, 10) || 0;
   // Peso promedio real por caja (informativo)
@@ -457,6 +466,9 @@ const CompletarEtapaModal = ({
       : null;
   const rezagaKgNum =
     incluirRezaga && form.rezagaKg ? parseFloat(form.rezagaKg) || 0 : 0;
+  const rezagaCajasNum = parseInt(form.rezagaCajas, 10) || 0;
+  const pesoRezagaPorCajaReal =
+    rezagaKgNum > 0 && rezagaCajasNum > 0 ? rezagaKgNum / rezagaCajasNum : null;
   const kgLimiteProceso = parseFloat(
     proceso?.pesoDisponibleKg || proceso?.pesoEntradaKg || 0,
   );
@@ -489,10 +501,12 @@ const CompletarEtapaModal = ({
         }
       }
 
-      if (incluirRezaga && form.rezagaKg && parseFloat(form.rezagaKg) > 0) {
-        const rezagaCajasNum = form.rezagaCajas
-          ? parseInt(form.rezagaCajas, 10)
-          : 0;
+      if (
+        permiteRezaga &&
+        incluirRezaga &&
+        form.rezagaKg &&
+        parseFloat(form.rezagaKg) > 0
+      ) {
         Object.assign(payload, {
           rezagaKg: parseFloat(form.rezagaKg),
           // Mantener ambos campos del backend con el mismo conteo de cajas.
@@ -688,7 +702,7 @@ const CompletarEtapaModal = ({
                   {pesoPorCajaReal !== null && (
                     <div
                       className={`flex justify-between font-semibold ${
-                        Math.abs(pesoPorCajaReal - 18) <= 1
+                        Math.abs(pesoPorCajaReal - pesoReferenciaCaja) <= 1
                           ? "text-emerald-700 dark:text-emerald-400"
                           : "text-amber-700 dark:text-amber-400"
                       }`}
@@ -700,9 +714,12 @@ const CompletarEtapaModal = ({
                           maximumFractionDigits: 2,
                         })}{" "}
                         kg
-                        {Math.abs(pesoPorCajaReal - 18) <= 1
+                        {Math.abs(pesoPorCajaReal - pesoReferenciaCaja) <= 1
                           ? " ✓"
-                          : " (est. 18 kg)"}
+                          : ` (est. ${pesoReferenciaCaja.toLocaleString("es-MX", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })} kg)`}
                       </span>
                     </div>
                   )}
@@ -758,27 +775,29 @@ const CompletarEtapaModal = ({
           )}
 
           {/* Toggle rezaga */}
-          <label className='flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
-            <input
-              type='checkbox'
-              checked={incluirRezaga}
-              onChange={(e) => setIncluirRezaga(e.target.checked)}
-              className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
-            />
-            <div>
-              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                Registrar rezaga de {etapaLabel.toLowerCase()}
-              </span>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>
-                Si no la registras ahora, quedará pendiente en el submódulo de
-                rezaga
-              </p>
-            </div>
-          </label>
+          {permiteRezaga && (
+            <label className='flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'>
+              <input
+                type='checkbox'
+                checked={incluirRezaga}
+                onChange={(e) => setIncluirRezaga(e.target.checked)}
+                className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+              />
+              <div>
+                <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  Registrar rezaga de {etapaLabel.toLowerCase()}
+                </span>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Si no la registras ahora, quedará pendiente en el submódulo
+                  de rezaga
+                </p>
+              </div>
+            </label>
+          )}
 
           {/* Campos de rezaga (colapsables) */}
           <AnimatePresence>
-            {incluirRezaga && (
+            {permiteRezaga && incluirRezaga && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
@@ -856,11 +875,38 @@ const CompletarEtapaModal = ({
                 </div>
 
                 {isModoKilos && (
-                  <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-xs text-blue-800 dark:text-blue-200'>
-                    La rezaga usa el mismo tipo de carga seleccionado arriba:{" "}
-                    <span className='font-semibold'>
-                      {tipoCargaSeleccionada?.nombre || "Sin tipo seleccionado"}
-                    </span>
+                  <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-xs space-y-2'>
+                    <div className='text-blue-800 dark:text-blue-200'>
+                      La rezaga usa el mismo tipo de carga seleccionado arriba:{" "}
+                      <span className='font-semibold'>
+                        {tipoCargaSeleccionada?.nombre || "Sin tipo seleccionado"}
+                      </span>
+                    </div>
+                    {pesoRezagaPorCajaReal !== null && (
+                      <div
+                        className={`flex justify-between font-semibold ${
+                          Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) <= 1
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-amber-700 dark:text-amber-400"
+                        }`}
+                      >
+                        <span>Peso promedio rezaga por caja:</span>
+                        <span>
+                          {pesoRezagaPorCajaReal.toLocaleString("es-MX", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          kg
+                          {Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) <=
+                          1
+                            ? " ✓"
+                            : ` (est. ${pesoReferenciaCaja.toLocaleString("es-MX", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })} kg)`}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -923,14 +969,15 @@ const CompletarEtapaModal = ({
                 saving ||
                 excedePesoDisponible ||
                 !conversionValida ||
-                (incluirRezaga &&
+                (permiteRezaga &&
+                  incluirRezaga &&
                   (!form.rezagaKg || parseFloat(form.rezagaKg) <= 0))
               }
               className='px-4 py-2 text-sm text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed'
             >
               {saving
                 ? "Completando..."
-                : incluirRezaga
+                : permiteRezaga && incluirRezaga
                   ? `Completar con Rezaga`
                   : `Completar ${etapaLabel}`}
             </button>
@@ -949,7 +996,6 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
 
   const puedeModoKilos = !!recepcion?.puedeModoKilos;
   const disponible = recepcion?.cantidadDisponible || 0;
-  const cajasRecepcion = recepcion?.cantidadRecibida || 0;
   const disponibleKg = parseFloat(recepcion?.pesoBasculaDisponibleKg || 0);
   const pesoBascula = parseFloat(recepcion?.pesoBascula || 0);
   const pesoUnitarioKg = getPesoUnitarioKg(recepcion);
@@ -1042,15 +1088,7 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
               <>
                 <div className='flex justify-between'>
                   <span className='text-gray-600 dark:text-gray-400'>
-                    Cajas recepción:
-                  </span>
-                  <span className='text-gray-800 dark:text-white'>
-                    {cajasRecepcion.toLocaleString("es-MX")} cajas
-                  </span>
-                </div>
-                <div className='flex justify-between'>
-                  <span className='text-gray-600 dark:text-gray-400'>
-                    Cajas equiv. báscula:
+                    Caja de campo:
                   </span>
                   <span className='text-gray-800 dark:text-white'>
                     {cajasEquivalentesBascula !== null
@@ -1192,31 +1230,52 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   );
 };
 
-/* ───── Modal Iniciar Hidrotérmico (con lote parcial en kg) ───── */
+/* ───── Modal Iniciar Hidrotérmico (con lote parcial en cajas) ───── */
 const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
-  const [kgHidrotermico, setKgHidrotermico] = useState("");
+  const [cajasHidrotermico, setCajasHidrotermico] = useState("");
   const [saving, setSaving] = useState(false);
 
   const isModoKilos = !!proceso?.modoKilos;
   const kgDisponible = parseFloat(
     proceso?.pesoDisponibleKg ?? proceso?.pesoEntradaKg ?? 0,
   );
+  const cajasDisponibles =
+    parseInt(proceso?.cantidadDisponible ?? proceso?.cantidadEntrada ?? 0, 10) ||
+    0;
   const pesoUnitario = getPesoUnitarioKg({
     tipoCarga: proceso?.recepcion?.tipoCarga || proceso?.tipoCarga,
   });
-  const kgNum = parseFloat(kgHidrotermico);
-  const cajasCalculadas =
-    pesoUnitario > 0 && Number.isFinite(kgNum) && kgNum > 0
-      ? Math.max(1, Math.round(kgNum / pesoUnitario))
+  const pesoPromedioCaja =
+    cajasDisponibles > 0 && kgDisponible > 0
+      ? kgDisponible / cajasDisponibles
+      : pesoUnitario > 0
+        ? pesoUnitario
+        : 0;
+  const cajasMaximas =
+    cajasDisponibles > 0
+      ? cajasDisponibles
+      : pesoPromedioCaja > 0 && kgDisponible > 0
+        ? Math.max(1, Math.floor(kgDisponible / pesoPromedioCaja))
+        : 0;
+  const cajasNum = parseInt(cajasHidrotermico, 10);
+  const kgNum =
+    Number.isFinite(cajasNum) && cajasNum > 0 && pesoPromedioCaja > 0
+      ? round2(cajasNum * pesoPromedioCaja)
       : null;
   const esLoteParcial =
-    Number.isFinite(kgNum) && kgNum > 0 && kgNum < kgDisponible;
-  const kgRestante = esLoteParcial ? Math.max(0, kgDisponible - kgNum) : 0;
+    Number.isFinite(cajasNum) &&
+    cajasNum > 0 &&
+    (cajasMaximas > 0 ? cajasNum < cajasMaximas : kgNum < kgDisponible);
+  const kgRestante =
+    esLoteParcial && kgNum !== null ? Math.max(0, round2(kgDisponible - kgNum)) : 0;
 
   const submitDisabled =
     saving ||
-    !kgHidrotermico ||
-    !Number.isFinite(kgNum) ||
+    !cajasHidrotermico ||
+    !Number.isFinite(cajasNum) ||
+    cajasNum <= 0 ||
+    (cajasMaximas > 0 && cajasNum > cajasMaximas) ||
+    kgNum === null ||
     kgNum <= 0 ||
     kgNum > kgDisponible;
 
@@ -1226,11 +1285,14 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
     setSaving(true);
     try {
       if (isModoKilos) {
-        await onConfirm(proceso.id, kgNum);
+        await onConfirm(proceso.id, {
+          kgHidrotermico: kgNum,
+          cajasHidrotermico: cajasNum,
+        });
       } else {
         await onConfirm(proceso.id);
       }
-      setKgHidrotermico("");
+      setCajasHidrotermico("");
       onClose();
     } finally {
       setSaving(false);
@@ -1299,13 +1361,35 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
                 kg
               </span>
             </div>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>
+                Cajas disponibles:
+              </span>
+              <span className='font-bold text-orange-700 dark:text-orange-300'>
+                {cajasMaximas.toLocaleString("es-MX")} cajas
+              </span>
+            </div>
             {pesoUnitario > 0 && (
               <div className='flex justify-between'>
                 <span className='text-gray-600 dark:text-gray-400'>
-                  Peso por caja:
+                  Peso estimado por caja:
                 </span>
                 <span className='text-gray-800 dark:text-white'>
                   {pesoUnitario.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg/caja
+                </span>
+              </div>
+            )}
+            {pesoPromedioCaja > 0 && (
+              <div className='flex justify-between'>
+                <span className='text-gray-600 dark:text-gray-400'>
+                  Peso promedio actual por caja:
+                </span>
+                <span className='text-gray-800 dark:text-white'>
+                  {pesoPromedioCaja.toLocaleString("es-MX", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}{" "}
@@ -1319,28 +1403,35 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
             <>
               <div>
                 <label
-                  htmlFor='ht-kg'
+                  htmlFor='ht-cajas'
                   className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
                 >
-                  Kg a enviar a hidrotérmico *
+                  Cajas a enviar a hidrotérmico *
                 </label>
                 <div className='flex items-center gap-2'>
                   <input
-                    id='ht-kg'
+                    id='ht-cajas'
                     type='number'
-                    min='0.01'
-                    max={kgDisponible}
-                    step='0.01'
-                    value={kgHidrotermico}
-                    onChange={(e) => setKgHidrotermico(e.target.value)}
+                    min='1'
+                    max={cajasMaximas > 0 ? cajasMaximas : undefined}
+                    step='1'
+                    value={cajasHidrotermico}
+                    onChange={(e) => setCajasHidrotermico(e.target.value)}
                     className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-red-500'
-                    placeholder={`Máx: ${kgDisponible}`}
+                    placeholder={
+                      cajasMaximas > 0
+                        ? `Máx: ${cajasMaximas} cajas`
+                        : "Captura las cajas"
+                    }
                     required
                     autoFocus
                   />
                   <button
                     type='button'
-                    onClick={() => setKgHidrotermico(String(kgDisponible))}
+                    onClick={() =>
+                      cajasMaximas > 0 && setCajasHidrotermico(String(cajasMaximas))
+                    }
+                    disabled={cajasMaximas <= 0}
                     className='px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/60 whitespace-nowrap'
                   >
                     Todo
@@ -1348,19 +1439,23 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
                 </div>
               </div>
 
-              {/* Cajas auto-calculadas */}
-              {cajasCalculadas !== null && (
+              {/* Kg auto-calculados */}
+              {kgNum !== null && (
                 <div className='flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
                   <Scale className='w-4 h-4 text-blue-600 shrink-0' />
                   <div className='flex-1 text-sm'>
                     <span className='text-gray-600 dark:text-gray-400'>
-                      Cajas calculadas:{" "}
+                      Kg calculados a enviar:{" "}
                     </span>
                     <span className='font-bold text-blue-700 dark:text-blue-300'>
-                      {cajasCalculadas.toLocaleString("es-MX")} cajas
+                      {kgNum.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
                     </span>
                     <span className='text-gray-400 dark:text-gray-500 text-xs ml-1'>
-                      ({kgNum.toFixed(2)} ÷ {pesoUnitario.toFixed(2)})
+                      ({cajasNum.toLocaleString("es-MX")} × {pesoPromedioCaja.toFixed(2)})
                     </span>
                   </div>
                 </div>
@@ -1425,6 +1520,7 @@ const FolioRow = ({
   onAction,
   onRezaga,
   onDevolver,
+  onDevolverALavado,
   usaHidrotermico,
 }) => {
   const productor = item.productor
@@ -1455,13 +1551,28 @@ const FolioRow = ({
       ? isModoKilos
         ? item.pesoBasculaDisponibleKg
         : item.pesoDisponibleKg
-      : item.pesoEntradaKg || item.pesoDisponibleKg;
-  const cantidadRecibidaRef =
-    sectionKey === "pendientes"
-      ? item?.cantidadRecibida
-      : item?.recepcion?.cantidadRecibida;
+      : sectionKey === "lavado"
+        ? item.pesoDisponibleKg || item.pesoEntradaKg
+        : item.pesoEntradaKg || item.pesoDisponibleKg;
   const pesoUnitarioKg = getPesoUnitarioKg({ tipoCarga: tipoCargaReferencia });
   const pesoNumerico = parseFloat(peso || 0);
+  const cajasBaseEstimacion = (() => {
+    if (cantidad !== null && cantidad !== undefined && Number(cantidad) > 0) {
+      return Number(cantidad);
+    }
+
+    const cantidadRecepcion = parseFloat(
+      item?.cantidadRecibida ?? item?.recepcion?.cantidadRecibida ?? 0,
+    );
+
+    return Number.isFinite(cantidadRecepcion) && cantidadRecepcion > 0
+      ? cantidadRecepcion
+      : null;
+  })();
+  const pesoCajaActualKg =
+    Number.isFinite(pesoNumerico) && pesoNumerico > 0 && cajasBaseEstimacion
+      ? pesoNumerico / cajasBaseEstimacion
+      : null;
   const cajasEquivalentesKg =
     pesoUnitarioKg > 0 && Number.isFinite(pesoNumerico) && pesoNumerico > 0
       ? pesoNumerico / pesoUnitarioKg
@@ -1504,8 +1615,11 @@ const FolioRow = ({
         )}
       </td>
       <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
-        {cantidadRecibidaRef || cantidadRecibidaRef === 0
-          ? parseFloat(cantidadRecibidaRef).toLocaleString("es-MX")
+        {pesoCajaActualKg !== null
+          ? pesoCajaActualKg.toLocaleString("es-MX", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
           : "—"}
       </td>
       <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
@@ -1594,12 +1708,12 @@ const FolioRow = ({
           {sectionKey === "hidrotermico" && (
             <>
               <button
-                onClick={() => onRezaga(item)}
-                className='p-1.5 rounded-lg text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30'
-                title='Registrar rezaga'
-                aria-label='Registrar rezaga'
+                onClick={() => onDevolverALavado(item)}
+                className='p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
+                title='Devolver a esperando hidrotérmico'
+                aria-label='Devolver a esperando hidrotérmico'
               >
-                <Trash2 className='w-4 h-4' />
+                <Undo2 className='w-4 h-4' />
               </button>
               <button
                 onClick={() => onAction(item)}
@@ -1651,6 +1765,7 @@ const LavadoEmpaqueView = () => {
     completarEnfriamiento,
     registrarRezaga,
     devolverAPiso,
+    devolverALavado,
   } = useLavadoEmpaque(temporadaId, entityId);
   const { tiposCarga } = useTiposCarga();
 
@@ -1728,9 +1843,9 @@ const LavadoEmpaqueView = () => {
   );
 
   const handleHidrotermicoConfirm = useCallback(
-    async (id, kgHidrotermico) => {
+    async (id, payload) => {
       try {
-        const res = await iniciarHidrotermico(id, kgHidrotermico);
+        const res = await iniciarHidrotermico(id, payload);
         alert.success(res.message || "Hidrotérmico iniciado");
       } catch (err) {
         alert.error(err.message || "Error al iniciar hidrotérmico");
@@ -1776,6 +1891,25 @@ const LavadoEmpaqueView = () => {
       }
     },
     [devolverAPiso, confirm, alert],
+  );
+
+  const handleDevolverALavado = useCallback(
+    async (item) => {
+      const ok = await confirm({
+        title: "Devolver a Esperando Hidrotérmico",
+        message: `¿Devolver folio ${item.folioProceso} a lavado (esperando hidrotérmico)?`,
+        confirmText: "Sí, devolver",
+        type: "warning",
+      });
+      if (!ok) return;
+      try {
+        const res = await devolverALavado(item.id);
+        alert.success(res.message || "Devuelto a esperando hidrotérmico");
+      } catch (err) {
+        alert.error(err.message || "Error al devolver a esperando hidrotérmico");
+      }
+    },
+    [devolverALavado, confirm, alert],
   );
 
   const handleRezaga = useCallback(
@@ -1986,10 +2120,10 @@ const LavadoEmpaqueView = () => {
                                 Cantidad
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                                Cajas Rec.
+                                Peso x caja (kg)
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                                Cajas Eq. kg
+                                Caja de campo
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                                 Peso (kg)
@@ -2012,6 +2146,7 @@ const LavadoEmpaqueView = () => {
                                 onAction={actionHandlers[section.key]}
                                 onRezaga={handleRezaga}
                                 onDevolver={handleDevolver}
+                                onDevolverALavado={handleDevolverALavado}
                                 usaHidrotermico={usaHidrotermico}
                               />
                             ))}

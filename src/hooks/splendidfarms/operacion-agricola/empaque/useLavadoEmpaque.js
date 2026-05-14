@@ -106,8 +106,13 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
   );
 
   const iniciarHidrotermico = useCallback(
-    async (id, kgHidrotermico) => {
-      const body = kgHidrotermico != null ? { kgHidrotermico } : undefined;
+    async (id, payload) => {
+      const body =
+        payload == null
+          ? undefined
+          : typeof payload === "object"
+            ? payload
+            : { kgHidrotermico: payload };
       const data = await fetchAPI(`${API_BASE}/${id}/iniciar-hidrotermico`, {
         method: "POST",
         body: body ? JSON.stringify(body) : undefined,
@@ -173,6 +178,18 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     [fetchAll],
   );
 
+  const devolverALavado = useCallback(
+    async (id) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/devolver-lavado`, {
+        method: "POST",
+        headers: contextHeaders,
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -192,5 +209,6 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     completarEnfriamiento,
     registrarRezaga,
     devolverAPiso,
+    devolverALavado,
   };
 };
