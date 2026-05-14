@@ -44,8 +44,11 @@ export const useEtapas = () => {
   );
 
   useEffect(() => {
-    fetchEtapas();
-  }, [fetchEtapas]);
+    // Solo ejecutar si tenemos una temporada activa válida
+    if (temporadaActiva?.id) {
+      fetchEtapas();
+    }
+  }, [fetchEtapas, temporadaActiva?.id]);
 
   const createEtapa = async (formData) => {
     if (!temporadaActiva?.id) return;

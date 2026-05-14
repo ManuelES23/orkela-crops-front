@@ -50,6 +50,7 @@ const buildRows = (detalles = []) => {
   (detalles || []).forEach((d) => {
     const variedad =
       d.rezaga?.proceso?.etapa?.variedad?.nombre ||
+      d.rezaga?.proceso?.recepcion?.variedad?.nombre ||
       d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
       "-";
     const tipo = d.rezaga?.tipoRezaga || "-";

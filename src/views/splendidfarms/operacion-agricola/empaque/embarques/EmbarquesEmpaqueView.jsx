@@ -102,6 +102,7 @@ const tipoVentaConfig = {
 const getVariedad = (p) =>
   p.variedad?.nombre ||
   p.proceso?.etapa?.variedad?.nombre ||
+  p.proceso?.recepcion?.variedad?.nombre ||
   p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 const getProductor = (p) => {
@@ -3200,6 +3201,11 @@ const EmbarquesEmpaqueView = () => {
                                                               </td>
                                                               <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
                                                                 {d.loteProductoTerminado ||
+                                                                  d.lote_producto_terminado ||
+                                                                  d.produccion
+                                                                    ?.loteProductoTerminado ||
+                                                                  d.produccion
+                                                                    ?.lote_producto_terminado ||
                                                                   "—"}
                                                               </td>
                                                               <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>

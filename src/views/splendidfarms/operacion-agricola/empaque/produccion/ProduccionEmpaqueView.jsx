@@ -112,11 +112,15 @@ const getProduccionDateRange = (p) => {
 
 const getProcesoVariedad = (p) =>
   p?.etapa?.variedad?.nombre ||
+  p?.recepcion?.variedad?.nombre ||
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 
 const getProcesoVariedadId = (p) =>
-  p?.etapa?.variedad?.id || p?.recepcion?.salidaCampo?.variedad?.id || null;
+  p?.etapa?.variedad?.id ||
+  p?.recepcion?.variedad?.id ||
+  p?.recepcion?.salidaCampo?.variedad?.id ||
+  null;
 
 const getRecipeVariedadId = (r) => r?.variedadId || r?.variedad?.id || null;
 
@@ -982,6 +986,7 @@ const ProduccionFormModal = ({
             completarColaPallet &&
             (() => {
               const getDetalleVariedad = (d) =>
+                d?.proceso?.recepcion?.variedad?.nombre ||
                 d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre || "";
               return (
                 <div className='mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 space-y-2'>
@@ -1878,6 +1883,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const variedad =
     pallet.variedad?.nombre ||
     pallet.proceso?.etapa?.variedad?.nombre ||
+    pallet.proceso?.recepcion?.variedad?.nombre ||
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
   const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
@@ -2827,6 +2833,7 @@ export function ProduccionEmpaqueView() {
       const variedad =
         p.variedad?.nombre ||
         p.proceso?.etapa?.variedad?.nombre ||
+        p.proceso?.recepcion?.variedad?.nombre ||
         p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
         "";
       const lote = p.proceso?.lote?.nombre || p.proceso?.lote?.numeroLote || "";
@@ -3703,6 +3710,7 @@ export function ProduccionEmpaqueView() {
                       const variedad =
                         p.variedad?.nombre ||
                         p.proceso?.etapa?.variedad?.nombre ||
+                        p.proceso?.recepcion?.variedad?.nombre ||
                         p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
                         "";
 
@@ -3936,6 +3944,8 @@ export function ProduccionEmpaqueView() {
                                         : productor || "—";
                                       const dVariedad =
                                         d.proceso?.etapa?.variedad?.nombre ||
+                                        d.proceso?.recepcion?.variedad
+                                          ?.nombre ||
                                         d.proceso?.recepcion?.salidaCampo
                                           ?.variedad?.nombre ||
                                         variedad ||

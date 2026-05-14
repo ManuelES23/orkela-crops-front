@@ -108,6 +108,7 @@ const statusConfig = {
 
 const getProcesoVariedad = (p) =>
   p?.etapa?.variedad?.nombre ||
+  p?.recepcion?.variedad?.nombre ||
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 

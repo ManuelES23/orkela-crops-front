@@ -16,7 +16,7 @@ import {
   Scale,
 } from "lucide-react";
 import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
-import { useTiposCarga } from "../../../../../hooks/splendidfarms/inventory/catalogos";
+import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-agricola/shared/useTiposCargaOA";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -98,6 +98,7 @@ const SECTIONS = [
 const getVariedadNombre = (item) =>
   item?.etapa?.variedad?.nombre ||
   item?.etapa?.variedad?.name ||
+  item?.recepcion?.variedad?.nombre ||
   item?.recepcion?.salidaCampo?.variedad?.nombre ||
   item?.recepcion?.salida_campo?.variedad?.nombre ||
   item?.salidaCampo?.variedad?.nombre ||
@@ -120,7 +121,8 @@ const getPesoUnitarioKg = (item) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+const round2 = (value) =>
+  Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
 const consolidarFoliosListoProduccion = (items = []) => {
   const grouped = new Map();
@@ -456,7 +458,8 @@ const CompletarEtapaModal = ({
       tipoCargaSeleccionada?.peso_estimado_kg ||
       0,
   );
-  const pesoReferenciaCaja = pesoEstimadoTipoCarga > 0 ? pesoEstimadoTipoCarga : 18;
+  const pesoReferenciaCaja =
+    pesoEstimadoTipoCarga > 0 ? pesoEstimadoTipoCarga : 18;
   const kgFinalesNum = parseFloat(form.kgFinales) || 0;
   const cantidadConvertidaNum = parseInt(form.cantidadConvertida, 10) || 0;
   // Peso promedio real por caja (informativo)
@@ -716,10 +719,13 @@ const CompletarEtapaModal = ({
                         kg
                         {Math.abs(pesoPorCajaReal - pesoReferenciaCaja) <= 1
                           ? " ✓"
-                          : ` (est. ${pesoReferenciaCaja.toLocaleString("es-MX", {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })} kg)`}
+                          : ` (est. ${pesoReferenciaCaja.toLocaleString(
+                              "es-MX",
+                              {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              },
+                            )} kg)`}
                       </span>
                     </div>
                   )}
@@ -788,8 +794,8 @@ const CompletarEtapaModal = ({
                   Registrar rezaga de {etapaLabel.toLowerCase()}
                 </span>
                 <p className='text-xs text-gray-500 dark:text-gray-400'>
-                  Si no la registras ahora, quedará pendiente en el submódulo
-                  de rezaga
+                  Si no la registras ahora, quedará pendiente en el submódulo de
+                  rezaga
                 </p>
               </div>
             </label>
@@ -879,13 +885,16 @@ const CompletarEtapaModal = ({
                     <div className='text-blue-800 dark:text-blue-200'>
                       La rezaga usa el mismo tipo de carga seleccionado arriba:{" "}
                       <span className='font-semibold'>
-                        {tipoCargaSeleccionada?.nombre || "Sin tipo seleccionado"}
+                        {tipoCargaSeleccionada?.nombre ||
+                          "Sin tipo seleccionado"}
                       </span>
                     </div>
                     {pesoRezagaPorCajaReal !== null && (
                       <div
                         className={`flex justify-between font-semibold ${
-                          Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) <= 1
+                          Math.abs(
+                            pesoRezagaPorCajaReal - pesoReferenciaCaja,
+                          ) <= 1
                             ? "text-emerald-700 dark:text-emerald-400"
                             : "text-amber-700 dark:text-amber-400"
                         }`}
@@ -897,13 +906,17 @@ const CompletarEtapaModal = ({
                             maximumFractionDigits: 2,
                           })}{" "}
                           kg
-                          {Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) <=
-                          1
+                          {Math.abs(
+                            pesoRezagaPorCajaReal - pesoReferenciaCaja,
+                          ) <= 1
                             ? " ✓"
-                            : ` (est. ${pesoReferenciaCaja.toLocaleString("es-MX", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })} kg)`}
+                            : ` (est. ${pesoReferenciaCaja.toLocaleString(
+                                "es-MX",
+                                {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                },
+                              )} kg)`}
                         </span>
                       </div>
                     )}
@@ -991,18 +1004,21 @@ const CompletarEtapaModal = ({
 /* ───── Modal para mover a lavado (cajas o kilos según planta) ───── */
 const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   const [cantidad, setCantidad] = useState("");
-  const [cantidadKg, setCantidadKg] = useState("");
   const [saving, setSaving] = useState(false);
 
   const puedeModoKilos = !!recepcion?.puedeModoKilos;
-  const disponible = recepcion?.cantidadDisponible || 0;
+  const disponible = Number(recepcion?.cantidadDisponible || 0);
   const disponibleKg = parseFloat(recepcion?.pesoBasculaDisponibleKg || 0);
   const pesoBascula = parseFloat(recepcion?.pesoBascula || 0);
-  const pesoUnitarioKg = getPesoUnitarioKg(recepcion);
-  const cajasEquivalentesBascula =
-    puedeModoKilos && pesoUnitarioKg > 0
-      ? Number((disponibleKg / pesoUnitarioKg).toFixed(2))
-      : null;
+  const pesoEstimadoCajaCampoKg =
+    puedeModoKilos && disponible > 0 && disponibleKg > 0
+      ? round2(disponibleKg / disponible)
+      : 0;
+  const cajasCapturadas = parseInt(cantidad, 10) || 0;
+  const kgCalculadosModoKilos =
+    puedeModoKilos && cajasCapturadas > 0 && pesoEstimadoCajaCampoKg > 0
+      ? round2(cajasCapturadas * pesoEstimadoCajaCampoKg)
+      : 0;
   const variedad = getVariedadNombre(recepcion);
 
   const handleSubmit = async (e) => {
@@ -1010,16 +1026,17 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
     setSaving(true);
     try {
       if (puedeModoKilos) {
-        const kg = parseFloat(cantidadKg);
+        const cant = parseInt(cantidad, 10);
+        if (!cant || cant <= 0 || cant > disponible) return;
+        const kg = round2(cant * pesoEstimadoCajaCampoKg);
         if (!kg || kg <= 0 || kg > disponibleKg) return;
-        await onConfirm(recepcion.recepcionId, { cantidadKg: kg });
+        await onConfirm(recepcion.recepcionId, { cantidad: cant, cantidadKg: kg });
       } else {
         const cant = parseInt(cantidad);
         if (!cant || cant <= 0 || cant > disponible) return;
         await onConfirm(recepcion.recepcionId, { cantidad: cant });
       }
       setCantidad("");
-      setCantidadKg("");
       onClose();
     } finally {
       setSaving(false);
@@ -1030,9 +1047,9 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
 
   const submitDisabled = puedeModoKilos
     ? saving ||
-      !cantidadKg ||
-      parseFloat(cantidadKg) <= 0 ||
-      parseFloat(cantidadKg) > disponibleKg
+      !cantidad ||
+      parseInt(cantidad, 10) <= 0 ||
+      parseInt(cantidad, 10) > disponible
     : saving ||
       !cantidad ||
       parseInt(cantidad) <= 0 ||
@@ -1088,20 +1105,6 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
               <>
                 <div className='flex justify-between'>
                   <span className='text-gray-600 dark:text-gray-400'>
-                    Caja de campo:
-                  </span>
-                  <span className='text-gray-800 dark:text-white'>
-                    {cajasEquivalentesBascula !== null
-                      ? cajasEquivalentesBascula.toLocaleString("es-MX", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })
-                      : disponible.toLocaleString("es-MX")}{" "}
-                    cajas
-                  </span>
-                </div>
-                <div className='flex justify-between'>
-                  <span className='text-gray-600 dark:text-gray-400'>
                     Peso báscula:
                   </span>
                   <span className='text-gray-800 dark:text-white'>
@@ -1148,33 +1151,40 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
           {puedeModoKilos ? (
             <div>
               <label
-                htmlFor='cantidadLavadoKg'
+                htmlFor='cantidadLavadoCajas'
                 className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
               >
-                Cantidad a lavar (kg) *
+                Cajas de campo a lavar *
               </label>
               <div className='flex items-center gap-2'>
                 <input
-                  id='cantidadLavadoKg'
+                  id='cantidadLavadoCajas'
                   type='number'
-                  min='0.01'
-                  max={disponibleKg}
-                  step='0.01'
-                  value={cantidadKg}
-                  onChange={(e) => setCantidadKg(e.target.value)}
+                  min='1'
+                  max={disponible}
+                  step='1'
+                  value={cantidad}
+                  onChange={(e) => setCantidad(e.target.value)}
                   className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-                  placeholder={`Máx: ${disponibleKg}`}
+                  placeholder={`Máx: ${disponible}`}
                   required
                   autoFocus
                 />
                 <button
                   type='button'
-                  onClick={() => setCantidadKg(String(disponibleKg))}
+                  onClick={() => setCantidad(String(disponible))}
                   className='px-3 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 whitespace-nowrap'
                 >
                   Agregar todo
                 </button>
               </div>
+              <p className='mt-2 text-xs text-blue-700 dark:text-blue-300'>
+                Peso a mover calculado: {kgCalculadosModoKilos.toLocaleString("es-MX", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                kg
+              </p>
             </div>
           ) : (
             <div>
@@ -1240,8 +1250,10 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
     proceso?.pesoDisponibleKg ?? proceso?.pesoEntradaKg ?? 0,
   );
   const cajasDisponibles =
-    parseInt(proceso?.cantidadDisponible ?? proceso?.cantidadEntrada ?? 0, 10) ||
-    0;
+    parseInt(
+      proceso?.cantidadDisponible ?? proceso?.cantidadEntrada ?? 0,
+      10,
+    ) || 0;
   const pesoUnitario = getPesoUnitarioKg({
     tipoCarga: proceso?.recepcion?.tipoCarga || proceso?.tipoCarga,
   });
@@ -1267,7 +1279,9 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
     cajasNum > 0 &&
     (cajasMaximas > 0 ? cajasNum < cajasMaximas : kgNum < kgDisponible);
   const kgRestante =
-    esLoteParcial && kgNum !== null ? Math.max(0, round2(kgDisponible - kgNum)) : 0;
+    esLoteParcial && kgNum !== null
+      ? Math.max(0, round2(kgDisponible - kgNum))
+      : 0;
 
   const submitDisabled =
     saving ||
@@ -1369,20 +1383,6 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
                 {cajasMaximas.toLocaleString("es-MX")} cajas
               </span>
             </div>
-            {pesoUnitario > 0 && (
-              <div className='flex justify-between'>
-                <span className='text-gray-600 dark:text-gray-400'>
-                  Peso estimado por caja:
-                </span>
-                <span className='text-gray-800 dark:text-white'>
-                  {pesoUnitario.toLocaleString("es-MX", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  kg/caja
-                </span>
-              </div>
-            )}
             {pesoPromedioCaja > 0 && (
               <div className='flex justify-between'>
                 <span className='text-gray-600 dark:text-gray-400'>
@@ -1429,7 +1429,8 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
                   <button
                     type='button'
                     onClick={() =>
-                      cajasMaximas > 0 && setCajasHidrotermico(String(cajasMaximas))
+                      cajasMaximas > 0 &&
+                      setCajasHidrotermico(String(cajasMaximas))
                     }
                     disabled={cajasMaximas <= 0}
                     className='px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/60 whitespace-nowrap'
@@ -1455,7 +1456,8 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
                       kg
                     </span>
                     <span className='text-gray-400 dark:text-gray-500 text-xs ml-1'>
-                      ({cajasNum.toLocaleString("es-MX")} × {pesoPromedioCaja.toFixed(2)})
+                      ({cajasNum.toLocaleString("es-MX")} ×{" "}
+                      {pesoPromedioCaja.toFixed(2)})
                     </span>
                   </div>
                 </div>
@@ -1536,12 +1538,6 @@ const FolioRow = ({
   // En el resto del pipeline el flag es modoKilos (proceso ya creado).
   const isModoKilos =
     sectionKey === "pendientes" ? !!item.puedeModoKilos : !!item.modoKilos;
-  const cantidad =
-    sectionKey === "pendientes"
-      ? isModoKilos
-        ? null
-        : item.cantidadDisponible
-      : (item.cantidadDisponible ?? item.cantidadEntrada);
   const tipoCargaReferencia =
     sectionKey === "pendientes"
       ? item?.tipoCarga
@@ -1551,10 +1547,17 @@ const FolioRow = ({
       ? isModoKilos
         ? item.pesoBasculaDisponibleKg
         : item.pesoDisponibleKg
-      : sectionKey === "lavado"
-        ? item.pesoDisponibleKg || item.pesoEntradaKg
-        : item.pesoEntradaKg || item.pesoDisponibleKg;
+      : item.pesoDisponibleKg ?? item.pesoEntradaKg;
   const pesoUnitarioKg = getPesoUnitarioKg({ tipoCarga: tipoCargaReferencia });
+  const cantidadDisponibleBruta = Number(item?.cantidadDisponible ?? 0);
+  const cantidad =
+    sectionKey === "pendientes"
+      ? (cantidadDisponibleBruta > 0
+        ? cantidadDisponibleBruta
+        : item.pesoBasculaDisponibleKg && pesoUnitarioKg > 0
+          ? Math.max(0, Math.round(item.pesoBasculaDisponibleKg / pesoUnitarioKg))
+          : null)
+      : (item.cantidadDisponible ?? item.cantidadEntrada);
   const pesoNumerico = parseFloat(peso || 0);
   const cajasBaseEstimacion = (() => {
     if (cantidad !== null && cantidad !== undefined && Number(cantidad) > 0) {
@@ -1572,10 +1575,6 @@ const FolioRow = ({
   const pesoCajaActualKg =
     Number.isFinite(pesoNumerico) && pesoNumerico > 0 && cajasBaseEstimacion
       ? pesoNumerico / cajasBaseEstimacion
-      : null;
-  const cajasEquivalentesKg =
-    pesoUnitarioKg > 0 && Number.isFinite(pesoNumerico) && pesoNumerico > 0
-      ? pesoNumerico / pesoUnitarioKg
       : null;
   const folio =
     sectionKey === "pendientes" ? item.folio : item.folioProceso || "—";
@@ -1617,14 +1616,6 @@ const FolioRow = ({
       <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
         {pesoCajaActualKg !== null
           ? pesoCajaActualKg.toLocaleString("es-MX", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })
-          : "—"}
-      </td>
-      <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
-        {cajasEquivalentesKg !== null
-          ? cajasEquivalentesKg.toLocaleString("es-MX", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })
@@ -1750,6 +1741,7 @@ const LavadoEmpaqueView = () => {
   const alert = useAlert();
 
   const temporadaId = temporadaActiva?.id;
+  const cultivoId = temporadaActiva?.cultivoId || temporadaActiva?.cultivo?.id;
   const entityId = empaqueActivo?.id;
 
   const {
@@ -1767,7 +1759,7 @@ const LavadoEmpaqueView = () => {
     devolverAPiso,
     devolverALavado,
   } = useLavadoEmpaque(temporadaId, entityId);
-  const { tiposCarga } = useTiposCarga();
+  const { tiposCarga } = useTiposCargaOA(cultivoId);
 
   const [expanded, setExpanded] = useState({
     pendientes: true,
@@ -1906,7 +1898,9 @@ const LavadoEmpaqueView = () => {
         const res = await devolverALavado(item.id);
         alert.success(res.message || "Devuelto a esperando hidrotérmico");
       } catch (err) {
-        alert.error(err.message || "Error al devolver a esperando hidrotérmico");
+        alert.error(
+          err.message || "Error al devolver a esperando hidrotérmico",
+        );
       }
     },
     [devolverALavado, confirm, alert],
@@ -2121,9 +2115,6 @@ const LavadoEmpaqueView = () => {
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                                 Peso x caja (kg)
-                              </th>
-                              <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-                                Caja de campo
                               </th>
                               <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
                                 Peso (kg)

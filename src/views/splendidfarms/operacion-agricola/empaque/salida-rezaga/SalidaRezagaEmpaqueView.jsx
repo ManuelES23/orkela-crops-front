@@ -169,6 +169,7 @@ const SalidaFormModal = ({
             "",
           variedad:
             d.rezaga?.proceso?.etapa?.variedad?.nombre ||
+            d.rezaga?.proceso?.recepcion?.variedad?.nombre ||
             d.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
             "-",
           tipo: d.rezaga?.tipoRezaga || "-",
@@ -216,6 +217,7 @@ const SalidaFormModal = ({
           "",
         variedad:
           r.proceso?.etapa?.variedad?.nombre ||
+          r.proceso?.recepcion?.variedad?.nombre ||
           r.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
           "-",
         tipo: r.tipoRezaga,
@@ -258,7 +260,8 @@ const SalidaFormModal = ({
           lote: p.lote,
           variedad: p.variedad || "-",
           tipo: p.tipo,
-          loteProductoTerminado: p.loteProductoTerminado || "",
+          loteProductoTerminado:
+            p.loteProductoTerminado || p.lote_producto_terminado || "",
           totalDisponibleKg: 0,
           items: [],
         });
@@ -289,7 +292,8 @@ const SalidaFormModal = ({
           lote: d.lote || "Sin lote",
           variedad: d.variedad || "-",
           tipo: d.tipo || d.tipoRezaga || "-",
-          loteProductoTerminado: d.loteProductoTerminado || "",
+          loteProductoTerminado:
+            d.loteProductoTerminado || d.lote_producto_terminado || "",
           totalKg: 0,
           totalDisponibleKg: 0,
           items: [],
@@ -344,7 +348,8 @@ const SalidaFormModal = ({
           productorId: item.productorId,
           lote: item.lote,
           loteId: item.loteId,
-          loteProductoTerminado: item.loteProductoTerminado || "",
+          loteProductoTerminado:
+            item.loteProductoTerminado || item.lote_producto_terminado || "",
           variedad: item.variedad || "-",
           tipo: item.tipo,
           tipoRezaga: item.tipo,

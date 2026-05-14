@@ -71,8 +71,11 @@ export const useTiposCarga = (cultivoId = null) => {
   );
 
   useEffect(() => {
-    fetchTiposCarga();
-  }, [fetchTiposCarga]);
+    // Solo ejecutar si tenemos un cultivoId válido
+    if (cultivoId) {
+      fetchTiposCarga();
+    }
+  }, [fetchTiposCarga, cultivoId]);
 
   return {
     tiposCarga,

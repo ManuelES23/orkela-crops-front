@@ -121,6 +121,7 @@ function AjusteFormModal({
 
   const variedadLabel = (r) =>
     r?.proceso?.etapa?.variedad?.nombre ||
+    r?.proceso?.recepcion?.variedad?.nombre ||
     r?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "-";
 
@@ -584,6 +585,8 @@ export function AjustePesoRezagaView() {
                                 MOTIVO_CONFIG[a.motivo] || MOTIVO_CONFIG.otro;
                               const variedadNombre =
                                 a.rezaga?.proceso?.etapa?.variedad?.nombre ||
+                                a.rezaga?.proceso?.recepcion?.variedad
+                                  ?.nombre ||
                                 a.rezaga?.proceso?.recepcion?.salidaCampo
                                   ?.variedad?.nombre ||
                                 "-";

@@ -33,6 +33,7 @@ import {
 
 const getVariedad = (item) =>
   item?.etapa?.variedad?.nombre ||
+  item?.recepcion?.variedad?.nombre ||
   item?.recepcion?.salidaCampo?.variedad?.nombre ||
   item?.salidaCampo?.variedad?.nombre ||
   "";
