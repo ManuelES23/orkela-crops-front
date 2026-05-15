@@ -325,10 +325,19 @@ export const TableroProductoresView = () => {
           Neto: toNum(totales?.monto_neto),
         });
 
-        const sheetName = sanitizeSheetName(nombreCompleto, `Productor_${productorId || "N"}`);
-        const detalleProductorSheet = XLSX.utils.json_to_sheet(detalleProductorRows);
-        detalleProductorSheet["!cols"] = buildSheetColumns(detalleProductorRows);
-        XLSX.utils.book_append_sheet(workbook, detalleProductorSheet, sheetName);
+        const sheetName = sanitizeSheetName(
+          nombreCompleto,
+          `Productor_${productorId || "N"}`,
+        );
+        const detalleProductorSheet =
+          XLSX.utils.json_to_sheet(detalleProductorRows);
+        detalleProductorSheet["!cols"] =
+          buildSheetColumns(detalleProductorRows);
+        XLSX.utils.book_append_sheet(
+          workbook,
+          detalleProductorSheet,
+          sheetName,
+        );
 
         rows.forEach((row) => {
           entradasTodosRows.push({
@@ -353,7 +362,11 @@ export const TableroProductoresView = () => {
 
       const entradasTodosSheet = XLSX.utils.json_to_sheet(entradasTodosRows);
       entradasTodosSheet["!cols"] = buildSheetColumns(entradasTodosRows);
-      XLSX.utils.book_append_sheet(workbook, entradasTodosSheet, "Entradas_Todos");
+      XLSX.utils.book_append_sheet(
+        workbook,
+        entradasTodosSheet,
+        "Entradas_Todos",
+      );
 
       const temporadaNombre =
         temporadas.find((t) => String(t.id) === String(temporadaId))?.nombre ||
@@ -367,7 +380,10 @@ export const TableroProductoresView = () => {
 
       const rangoInicio = normalizeFileDate(fechaInicio);
       const rangoFin = normalizeFileDate(fechaFin);
-      const rango = rangoInicio || rangoFin ? `_${rangoInicio || "inicio"}_${rangoFin || "fin"}` : "";
+      const rango =
+        rangoInicio || rangoFin
+          ? `_${rangoInicio || "inicio"}_${rangoFin || "fin"}`
+          : "";
 
       XLSX.writeFile(
         workbook,
