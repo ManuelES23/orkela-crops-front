@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { pdf } from "@react-pdf/renderer";
+import * as XLSX from "xlsx";
 import {
   BarChart3,
   ChevronDown,
@@ -73,6 +74,34 @@ const calcSubtotalNeto = (row) => {
   if (backend > 0) return backend;
   const subtotal = toNum(row?.subtotal);
   return subtotal - calcDescuentoRezaga(row);
+};
+
+const buildSheetColumns = (rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+
+  const keys = Object.keys(rows[0]);
+  return keys.map((key) => {
+    const maxCellLength = rows.reduce((max, row) => {
+      const value = row?.[key];
+      const length = String(value == null ? "" : value).length;
+      return Math.max(max, length);
+    }, key.length);
+
+    return { wch: Math.min(Math.max(maxCellLength + 2, 10), 48) };
+  });
+};
+
+const normalizeFileDate = (value) => {
+  if (!value) return "";
+  return String(value).replace(/[^0-9-]/g, "");
+};
+
+const sanitizeSheetName = (value, fallback = "Hoja") => {
+  const cleaned = String(value || "")
+    .replace(/[\\/?*\[\]:]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (cleaned || fallback).slice(0, 31);
 };
 
 const MODALIDAD_LABELS = {
@@ -160,6 +189,7 @@ export const TableroProductoresView = () => {
   const [previewPdfUrl, setPreviewPdfUrl] = useState("");
   const [previewPdfFileName, setPreviewPdfFileName] = useState("");
   const [mostrarPreviewPdf, setMostrarPreviewPdf] = useState(false);
+  const [exportandoExcel, setExportandoExcel] = useState(false);
 
   useEffect(() => {
     cargarTemporadas();
@@ -205,6 +235,161 @@ export const TableroProductoresView = () => {
     });
     if (result) setMostrarDetalle(productorId);
   };
+
+  const handleExportarExcelTodos = useCallback(async () => {
+    if (!temporadaId) {
+      alert.error("Selecciona una temporada para exportar");
+      return;
+    }
+
+    const productoresActuales = Array.isArray(datos?.productores)
+      ? datos.productores
+      : [];
+
+    if (productoresActuales.length === 0) {
+      alert.warning("No hay productores para exportar");
+      return;
+    }
+
+    try {
+      setExportandoExcel(true);
+
+      const productorIds = productoresActuales
+        .map((item) => item?.productor?.id)
+        .filter(Boolean);
+
+      const faltantes = productorIds.filter((id) => !detalleExpandido[id]);
+
+      const detallesFaltantes =
+        faltantes.length > 0
+          ? await prefetchDetallesProductores(faltantes, {
+              temporada_id: temporadaId,
+              fecha_inicio: fechaInicio || undefined,
+              fecha_fin: fechaFin || undefined,
+            })
+          : {};
+
+      if (Object.keys(detallesFaltantes).length > 0) {
+        setDetalleExpandido((prev) => ({ ...prev, ...detallesFaltantes }));
+      }
+
+      const detallesMap = { ...detalleExpandido, ...detallesFaltantes };
+
+      const workbook = XLSX.utils.book_new();
+      const entradasTodosRows = [];
+
+      productoresActuales.forEach((item) => {
+        const productorId = item?.productor?.id;
+        const detalle = productorId ? detallesMap[productorId] : null;
+        const productor = detalle?.productor || item?.productor || {};
+        const totales = detalle?.totales || item?.totales || {};
+        const rows = Array.isArray(detalle?.estado_cuenta_rows)
+          ? detalle.estado_cuenta_rows
+          : [];
+
+        const nombreCompleto =
+          `${productor?.nombre || ""} ${productor?.apellido || ""}`.trim() ||
+          "Sin nombre";
+
+        const detalleProductorRows = rows.map((row) => ({
+          Convenio: row?.convenio_folio || "Sin convenio",
+          Folio: row?.folio || "",
+          Fecha: row?.fecha || "",
+          "Tipo Carga": row?.tipo_carga || "",
+          Lote: row?.lote || "",
+          Cantidad: toNum(row?.cantidad),
+          "Bascula (kg)": toNum(row?.peso_bascula_kg ?? row?.recibido_kg),
+          "Rezaga (kg)": toNum(row?.rezaga_lavado_kg),
+          "% Rezaga": toNum(row?.porcentaje_rezaga),
+          "% Aceptada": toNum(row?.convenio_porcentaje_rezaga),
+          Precio: toNum(row?.precio_unitario),
+          Subtotal: toNum(row?.subtotal),
+          "Desc. Exced.": toNum(calcDescuentoRezaga(row)),
+          Neto: toNum(calcSubtotalNeto(row)),
+        }));
+
+        detalleProductorRows.push({
+          Convenio: "Totales",
+          Folio: "",
+          Fecha: "",
+          "Tipo Carga": "",
+          Lote: "",
+          Cantidad: toNum(totales?.total_cantidad),
+          "Bascula (kg)": toNum(totales?.total_kilos),
+          "Rezaga (kg)": toNum(totales?.total_rezaga_kg),
+          "% Rezaga": "",
+          "% Aceptada": "",
+          Precio: "",
+          Subtotal: toNum(totales?.monto_bruto),
+          "Desc. Exced.": toNum(totales?.descuento_rezaga),
+          Neto: toNum(totales?.monto_neto),
+        });
+
+        const sheetName = sanitizeSheetName(nombreCompleto, `Productor_${productorId || "N"}`);
+        const detalleProductorSheet = XLSX.utils.json_to_sheet(detalleProductorRows);
+        detalleProductorSheet["!cols"] = buildSheetColumns(detalleProductorRows);
+        XLSX.utils.book_append_sheet(workbook, detalleProductorSheet, sheetName);
+
+        rows.forEach((row) => {
+          entradasTodosRows.push({
+            Productor: nombreCompleto,
+            Convenio: row?.convenio_folio || "Sin convenio",
+            Folio: row?.folio || "",
+            Fecha: row?.fecha || "",
+            "Tipo Carga": row?.tipo_carga || "",
+            Lote: row?.lote || "",
+            Cantidad: toNum(row?.cantidad),
+            "Bascula (kg)": toNum(row?.peso_bascula_kg ?? row?.recibido_kg),
+            "Rezaga (kg)": toNum(row?.rezaga_lavado_kg),
+            "% Rezaga": toNum(row?.porcentaje_rezaga),
+            "% Aceptada": toNum(row?.convenio_porcentaje_rezaga),
+            Precio: toNum(row?.precio_unitario),
+            Subtotal: toNum(row?.subtotal),
+            "Desc. Exced.": toNum(calcDescuentoRezaga(row)),
+            Neto: toNum(calcSubtotalNeto(row)),
+          });
+        });
+      });
+
+      const entradasTodosSheet = XLSX.utils.json_to_sheet(entradasTodosRows);
+      entradasTodosSheet["!cols"] = buildSheetColumns(entradasTodosRows);
+      XLSX.utils.book_append_sheet(workbook, entradasTodosSheet, "Entradas_Todos");
+
+      const temporadaNombre =
+        temporadas.find((t) => String(t.id) === String(temporadaId))?.nombre ||
+        `temporada_${temporadaId}`;
+
+      const safeTemporada = temporadaNombre
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, "_")
+        .replace(/[^a-z0-9_-]/g, "");
+
+      const rangoInicio = normalizeFileDate(fechaInicio);
+      const rangoFin = normalizeFileDate(fechaFin);
+      const rango = rangoInicio || rangoFin ? `_${rangoInicio || "inicio"}_${rangoFin || "fin"}` : "";
+
+      XLSX.writeFile(
+        workbook,
+        `estado_cuenta_productores_${safeTemporada || "temporada"}${rango}.xlsx`,
+      );
+
+      alert.success("Estado de cuenta global exportado a Excel");
+    } catch {
+      alert.error("No fue posible exportar el estado de cuenta en Excel");
+    } finally {
+      setExportandoExcel(false);
+    }
+  }, [
+    temporadaId,
+    datos,
+    detalleExpandido,
+    prefetchDetallesProductores,
+    fechaInicio,
+    fechaFin,
+    temporadas,
+    alert,
+  ]);
 
   const handleExportarEstadoCuentaPdf = useCallback(async () => {
     if (!detalleProductor) return;
@@ -410,7 +595,7 @@ export const TableroProductoresView = () => {
         </div>
 
         {/* Filtros */}
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3'>
           <div>
             <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
               Temporada *
@@ -462,6 +647,21 @@ export const TableroProductoresView = () => {
                 <Search className='h-4 w-4' />
               )}
               Consultar
+            </button>
+          </div>
+          <div className='flex items-end'>
+            <button
+              onClick={handleExportarExcelTodos}
+              disabled={!temporadaId || exportandoExcel || cargando}
+              className='w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50'
+              title='Exportar estado de cuenta de todos los productores'
+            >
+              {exportandoExcel ? (
+                <Loader2 className='h-4 w-4 animate-spin' />
+              ) : (
+                <Download className='h-4 w-4' />
+              )}
+              Exportar Excel
             </button>
           </div>
         </div>
