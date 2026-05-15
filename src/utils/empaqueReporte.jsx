@@ -317,18 +317,55 @@ export const generateCierreEmpaqueReport = async ({
     lavadoPendientesApi,
     lavadoPipelineApi,
   ] = await Promise.all([
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/recepciones"), []),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/proceso"), []),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/produccion"), []),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/embarques"), []),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/recepciones"),
+      [],
+    ),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/proceso"),
+      [],
+    ),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/produccion"),
+      [],
+    ),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/embarques"),
+      [],
+    ),
     safe(() => listGet("/splendidfarms/operacion-agricola/empaque/rezaga"), []),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"), []),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/calidad"), []),
-    safe(() => listGetHist("/splendidfarms/operacion-agricola/empaque/recepciones"), []),
-    safe(() => listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/proceso"), []),
-    safe(() => listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/produccion"), []),
-    safe(() => listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"), []),
-    safe(() => listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"), []),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
+      [],
+    ),
+    safe(
+      () => listGet("/splendidfarms/operacion-agricola/empaque/calidad"),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHist("/splendidfarms/operacion-agricola/empaque/recepciones"),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/proceso"),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/produccion"),
+      [],
+    ),
+    safe(
+      () => listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
+      [],
+    ),
     empaque?.id
       ? safe(
           () =>
@@ -774,20 +811,22 @@ export const generateCierreEmpaqueReport = async ({
 
   const pipelineBackend = lavadoPipelineApi?.data;
   const usaPipelineBackend = !!(
-    pipelineBackend &&
-    typeof pipelineBackend === "object"
+    pipelineBackend && typeof pipelineBackend === "object"
   );
 
   if (pipelineBackend && typeof pipelineBackend === "object") {
     pipelineFiltrado = {
-      lavado: Array.isArray(pipelineBackend?.lavado) ? pipelineBackend.lavado : [],
+      lavado: Array.isArray(pipelineBackend?.lavado)
+        ? pipelineBackend.lavado
+        : [],
       enfriando: Array.isArray(pipelineBackend?.enfriando)
         ? pipelineBackend.enfriando
         : [],
       listo_produccion: Array.isArray(
         pipelineBackend?.listoProduccion ?? pipelineBackend?.listo_produccion,
       )
-        ? pipelineBackend?.listoProduccion ?? pipelineBackend?.listo_produccion
+        ? (pipelineBackend?.listoProduccion ??
+          pipelineBackend?.listo_produccion)
         : [],
       hidrotermico: Array.isArray(pipelineBackend?.hidrotermico)
         ? pipelineBackend.hidrotermico
@@ -952,18 +991,16 @@ export const generateCierreEmpaqueReport = async ({
   // Etapa unificada solicitada en reporte de cierre:
   // reposo (enfriando) + listo para producción.
   const pipelineReposoListo = {
-    kg:
-      (pipelineKg.enfriando ?? 0) +
-      (pipelineKg.listo_produccion ?? 0),
+    kg: (pipelineKg.enfriando ?? 0) + (pipelineKg.listo_produccion ?? 0),
     folios:
-      (pipelineCounts.enfriando ?? 0) +
-      (pipelineCounts.listo_produccion ?? 0),
+      (pipelineCounts.enfriando ?? 0) + (pipelineCounts.listo_produccion ?? 0),
     cajas:
       (pipelineStageInfo.enfriando?.cajas ?? 0) +
       (pipelineStageInfo.listo_produccion?.cajas ?? 0),
     tipoCargaLabel: (() => {
       const a = pipelineStageInfo.enfriando?.tipoCargaLabel || "Sin tipo";
-      const b = pipelineStageInfo.listo_produccion?.tipoCargaLabel || "Sin tipo";
+      const b =
+        pipelineStageInfo.listo_produccion?.tipoCargaLabel || "Sin tipo";
       if (a === "Sin tipo") return b;
       if (b === "Sin tipo") return a;
       if (a === b) return a;
@@ -973,8 +1010,7 @@ export const generateCierreEmpaqueReport = async ({
 
   // Total pipeline visible: etapas mostradas (excluye lavando e hidrotermico en proceso)
   const totalLavadoKg =
-    (pipelineKg.lavado ?? 0) +
-    (pipelineReposoListo.kg ?? 0);
+    (pipelineKg.lavado ?? 0) + (pipelineReposoListo.kg ?? 0);
 
   // Total lavado histórico: kg basados en fechaLavado dentro del rango (se computa después de lavadoHistoricoDetalle).
 
