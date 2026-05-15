@@ -314,6 +314,7 @@ export const generateCierreEmpaqueReport = async ({
     produccionesHistData,
     rezagasHistData,
     ventasRezagaHistData,
+    pisoDirectoData,
     lavadoPendientesApi,
     lavadoPipelineApi,
   ] = await Promise.all([
@@ -366,6 +367,16 @@ export const generateCierreEmpaqueReport = async ({
         listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
       [],
     ),
+    // Endpoint /proceso/piso solo para flujo sin lavado (sin hidrotérmico)
+    !tieneHidrotermico
+      ? safe(
+          () =>
+            listGetHistAsOf(
+              "/splendidfarms/operacion-agricola/empaque/proceso/piso",
+            ),
+          [],
+        )
+      : Promise.resolve([]),
     empaque?.id
       ? safe(
           () =>
@@ -837,28 +848,32 @@ export const generateCierreEmpaqueReport = async ({
     };
   }
 
+  // Con lavado: conservar lógica histórica (listo_produccion + remanente de procesado).
+  // Sin lavado: usar /proceso/piso como fuente principal.
+  const pisoDesdeLavado = procesosSnapshot
+    .filter((p) => {
+      const st = String(p?.status || "").toLowerCase();
+      return (
+        st === "listo_produccion" ||
+        (st === "procesado" &&
+          toInt(p?.cantidadDisponible ?? p?.cantidad_disponible) > 0)
+      );
+    })
+    .map((p) => ({
+      ...p,
+      source:
+        String(p?.status || "").toLowerCase() === "procesado"
+          ? "lavado_remainder"
+          : "lavado",
+      cantidadDisponible: toInt(p?.cantidadDisponible ?? p?.cantidad_disponible),
+      pesoDisponibleKg: toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg),
+    }));
+
   const pisoData = tieneHidrotermico
-    ? procesosSnapshot
-        .filter((p) => {
-          const st = String(p?.status || "").toLowerCase();
-          return (
-            st === "listo_produccion" ||
-            (st === "procesado" &&
-              toInt(p?.cantidadDisponible ?? p?.cantidad_disponible) > 0)
-          );
-        })
-        .map((p) => ({
-          ...p,
-          source:
-            String(p?.status || "").toLowerCase() === "procesado"
-              ? "lavado_remainder"
-              : "lavado",
-          cantidadDisponible: toInt(
-            p?.cantidadDisponible ?? p?.cantidad_disponible,
-          ),
-          pesoDisponibleKg: toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg),
-        }))
-    : lavadoPendientes;
+    ? pisoDesdeLavado
+    : Array.isArray(pisoDirectoData) && pisoDirectoData.length > 0
+      ? pisoDirectoData
+      : lavadoPendientes;
 
   const pisoListoProduccion = (pisoData || []).filter(
     (item) => item?.source === "lavado" || item?.source === "lavado_remainder",
