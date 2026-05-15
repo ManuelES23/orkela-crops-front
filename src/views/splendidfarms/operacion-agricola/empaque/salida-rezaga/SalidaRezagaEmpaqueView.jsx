@@ -452,7 +452,7 @@ const SalidaFormModal = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col max-h-[92vh]'
+        className='bg-white dark:bg-gray-800 rounded-none shadow-2xl w-screen h-screen max-w-none max-h-none overflow-hidden flex flex-col'
       >
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-rose-50 to-rose-100 dark:from-gray-800 dark:to-gray-700'>
           <div>
@@ -627,8 +627,8 @@ const SalidaFormModal = ({
             )}
           </div>
 
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-            <Card className='p-4 border border-gray-200 dark:border-gray-700'>
+          <div className='grid grid-cols-1 lg:grid-cols-12 gap-4'>
+            <Card className='p-4 border border-gray-200 dark:border-gray-700 lg:col-span-5'>
               <div className='flex items-center justify-between mb-3'>
                 <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
                   Rezaga pendiente consolidada
@@ -647,18 +647,18 @@ const SalidaFormModal = ({
                   className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-rose-500 text-sm'
                 />
               </div>
-              <div className='max-h-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700'>
-                <table className='w-full text-xs'>
+              <div className='max-h-64 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700'>
+                <table className='w-full min-w-[860px] text-xs'>
                   <thead className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
-                      <th className='px-2 py-2 text-left'>Productor</th>
-                      <th className='px-2 py-2 text-left'>Lote</th>
-                      <th className='px-2 py-2 text-left'>Lote Empaque</th>
-                      <th className='px-2 py-2 text-left'>Variedad</th>
-                      <th className='px-2 py-2 text-left'>Tipo rezaga</th>
-                      <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
-                      <th className='px-2 py-2 text-right'>Disponible (kg)</th>
-                      <th className='px-2 py-2 text-center'>Cargar</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>Productor</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>Lote</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>Lote Empaque</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>Variedad</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>Tipo rezaga</th>
+                      <th className='px-2 py-2 text-right whitespace-nowrap'>Cajas (18 kg)</th>
+                      <th className='px-2 py-2 text-right whitespace-nowrap'>Disponible (kg)</th>
+                      <th className='px-2 py-2 text-center whitespace-nowrap'>Cargar</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -702,7 +702,7 @@ const SalidaFormModal = ({
               </div>
             </Card>
 
-            <Card className='p-4 border border-gray-200 dark:border-gray-700'>
+            <Card className='p-4 border border-gray-200 dark:border-gray-700 lg:col-span-7'>
               <div className='flex items-center justify-between mb-3'>
                 <h3 className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
                   Rezaga cargada consolidada
@@ -721,18 +721,18 @@ const SalidaFormModal = ({
                   No has cargado rezaga aún.
                 </div>
               ) : (
-                <div className='max-h-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700'>
-                  <table className='w-full text-xs'>
+                <div className='max-h-64 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700'>
+                    <table className='w-full min-w-[840px] text-xs table-fixed'>
                     <thead className='bg-gray-50 dark:bg-gray-700/50'>
                       <tr>
-                        <th className='px-2 py-2 text-left'>Productor</th>
-                        <th className='px-2 py-2 text-left'>Lote</th>
-                        <th className='px-2 py-2 text-left'>Lote Empaque</th>
-                        <th className='px-2 py-2 text-left'>Variedad</th>
-                        <th className='px-2 py-2 text-left'>Tipo rezaga</th>
-                        <th className='px-2 py-2 text-right'>Cajas (18 kg)</th>
-                        <th className='px-2 py-2 text-right'>Kg a cargar</th>
-                        <th className='px-2 py-2 text-center'>Quitar</th>
+                          <th className='px-2 py-2 text-left whitespace-nowrap w-[20%]'>Productor</th>
+                          <th className='px-2 py-2 text-left whitespace-nowrap w-[16%]'>Lote</th>
+                          <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>Lote Empaque</th>
+                          <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>Variedad</th>
+                          <th className='px-2 py-2 text-left whitespace-nowrap w-[9%]'>Tipo rezaga</th>
+                          <th className='px-2 py-2 text-right whitespace-nowrap w-[8%]'>Cajas (18 kg)</th>
+                          <th className='px-2 py-2 text-right whitespace-nowrap w-[20%]'>Kg a cargar</th>
+                          <th className='px-2 py-2 text-center whitespace-nowrap w-[7%]'>Quitar</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -741,17 +741,17 @@ const SalidaFormModal = ({
                           key={g.key}
                           className='border-t border-gray-100 dark:border-gray-700'
                         >
-                          <td className='px-2 py-2'>{g.productor}</td>
-                          <td className='px-2 py-2'>{g.lote}</td>
-                          <td className='px-2 py-2'>
+                          <td className='px-2 py-2 truncate' title={g.productor}>{g.productor}</td>
+                          <td className='px-2 py-2 truncate' title={g.lote}>{g.lote}</td>
+                          <td className='px-2 py-2 truncate' title={g.loteProductoTerminado || "—"}>
                             {g.loteProductoTerminado || "—"}
                           </td>
-                          <td className='px-2 py-2'>{g.variedad}</td>
-                          <td className='px-2 py-2'>{g.tipo}</td>
+                          <td className='px-2 py-2 truncate' title={g.variedad}>{g.variedad}</td>
+                          <td className='px-2 py-2 truncate' title={g.tipo}>{g.tipo}</td>
                           <td className='px-2 py-2 text-right'>
                             {(g.totalCajas || 0).toLocaleString("es-MX")}
                           </td>
-                          <td className='px-2 py-2'>
+                          <td className='px-2 py-2 min-w-[120px]'>
                             <input
                               type='number'
                               min='0.01'
@@ -767,7 +767,7 @@ const SalidaFormModal = ({
                               onBlur={() => normalizeGroupKg(g)}
                               placeholder='Kg a cargar del grupo'
                               disabled={isEditing}
-                              className='w-full text-right px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md focus:ring-2 focus:ring-rose-500 disabled:opacity-60'
+                              className='w-full min-w-[104px] text-right px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md focus:ring-2 focus:ring-rose-500 disabled:opacity-60'
                             />
                           </td>
                           <td className='px-2 py-2 text-center'>

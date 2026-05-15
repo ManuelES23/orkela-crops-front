@@ -135,7 +135,7 @@ function AjusteFormModal({
   const submit = async (e) => {
     e.preventDefault();
     if (!form.rezagaEmpaqueId) return;
-    if (kgDespues <= 0 || kgDespues >= kgActual) return;
+    if (kgDespues < 0 || kgDespues >= kgActual) return;
     setSaving(true);
     try {
       await onSave(form);
@@ -252,8 +252,8 @@ function AjusteFormModal({
               <input
                 type='number'
                 step='0.01'
-                min='0.01'
-                max={kgActual > 0 ? kgActual - 0.01 : undefined}
+                min='0'
+                max={kgActual > 0 ? kgActual : undefined}
                 value={form.kgDespues}
                 onChange={(e) => setField("kgDespues", e.target.value)}
                 required
@@ -623,7 +623,7 @@ export function AjustePesoRezagaView() {
                                       {mc.label}
                                     </span>
                                   </td>
-                                  <td className='px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400 max-w-[160px] truncate'>
+                                  <td className='px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400 max-w-40 truncate'>
                                     {a.observaciones || "-"}
                                   </td>
                                   <td className='px-3 py-2.5'>
