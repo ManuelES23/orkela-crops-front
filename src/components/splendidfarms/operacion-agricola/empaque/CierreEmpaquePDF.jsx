@@ -462,6 +462,7 @@ export const CierreEmpaquePDF = ({
     pipelineKg,
     pipelineCounts,
     pipelineStageInfo,
+    pipelineReposoListo,
     totalLavadoKg,
     totalLavadoHistoricoKg,
     pendientesLavado,
@@ -1006,12 +1007,12 @@ export const CierreEmpaquePDF = ({
                         letterSpacing: 0.4,
                       }}
                     >
-                      En reposo
+                      Reposo / Listo
                     </Text>
                     <Text
                       style={{ fontSize: 5.5, color: "#CCFBF1", marginTop: 1 }}
                     >
-                      Post hidrotérmico
+                      Post hidrotérmico y listo a proceso
                     </Text>
                   </View>
                   <View
@@ -1032,7 +1033,7 @@ export const CierreEmpaquePDF = ({
                         color: "#0F766E",
                       }}
                     >
-                      {fmtKg(pipelineKg?.enfriando ?? 0)}
+                      {fmtKg(pipelineReposoListo?.kg ?? 0)}
                     </Text>
                     <Text
                       style={{
@@ -1041,7 +1042,7 @@ export const CierreEmpaquePDF = ({
                         marginTop: 3,
                       }}
                     >
-                      {fmtNum(pipelineCounts?.enfriando ?? 0)} folios
+                      {fmtNum(pipelineReposoListo?.folios ?? 0)} folios
                     </Text>
                     <Text
                       style={{
@@ -1051,7 +1052,7 @@ export const CierreEmpaquePDF = ({
                         marginTop: 3,
                       }}
                     >
-                      {`${fmtNum(pipelineStageInfo?.enfriando?.cajas ?? 0)} cajas`}
+                      {`${fmtNum(pipelineReposoListo?.cajas ?? 0)} cajas`}
                     </Text>
                     <Text
                       style={{
@@ -1060,127 +1061,7 @@ export const CierreEmpaquePDF = ({
                         marginTop: 1,
                       }}
                     >
-                      {pipelineStageInfo?.enfriando?.tipoCargaLabel ||
-                        "Sin tipo"}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Flecha 3→4 */}
-                <View
-                  style={{
-                    justifyContent: "center",
-                    alignItems: "center",
-                    width: 18,
-                  }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <View
-                      style={{
-                        width: 8,
-                        height: 1.5,
-                        backgroundColor: "#CBD5E1",
-                      }}
-                    />
-                    <View
-                      style={{
-                        width: 0,
-                        height: 0,
-                        borderTopWidth: 5,
-                        borderTopColor: "transparent",
-                        borderBottomWidth: 5,
-                        borderBottomColor: "transparent",
-                        borderLeftWidth: 7,
-                        borderLeftColor: "#CBD5E1",
-                      }}
-                    />
-                  </View>
-                </View>
-
-                {/* Etapa 4 — Listo producción */}
-                <View
-                  style={{
-                    flex: 1,
-                    borderRadius: 6,
-                    borderWidth: 1.5,
-                    borderColor: "#6EE7B7",
-                  }}
-                >
-                  <View
-                    style={{
-                      backgroundColor: "#059669",
-                      borderTopLeftRadius: 5,
-                      borderTopRightRadius: 5,
-                      paddingVertical: 5,
-                      paddingHorizontal: 6,
-                      alignItems: "center",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 6,
-                        fontWeight: "bold",
-                        color: "#fff",
-                        textTransform: "uppercase",
-                        letterSpacing: 0.4,
-                      }}
-                    >
-                      Listo producción
-                    </Text>
-                    <Text
-                      style={{ fontSize: 5.5, color: "#D1FAE5", marginTop: 1 }}
-                    >
-                      Listo para empacar
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      backgroundColor: "#ECFDF5",
-                      borderBottomLeftRadius: 5,
-                      borderBottomRightRadius: 5,
-                      paddingVertical: 8,
-                      paddingHorizontal: 6,
-                      alignItems: "center",
-                      flexGrow: 1,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: "bold",
-                        color: "#065F46",
-                      }}
-                    >
-                      {fmtKg(pipelineKg?.listo_produccion ?? 0)}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 7,
-                        color: "#059669",
-                        marginTop: 3,
-                      }}
-                    >
-                      {fmtNum(pipelineCounts?.listo_produccion ?? 0)} folios
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 9,
-                        fontWeight: "bold",
-                        color: "#059669",
-                        marginTop: 3,
-                      }}
-                    >
-                      {`${fmtNum(pipelineStageInfo?.listo_produccion?.cajas ?? 0)} cajas`}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 5.5,
-                        color: "#047857",
-                        marginTop: 1,
-                      }}
-                    >
-                      {pipelineStageInfo?.listo_produccion?.tipoCargaLabel ||
-                        "Sin tipo"}
+                      {pipelineReposoListo?.tipoCargaLabel || "Sin tipo"}
                     </Text>
                   </View>
                 </View>
