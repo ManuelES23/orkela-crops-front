@@ -651,14 +651,30 @@ const SalidaFormModal = ({
                 <table className='w-full min-w-[860px] text-xs'>
                   <thead className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
-                      <th className='px-2 py-2 text-left whitespace-nowrap'>Productor</th>
-                      <th className='px-2 py-2 text-left whitespace-nowrap'>Lote</th>
-                      <th className='px-2 py-2 text-left whitespace-nowrap'>Lote Empaque</th>
-                      <th className='px-2 py-2 text-left whitespace-nowrap'>Variedad</th>
-                      <th className='px-2 py-2 text-left whitespace-nowrap'>Tipo rezaga</th>
-                      <th className='px-2 py-2 text-right whitespace-nowrap'>Cajas (18 kg)</th>
-                      <th className='px-2 py-2 text-right whitespace-nowrap'>Disponible (kg)</th>
-                      <th className='px-2 py-2 text-center whitespace-nowrap'>Cargar</th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>
+                        Productor
+                      </th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>
+                        Lote
+                      </th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>
+                        Lote Empaque
+                      </th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>
+                        Variedad
+                      </th>
+                      <th className='px-2 py-2 text-left whitespace-nowrap'>
+                        Tipo rezaga
+                      </th>
+                      <th className='px-2 py-2 text-right whitespace-nowrap'>
+                        Cajas (18 kg)
+                      </th>
+                      <th className='px-2 py-2 text-right whitespace-nowrap'>
+                        Disponible (kg)
+                      </th>
+                      <th className='px-2 py-2 text-center whitespace-nowrap'>
+                        Cargar
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -722,17 +738,33 @@ const SalidaFormModal = ({
                 </div>
               ) : (
                 <div className='max-h-64 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700'>
-                    <table className='w-full min-w-[840px] text-xs table-fixed'>
+                  <table className='w-full min-w-[840px] text-xs table-fixed'>
                     <thead className='bg-gray-50 dark:bg-gray-700/50'>
                       <tr>
-                          <th className='px-2 py-2 text-left whitespace-nowrap w-[20%]'>Productor</th>
-                          <th className='px-2 py-2 text-left whitespace-nowrap w-[16%]'>Lote</th>
-                          <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>Lote Empaque</th>
-                          <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>Variedad</th>
-                          <th className='px-2 py-2 text-left whitespace-nowrap w-[9%]'>Tipo rezaga</th>
-                          <th className='px-2 py-2 text-right whitespace-nowrap w-[8%]'>Cajas (18 kg)</th>
-                          <th className='px-2 py-2 text-right whitespace-nowrap w-[20%]'>Kg a cargar</th>
-                          <th className='px-2 py-2 text-center whitespace-nowrap w-[7%]'>Quitar</th>
+                        <th className='px-2 py-2 text-left whitespace-nowrap w-[20%]'>
+                          Productor
+                        </th>
+                        <th className='px-2 py-2 text-left whitespace-nowrap w-[16%]'>
+                          Lote
+                        </th>
+                        <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>
+                          Lote Empaque
+                        </th>
+                        <th className='px-2 py-2 text-left whitespace-nowrap w-[10%]'>
+                          Variedad
+                        </th>
+                        <th className='px-2 py-2 text-left whitespace-nowrap w-[9%]'>
+                          Tipo rezaga
+                        </th>
+                        <th className='px-2 py-2 text-right whitespace-nowrap w-[8%]'>
+                          Cajas (18 kg)
+                        </th>
+                        <th className='px-2 py-2 text-right whitespace-nowrap w-[20%]'>
+                          Kg a cargar
+                        </th>
+                        <th className='px-2 py-2 text-center whitespace-nowrap w-[7%]'>
+                          Quitar
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -741,13 +773,27 @@ const SalidaFormModal = ({
                           key={g.key}
                           className='border-t border-gray-100 dark:border-gray-700'
                         >
-                          <td className='px-2 py-2 truncate' title={g.productor}>{g.productor}</td>
-                          <td className='px-2 py-2 truncate' title={g.lote}>{g.lote}</td>
-                          <td className='px-2 py-2 truncate' title={g.loteProductoTerminado || "—"}>
+                          <td
+                            className='px-2 py-2 truncate'
+                            title={g.productor}
+                          >
+                            {g.productor}
+                          </td>
+                          <td className='px-2 py-2 truncate' title={g.lote}>
+                            {g.lote}
+                          </td>
+                          <td
+                            className='px-2 py-2 truncate'
+                            title={g.loteProductoTerminado || "—"}
+                          >
                             {g.loteProductoTerminado || "—"}
                           </td>
-                          <td className='px-2 py-2 truncate' title={g.variedad}>{g.variedad}</td>
-                          <td className='px-2 py-2 truncate' title={g.tipo}>{g.tipo}</td>
+                          <td className='px-2 py-2 truncate' title={g.variedad}>
+                            {g.variedad}
+                          </td>
+                          <td className='px-2 py-2 truncate' title={g.tipo}>
+                            {g.tipo}
+                          </td>
                           <td className='px-2 py-2 text-right'>
                             {(g.totalCajas || 0).toLocaleString("es-MX")}
                           </td>
