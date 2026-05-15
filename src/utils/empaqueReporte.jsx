@@ -865,7 +865,9 @@ export const generateCierreEmpaqueReport = async ({
         String(p?.status || "").toLowerCase() === "procesado"
           ? "lavado_remainder"
           : "lavado",
-      cantidadDisponible: toInt(p?.cantidadDisponible ?? p?.cantidad_disponible),
+      cantidadDisponible: toInt(
+        p?.cantidadDisponible ?? p?.cantidad_disponible,
+      ),
       pesoDisponibleKg: toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg),
     }));
 
