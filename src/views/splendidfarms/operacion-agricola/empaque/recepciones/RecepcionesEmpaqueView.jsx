@@ -1631,7 +1631,8 @@ export function RecepcionesEmpaqueView() {
       Folio: r.folioRecepcion || "",
       Fecha: fechaISO(r.fechaRecepcion) || "",
       Planta: r.entity?.nombre || empaqueActivo?.nombre || "",
-      Productor: `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
+      Productor:
+        `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
       Lote: r.lote?.nombre || r.lote?.numeroLote || "",
       "Lote Empaque": r.loteProductoTerminado || r.loteProductoTerminado || "",
       Variedad:

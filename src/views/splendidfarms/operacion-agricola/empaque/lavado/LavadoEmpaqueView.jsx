@@ -2068,7 +2068,8 @@ const LavadoEmpaqueView = () => {
           sectionRows.push({
             Etapa: section.label,
             Folio: item.folioProceso || item.folio || "",
-            Productor: `${item.productor?.nombre || ""} ${item.productor?.apellido || ""}`.trim(),
+            Productor:
+              `${item.productor?.nombre || ""} ${item.productor?.apellido || ""}`.trim(),
             Lote: item.lote?.nombre || item.lote?.numeroLote || "",
             Variedad:
               item.etapa?.variedad?.nombre ||
@@ -2077,7 +2078,9 @@ const LavadoEmpaqueView = () => {
               "",
             "Tipo Carga":
               item.tipoCarga?.nombre || item.recepcion?.tipoCarga?.nombre || "",
-            Cantidad: Number(item.cantidadDisponible ?? item.cantidadEntrada ?? 0),
+            Cantidad: Number(
+              item.cantidadDisponible ?? item.cantidadEntrada ?? 0,
+            ),
             "Peso Disponible (kg)": Number(item.pesoDisponibleKg || 0),
             "Rezaga Lavado (kg)": Number(item.rezagaLavadoKg || 0),
             Estado: item.status || "",

@@ -609,11 +609,13 @@ export function ProcesoEmpaqueView() {
       items.map((r) => ({
         Etapa: etapa,
         Folio: r.folio || r.folioProceso || "",
-        Productor: `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
+        Productor:
+          `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
         Lote: r.lote?.nombre || r.lote?.numeroLote || "",
         "Lote Empaque": getLoteEmpaque(r),
         Variedad: getVariedad(r) || "",
-        "Tipo Carga": r.tipoCarga?.nombre || r.recepcion?.tipoCarga?.nombre || "",
+        "Tipo Carga":
+          r.tipoCarga?.nombre || r.recepcion?.tipoCarga?.nombre || "",
         Cantidad: Number(r.cantidadDisponible ?? r.cantidadEntrada ?? 0),
         "Recibido (unidad)": Number(
           r.cantidadRecibida ?? r.recepcion?.cantidadRecibida ?? 0,

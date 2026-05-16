@@ -993,7 +993,11 @@ export function RezagaEmpaqueView() {
         Productor: productor,
         Lote: lote,
         Variedad: variedad,
-        Tipo: tipoRezagaConfig[rezaga.tipoRezaga || rezaga.tipo_rezaga]?.label || rezaga.tipoRezaga || rezaga.tipo_rezaga || "",
+        Tipo:
+          tipoRezagaConfig[rezaga.tipoRezaga || rezaga.tipo_rezaga]?.label ||
+          rezaga.tipoRezaga ||
+          rezaga.tipo_rezaga ||
+          "",
         Subtipo:
           subtipoRezagaConfig[rezaga.subtipoRezaga || rezaga.subtipo_rezaga]
             ?.label ||

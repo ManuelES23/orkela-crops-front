@@ -1423,7 +1423,8 @@ export function SalidasCampoView() {
       Folio: s.folioSalida || "",
       Fecha: fechaISO(s.fecha) || "",
       Hora: formatHora(s.horaSalida) || "",
-      Productor: `${s.productor?.nombre || ""} ${s.productor?.apellido || ""}`.trim(),
+      Productor:
+        `${s.productor?.nombre || ""} ${s.productor?.apellido || ""}`.trim(),
       Lote: s.lote?.nombre || s.lote?.numeroLote || "",
       Zona: s.lote?.zonaCultivo?.nombre || "",
       Etapa: s.etapa?.nombre || "",

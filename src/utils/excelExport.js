@@ -103,18 +103,30 @@ export const exportRowsToExcel = ({
   sheet["!cols"] = buildSheetColumns(exportRows);
 
   if (freezeHeader) {
-    sheet["!freeze"] = { xSplit: 0, ySplit: 1, topLeftCell: "A2", activePane: "bottomLeft", state: "frozen" };
+    sheet["!freeze"] = {
+      xSplit: 0,
+      ySplit: 1,
+      topLeftCell: "A2",
+      activePane: "bottomLeft",
+      state: "frozen",
+    };
   }
 
   if (autoFilter && keys.length > 0) {
     const lastCol = Math.max(0, keys.length - 1);
     const lastRow = Math.max(0, exportRows.length - 1);
     sheet["!autofilter"] = {
-      ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: lastCol, r: lastRow } }),
+      ref: XLSX.utils.encode_range({
+        s: { c: 0, r: 0 },
+        e: { c: lastCol, r: lastRow },
+      }),
     };
   }
 
   XLSX.utils.book_append_sheet(workbook, sheet, safeSheet);
-  XLSX.writeFile(workbook, safeFile.endsWith(".xlsx") ? safeFile : `${safeFile}.xlsx`);
+  XLSX.writeFile(
+    workbook,
+    safeFile.endsWith(".xlsx") ? safeFile : `${safeFile}.xlsx`,
+  );
   return true;
 };

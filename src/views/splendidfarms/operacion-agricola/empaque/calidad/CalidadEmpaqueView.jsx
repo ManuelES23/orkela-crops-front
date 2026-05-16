@@ -1351,7 +1351,8 @@ export const CalidadEmpaqueView = () => {
     const ok = exportRowsToExcel({
       rows,
       fileName: `calidad_empaque_${tab}_${today()}.xlsx`,
-      sheetName: tab === "recepcion" ? "CalidadRecepcion" : "CalidadEmpacadores",
+      sheetName:
+        tab === "recepcion" ? "CalidadRecepcion" : "CalidadEmpacadores",
       emptyMessage: "No hay evaluaciones para exportar",
       alert,
     });
