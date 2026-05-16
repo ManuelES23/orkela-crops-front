@@ -18,6 +18,7 @@ import {
   Trash2,
   Leaf,
   RotateCcw,
+  Download,
 } from "lucide-react";
 import { useProcesoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -30,6 +31,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const getVariedad = (item) =>
   item?.etapa?.variedad?.nombre ||
@@ -602,6 +604,41 @@ export function ProcesoEmpaqueView() {
     ? hasSubmodulePermission(submodule.id, "delete_procesado")
     : false;
 
+  const handleExportExcel = useCallback(() => {
+    const toRows = (items, etapa) =>
+      items.map((r) => ({
+        Etapa: etapa,
+        Folio: r.folio || r.folioProceso || "",
+        Productor: `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
+        Lote: r.lote?.nombre || r.lote?.numeroLote || "",
+        "Lote Empaque": getLoteEmpaque(r),
+        Variedad: getVariedad(r) || "",
+        "Tipo Carga": r.tipoCarga?.nombre || r.recepcion?.tipoCarga?.nombre || "",
+        Cantidad: Number(r.cantidadDisponible ?? r.cantidadEntrada ?? 0),
+        "Recibido (unidad)": Number(
+          r.cantidadRecibida ?? r.recepcion?.cantidadRecibida ?? 0,
+        ),
+        "Peso Disponible (kg)": Number(r.pesoDisponibleKg || 0),
+        Estado: r.status || "",
+      }));
+
+    const rows = [
+      ...toRows(pisoFiltered, "Piso"),
+      ...toRows(enProceso, "Procesando"),
+      ...toRows(procesados, "Consumido"),
+    ];
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `proceso_empaque_${new Date().toISOString().split("T")[0]}.xlsx`,
+      sheetName: "Proceso",
+      emptyMessage: "No hay folios en proceso para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Proceso exportado a Excel");
+  }, [alert, pisoFiltered, enProceso, procesados]);
+
   const handleEliminarConsumido = useCallback(
     async (proceso) => {
       const ok = await confirm({
@@ -696,6 +733,17 @@ export function ProcesoEmpaqueView() {
               {unitLabel})
             </p>
           </div>
+        </div>
+        <div className='flex items-center gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={
+              pisoFiltered.length + enProceso.length + procesados.length === 0
+            }
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-700 text-violet-700 dark:text-violet-300 rounded-xl hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Exportar Excel
+          </button>
         </div>
       </div>
 

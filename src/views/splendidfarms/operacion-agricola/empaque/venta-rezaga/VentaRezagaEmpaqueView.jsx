@@ -10,6 +10,7 @@ import {
   Calendar,
   ChevronDown,
   ChevronRight,
+  Download,
 } from "lucide-react";
 import { useVentaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useEntidadesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
@@ -23,6 +24,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const statusConfig = {
   pendiente: {
@@ -238,7 +240,7 @@ const VentaRezagaFormModal = ({
                 min='0'
                 value={formData.montoTotal}
                 readOnly
-                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed'
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg bg-gray-100 cursor-not-allowed'
               />
             </div>
             <div>
@@ -358,6 +360,29 @@ export function VentaRezagaEmpaqueView() {
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
+  const handleExportExcel = () => {
+    const rows = filtered.map((v) => ({
+      Folio: v.folioVenta || "",
+      Fecha: v.fechaVenta || "",
+      Comprador: v.comprador || "",
+      "Total Peso (kg)": Number(v.totalPesoKg || 0),
+      "Precio (kg)": Number(v.precioKg || 0),
+      Monto: Number(v.montoTotal || 0),
+      Estado: statusConfig[v.status]?.label || v.status || "",
+      Observaciones: v.observaciones || "",
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `venta_rezaga_${getTodayLocalISO()}.xlsx`,
+      sheetName: "VentaRezaga",
+      emptyMessage: "No hay ventas de rezaga para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Ventas de rezaga exportadas a Excel");
+  };
+
   const formatDiaGrupo = (key) => {
     if (key === "sin-fecha") return "Sin fecha";
     const [y, m, d] = key.split("-");
@@ -424,6 +449,13 @@ export function VentaRezagaEmpaqueView() {
           </div>
         </div>
         <div className='flex items-center gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={filtered.length === 0}
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Exportar Excel
+          </button>
           <button
             onClick={handleCreate}
             className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'

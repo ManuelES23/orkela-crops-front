@@ -38,6 +38,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const statusConfig = {
   pendiente: {
@@ -1625,6 +1626,40 @@ export function RecepcionesEmpaqueView() {
     setModalOpen(false);
   };
 
+  const handleExportExcel = () => {
+    const rows = filtered.map((r) => ({
+      Folio: r.folioRecepcion || "",
+      Fecha: fechaISO(r.fechaRecepcion) || "",
+      Planta: r.entity?.nombre || empaqueActivo?.nombre || "",
+      Productor: `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
+      Lote: r.lote?.nombre || r.lote?.numeroLote || "",
+      "Lote Empaque": r.loteProductoTerminado || r.loteProductoTerminado || "",
+      Variedad:
+        r.etapa?.variedad?.nombre ||
+        r.salidaCampo?.variedad?.nombre ||
+        r.variedad?.nombre ||
+        "",
+      "Tipo Carga": r.tipoCarga?.nombre || "",
+      Cantidad: Number(r.cantidadRecibida || 0),
+      "Peso Recibido (kg)": Number(r.pesoRecibidoKg || 0),
+      "Peso Bascula (kg)": Number(r.pesoBascula || 0),
+      Transportista: r.transportista || "",
+      Vehiculo: r.vehiculo || "",
+      Chofer: r.chofer || "",
+      Estado: statusConfig[r.status]?.label || r.status || "",
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `recepciones_empaque_${new Date().toISOString().split("T")[0]}.xlsx`,
+      sheetName: "Recepciones",
+      emptyMessage: "No hay recepciones para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Recepciones exportadas a Excel");
+  };
+
   /* ── Opciones únicas para filtros ── */
   const filterOptions = useMemo(() => {
     const prods = new Map();
@@ -1794,6 +1829,13 @@ export function RecepcionesEmpaqueView() {
           </div>
         </div>
         <div className='flex items-center gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={filtered.length === 0}
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Exportar Excel
+          </button>
           <button
             onClick={handleCreate}
             className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'

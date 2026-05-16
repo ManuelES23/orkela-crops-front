@@ -56,6 +56,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const statusConfig = {
   programado: {
@@ -2642,6 +2643,53 @@ const EmbarquesEmpaqueView = () => {
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
+  const handleExportExcel = useCallback(() => {
+    if (activeTab === "preembarques") {
+      const rows = preEmbarques.map((p) => ({
+        Folio: p.folioPreEmbarque || "",
+        Fecha: p.fecha || p.createdAt || "",
+        Cliente: p.cliente || "",
+        Destino: p.destino || "",
+        Manifiesto: p.manifiesto || "",
+        Estado: p.status || "",
+        Pallets: Number(p.detalles?.length || 0),
+      }));
+
+      const ok = exportRowsToExcel({
+        rows,
+        fileName: `preembarques_${getTodayLocalISO()}.xlsx`,
+        sheetName: "PreEmbarques",
+        emptyMessage: "No hay pre-embarques para exportar",
+        alert,
+      });
+      if (ok) alert.success("Pre-embarques exportados a Excel");
+      return;
+    }
+
+    const rows = filtered.map((e) => ({
+      Folio: e.folioEmbarque || "",
+      Fecha: e.fechaEmbarque || "",
+      Cliente: e.cliente || "",
+      Destino: e.destino || "",
+      Transporte: e.transporte || "",
+      Placa: e.placa || "",
+      Chofer: e.chofer || "",
+      Manifiesto: e.manifiesto || "",
+      Consignatario: e.consigneNombre || "",
+      Estado: statusConfig[e.status]?.label || e.status || "",
+      Pallets: Number(e.detalles?.length || 0),
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `embarques_${getTodayLocalISO()}.xlsx`,
+      sheetName: "Embarques",
+      emptyMessage: "No hay embarques para exportar",
+      alert,
+    });
+    if (ok) alert.success("Embarques exportados a Excel");
+  }, [activeTab, preEmbarques, filtered, alert]);
+
   const formatDiaGrupo = (key) => {
     if (key === "sin-fecha") return "Sin fecha";
     const [y, m, d] = key.split("-");
@@ -2817,6 +2865,17 @@ const EmbarquesEmpaqueView = () => {
           </div>
         </div>
         <div className='flex items-center gap-3'>
+          <button
+            onClick={handleExportExcel}
+            disabled={
+              activeTab === "embarques"
+                ? filtered.length === 0
+                : preEmbarques.length === 0
+            }
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <FileDown className='w-4 h-4' /> Exportar Excel
+          </button>
           {activeTab === "preembarques" && (
             <button
               onClick={handleCreatePreEmbarque}

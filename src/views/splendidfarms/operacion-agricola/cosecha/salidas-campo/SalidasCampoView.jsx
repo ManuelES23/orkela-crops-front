@@ -21,6 +21,7 @@ import {
   Hash,
   Clock,
   Leaf,
+  Download,
 } from "lucide-react";
 import {
   useSalidasCampoCosecha,
@@ -40,6 +41,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 /* ───── Helpers de formato ───── */
 const MESES = [
@@ -1416,6 +1418,42 @@ export function SalidasCampoView() {
     filterVariedad ||
     filterStatus;
 
+  const handleExportExcel = () => {
+    const rows = filtered.map((s) => ({
+      Folio: s.folioSalida || "",
+      Fecha: fechaISO(s.fecha) || "",
+      Hora: formatHora(s.horaSalida) || "",
+      Productor: `${s.productor?.nombre || ""} ${s.productor?.apellido || ""}`.trim(),
+      Lote: s.lote?.nombre || s.lote?.numeroLote || "",
+      Zona: s.lote?.zonaCultivo?.nombre || "",
+      Etapa: s.etapa?.nombre || "",
+      Variedad: s.etapa?.variedad?.nombre || s.variedad?.nombre || "",
+      "Tipo Carga": s.tipoCarga?.nombre || "",
+      Cantidad: Number(s.cantidad || 0),
+      "Peso Neto (kg)": Number(s.pesoNetoKg || 0),
+      "Peso Bascula (kg)": Number(s.pesoBascula || 0),
+      "Folio Bascula": s.folioTicketBascula || "",
+      Destino: s.destinoEntity?.name || "",
+      Vehiculo: s.vehiculo || "",
+      Chofer: s.chofer || "",
+      Batanga: s.esBatanga ? "Si" : "No",
+      Estado: statusConfig[s.status]?.label || s.status || "",
+      Observaciones: s.observaciones || "",
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `salidas_cosecha_${new Date().toISOString().split("T")[0]}.xlsx`,
+      sheetName: "SalidasCosecha",
+      emptyMessage: "No hay salidas de cosecha para exportar",
+      alert,
+    });
+
+    if (ok) {
+      alert.success("Salidas de cosecha exportadas a Excel");
+    }
+  };
+
   // ── Guards ──
   if (!temporadaActiva) {
     return (
@@ -1454,13 +1492,22 @@ export function SalidasCampoView() {
             </p>
           </div>
         </div>
-        <button
-          onClick={openCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' />
-          Nueva Salida
-        </button>
+        <div className='flex items-center gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={filtered.length === 0}
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Exportar Excel
+          </button>
+          <button
+            onClick={openCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' />
+            Nueva Salida
+          </button>
+        </div>
       </div>
 
       {/* ────── Summary Cards ────── */}

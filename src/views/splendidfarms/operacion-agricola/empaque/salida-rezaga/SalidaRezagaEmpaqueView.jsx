@@ -16,6 +16,7 @@ import {
   Unlink,
   Printer,
   TrendingDown,
+  Download,
 } from "lucide-react";
 import { NotaSalidaRezagaModal } from "./NotaSalidaRezaga";
 import { useSalidaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -29,6 +30,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const statusConfig = {
   pendiente: {
@@ -917,6 +919,33 @@ export function SalidaRezagaEmpaqueView() {
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
+  const handleExportExcel = () => {
+    const rows = filtered.map((item) => ({
+      Folio: item.folioVenta || "",
+      Fecha: item.fechaVenta || "",
+      Cliente: item.comprador || "",
+      SolicitadoPor: item.solicitadoPor || "",
+      AutorizadoPor: item.autorizadoPor || "",
+      Chofer: item.chofer || "",
+      Placa: item.placa || "",
+      Tipo: tipoSalidaConfig[item.tipoSalida]?.label || item.tipoSalida || "",
+      Estado: statusConfig[item.status]?.label || item.status || "",
+      "Total Kg": Number(item.totalKg || item.total_kg || 0),
+      "Total Cajas": Number(item.totalCajas || item.total_cajas || 0),
+      Importe: Number(item.importeTotal || item.importe_total || 0),
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `salida_rezaga_${todayISO()}.xlsx`,
+      sheetName: "SalidaRezaga",
+      emptyMessage: "No hay salidas de rezaga para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Salidas de rezaga exportadas a Excel");
+  };
+
   const fmtDay = (key) => {
     if (key === "sin-fecha") return "Sin fecha";
     const [y, m, d] = key.split("-");
@@ -1012,6 +1041,13 @@ export function SalidaRezagaEmpaqueView() {
           </div>
         </div>
         <div className='flex flex-col sm:flex-row gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={filtered.length === 0}
+            className='flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-5 h-5' /> Exportar Excel
+          </button>
           <button
             onClick={() =>
               navigate(

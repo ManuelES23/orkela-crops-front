@@ -46,6 +46,7 @@ import {
   LoadingScreen,
   Modal,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const statusConfig = {
   empacado: {
@@ -2860,57 +2861,71 @@ export function ProduccionEmpaqueView() {
     });
 
   const exportCSV = () => {
-    const rows = buildCFRows();
-    const headers = [
-      "Pallet",
-      "Folio",
-      "Productor",
-      "Variedad",
-      "Lote",
-      "Tipo Empaque",
-      "Etiqueta",
-      "Lote PT",
-      "Calibre",
-      "Cajas",
-      "Peso (kg)",
-      "Peso Bascula (kg)",
-      "Fecha",
-      "Estado",
-      "En Cuarto Frío",
-      "Cola",
-    ];
-    const csv = [
-      headers.join(","),
-      ...rows.map((r) =>
-        [
-          r.pallet,
-          r.folio,
-          `"${r.productor}"`,
-          r.variedad,
-          r.lote,
-          r.tipoEmpaque,
-          r.etiqueta,
-          r.loteProductoTerminado,
-          r.calibre,
-          r.cajas,
-          r.peso,
-          r.pesoBascula,
-          r.fecha,
-          r.estado,
-          r.enCuartoFrio,
-          r.cola,
-        ].join(","),
-      ),
-    ].join("\n");
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
+    const rows = buildCFRows().map((r) => ({
+      Pallet: r.pallet,
+      Folio: r.folio,
+      Productor: r.productor,
+      Variedad: r.variedad,
+      Lote: r.lote,
+      "Tipo Empaque": r.tipoEmpaque,
+      Etiqueta: r.etiqueta,
+      "Lote PT": r.loteProductoTerminado,
+      Calibre: r.calibre,
+      Cajas: Number(r.cajas || 0),
+      "Peso (kg)": Number(r.peso || 0),
+      "Peso Bascula (kg)": Number(r.pesoBascula || 0),
+      Fecha: r.fecha,
+      Estado: r.estado,
+      "En Cuarto Frio": r.enCuartoFrio,
+      Cola: r.cola,
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `cuarto_frio_${getTodayLocalISO()}.xlsx`,
+      sheetName: "CuartoFrio",
+      emptyMessage: "No hay pallets en cuarto frio para exportar",
+      alert,
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `cuarto_frio_${getTodayLocalISO()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+
+    if (ok) alert.success("Cuarto Frio exportado a Excel");
+  };
+
+  const exportProduccionExcel = () => {
+    const rows = filtered.map((p) => ({
+      Folio: p.proceso?.folioProceso || p.folioProduccion || "",
+      Productor: p.proceso?.productor
+        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+        : "",
+      Variedad:
+        p.variedad?.nombre ||
+        p.proceso?.etapa?.variedad?.nombre ||
+        p.proceso?.recepcion?.variedad?.nombre ||
+        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+        "",
+      Pallet: p.numeroPallet || "",
+      Presentacion: p.tipoEmpaque || "",
+      Calibre: p.calibre || "",
+      Etiqueta: p.etiqueta || "",
+      Marca: p.marca || "",
+      "Lote PT": p.loteProductoTerminado || "",
+      "Lote Empaque": p.proceso?.recepcion?.loteProductoTerminado || "",
+      Cajas: Number(p.totalCajas || 0),
+      "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
+      Fecha: getProduccionEffectiveDate(p) || "",
+      Estado: statusConfig[p.status]?.label || p.status || "",
+      Cola: p.isCola ? "Si" : "No",
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `produccion_empaque_${getTodayLocalISO()}.xlsx`,
+      sheetName: "Produccion",
+      emptyMessage: "No hay produccion para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Produccion exportada a Excel");
   };
 
   const exportPDF = () => {
@@ -3011,6 +3026,19 @@ export function ProduccionEmpaqueView() {
           </div>
         </div>
         <div className='flex items-center gap-2'>
+          <button
+            onClick={
+              activeTab === "produccion" ? exportProduccionExcel : exportCSV
+            }
+            disabled={
+              activeTab === "produccion"
+                ? filtered.length === 0
+                : cuartoFrioFiltered.length === 0
+            }
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <FileSpreadsheet className='w-4 h-4' /> Exportar Excel
+          </button>
           <button
             onClick={handleCreate}
             className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'

@@ -14,6 +14,7 @@ import {
   Package,
   X,
   Scale,
+  Download,
 } from "lucide-react";
 import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-agricola/shared/useTiposCargaOA";
@@ -23,6 +24,7 @@ import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { Card, LoadingScreen } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 /* ───── Constantes de secciones del pipeline ───── */
 const SECTIONS = [
@@ -2057,6 +2059,44 @@ const LavadoEmpaqueView = () => {
     totals.enfriando +
     totals.listoProduccion;
 
+  const handleExportExcel = useCallback(() => {
+    const sectionRows = [];
+    SECTIONS.filter((s) => !s.requiresHT || usaHidrotermico).forEach(
+      (section) => {
+        const items = getItems(section.key);
+        items.forEach((item) => {
+          sectionRows.push({
+            Etapa: section.label,
+            Folio: item.folioProceso || item.folio || "",
+            Productor: `${item.productor?.nombre || ""} ${item.productor?.apellido || ""}`.trim(),
+            Lote: item.lote?.nombre || item.lote?.numeroLote || "",
+            Variedad:
+              item.etapa?.variedad?.nombre ||
+              item.recepcion?.variedad?.nombre ||
+              item.recepcion?.salidaCampo?.variedad?.nombre ||
+              "",
+            "Tipo Carga":
+              item.tipoCarga?.nombre || item.recepcion?.tipoCarga?.nombre || "",
+            Cantidad: Number(item.cantidadDisponible ?? item.cantidadEntrada ?? 0),
+            "Peso Disponible (kg)": Number(item.pesoDisponibleKg || 0),
+            "Rezaga Lavado (kg)": Number(item.rezagaLavadoKg || 0),
+            Estado: item.status || "",
+          });
+        });
+      },
+    );
+
+    const ok = exportRowsToExcel({
+      rows: sectionRows,
+      fileName: `lavado_empaque_${new Date().toISOString().split("T")[0]}.xlsx`,
+      sheetName: "Lavado",
+      emptyMessage: "No hay datos en lavado para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Lavado exportado a Excel");
+  }, [usaHidrotermico, getItems, alert]);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -2079,6 +2119,13 @@ const LavadoEmpaqueView = () => {
           </div>
         </div>
         <div className='flex items-center gap-2'>
+          <button
+            onClick={handleExportExcel}
+            disabled={totalPipeline + totals.pendientes === 0}
+            className='px-4 py-2 text-sm bg-white dark:bg-gray-800 border border-blue-300 dark:border-blue-700 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-700 dark:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
+          >
+            <Download className='w-4 h-4' /> Exportar Excel
+          </button>
           <button
             onClick={fetchAll}
             disabled={loading}

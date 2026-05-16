@@ -15,6 +15,7 @@ import {
   BarChart2,
   CheckCircle2,
   XCircle,
+  Download,
 } from "lucide-react";
 import { useCalidadEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { usePlagas } from "../../../../../hooks/splendidfarms/operacion-agricola/agricola/usePlagas";
@@ -24,6 +25,7 @@ import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useAuth } from "../../../../../contexts/AuthContext";
 import { LoadingScreen } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 import CalidadRecepcionPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CalidadRecepcionPDF";
 import CalidadEmpacadoresPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CalidadEmpacadoresPDF";
 
@@ -1331,6 +1333,32 @@ export const CalidadEmpaqueView = () => {
     );
   }, [evaluaciones, tab, search]);
 
+  const handleExportExcel = useCallback(() => {
+    const rows = filtered.map((item) => ({
+      Folio: item.folioEvaluacion || "",
+      Tipo: item.tipoEvaluacion || "",
+      Fecha: item.fecha || item.createdAt || "",
+      Responsable: item.responsable || "",
+      Muestras: Number(item.cantidadMuestras || 0),
+      Tamano: Number(item.tamanoMuestra || 0),
+      Cumple: Number(item.cumple || 0),
+      NoCumple: Number(item.noCumple || 0),
+      "% Cumple": Number(item.porcentajeCumple || 0),
+      Calificacion: item.calificacion || "",
+      Observaciones: item.observaciones || "",
+    }));
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `calidad_empaque_${tab}_${today()}.xlsx`,
+      sheetName: tab === "recepcion" ? "CalidadRecepcion" : "CalidadEmpacadores",
+      emptyMessage: "No hay evaluaciones para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Calidad exportada a Excel");
+  }, [filtered, tab, alert]);
+
   const handleSave = useCallback(
     async (payload) => {
       try {
@@ -1608,6 +1636,13 @@ export const CalidadEmpaqueView = () => {
         </div>
 
         <div className='sm:ml-auto flex items-center gap-2 pb-2 sm:pb-0 mb-0'>
+          <button
+            onClick={handleExportExcel}
+            disabled={filtered.length === 0}
+            className='inline-flex items-center gap-2 px-3 py-2 text-sm border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 bg-white dark:bg-gray-800 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Excel
+          </button>
           <div className='relative'>
             <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
             <input

@@ -16,6 +16,7 @@ import {
   Thermometer,
   Pencil,
   X,
+  Download,
 } from "lucide-react";
 import { useRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -28,6 +29,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const tipoRezagaConfig = {
   produccion: {
@@ -976,6 +978,44 @@ export function RezagaEmpaqueView() {
     })
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 
+  const handleExportExcel = () => {
+    const rows = filteredProcesos.flatMap((proceso) => {
+      const folio = getProcesoFolioDisplay(proceso);
+      const productor = proceso.productor
+        ? `${proceso.productor.nombre} ${proceso.productor.apellido || ""}`.trim()
+        : "";
+      const lote = proceso.lote?.nombre || proceso.lote?.numeroLote || "";
+      const variedad = getProcesoVariedad(proceso);
+
+      return (proceso.rezagasDelDia || []).map((rezaga) => ({
+        Folio: folio,
+        Fecha: getDateKey(rezaga.fecha),
+        Productor: productor,
+        Lote: lote,
+        Variedad: variedad,
+        Tipo: tipoRezagaConfig[rezaga.tipoRezaga || rezaga.tipo_rezaga]?.label || rezaga.tipoRezaga || rezaga.tipo_rezaga || "",
+        Subtipo:
+          subtipoRezagaConfig[rezaga.subtipoRezaga || rezaga.subtipo_rezaga]
+            ?.label ||
+          rezaga.subtipoRezaga ||
+          rezaga.subtipo_rezaga ||
+          "",
+        "Cantidad (kg)": Number(getRezagaCantidadDisplayKg(rezaga) || 0),
+        Observaciones: rezaga.observaciones || "",
+      }));
+    });
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `rezaga_empaque_${getTodayLocalISO()}.xlsx`,
+      sheetName: "Rezaga",
+      emptyMessage: "No hay rezaga registrada para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Rezaga exportada a Excel");
+  };
+
   if (!temporadaActiva)
     return (
       <div className='container mx-auto px-4 md:px-6 py-6'>
@@ -1065,6 +1105,13 @@ export function RezagaEmpaqueView() {
             </span>
           </div>
           <div className='flex-1' />
+          <button
+            onClick={handleExportExcel}
+            disabled={totalRezagasCount === 0}
+            className='inline-flex items-center gap-2 px-3 py-2 text-sm border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 bg-white dark:bg-gray-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Download className='w-4 h-4' /> Excel
+          </button>
           <div className='relative w-full sm:w-64'>
             <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
             <input
