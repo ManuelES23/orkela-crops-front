@@ -1,4 +1,4 @@
-﻿import { useState, useCallback, useMemo } from "react";
+﻿import { useState, useCallback, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Droplets,
@@ -1009,6 +1009,14 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
   const [cantidad, setCantidad] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Resetear estado al abrir el modal (evita que datos del modal anterior persistan)
+  useEffect(() => {
+    if (isOpen) {
+      setCantidad("");
+      setSaving(false);
+    }
+  }, [isOpen]);
+
   const puedeModoKilos = !!recepcion?.puedeModoKilos;
   const disponible = Number(recepcion?.cantidadDisponible || 0);
   const disponibleKg = parseFloat(recepcion?.pesoBasculaDisponibleKg || 0);
@@ -1031,8 +1039,9 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
       if (puedeModoKilos) {
         const cant = parseInt(cantidad, 10);
         if (!cant || cant <= 0 || cant > disponible) return;
-        const kg = round2(cant * pesoEstimadoCajaCampoKg);
-        if (!kg || kg <= 0 || kg > disponibleKg) return;
+        // Clamp kg a disponibleKg para evitar rechazo silencioso por redondeo
+        const kg = Math.min(round2(cant * pesoEstimadoCajaCampoKg), disponibleKg);
+        if (!kg || kg <= 0) return;
         await onConfirm(recepcion.recepcionId, {
           cantidad: cant,
           cantidadKg: kg,
