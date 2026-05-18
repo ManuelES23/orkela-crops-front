@@ -2024,41 +2024,6 @@ const LavadoEmpaqueView = () => {
     listoProduccion: null,
   };
 
-  /* ─── Guards ─── */
-  if (!temporadaId || !entityId) {
-    return (
-      <div className='container mx-auto px-4 md:px-6 py-6'>
-        <div className='flex items-center justify-center h-64'>
-          <div className='text-center space-y-3'>
-            <AlertTriangle className='w-12 h-12 text-amber-400 mx-auto' />
-            <p className='text-gray-500 dark:text-gray-400'>
-              Selecciona una temporada y planta para ver el módulo de lavado
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading && pendientes.length === 0) return <LoadingScreen />;
-
-  /* ─── Totales rápidos ─── */
-  const totals = {
-    pendientes: pendientes.length,
-    lavando: (pipeline.lavando || []).length,
-    lavado: (pipeline.lavado || []).length,
-    hidrotermico: (pipeline.hidrotermico || []).length,
-    enfriando: (pipeline.enfriando || []).length,
-    listoProduccion: listoProduccionConsolidado.length,
-  };
-
-  const totalPipeline =
-    totals.lavando +
-    totals.lavado +
-    totals.hidrotermico +
-    totals.enfriando +
-    totals.listoProduccion;
-
   const handleExportExcel = useCallback(() => {
     const sectionRows = [];
     SECTIONS.filter((s) => !s.requiresHT || usaHidrotermico).forEach(
@@ -2099,6 +2064,41 @@ const LavadoEmpaqueView = () => {
 
     if (ok) alert.success("Lavado exportado a Excel");
   }, [usaHidrotermico, getItems, alert]);
+
+  /* ─── Guards ─── */
+  if (!temporadaId || !entityId) {
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <div className='flex items-center justify-center h-64'>
+          <div className='text-center space-y-3'>
+            <AlertTriangle className='w-12 h-12 text-amber-400 mx-auto' />
+            <p className='text-gray-500 dark:text-gray-400'>
+              Selecciona una temporada y planta para ver el módulo de lavado
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading && pendientes.length === 0) return <LoadingScreen />;
+
+  /* ─── Totales rápidos ─── */
+  const totals = {
+    pendientes: pendientes.length,
+    lavando: (pipeline.lavando || []).length,
+    lavado: (pipeline.lavado || []).length,
+    hidrotermico: (pipeline.hidrotermico || []).length,
+    enfriando: (pipeline.enfriando || []).length,
+    listoProduccion: listoProduccionConsolidado.length,
+  };
+
+  const totalPipeline =
+    totals.lavando +
+    totals.lavado +
+    totals.hidrotermico +
+    totals.enfriando +
+    totals.listoProduccion;
 
   return (
     <motion.div
