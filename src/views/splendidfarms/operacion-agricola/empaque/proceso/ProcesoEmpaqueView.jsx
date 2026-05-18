@@ -35,6 +35,9 @@ import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
 const getVariedad = (item) =>
   item?.etapa?.variedad?.nombre ||
+  item?.variedad?.nombre ||
+  item?.variedadNombre ||
+  item?.variedad_nombre ||
   item?.recepcion?.variedad?.nombre ||
   item?.recepcion?.salidaCampo?.variedad?.nombre ||
   item?.salidaCampo?.variedad?.nombre ||
