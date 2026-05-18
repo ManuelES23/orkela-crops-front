@@ -1040,7 +1040,10 @@ const MoverALavadoModal = ({ isOpen, onClose, recepcion, onConfirm }) => {
         const cant = parseInt(cantidad, 10);
         if (!cant || cant <= 0 || cant > disponible) return;
         // Clamp kg a disponibleKg para evitar rechazo silencioso por redondeo
-        const kg = Math.min(round2(cant * pesoEstimadoCajaCampoKg), disponibleKg);
+        const kg = Math.min(
+          round2(cant * pesoEstimadoCajaCampoKg),
+          disponibleKg,
+        );
         if (!kg || kg <= 0) return;
         await onConfirm(recepcion.recepcionId, {
           cantidad: cant,
