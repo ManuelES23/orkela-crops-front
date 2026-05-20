@@ -114,6 +114,63 @@ const getLote = (p) => {
   const l = p.proceso?.lote;
   return l?.nombre || l?.numeroLote || "";
 };
+
+const formatDateMx = (value) => {
+  if (!value) return "-";
+  const source = String(value);
+  const date = new Date(source.includes("T") ? source : `${source}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return source;
+  return date.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const buildPalletDetailRows = (p) => {
+  const rowsFromDetalle = Array.isArray(p?.detalles)
+    ? p.detalles
+        .map((d) => {
+          const prod = d?.proceso?.productor;
+          return {
+            numeroEntrada: d?.numeroEntrada || d?.numero_entrada || 0,
+            productor: prod
+              ? `${prod.nombre || ""} ${prod.apellido || ""}`.trim()
+              : "-",
+            lote:
+              d?.proceso?.lote?.nombre ||
+              d?.proceso?.lote?.numeroLote ||
+              d?.proceso?.lote?.numero_lote ||
+              "-",
+            fechaProduccion: formatDateMx(
+              d?.fechaProduccion || d?.fecha_produccion,
+            ),
+            totalCajas: Number(d?.totalCajas || d?.total_cajas || 0),
+            pesoNetoKg: Number(parseFloat(d?.pesoNetoKg || d?.peso_neto_kg || 0)),
+          };
+        })
+        .filter(
+          (row) =>
+            row.productor !== "-" ||
+            row.fechaProduccion !== "-" ||
+            row.totalCajas > 0 ||
+            row.pesoNetoKg > 0,
+        )
+    : [];
+
+  if (rowsFromDetalle.length > 0) return rowsFromDetalle;
+
+  return [
+    {
+      numeroEntrada: 1,
+      productor: getProductor(p) || "-",
+      lote: getLote(p) || "-",
+      fechaProduccion: formatDateMx(p?.fechaProduccion || p?.fecha_produccion),
+      totalCajas: Number(p?.totalCajas || p?.total_cajas || 0),
+      pesoNetoKg: Number(parseFloat(p?.pesoNetoKg || p?.peso_neto_kg || 0)),
+    },
+  ];
+};
 /* ======= CROQUIS DEL CAMION (HORIZONTAL) ======= */
 const TruckCroquis = ({
   espacios,
@@ -496,6 +553,7 @@ const PreEmbarqueScannerModal = ({
   });
   const [creating, setCreating] = useState(false);
   const [activeId, setActiveId] = useState(preEmbarqueId);
+  const [expandedPalletId, setExpandedPalletId] = useState(null);
 
   const isSetupPhase = !activeId;
 
@@ -519,6 +577,7 @@ const PreEmbarqueScannerModal = ({
       setScanLog([]);
       setSetupForm({ espaciosCaja: 22, observaciones: "" });
       setCreating(false);
+      setExpandedPalletId(null);
     }
     if (!isOpen) {
       setPreEmbarque(null);
@@ -526,6 +585,7 @@ const PreEmbarqueScannerModal = ({
       setActiveId(null);
       setCameraMode(false);
       setCameraReady(false);
+      setExpandedPalletId(null);
     }
   }, [isOpen, preEmbarqueId]);
 
@@ -625,6 +685,7 @@ const PreEmbarqueScannerModal = ({
     if (!activeId) return;
     try {
       await hookRef.current.removePallet(activeId, produccionId);
+      setExpandedPalletId((prev) => (prev === produccionId ? null : prev));
       await loadData();
       setScanLog((prev) => [
         {
@@ -1146,12 +1207,20 @@ const PreEmbarqueScannerModal = ({
                             Variedad
                           </th>
                           <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden md:table-cell'>
-                            Productor
+                            Mixto
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden lg:table-cell'>
+                            Productores
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden xl:table-cell'>
+                            Fechas produccion
                           </th>
                           <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>
                             Cajas
                           </th>
-                          <th className='px-3 py-1.5 text-center font-semibold text-gray-500 dark:text-gray-400 w-8'></th>
+                          <th className='px-3 py-1.5 text-center font-semibold text-gray-500 dark:text-gray-400 w-20'>
+                            Acciones
+                          </th>
                         </tr>
                       </thead>
                       <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
@@ -1160,40 +1229,179 @@ const PreEmbarqueScannerModal = ({
                           .map(([prodId, pos]) => {
                             const p = pallets.find((x) => x.id === prodId);
                             if (!p) return null;
+                            const detailRows = buildPalletDetailRows(p);
+                            const productoresUnicos = [
+                              ...new Set(
+                                detailRows
+                                  .map((row) => row.productor)
+                                  .filter((value) => value && value !== "-"),
+                              ),
+                            ];
+                            const fechasUnicas = [
+                              ...new Set(
+                                detailRows
+                                  .map((row) => row.fechaProduccion)
+                                  .filter((value) => value && value !== "-"),
+                              ),
+                            ];
+                            const esMixto =
+                              Boolean(p.isMixto) ||
+                              detailRows.length > 1 ||
+                              productoresUnicos.length > 1 ||
+                              fechasUnicas.length > 1;
+                            const isExpanded = expandedPalletId === prodId;
                             return (
-                              <tr
-                                key={prodId}
-                                className='hover:bg-gray-50 dark:hover:bg-gray-700/30'
-                              >
-                                <td className='px-3 py-1.5'>
-                                  <span className='font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-800/40 px-1.5 py-0.5 rounded text-[10px]'>
-                                    P{pos}
-                                  </span>
-                                </td>
-                                <td className='px-3 py-1.5 font-mono font-semibold text-gray-700 dark:text-gray-300'>
-                                  {p.numeroPallet}
-                                </td>
-                                <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden sm:table-cell'>
-                                  {getVariedad(p) || "—"}
-                                </td>
-                                <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden md:table-cell'>
-                                  {getProductor(p) || "—"}
-                                </td>
-                                <td className='px-3 py-1.5 text-right font-medium text-gray-700 dark:text-gray-300'>
-                                  {p.totalCajas || "—"}
-                                </td>
-                                <td className='px-3 py-1.5 text-center'>
-                                  <button
-                                    type='button'
-                                    onClick={() => handleRemove(prodId)}
-                                    className='p-0.5 text-red-400 hover:text-red-600 rounded transition-colors'
-                                    title='Quitar pallet'
-                                    aria-label='Quitar pallet'
+                              <Fragment key={prodId}>
+                                <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
+                                  <td className='px-3 py-1.5'>
+                                    <span className='font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-800/40 px-1.5 py-0.5 rounded text-[10px]'>
+                                      P{pos}
+                                    </span>
+                                  </td>
+                                  <td className='px-3 py-1.5 font-mono font-semibold text-gray-700 dark:text-gray-300'>
+                                    {p.numeroPallet}
+                                  </td>
+                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden sm:table-cell'>
+                                    {getVariedad(p) || "—"}
+                                  </td>
+                                  <td className='px-3 py-1.5 hidden md:table-cell'>
+                                    <span
+                                      className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                        esMixto
+                                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                          : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                                      }`}
+                                    >
+                                      {esMixto ? "Mixto" : "Unico"}
+                                    </span>
+                                  </td>
+                                  <td
+                                    className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden lg:table-cell max-w-[220px] truncate'
+                                    title={
+                                      productoresUnicos.length > 0
+                                        ? productoresUnicos.join(", ")
+                                        : "-"
+                                    }
                                   >
-                                    <X className='w-3.5 h-3.5' />
-                                  </button>
-                                </td>
-                              </tr>
+                                    {productoresUnicos.length > 0
+                                      ? productoresUnicos.length === 1
+                                        ? productoresUnicos[0]
+                                        : `${productoresUnicos.length} productores`
+                                      : "-"}
+                                  </td>
+                                  <td
+                                    className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden xl:table-cell max-w-[180px] truncate'
+                                    title={
+                                      fechasUnicas.length > 0
+                                        ? fechasUnicas.join(", ")
+                                        : "-"
+                                    }
+                                  >
+                                    {fechasUnicas.length > 0
+                                      ? fechasUnicas.length === 1
+                                        ? fechasUnicas[0]
+                                        : `${fechasUnicas.length} fechas`
+                                      : "-"}
+                                  </td>
+                                  <td className='px-3 py-1.5 text-right font-medium text-gray-700 dark:text-gray-300'>
+                                    {p.totalCajas || "—"}
+                                  </td>
+                                  <td className='px-3 py-1.5'>
+                                    <div className='flex items-center justify-center gap-1'>
+                                      <button
+                                        type='button'
+                                        onClick={() =>
+                                          setExpandedPalletId((prev) =>
+                                            prev === prodId ? null : prodId,
+                                          )
+                                        }
+                                        className='p-0.5 text-blue-500 hover:text-blue-700 rounded transition-colors'
+                                        title='Ver detalle del pallet'
+                                        aria-label='Ver detalle del pallet'
+                                      >
+                                        {isExpanded ? (
+                                          <ChevronUp className='w-3.5 h-3.5' />
+                                        ) : (
+                                          <ChevronDown className='w-3.5 h-3.5' />
+                                        )}
+                                      </button>
+                                      <button
+                                        type='button'
+                                        onClick={() => handleRemove(prodId)}
+                                        className='p-0.5 text-red-400 hover:text-red-600 rounded transition-colors'
+                                        title='Quitar pallet'
+                                        aria-label='Quitar pallet'
+                                      >
+                                        <X className='w-3.5 h-3.5' />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                                {isExpanded && (
+                                  <tr className='bg-gray-50/70 dark:bg-gray-700/20'>
+                                    <td colSpan={8} className='px-3 py-2.5'>
+                                      <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
+                                        <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide'>
+                                          Detalle del pallet {p.numeroPallet}
+                                        </div>
+                                        <div className='overflow-x-auto'>
+                                          <table className='w-full text-[11px]'>
+                                            <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                                              <tr>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Entrada
+                                                </th>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Productor
+                                                </th>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Lote
+                                                </th>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Fecha produccion
+                                                </th>
+                                                <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Cajas
+                                                </th>
+                                                <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Kg netos
+                                                </th>
+                                              </tr>
+                                            </thead>
+                                            <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                                              {detailRows.map((row, idx) => (
+                                                <tr key={`${prodId}-det-${idx}`}>
+                                                  <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
+                                                    {row.numeroEntrada || idx + 1}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
+                                                    {row.productor || "-"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {row.lote || "-"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {row.fechaProduccion || "-"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-right text-gray-700 dark:text-gray-300'>
+                                                    {Number(row.totalCajas || 0).toLocaleString("es-MX")}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-right text-gray-700 dark:text-gray-300'>
+                                                    {Number(row.pesoNetoKg || 0).toLocaleString("es-MX", {
+                                                      minimumFractionDigits: 2,
+                                                      maximumFractionDigits: 2,
+                                                    })}
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </Fragment>
                             );
                           })}
                       </tbody>
