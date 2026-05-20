@@ -4,3 +4,4 @@
  */
 
 export { useWorkspaceNavigation } from "./useWorkspaceNavigation";
+export { useCrudPermissions } from "./useCrudPermissions";

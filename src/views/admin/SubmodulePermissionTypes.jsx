@@ -34,6 +34,7 @@ export const SubmodulePermissionTypes = () => {
   const [permissionTypes, setPermissionTypes] = useState([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   // Cargar empresas al montar
   useEffect(() => {
@@ -51,9 +52,8 @@ export const SubmodulePermissionTypes = () => {
     setLoading(true);
     try {
       // Aquí asumimos que hay una API para obtener empresas con su jerarquía
-      const response = await hierarchicalPermissionsAPI.getEnterpriseHierarchy(
-        1
-      );
+      const response =
+        await hierarchicalPermissionsAPI.getEnterpriseHierarchy(1);
       setEnterprises([response.data || response]);
     } catch (error) {
       console.error("Error loading enterprises:", error);
@@ -67,7 +67,7 @@ export const SubmodulePermissionTypes = () => {
     try {
       const response =
         await hierarchicalPermissionsAPI.getSubmodulePermissionTypes(
-          submoduleId
+          submoduleId,
         );
       setPermissionTypes(response.data || response);
     } catch (error) {
@@ -82,7 +82,7 @@ export const SubmodulePermissionTypes = () => {
     try {
       await hierarchicalPermissionsAPI.addPermissionType(
         selectedSubmodule.id,
-        data
+        data,
       );
       alert.success("Tipo de permiso agregado exitosamente");
       loadPermissionTypes(selectedSubmodule.id);
@@ -90,7 +90,7 @@ export const SubmodulePermissionTypes = () => {
     } catch (error) {
       console.error("Error adding permission type:", error);
       alert.error(
-        error.response?.data?.message || "Error al agregar tipo de permiso"
+        error.response?.data?.message || "Error al agregar tipo de permiso",
       );
     }
   };
@@ -98,7 +98,7 @@ export const SubmodulePermissionTypes = () => {
   const handleDeletePermissionType = async (permissionTypeId) => {
     if (
       !confirm(
-        "¿Estás seguro de eliminar este tipo de permiso? Se eliminarán también todos los permisos asignados a usuarios."
+        "¿Estás seguro de eliminar este tipo de permiso? Se eliminarán también todos los permisos asignados a usuarios.",
       )
     ) {
       return;
@@ -107,7 +107,7 @@ export const SubmodulePermissionTypes = () => {
     try {
       await hierarchicalPermissionsAPI.removePermissionType(
         selectedSubmodule.id,
-        permissionTypeId
+        permissionTypeId,
       );
       alert.success("Tipo de permiso eliminado");
       loadPermissionTypes(selectedSubmodule.id);
@@ -122,13 +122,34 @@ export const SubmodulePermissionTypes = () => {
 
     try {
       await hierarchicalPermissionsAPI.createDefaultPermissions(
-        selectedSubmodule.id
+        selectedSubmodule.id,
       );
       alert.success("Permisos por defecto creados");
       loadPermissionTypes(selectedSubmodule.id);
     } catch (error) {
       console.error("Error creating default permissions:", error);
       alert.error("Error al crear permisos por defecto");
+    }
+  };
+
+  const handleCreateDefaultPermissionsForAll = async () => {
+    setBulkLoading(true);
+    try {
+      const response =
+        await hierarchicalPermissionsAPI.createDefaultPermissionsForAll();
+      const { total_created, submodules_affected, submodules_skipped } =
+        response.data || {};
+      alert.success(
+        `Listo: ${total_created} permisos creados en ${submodules_affected} submódulos (${submodules_skipped} ya estaban completos)`,
+      );
+      if (selectedSubmodule) {
+        loadPermissionTypes(selectedSubmodule.id);
+      }
+    } catch (error) {
+      console.error("Error creating bulk default permissions:", error);
+      alert.error("Error al crear permisos masivos");
+    } finally {
+      setBulkLoading(false);
     }
   };
 
@@ -154,7 +175,7 @@ export const SubmodulePermissionTypes = () => {
   const filteredSubmodules = getAllSubmodules().filter(
     (sub) =>
       sub.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      sub._module.toLowerCase().includes(searchTerm.toLowerCase())
+      sub._module.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   // Iconos predefinidos para tipos de permisos
@@ -173,19 +194,34 @@ export const SubmodulePermissionTypes = () => {
       <div className='max-w-7xl mx-auto'>
         {/* Header */}
         <div className='mb-6'>
-          <div className='flex items-center gap-3 mb-2'>
-            <div className='w-12 h-12 bg-linear-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center'>
-              <Shield className='w-6 h-6 text-white' />
+          <div className='flex items-start justify-between gap-4 mb-2'>
+            <div className='flex items-center gap-3'>
+              <div className='w-12 h-12 bg-linear-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center'>
+                <Shield className='w-6 h-6 text-white' />
+              </div>
+              <div>
+                <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+                  Tipos de Permisos por Submódulo
+                </h1>
+                <p className='text-gray-600 dark:text-gray-400'>
+                  Gestiona los tipos de permisos personalizados que cada
+                  submódulo puede tener
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-                Tipos de Permisos por Submódulo
-              </h1>
-              <p className='text-gray-600 dark:text-gray-400'>
-                Gestiona los tipos de permisos personalizados que cada submódulo
-                puede tener
-              </p>
-            </div>
+            <button
+              onClick={handleCreateDefaultPermissionsForAll}
+              disabled={bulkLoading}
+              className='flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors font-medium shrink-0'
+              title='Crear permisos CRUD (Ver, Crear, Editar, Eliminar) en todos los submódulos que no los tengan'
+            >
+              {bulkLoading ? (
+                <Loader2 className='w-4 h-4 animate-spin' />
+              ) : (
+                <Settings className='w-4 h-4' />
+              )}
+              {bulkLoading ? "Procesando..." : "CRUD a todos los submódulos"}
+            </button>
           </div>
         </div>
 
@@ -208,7 +244,9 @@ export const SubmodulePermissionTypes = () => {
         {loading ? (
           <div className='flex flex-col items-center justify-center py-20'>
             <Loader2 className='w-12 h-12 text-purple-600 animate-spin mb-4' />
-            <p className='text-gray-600 dark:text-gray-400'>Cargando datos...</p>
+            <p className='text-gray-600 dark:text-gray-400'>
+              Cargando datos...
+            </p>
           </div>
         ) : (
           <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>

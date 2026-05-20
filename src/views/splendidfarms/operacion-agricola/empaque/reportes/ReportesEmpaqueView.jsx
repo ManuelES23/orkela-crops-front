@@ -16,10 +16,11 @@ import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { Card, DynamicIcon } from "../../../../../components/sistema";
-import { enterprisesAPI } from "../../../../../services/api";
+import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
 import {
   CierreEmpaqueModal,
   generateCierreEmpaqueReport,
+  generateKardexEmpaqueReport,
 } from "../../../../../utils/empaqueReporte";
 
 const REPORTS = [
@@ -36,10 +37,10 @@ const REPORTS = [
     key: "kardex",
     title: "Kardex de Empaque",
     description:
-      "Kardex de movimientos de fruta y pallets dentro del proceso de empaque. Próximamente.",
+      "Reporte por productor con la misma estructura del cierre del día: totales, recepciones, pipeline, lavado, piso, producción, cuarto frío y rezagas.",
     icon: FileText,
     color: "purple",
-    available: false,
+    available: true,
   },
   {
     key: "manifiestos",
@@ -79,6 +80,25 @@ export function ReportesEmpaqueView() {
   const [cierreOpen, setCierreOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [preview, setPreview] = useState(null); // { url, fileName, label }
+  const [activeReport, setActiveReport] = useState(null);
+
+  const [producers, setProducers] = useState([]);
+  const [kardexLoading, setKardexLoading] = useState(false);
+  const [kardexRows, setKardexRows] = useState([]);
+  const [kardexFilters, setKardexFilters] = useState({
+    producerId: "",
+    dateFrom: new Date(new Date().setDate(new Date().getDate() - 30))
+      .toISOString()
+      .split("T")[0],
+    dateTo: new Date().toISOString().split("T")[0],
+  });
+
+  const empaqueHeaders = {
+    "X-Enterprise-Slug": "splendidfarms",
+    "X-Application-Slug": "operacion-agricola",
+    "X-Module-Slug": "empaque",
+    "X-Submodule-Slug": "reportes",
+  };
 
   // Limpia blob URL al cerrar / desmontar
   useEffect(() => {
@@ -98,6 +118,136 @@ export function ReportesEmpaqueView() {
         return;
       }
       setCierreOpen(true);
+      return;
+    }
+
+    if (report.key === "kardex") {
+      setActiveReport("kardex");
+      if (producers.length === 0) {
+        fetchProducers();
+      }
+    }
+  };
+
+  const fetchProducers = async () => {
+    try {
+      const result = await fetchAPI(
+        "/splendidfarms/administration/agricola/productores",
+        {
+          headers: empaqueHeaders,
+        },
+      );
+      const list = Array.isArray(result?.data?.data)
+        ? result.data.data
+        : Array.isArray(result?.data)
+          ? result.data
+          : Array.isArray(result)
+            ? result
+            : [];
+      setProducers(list);
+    } catch (err) {
+      setProducers([]);
+      alert.error(err?.message || "No se pudieron cargar los productores");
+    }
+  };
+
+  const loadKardex = async () => {
+    if (!kardexFilters.producerId) {
+      alert.error("Selecciona un productor para consultar el kardex");
+      return;
+    }
+
+    setKardexLoading(true);
+    try {
+      const queryString = new URLSearchParams({
+        date_from: kardexFilters.dateFrom,
+        date_to: kardexFilters.dateTo,
+      }).toString();
+
+      const endpoint = `/splendidfarms/inventario/reportes/kardex-productor/${kardexFilters.producerId}?${queryString}`;
+
+      const result = await fetchAPI(endpoint, {
+        headers: empaqueHeaders,
+      });
+
+      const rows = Array.isArray(result?.data?.data)
+        ? result.data.data
+        : Array.isArray(result?.data)
+          ? result.data
+          : Array.isArray(result)
+            ? result
+            : [];
+      setKardexRows(rows);
+      return rows;
+    } catch (err) {
+      setKardexRows([]);
+      alert.error(err?.message || "No se pudo cargar el kardex por productor");
+      return [];
+    } finally {
+      setKardexLoading(false);
+    }
+  };
+
+  const getSelectedProducer = () =>
+    producers.find((p) => String(p.id) === String(kardexFilters.producerId));
+
+  const handlePrintKardex = async () => {
+    const producer = getSelectedProducer();
+    if (!producer) {
+      alert.error("Selecciona un productor para generar el PDF");
+      return;
+    }
+
+    setPrinting(true);
+    try {
+      let empresaLogoUrl = null;
+      if (enterprise?.id) {
+        try {
+          const res = await enterprisesAPI.getLogoData(enterprise.id);
+          empresaLogoUrl =
+            res?.data?.logoDataUrl || res?.data?.logo_data_url || null;
+        } catch {
+          // continuar sin logo de empresa
+        }
+      }
+
+      let sentinelLogoUrl = null;
+      try {
+        const response = await fetch("/img/logos/sentinel-icon.png");
+        const blob = await response.blob();
+        sentinelLogoUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        // continuar sin logo de Sentinel
+      }
+
+      const label = `Kardex del ${kardexFilters.dateFrom} al ${kardexFilters.dateTo}`;
+      const producerFullName = `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
+      const result = await generateKardexEmpaqueReport({
+        from: kardexFilters.dateFrom,
+        to: kardexFilters.dateTo,
+        label: `${label} · ${producerFullName || "Productor"}`,
+        temporada: temporadaActiva,
+        empaque: empaqueActivo,
+        producer,
+        empresaLogoUrl,
+        sentinelLogoUrl,
+      });
+
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+      setPreview({
+        url: result.url,
+        fileName: result.fileName,
+        label,
+      });
+      alert.success("PDF de kardex generado correctamente");
+    } catch (err) {
+      alert.error(err?.message || "No se pudo generar el PDF de kardex");
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -285,6 +435,167 @@ export function ReportesEmpaqueView() {
         onPrint={handlePrintCierre}
         loading={printing}
       />
+
+      {activeReport === "kardex" && (
+        <Card className='p-4 space-y-4'>
+          <div className='flex items-center justify-between gap-3'>
+            <div>
+              <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
+                Kardex por Productor
+              </h3>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                El PDF se genera con la misma estructura del Cierre del Día, filtrado por productor.
+              </p>
+            </div>
+          </div>
+
+          <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
+            <div className='md:col-span-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Productor
+              </label>
+              <select
+                value={kardexFilters.producerId}
+                onChange={(e) =>
+                  setKardexFilters((prev) => ({
+                    ...prev,
+                    producerId: e.target.value,
+                  }))
+                }
+                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+              >
+                <option value=''>Seleccionar productor</option>
+                {producers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                    {p.apellido ? ` ${p.apellido}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Desde
+              </label>
+              <input
+                type='date'
+                value={kardexFilters.dateFrom}
+                onChange={(e) =>
+                  setKardexFilters((prev) => ({
+                    ...prev,
+                    dateFrom: e.target.value,
+                  }))
+                }
+                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+              />
+            </div>
+
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Hasta
+              </label>
+              <input
+                type='date'
+                value={kardexFilters.dateTo}
+                onChange={(e) =>
+                  setKardexFilters((prev) => ({
+                    ...prev,
+                    dateTo: e.target.value,
+                  }))
+                }
+                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+              />
+            </div>
+          </div>
+
+          <div className='flex gap-2'>
+            <button
+              type='button'
+              onClick={loadKardex}
+              className='inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium'
+            >
+              {kardexLoading ? <Loader2 className='w-4 h-4 animate-spin' /> : null}
+              Consultar kardex
+            </button>
+            <button
+              type='button'
+              onClick={handlePrintKardex}
+              disabled={printing || !kardexFilters.producerId}
+              className='inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-medium'
+            >
+              {printing ? <Loader2 className='w-4 h-4 animate-spin' /> : <Printer className='w-4 h-4' />}
+              Generar PDF
+            </button>
+          </div>
+
+          <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+            <table className='w-full text-sm'>
+              <thead className='bg-gray-50 dark:bg-gray-800'>
+                <tr>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
+                    Fecha
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
+                    Articulo
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
+                    Tipo
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
+                    Referencia
+                  </th>
+                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
+                    Entrada
+                  </th>
+                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
+                    Salida
+                  </th>
+                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
+                    Saldo
+                  </th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                {kardexRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className='hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                  >
+                    <td className='px-3 py-2'>
+                      {row.movementDate
+                        ? new Date(row.movementDate).toLocaleDateString()
+                        : "-"}
+                    </td>
+                    <td className='px-3 py-2'>{row.product?.name || "-"}</td>
+                    <td className='px-3 py-2'>{row.transactionType || "-"}</td>
+                    <td className='px-3 py-2'>{row.documentNumber || "-"}</td>
+                    <td className='px-3 py-2 text-right text-emerald-600'>
+                      {row.transactionType === "increase" ? row.quantity : ""}
+                    </td>
+                    <td className='px-3 py-2 text-right text-red-600'>
+                      {row.transactionType === "decrease" ? row.quantity : ""}
+                    </td>
+                    <td className='px-3 py-2 text-right'>
+                      {row.balanceQuantity ?? "-"}
+                    </td>
+                  </tr>
+                ))}
+                {!kardexLoading && kardexRows.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className='px-3 py-8 text-center text-gray-500 dark:text-gray-400'
+                    >
+                      Sin movimientos para los filtros seleccionados.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {/* Modal de vista previa del PDF */}
       <AnimatePresence>

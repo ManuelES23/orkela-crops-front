@@ -18,6 +18,8 @@ export const useInventoryReports = () => {
   const [valuedReport, setValuedReport] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [productKardex, setProductKardex] = useState([]);
+  const [producers, setProducers] = useState([]);
+  const [producerKardex, setProducerKardex] = useState([]);
 
   const {
     enterpriseSlug,
@@ -28,6 +30,12 @@ export const useInventoryReports = () => {
   const BASE_URL = `/${enterpriseSlug}/inventario/reportes`;
   const getContextHeaders = (submodule = "stock") =>
     makeHeaders("reportes", submodule);
+
+  const normalizeList = (payload) => {
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.data)) return payload.data;
+    return [];
+  };
 
   // Handler para eventos en tiempo real (cuando hay nuevos movimientos, actualizar reportes)
   const handleRealtimeEvent = useCallback((event) => {
@@ -176,6 +184,58 @@ export const useInventoryReports = () => {
     }
   }, []);
 
+  // Lista de productores para filtro de kardex
+  const fetchProducers = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const result = await fetchAPI(
+        "/splendidfarms/administration/agricola/productores",
+        {
+          headers: getContextHeaders("movimientos"),
+        },
+      );
+
+      const data = normalizeList(result?.data || result || []);
+      setProducers(data);
+      return data;
+    } catch (err) {
+      console.error("Error al cargar productores:", err);
+      setError(err.message);
+      setProducers([]);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Kardex por productor
+  const fetchProducerKardex = useCallback(async (producerId, params = {}) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const queryString = new URLSearchParams(params).toString();
+      const endpoint = `${BASE_URL}/kardex-productor/${producerId}${queryString ? `?${queryString}` : ""}`;
+
+      const result = await fetchAPI(endpoint, {
+        headers: getContextHeaders("movimientos"),
+      });
+
+      const data = normalizeList(result?.data || result || []);
+      setProducerKardex(data);
+      return data;
+    } catch (err) {
+      console.error("Error al cargar kardex por productor:", err);
+      setError(err.message);
+      setProducerKardex([]);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     loading,
     error,
@@ -184,11 +244,15 @@ export const useInventoryReports = () => {
     valuedReport,
     alerts,
     productKardex,
+    producers,
+    producerKardex,
     fetchStockReport,
     fetchMovementsReport,
     fetchValuedReport,
     fetchAlerts,
     fetchProductKardex,
+    fetchProducers,
+    fetchProducerKardex,
   };
 };
 

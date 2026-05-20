@@ -448,6 +448,8 @@ export const CierreEmpaquePDF = ({
   empresaLogoUrl,
   sentinelLogoUrl,
   generatedAt,
+  reportTitle = "Cierre del Día · Empaque",
+  metaProducerName = null,
   data,
 }) => {
   const {
@@ -545,7 +547,10 @@ export const CierreEmpaquePDF = ({
               )}
             </View>
             <View>
-              <Text style={styles.headerTitle}>Cierre del Día · Empaque</Text>
+              <Text style={styles.headerTitle}>{reportTitle}</Text>
+              {label ? (
+                <Text style={styles.headerSubtitle}>{label}</Text>
+              ) : null}
             </View>
           </View>
           <View style={styles.headerRight}>
@@ -579,6 +584,12 @@ export const CierreEmpaquePDF = ({
             <Text style={styles.metaLabel}>Planta empacadora</Text>
             <Text style={styles.metaValue}>{empaque?.name || "Todas"}</Text>
           </View>
+          {metaProducerName ? (
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Productor</Text>
+              <Text style={styles.metaValue}>{metaProducerName}</Text>
+            </View>
+          ) : null}
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Generado</Text>
             <Text style={styles.metaValue}>{fechaGen}</Text>

@@ -406,6 +406,11 @@ export const userPermissionsAPI = {
 // ============= HIERARCHICAL PERMISSIONS =============
 // Sistema de permisos: Usuario → Empresa → Aplicación → Módulo → Submódulo → Permisos
 export const hierarchicalPermissionsAPI = {
+  withRequestOptions: (body, requestOptions = {}) => ({
+    ...(requestOptions || {}),
+    body: JSON.stringify(body),
+  }),
+
   // Obtener todos los permisos jerárquicos de un usuario
   getUserPermissions: async (userId) => {
     return fetchAPI(`/users/${userId}/hierarchical-permissions`);
@@ -422,15 +427,22 @@ export const hierarchicalPermissionsAPI = {
     enterpriseId,
     isActive = true,
     expiresAt = null,
+    requestOptions = {},
   ) => {
-    return fetchAPI(`/users/${userId}/hierarchical-permissions/enterprise`, {
-      method: "POST",
-      body: JSON.stringify({
-        enterprise_id: enterpriseId,
-        is_active: isActive,
-        expires_at: expiresAt,
-      }),
-    });
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/enterprise`,
+      hierarchicalPermissionsAPI.withRequestOptions(
+        {
+          enterprise_id: enterpriseId,
+          is_active: isActive,
+          expires_at: expiresAt,
+        },
+        {
+          method: "POST",
+          ...requestOptions,
+        },
+      ),
+    );
   },
 
   // Asignar/revocar acceso a aplicación
@@ -439,15 +451,22 @@ export const hierarchicalPermissionsAPI = {
     applicationId,
     isActive = true,
     expiresAt = null,
+    requestOptions = {},
   ) => {
-    return fetchAPI(`/users/${userId}/hierarchical-permissions/application`, {
-      method: "POST",
-      body: JSON.stringify({
-        application_id: applicationId,
-        is_active: isActive,
-        expires_at: expiresAt,
-      }),
-    });
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/application`,
+      hierarchicalPermissionsAPI.withRequestOptions(
+        {
+          application_id: applicationId,
+          is_active: isActive,
+          expires_at: expiresAt,
+        },
+        {
+          method: "POST",
+          ...requestOptions,
+        },
+      ),
+    );
   },
 
   // Asignar/revocar acceso a módulo
@@ -456,15 +475,22 @@ export const hierarchicalPermissionsAPI = {
     moduleId,
     isActive = true,
     expiresAt = null,
+    requestOptions = {},
   ) => {
-    return fetchAPI(`/users/${userId}/hierarchical-permissions/module`, {
-      method: "POST",
-      body: JSON.stringify({
-        module_id: moduleId,
-        is_active: isActive,
-        expires_at: expiresAt,
-      }),
-    });
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/module`,
+      hierarchicalPermissionsAPI.withRequestOptions(
+        {
+          module_id: moduleId,
+          is_active: isActive,
+          expires_at: expiresAt,
+        },
+        {
+          method: "POST",
+          ...requestOptions,
+        },
+      ),
+    );
   },
 
   // Asignar/revocar acceso a submódulo
@@ -473,15 +499,22 @@ export const hierarchicalPermissionsAPI = {
     submoduleId,
     isActive = true,
     expiresAt = null,
+    requestOptions = {},
   ) => {
-    return fetchAPI(`/users/${userId}/hierarchical-permissions/submodule`, {
-      method: "POST",
-      body: JSON.stringify({
-        submodule_id: submoduleId,
-        is_active: isActive,
-        expires_at: expiresAt,
-      }),
-    });
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/submodule`,
+      hierarchicalPermissionsAPI.withRequestOptions(
+        {
+          submodule_id: submoduleId,
+          is_active: isActive,
+          expires_at: expiresAt,
+        },
+        {
+          method: "POST",
+          ...requestOptions,
+        },
+      ),
+    );
   },
 
   // Asignar permiso específico de submódulo
@@ -490,26 +523,33 @@ export const hierarchicalPermissionsAPI = {
     submoduleId,
     permissionTypeId,
     isGranted = true,
+    requestOptions = {},
   ) => {
     return fetchAPI(
       `/users/${userId}/hierarchical-permissions/submodule-permission`,
-      {
-        method: "POST",
-        body: JSON.stringify({
+      hierarchicalPermissionsAPI.withRequestOptions(
+        {
           submodule_id: submoduleId,
           permission_type_id: permissionTypeId,
           is_granted: isGranted,
-        }),
-      },
+        },
+        {
+          method: "POST",
+          ...requestOptions,
+        },
+      ),
     );
   },
 
   // Asignación masiva de permisos
-  bulkAssignPermissions: async (userId, permissions) => {
-    return fetchAPI(`/users/${userId}/hierarchical-permissions/bulk`, {
-      method: "POST",
-      body: JSON.stringify(permissions),
-    });
+  bulkAssignPermissions: async (userId, permissions, requestOptions = {}) => {
+    return fetchAPI(
+      `/users/${userId}/hierarchical-permissions/bulk`,
+      hierarchicalPermissionsAPI.withRequestOptions(permissions, {
+        method: "POST",
+        ...requestOptions,
+      }),
+    );
   },
 
   // Obtener tipos de permisos de un submódulo
@@ -538,6 +578,13 @@ export const hierarchicalPermissionsAPI = {
   // Crear permisos CRUD por defecto para un submódulo
   createDefaultPermissions: async (submoduleId) => {
     return fetchAPI(`/submodules/${submoduleId}/permission-types/defaults`, {
+      method: "POST",
+    });
+  },
+
+  // Crear permisos CRUD por defecto para TODOS los submódulos que no los tengan
+  createDefaultPermissionsForAll: async () => {
+    return fetchAPI(`/submodules/permission-types/bulk-defaults`, {
       method: "POST",
     });
   },

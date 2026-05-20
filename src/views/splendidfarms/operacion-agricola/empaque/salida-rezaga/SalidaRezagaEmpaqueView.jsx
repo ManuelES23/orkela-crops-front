@@ -17,6 +17,12 @@ import {
   Printer,
   TrendingDown,
   Download,
+  CheckCircle2,
+  AlertTriangle,
+  CircleSlash,
+  ShieldCheck,
+  Camera,
+  FileText,
 } from "lucide-react";
 import { NotaSalidaRezagaModal } from "./NotaSalidaRezaga";
 import { useSalidaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -25,6 +31,7 @@ import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { useCrudPermissions } from "../../../../../hooks/workspace/useCrudPermissions";
 import {
   Card,
   DynamicIcon,
@@ -44,6 +51,25 @@ const statusConfig = {
   cancelada: {
     label: "Cancelada",
     bg: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+  },
+};
+
+const reviewStatusConfig = {
+  sin_revisar: {
+    label: "Sin revisar",
+    badge:
+      "border border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300",
+    icon: CircleSlash,
+  },
+  ok: {
+    label: "Todo bien",
+    badge: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+    icon: CheckCircle2,
+  },
+  con_diferencias: {
+    label: "Con diferencias",
+    badge: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
+    icon: AlertTriangle,
   },
 };
 
@@ -68,6 +94,24 @@ const toSafe = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const getReviewStatus = (item) => {
+  if (item?.revisionEstado) return item.revisionEstado;
+
+  const kilos = item?.revisionKilosOk;
+  const importe = item?.revisionImporteOk;
+
+  if (
+    kilos === null ||
+    kilos === undefined ||
+    importe === null ||
+    importe === undefined
+  ) {
+    return "sin_revisar";
+  }
+
+  return kilos && importe ? "ok" : "con_diferencias";
+};
+
 const KG_POR_CAJA = 18;
 
 const groupKeyFrom = (item) => {
@@ -89,6 +133,34 @@ const todayISO = () => {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${dd}`;
+};
+
+const formatSummaryDate = (value) => {
+  if (!value) return "-";
+  const source = String(value);
+  const date = new Date(
+    source.includes("T") ? source : `${source}T00:00:00`,
+  );
+  if (Number.isNaN(date.getTime())) return source;
+  return date.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const formatSummaryDateTime = (value) => {
+  if (!value) return "-";
+  const source = String(value);
+  const date = new Date(source.includes("T") ? source : source.replace(" ", "T"));
+  if (Number.isNaN(date.getTime())) return source;
+  return date.toLocaleString("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
 const baseForm = (entityId) => ({
@@ -472,7 +544,7 @@ const SalidaFormModal = ({
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+            className='p-2 text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
           >
             <X className='w-6 h-6' />
           </button>
@@ -650,7 +722,7 @@ const SalidaFormModal = ({
                 />
               </div>
               <div className='max-h-64 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700'>
-                <table className='w-full min-w-[860px] text-xs'>
+                <table className='w-full min-w-[860px] text-xs text-gray-700 dark:text-gray-200'>
                   <thead className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
                       <th className='px-2 py-2 text-left whitespace-nowrap'>
@@ -740,7 +812,7 @@ const SalidaFormModal = ({
                 </div>
               ) : (
                 <div className='max-h-64 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700'>
-                  <table className='w-full min-w-[840px] text-xs table-fixed'>
+                  <table className='w-full min-w-[840px] text-xs table-fixed text-gray-700 dark:text-gray-200'>
                     <thead className='bg-gray-50 dark:bg-gray-700/50'>
                       <tr>
                         <th className='px-2 py-2 text-left whitespace-nowrap w-[20%]'>
@@ -873,6 +945,420 @@ const SalidaFormModal = ({
   );
 };
 
+const RevisionSalidaRezagaModal = ({ isOpen, onClose, salida, onSave }) => {
+  const [revisionKilosOk, setRevisionKilosOk] = useState(true);
+  const [revisionImporteOk, setRevisionImporteOk] = useState(true);
+  const [revisionObservaciones, setRevisionObservaciones] = useState("");
+  const [ticketTransferencia, setTicketTransferencia] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const previewUrl = useMemo(
+    () =>
+      ticketTransferencia ? URL.createObjectURL(ticketTransferencia) : null,
+    [ticketTransferencia],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    if (!isOpen || !salida) return;
+
+    setRevisionKilosOk(salida.revisionKilosOk ?? true);
+    setRevisionImporteOk(salida.revisionImporteOk ?? true);
+    setRevisionObservaciones(salida.revisionObservaciones || "");
+    setTicketTransferencia(null);
+    setError("");
+  }, [isOpen, salida]);
+
+  if (!isOpen || !salida) return null;
+
+  const hasExistingTicket = Boolean(salida.ticketTransferenciaUrl);
+  const hasDifferences = !revisionKilosOk || !revisionImporteOk;
+  const statusPreview = hasDifferences ? "con_diferencias" : "ok";
+  const previewConfig = reviewStatusConfig[statusPreview];
+  const PreviewIcon = previewConfig.icon;
+
+  const resumenKg = toSafe(
+    salida.totalPesoKg ?? salida.totalKg ?? salida.total_peso_kg,
+  );
+  const resumenPrecioKg = toSafe(salida.precioKg ?? salida.precio_kg);
+  const resumenImporte = toSafe(
+    salida.montoTotal ??
+      salida.monto_total ??
+      salida.importeTotal ??
+      salida.importe_total ??
+      resumenKg * resumenPrecioKg,
+  );
+  const resumenFecha = formatSummaryDate(
+    salida.fechaVenta ?? salida.fecha_venta,
+  );
+  const resumenAutorizadoPor =
+    salida.autorizadoPor ?? salida.autorizado_por ?? "-";
+  const resumenSolicitadoPor =
+    salida.solicitadoPor ?? salida.solicitado_por ?? "-";
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!ticketTransferencia && !hasExistingTicket) {
+      setError(
+        "Adjunta la foto del ticket de transferencia para guardar la revisión.",
+      );
+      return;
+    }
+
+    if (hasDifferences && !revisionObservaciones.trim()) {
+      setError(
+        "Agrega observaciones cuando detectes diferencias en kilos o importe.",
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave({
+        revisionKilosOk,
+        revisionImporteOk,
+        revisionObservaciones,
+        ticketTransferencia,
+      });
+      onClose();
+    } catch (err) {
+      setError(err?.message || "No se pudo guardar la revisión.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className='w-full max-w-2xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-y-auto'
+      >
+        <div className='px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-700'>
+          <h3 className='text-xl font-bold text-gray-900 dark:text-white'>
+            Revisar salida {salida.folioVenta}
+          </h3>
+          <p className='text-sm text-gray-600 dark:text-gray-300 mt-1'>
+            Marca si kilos e importe coinciden y adjunta la evidencia del
+            ticket.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className='p-6 pb-24 space-y-5'>
+          <div className='rounded-xl border border-emerald-200 dark:border-emerald-800 p-4 bg-emerald-50/60 dark:bg-emerald-900/10'>
+            <p className='text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-3'>
+              Resumen de validación rápida
+            </p>
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Kilos de salida
+                </p>
+                <p className='text-lg font-bold text-gray-900 dark:text-white'>
+                  {resumenKg.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg
+                </p>
+              </div>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Precio por kg
+                </p>
+                <p className='text-lg font-bold text-gray-900 dark:text-white'>
+                  $
+                  {resumenPrecioKg.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Importe total
+                </p>
+                <p className='text-lg font-bold text-gray-900 dark:text-white'>
+                  $
+                  {resumenImporte.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Fecha de salida
+                </p>
+                <p className='text-lg font-bold text-gray-900 dark:text-white'>
+                  {resumenFecha}
+                </p>
+              </div>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Autorizo
+                </p>
+                <p
+                  className='text-base font-semibold text-gray-900 dark:text-white truncate'
+                  title={resumenAutorizadoPor}
+                >
+                  {resumenAutorizadoPor}
+                </p>
+              </div>
+              <div className='rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-gray-800/70 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Solicito
+                </p>
+                <p
+                  className='text-base font-semibold text-gray-900 dark:text-white truncate'
+                  title={resumenSolicitadoPor}
+                >
+                  {resumenSolicitadoPor}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className='rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-700/40'>
+            <p className='text-sm font-medium text-gray-800 dark:text-gray-200 mb-3'>
+              Validación de revisión
+            </p>
+            <div className='space-y-3'>
+              <label className='flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300'>
+                <input
+                  type='checkbox'
+                  checked={revisionKilosOk}
+                  onChange={(e) => setRevisionKilosOk(e.target.checked)}
+                  className='h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500'
+                />
+                Kilos correctos y sin irregularidades
+              </label>
+              <label className='flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300'>
+                <input
+                  type='checkbox'
+                  checked={revisionImporteOk}
+                  onChange={(e) => setRevisionImporteOk(e.target.checked)}
+                  className='h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500'
+                />
+                Importe de transferencia correcto
+              </label>
+            </div>
+            <div className='mt-4'>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${previewConfig.badge}`}
+              >
+                <PreviewIcon className='w-3.5 h-3.5' />
+                {previewConfig.label}
+              </span>
+            </div>
+          </div>
+
+          <div className='space-y-2'>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
+              Foto del ticket de transferencia{" "}
+              <span className='text-red-500'>*</span>
+            </label>
+            <label className='flex items-center justify-center w-full px-4 py-6 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl cursor-pointer hover:border-emerald-500 dark:hover:border-emerald-400 transition-colors'>
+              <div className='text-center'>
+                <Camera className='w-8 h-8 mx-auto text-gray-400 mb-2' />
+                <p className='text-sm text-gray-600 dark:text-gray-300'>
+                  {ticketTransferencia
+                    ? ticketTransferencia.name
+                    : "Seleccionar imagen (JPG, PNG o WEBP)"}
+                </p>
+                <p className='text-xs text-gray-400 mt-1'>Máximo 5 MB</p>
+              </div>
+              <input
+                type='file'
+                accept='image/png,image/jpeg,image/jpg,image/webp'
+                onChange={(e) =>
+                  setTicketTransferencia(e.target.files?.[0] || null)
+                }
+                className='hidden'
+              />
+            </label>
+
+            {(previewUrl || salida.ticketTransferenciaUrl) && (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                {previewUrl && (
+                  <div>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>
+                      Nueva imagen
+                    </p>
+                    <img
+                      src={previewUrl}
+                      alt='Nuevo ticket de transferencia'
+                      className='w-full h-44 object-cover rounded-lg border border-gray-200 dark:border-gray-700'
+                    />
+                  </div>
+                )}
+                {salida.ticketTransferenciaUrl && (
+                  <div>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>
+                      Ticket actual
+                    </p>
+                    <a
+                      href={salida.ticketTransferenciaUrl}
+                      target='_blank'
+                      rel='noreferrer'
+                      className='block'
+                    >
+                      <img
+                        src={salida.ticketTransferenciaUrl}
+                        alt='Ticket de transferencia actual'
+                        className='w-full h-44 object-cover rounded-lg border border-gray-200 dark:border-gray-700 hover:opacity-90 transition-opacity'
+                      />
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Observaciones de revisión
+            </label>
+            <textarea
+              rows={3}
+              value={revisionObservaciones}
+              onChange={(e) => setRevisionObservaciones(e.target.value)}
+              placeholder='Describe diferencias de kilos o importe, si existen'
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500'
+            />
+          </div>
+
+          {error && (
+            <div className='px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm'>
+              {error}
+            </div>
+          )}
+
+          <div className='sticky bottom-0 -mx-6 mt-2 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm flex items-center justify-end gap-3'>
+            <button
+              type='button'
+              onClick={onClose}
+              disabled={saving}
+              className='px-5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={saving}
+              className='px-5 py-2.5 rounded-lg bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium disabled:opacity-50'
+            >
+              {saving ? "Guardando..." : "Guardar revisión"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+const RevisionObservacionesModal = ({ isOpen, onClose, salida, canViewTicket }) => {
+  if (!isOpen || !salida) return null;
+
+  const reviewStatus = getReviewStatus(salida);
+  const rc = reviewStatusConfig[reviewStatus] || reviewStatusConfig.sin_revisar;
+  const ReviewIcon = rc.icon;
+
+  const revisadoPor =
+    salida?.revisadoPor?.name || salida?.revisionRevisadoPor || "-";
+  const revisadoEn = formatSummaryDateTime(salida?.revisionRevisadoEn);
+  const observaciones = salida?.revisionObservaciones || "Sin observaciones";
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className='w-full max-w-xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-y-auto'
+      >
+        <div className='px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-sky-50 to-cyan-50 dark:from-gray-800 dark:to-gray-700'>
+          <h3 className='text-xl font-bold text-gray-900 dark:text-white'>
+            Observaciones de revisión
+          </h3>
+          <p className='text-sm text-gray-600 dark:text-gray-300 mt-1'>
+            Folio {salida.folioVenta || "-"}
+          </p>
+        </div>
+
+        <div className='p-6 space-y-4'>
+          <div className='flex items-center justify-between gap-3 flex-wrap'>
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${rc.badge}`}
+            >
+              <ReviewIcon className='w-3.5 h-3.5' />
+              {rc.label}
+            </span>
+            <span className='text-xs text-gray-500 dark:text-gray-400'>
+              Fecha salida: {formatSummaryDate(salida.fechaVenta || salida.fecha_venta)}
+            </span>
+          </div>
+
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+            <div className='rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-700/40'>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>Revisado por</p>
+              <p className='text-sm font-semibold text-gray-900 dark:text-white'>
+                {revisadoPor}
+              </p>
+            </div>
+            <div className='rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-700/40'>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>Fecha de revisión</p>
+              <p className='text-sm font-semibold text-gray-900 dark:text-white'>
+                {revisadoEn}
+              </p>
+            </div>
+          </div>
+
+          <div className='rounded-lg border border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-gray-800/70'>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mb-2'>
+              Detalle de observaciones
+            </p>
+            <p className='text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap'>
+              {observaciones}
+            </p>
+          </div>
+
+          {canViewTicket && salida.ticketTransferenciaUrl && (
+            <a
+              href={salida.ticketTransferenciaUrl}
+              target='_blank'
+              rel='noreferrer'
+              className='inline-flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300 hover:underline'
+            >
+              Ver ticket de transferencia
+            </a>
+          )}
+        </div>
+
+        <div className='px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/40 flex justify-end'>
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+          >
+            Cerrar
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
 export function SalidaRezagaEmpaqueView() {
   const navigate = useNavigate();
   const { temporadaActiva } = useTemporadaOA();
@@ -885,13 +1371,25 @@ export function SalidaRezagaEmpaqueView() {
     loading,
     createSalida,
     updateSalida,
+    reviewSalida,
     deleteSalida,
   } = useSalidaRezagaEmpaque(temporadaActiva?.id, empaqueActivo?.id);
   const { submodule } = useWorkspace();
+  const { canView, canCreate, canEdit, canDelete, hasPermission } =
+    useCrudPermissions({ strict: true });
+  const canValidate = hasPermission("validar_salida_rezaga");
+  const canViewReviewTicket = hasPermission("ver_ticket_salida_rezaga");
+  const canViewReviewObservations = hasPermission(
+    "ver_observaciones_salida_rezaga",
+  );
   const { confirmDelete } = useConfirm();
   const alert = useAlert();
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [revisionModalOpen, setRevisionModalOpen] = useState(false);
+  const [revisionTarget, setRevisionTarget] = useState(null);
+  const [revisionInfoModalOpen, setRevisionInfoModalOpen] = useState(false);
+  const [revisionInfoTarget, setRevisionInfoTarget] = useState(null);
   const [printSalida, setPrintSalida] = useState(null);
   const [search, setSearch] = useState("");
   const [collapsedDays, setCollapsedDays] = useState({});
@@ -921,6 +1419,21 @@ export function SalidaRezagaEmpaqueView() {
 
   const handleExportExcel = () => {
     const rows = filtered.map((item) => ({
+      Revision:
+        reviewStatusConfig[getReviewStatus(item)]?.label || "Sin revisar",
+      KilosOK:
+        item.revisionKilosOk === null || item.revisionKilosOk === undefined
+          ? ""
+          : item.revisionKilosOk
+            ? "SI"
+            : "NO",
+      ImporteOK:
+        item.revisionImporteOk === null || item.revisionImporteOk === undefined
+          ? ""
+          : item.revisionImporteOk
+            ? "SI"
+            : "NO",
+      ObservacionesRevision: item.revisionObservaciones || "",
       Folio: item.folioVenta || "",
       Fecha: item.fechaVenta || "",
       Cliente: item.comprador || "",
@@ -977,6 +1490,16 @@ export function SalidaRezagaEmpaqueView() {
   };
 
   const onSave = async (data) => {
+    if (selected && !canEdit) {
+      alert.error("No tienes permiso para editar salidas de rezaga");
+      return;
+    }
+
+    if (!selected && !canCreate) {
+      alert.error("No tienes permiso para crear salidas de rezaga");
+      return;
+    }
+
     const payload = { ...data, entityId: empaqueActivo?.id || data.entityId };
     if (selected) {
       await updateSalida(selected.id, payload);
@@ -986,6 +1509,20 @@ export function SalidaRezagaEmpaqueView() {
       alert.success("Salida registrada");
     }
     setModalOpen(false);
+  };
+
+  const onSaveReview = async (reviewData) => {
+    if (!revisionTarget) return;
+
+    if (!canValidate) {
+      alert.error("No tienes permiso para validar salidas de rezaga");
+      return;
+    }
+
+    await reviewSalida(revisionTarget.id, reviewData);
+    alert.success("Revisión guardada exitosamente");
+    setRevisionModalOpen(false);
+    setRevisionTarget(null);
   };
 
   if (!temporadaActiva)
@@ -1006,6 +1543,20 @@ export function SalidaRezagaEmpaqueView() {
           <Scale className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
           <p className='text-gray-500 dark:text-gray-400'>
             Selecciona un empaque activo para registrar salidas.
+          </p>
+        </Card>
+      </div>
+    );
+  if (!canView)
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <Card className='p-12 text-center'>
+          <AlertTriangle className='w-12 h-12 mx-auto mb-4 text-amber-500 opacity-80' />
+          <h2 className='text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2'>
+            Sin permiso de visualización
+          </h2>
+          <p className='text-gray-500 dark:text-gray-400'>
+            No tienes permiso para ver este submódulo.
           </p>
         </Card>
       </div>
@@ -1058,15 +1609,17 @@ export function SalidaRezagaEmpaqueView() {
           >
             <TrendingDown className='w-5 h-5' /> Ajuste de peso
           </button>
-          <button
-            onClick={() => {
-              setSelected(null);
-              setModalOpen(true);
-            }}
-            className='flex items-center justify-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
-          >
-            <Plus className='w-5 h-5' /> Nueva Salida
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => {
+                setSelected(null);
+                setModalOpen(true);
+              }}
+              className='flex items-center justify-center gap-2 px-6 py-3 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all hover:shadow-xl hover:-translate-y-0.5'
+            >
+              <Plus className='w-5 h-5' /> Nueva Salida
+            </button>
+          )}
         </div>
       </div>
 
@@ -1094,6 +1647,17 @@ export function SalidaRezagaEmpaqueView() {
         <div className='space-y-3'>
           {groupedByDay.map(([dateKey, items]) => {
             const isCollapsed = collapsedDays[dateKey];
+            const dayTotalKg = items.reduce(
+              (acc, item) =>
+                acc +
+                toSafe(
+                  item.totalPesoKg ??
+                    item.totalKg ??
+                    item.total_peso_kg ??
+                    item.total_kg,
+                ),
+              0,
+            );
             return (
               <Card key={dateKey} className='overflow-hidden'>
                 <button
@@ -1117,6 +1681,13 @@ export function SalidaRezagaEmpaqueView() {
                     <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
                       {items.length} salida{items.length !== 1 ? "s" : ""}
                     </span>
+                    <span className='text-xs bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 px-2 py-0.5 rounded-full'>
+                      {dayTotalKg.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      kg
+                    </span>
                   </div>
                 </button>
                 <AnimatePresence initial={false}>
@@ -1129,7 +1700,7 @@ export function SalidaRezagaEmpaqueView() {
                       className='overflow-hidden'
                     >
                       <div className='overflow-x-auto'>
-                        <table className='w-full text-sm'>
+                        <table className='w-full text-sm text-gray-700 dark:text-gray-200'>
                           <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
                             <tr>
                               <th className='px-3 py-2 text-left text-xs'>
@@ -1163,6 +1734,9 @@ export function SalidaRezagaEmpaqueView() {
                                 Estado
                               </th>
                               <th className='px-3 py-2 text-center text-xs'>
+                                Revisión
+                              </th>
+                              <th className='px-3 py-2 text-center text-xs'>
                                 Acciones
                               </th>
                             </tr>
@@ -1175,6 +1749,11 @@ export function SalidaRezagaEmpaqueView() {
                               const tc =
                                 tipoSalidaConfig[v.tipoSalida] ||
                                 tipoSalidaConfig.regalia;
+                              const reviewStatus = getReviewStatus(v);
+                              const rc =
+                                reviewStatusConfig[reviewStatus] ||
+                                reviewStatusConfig.sin_revisar;
+                              const ReviewIcon = rc.icon;
                               return (
                                 <tr
                                   key={v.id}
@@ -1242,8 +1821,62 @@ export function SalidaRezagaEmpaqueView() {
                                       {sc.label}
                                     </span>
                                   </td>
+                                  <td className='px-3 py-2.5 text-center'>
+                                    <div className='flex flex-col items-center gap-1'>
+                                      <span
+                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${rc.badge}`}
+                                      >
+                                        <ReviewIcon className='w-3.5 h-3.5' />
+                                        {rc.label}
+                                      </span>
+                                      {canViewReviewTicket &&
+                                        v.ticketTransferenciaUrl && (
+                                        <a
+                                          href={v.ticketTransferenciaUrl}
+                                          target='_blank'
+                                          rel='noreferrer'
+                                          className='text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline'
+                                        >
+                                          Ver ticket
+                                        </a>
+                                      )}
+                                      {canViewReviewObservations &&
+                                        v.revisionObservaciones && (
+                                        <button
+                                          onClick={() => {
+                                            setRevisionInfoTarget(v);
+                                            setRevisionInfoModalOpen(true);
+                                          }}
+                                          className='inline-flex items-center gap-1 text-[11px] text-sky-600 dark:text-sky-400 hover:underline'
+                                          title='Ver observaciones de revisión'
+                                        >
+                                          <FileText className='w-3.5 h-3.5' />
+                                          Ver observaciones
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
                                   <td className='px-3 py-2.5'>
                                     <div className='flex items-center justify-center gap-1'>
+                                      {canValidate && (
+                                        <button
+                                          onClick={() => {
+                                            setRevisionTarget(v);
+                                            setRevisionModalOpen(true);
+                                          }}
+                                          className={`p-1.5 rounded-lg ${
+                                            reviewStatus === "ok"
+                                              ? "hover:bg-green-100 dark:hover:bg-green-900 text-green-600"
+                                              : reviewStatus ===
+                                                  "con_diferencias"
+                                                ? "hover:bg-red-100 dark:hover:bg-red-900 text-red-600"
+                                                : "hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
+                                          }`}
+                                          title='Revisar salida'
+                                        >
+                                          <ShieldCheck className='w-4 h-4' />
+                                        </button>
+                                      )}
                                       <button
                                         onClick={() => setPrintSalida(v)}
                                         className='p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300'
@@ -1251,31 +1884,37 @@ export function SalidaRezagaEmpaqueView() {
                                       >
                                         <Printer className='w-4 h-4' />
                                       </button>
-                                      <button
-                                        onClick={() => {
-                                          setSelected(v);
-                                          setModalOpen(true);
-                                        }}
-                                        className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600'
-                                        title='Editar'
-                                      >
-                                        <Edit className='w-4 h-4' />
-                                      </button>
-                                      <button
-                                        onClick={() =>
-                                          confirmDelete(
-                                            `Salida ${v.folioVenta}`,
-                                            async () => {
-                                              await deleteSalida(v.id);
-                                              alert.success("Salida eliminada");
-                                            },
-                                          )
-                                        }
-                                        className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
-                                        title='Eliminar'
-                                      >
-                                        <Trash2 className='w-4 h-4' />
-                                      </button>
+                                      {canEdit && (
+                                        <button
+                                          onClick={() => {
+                                            setSelected(v);
+                                            setModalOpen(true);
+                                          }}
+                                          className='p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900 rounded-lg text-rose-600'
+                                          title='Editar'
+                                        >
+                                          <Edit className='w-4 h-4' />
+                                        </button>
+                                      )}
+                                      {canDelete && (
+                                        <button
+                                          onClick={() =>
+                                            confirmDelete(
+                                              `Salida ${v.folioVenta}`,
+                                              async () => {
+                                                await deleteSalida(v.id);
+                                                alert.success(
+                                                  "Salida eliminada",
+                                                );
+                                              },
+                                            )
+                                          }
+                                          className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg text-red-600'
+                                          title='Eliminar'
+                                        >
+                                          <Trash2 className='w-4 h-4' />
+                                        </button>
+                                      )}
                                     </div>
                                   </td>
                                 </tr>
@@ -1296,6 +1935,26 @@ export function SalidaRezagaEmpaqueView() {
       <NotaSalidaRezagaModal
         salida={printSalida}
         onClose={() => setPrintSalida(null)}
+      />
+
+      <RevisionSalidaRezagaModal
+        isOpen={revisionModalOpen}
+        onClose={() => {
+          setRevisionModalOpen(false);
+          setRevisionTarget(null);
+        }}
+        salida={revisionTarget}
+        onSave={onSaveReview}
+      />
+
+      <RevisionObservacionesModal
+        isOpen={revisionInfoModalOpen}
+        onClose={() => {
+          setRevisionInfoModalOpen(false);
+          setRevisionInfoTarget(null);
+        }}
+        salida={revisionInfoTarget}
+        canViewTicket={canViewReviewTicket}
       />
 
       <SalidaFormModal

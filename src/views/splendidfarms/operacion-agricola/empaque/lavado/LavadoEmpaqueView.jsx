@@ -21,6 +21,7 @@ import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-ag
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { useCrudPermissions } from "../../../../../hooks/workspace/useCrudPermissions";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { Card, LoadingScreen } from "../../../../../components/sistema";
@@ -1544,6 +1545,8 @@ const FolioRow = ({
   onDevolverALavado,
   onResetear,
   canResetear,
+  canCreate,
+  canEdit,
   usaHidrotermico,
 }) => {
   const productor = item.productor
@@ -1680,7 +1683,7 @@ const FolioRow = ({
             </button>
           )}
 
-          {sectionKey === "pendientes" && (
+          {sectionKey === "pendientes" && canCreate && (
             <button
               onClick={() => onAction(item)}
               className='p-1.5 rounded-lg text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30'
@@ -1691,7 +1694,7 @@ const FolioRow = ({
             </button>
           )}
 
-          {sectionKey === "lavando" && (
+          {sectionKey === "lavando" && canEdit && (
             <>
               <button
                 onClick={() => onRezaga(item)}
@@ -1720,7 +1723,7 @@ const FolioRow = ({
             </>
           )}
 
-          {sectionKey === "lavado" && usaHidrotermico && (
+          {sectionKey === "lavado" && usaHidrotermico && canEdit && (
             <>
               <button
                 onClick={() => onDevolverALavado(item)}
@@ -1741,7 +1744,7 @@ const FolioRow = ({
             </>
           )}
 
-          {sectionKey === "hidrotermico" && (
+          {sectionKey === "hidrotermico" && canEdit && (
             <>
               <button
                 onClick={() => onDevolverALavado(item)}
@@ -1762,7 +1765,7 @@ const FolioRow = ({
             </>
           )}
 
-          {sectionKey === "enfriando" && (
+          {sectionKey === "enfriando" && canEdit && (
             <button
               onClick={() => onAction(item)}
               className='p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/30'
@@ -1783,6 +1786,7 @@ const LavadoEmpaqueView = () => {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
   const { submodule, hasSubmodulePermission } = useWorkspace();
+  const { canView, canCreate, canEdit } = useCrudPermissions({ strict: true });
   const { confirm } = useConfirm();
   const alert = useAlert();
 
@@ -1854,12 +1858,22 @@ const LavadoEmpaqueView = () => {
 
   /* ─── Handlers ─── */
   const handlePendienteAction = useCallback(
-    (item) => setMoverModal({ open: true, item }),
-    [],
+    (item) => {
+      if (!canCreate) {
+        alert.error("No tienes permiso para crear en este submódulo");
+        return;
+      }
+      setMoverModal({ open: true, item });
+    },
+    [canCreate, alert],
   );
 
   const handleMoverConfirm = useCallback(
     async (recepcionId, payload) => {
+      if (!canCreate) {
+        alert.error("No tienes permiso para crear en este submódulo");
+        return;
+      }
       try {
         const res = await moverALavado(recepcionId, payload);
         alert.success(res.message || "Folio movido a lavado");
@@ -1867,22 +1881,40 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al mover a lavado");
       }
     },
-    [moverALavado, alert],
+    [canCreate, moverALavado, alert],
   );
 
   const handleLavandoAction = useCallback(
-    (item) => setCompletarModal({ open: true, item, etapa: "lavado" }),
-    [],
+    (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      setCompletarModal({ open: true, item, etapa: "lavado" });
+    },
+    [canEdit, alert],
   );
 
   const handleLavadoAction = useCallback(
-    (item) => setHidrotermicoModal({ open: true, item }),
-    [],
+    (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      setHidrotermicoModal({ open: true, item });
+    },
+    [canEdit, alert],
   );
 
   const handleHidrotermicoAction = useCallback(
-    (item) => setCompletarModal({ open: true, item, etapa: "hidrotermico" }),
-    [],
+    (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      setCompletarModal({ open: true, item, etapa: "hidrotermico" });
+    },
+    [canEdit, alert],
   );
 
   const handleHidrotermicoConfirm = useCallback(
@@ -1900,6 +1932,10 @@ const LavadoEmpaqueView = () => {
 
   const handleEnfriandoAction = useCallback(
     async (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       const ok = await confirm({
         title: "Completar Enfriamiento",
         message: `¿Marcar como enfriado ${item.folioProceso}?`,
@@ -1914,11 +1950,15 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al completar enfriamiento");
       }
     },
-    [completarEnfriamiento, confirm, alert],
+    [canEdit, completarEnfriamiento, confirm, alert],
   );
 
   const handleDevolver = useCallback(
     async (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       const ok = await confirm({
         title: "Devolver a Piso",
         message: `¿Devolver folio ${item.folioProceso} a piso?`,
@@ -1933,11 +1973,15 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al devolver a piso");
       }
     },
-    [devolverAPiso, confirm, alert],
+    [canEdit, devolverAPiso, confirm, alert],
   );
 
   const handleDevolverALavado = useCallback(
     async (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       const devolverALavando = item?.status === "lavado";
       const ok = await confirm({
         title: devolverALavando
@@ -1967,11 +2011,15 @@ const LavadoEmpaqueView = () => {
         );
       }
     },
-    [devolverALavado, confirm, alert],
+    [canEdit, devolverALavado, confirm, alert],
   );
 
   const handleResetearFolio = useCallback(
     async (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       const ok = await confirm({
         title: "Reiniciar Recorrido",
         message: `¿Reiniciar recorrido del folio ${item.folioProceso} y regresarlo a pendientes de lavar? Se eliminará su avance actual en lavado/hidrotérmico.`,
@@ -1990,16 +2038,26 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al reiniciar recorrido");
       }
     },
-    [resetearFolio, confirm, alert],
+    [canEdit, resetearFolio, confirm, alert],
   );
 
   const handleRezaga = useCallback(
-    (item) => setRezagaModal({ open: true, item }),
-    [],
+    (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      setRezagaModal({ open: true, item });
+    },
+    [canEdit, alert],
   );
 
   const handleRezagaSubmit = useCallback(
     async (procesoId, data) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       try {
         const res = await registrarRezaga(procesoId, data);
         alert.success(res.message || "Rezaga registrada");
@@ -2007,11 +2065,15 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al registrar rezaga");
       }
     },
-    [registrarRezaga, alert],
+    [canEdit, registrarRezaga, alert],
   );
 
   const handleCompletarSubmit = useCallback(
     async (procesoId, rezagaData) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
       const { etapa } = completarModal;
       try {
         const fn = etapa === "lavado" ? completarLavado : completarHidrotermico;
@@ -2024,7 +2086,7 @@ const LavadoEmpaqueView = () => {
         alert.error(err.message || "Error al completar etapa");
       }
     },
-    [completarModal, completarLavado, completarHidrotermico, alert],
+    [canEdit, completarModal, completarLavado, completarHidrotermico, alert],
   );
 
   const actionHandlers = {
@@ -2089,6 +2151,22 @@ const LavadoEmpaqueView = () => {
             </p>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (!canView) {
+    return (
+      <div className='container mx-auto px-4 md:px-6 py-6'>
+        <Card className='p-12 text-center'>
+          <AlertTriangle className='w-12 h-12 mx-auto mb-4 text-amber-500 opacity-80' />
+          <h2 className='text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2'>
+            Sin permiso de visualización
+          </h2>
+          <p className='text-gray-500 dark:text-gray-400'>
+            No tienes permiso para ver este submódulo.
+          </p>
+        </Card>
       </div>
     );
   }
@@ -2275,6 +2353,8 @@ const LavadoEmpaqueView = () => {
                                 onDevolverALavado={handleDevolverALavado}
                                 onResetear={handleResetearFolio}
                                 canResetear={canResetearRecorrido}
+                                canCreate={canCreate}
+                                canEdit={canEdit}
                                 usaHidrotermico={usaHidrotermico}
                               />
                             ))}

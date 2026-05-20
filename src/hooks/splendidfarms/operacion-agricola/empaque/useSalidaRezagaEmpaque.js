@@ -99,6 +99,42 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
     [fetchSalidas, fetchRezagaPendiente],
   );
 
+  const reviewSalida = useCallback(
+    async (id, reviewData) => {
+      const payload = new FormData();
+      payload.append(
+        "revision_kilos_ok",
+        reviewData.revisionKilosOk ? "1" : "0",
+      );
+      payload.append(
+        "revision_importe_ok",
+        reviewData.revisionImporteOk ? "1" : "0",
+      );
+
+      if (reviewData.revisionObservaciones?.trim()) {
+        payload.append(
+          "revision_observaciones",
+          reviewData.revisionObservaciones.trim(),
+        );
+      }
+
+      if (reviewData.ticketTransferencia) {
+        payload.append("ticket_transferencia", reviewData.ticketTransferencia);
+      }
+
+      const data = await fetchAPI(`${API_BASE}/${id}/revisar`, {
+        method: "POST",
+        headers: contextHeaders,
+        body: payload,
+      });
+
+      await fetchSalidas();
+      await fetchRezagaPendiente();
+      return data;
+    },
+    [fetchSalidas, fetchRezagaPendiente],
+  );
+
   const deleteSalida = useCallback(
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
@@ -126,6 +162,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
     fetchRezagaPendiente,
     createSalida,
     updateSalida,
+    reviewSalida,
     deleteSalida,
   };
 };

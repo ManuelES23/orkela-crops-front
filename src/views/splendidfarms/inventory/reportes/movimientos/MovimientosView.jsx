@@ -29,12 +29,17 @@ export function MovimientosView() {
     fetchMovementsReport,
     fetchProductKardex,
     productKardex,
+    producers,
+    fetchProducers,
+    producerKardex,
+    fetchProducerKardex,
   } = useInventoryReports();
   const { products, fetchProducts } = useProducts();
   const { movementTypes, fetchMovementTypes } = useMovementTypes();
 
   const [search, setSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProducer, setSelectedProducer] = useState(null);
   const [filters, setFilters] = useState({
     startDate: new Date(new Date().setDate(new Date().getDate() - 30))
       .toISOString()
@@ -47,7 +52,8 @@ export function MovimientosView() {
   useEffect(() => {
     fetchProducts({ activeOnly: true });
     fetchMovementTypes();
-  }, [fetchProducts, fetchMovementTypes]);
+    fetchProducers();
+  }, [fetchProducts, fetchMovementTypes, fetchProducers]);
 
   useEffect(() => {
     fetchMovementsReport({
@@ -64,21 +70,40 @@ export function MovimientosView() {
 
   const handleProductSelect = (productId) => {
     if (productId) {
+      setSelectedProducer(null);
       setSelectedProduct(products.find((p) => p.id == productId));
       fetchProductKardex(productId, {
-        startDate: filters.startDate,
-        endDate: filters.endDate,
+        dateFrom: filters.startDate,
+        dateTo: filters.endDate,
       });
     } else {
       setSelectedProduct(null);
     }
   };
 
+  const handleProducerSelect = (producerId) => {
+    if (producerId) {
+      setSelectedProduct(null);
+      setSelectedProducer(producers.find((p) => p.id == producerId));
+      fetchProducerKardex(producerId, {
+        dateFrom: filters.startDate,
+        dateTo: filters.endDate,
+      });
+    } else {
+      setSelectedProducer(null);
+    }
+  };
+
   const handleExport = () => {
-    const data = selectedProduct ? productKardex : movementsReport;
-    const headers = selectedProduct
+    const data = selectedProduct
+      ? productKardex
+      : selectedProducer
+        ? producerKardex
+        : movementsReport;
+    const headers = selectedProduct || selectedProducer
       ? [
           "Fecha",
+          "Artículo",
           "Tipo",
           "Referencia",
           "Entrada",
@@ -98,13 +123,18 @@ export function MovimientosView() {
         ];
 
     const rows = data.map((item) => {
-      if (selectedProduct) {
+      if (selectedProduct || selectedProducer) {
         return [
-          item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "-",
+          item.movementDate
+            ? new Date(item.movementDate).toLocaleDateString()
+            : item.createdAt
+              ? new Date(item.createdAt).toLocaleDateString()
+              : "-",
+          item.product?.name || "-",
           item.transactionType,
-          item.referenceNumber || "-",
-          item.direction === "in" ? item.quantity : "",
-          item.direction === "out" ? item.quantity : "",
+          item.documentNumber || item.referenceNumber || "-",
+          item.transactionType === "increase" ? item.quantity : "",
+          item.transactionType === "decrease" ? item.quantity : "",
           item.balanceQuantity,
           item.unitCost?.toFixed(2),
           item.balanceValue?.toFixed(2),
@@ -134,16 +164,18 @@ export function MovimientosView() {
   };
 
   const movements = movementsReport || [];
-  const kardexData = productKardex || [];
+  const kardexData = selectedProducer
+    ? producerKardex || []
+    : productKardex || [];
 
   // Estadísticas
-  const stats = selectedProduct
+  const stats = selectedProduct || selectedProducer
     ? {
         totalEntries: kardexData
-          .filter((k) => k.direction === "in")
+          .filter((k) => k.transactionType === "increase")
           .reduce((sum, k) => sum + (k.quantity || 0), 0),
         totalExits: kardexData
-          .filter((k) => k.direction === "out")
+          .filter((k) => k.transactionType === "decrease")
           .reduce((sum, k) => sum + (k.quantity || 0), 0),
         currentBalance:
           kardexData.length > 0
@@ -181,20 +213,27 @@ export function MovimientosView() {
             <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
               {selectedProduct
                 ? `Kardex: ${selectedProduct.name}`
+                : selectedProducer
+                  ? `Kardex por Productor: ${selectedProducer.nombre}`
                 : "Reporte de Movimientos"}
             </h1>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
               {selectedProduct
                 ? "Historial de entradas y salidas del artículo"
+                : selectedProducer
+                  ? "Historial de movimientos de inventario asociados al productor"
                 : "Historial de movimientos de inventario"}
             </p>
           </div>
         </div>
 
         <div className='flex gap-2'>
-          {selectedProduct && (
+          {(selectedProduct || selectedProducer) && (
             <Button
-              onClick={() => handleProductSelect(null)}
+              onClick={() => {
+                handleProductSelect(null);
+                handleProducerSelect(null);
+              }}
               variant='secondary'
             >
               Ver todos
@@ -260,7 +299,27 @@ export function MovimientosView() {
             </select>
           </div>
 
-          {!selectedProduct && (
+          <div className='flex-1 min-w-[200px]'>
+            <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
+              Productor (kardex por productor)
+            </label>
+            <select
+              value={selectedProducer?.id || ""}
+              onChange={(e) => handleProducerSelect(e.target.value)}
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
+                       bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
+            >
+              <option value=''>-- Ver todos los movimientos --</option>
+              {producers.map((producer) => (
+                <option key={producer.id} value={producer.id}>
+                  {producer.nombre}
+                  {producer.apellido ? ` ${producer.apellido}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!selectedProduct && !selectedProducer && (
             <div>
               <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1'>
                 Tipo
@@ -399,12 +458,13 @@ export function MovimientosView() {
       {/* Table */}
       <Card className='overflow-hidden'>
         <div className='overflow-x-auto'>
-          {selectedProduct ? (
+          {selectedProduct || selectedProducer ? (
             // Tabla Kardex
             <table className='w-full text-sm'>
               <thead className='bg-gray-50 dark:bg-gray-800'>
                 <tr>
                   <th className='px-4 py-3 text-left'>Fecha</th>
+                    <th className='px-4 py-3 text-left'>Artículo</th>
                   <th className='px-4 py-3 text-left'>Tipo</th>
                   <th className='px-4 py-3 text-left'>Referencia</th>
                   <th className='px-4 py-3 text-right text-green-600'>
@@ -425,13 +485,16 @@ export function MovimientosView() {
                     className='hover:bg-gray-50 dark:hover:bg-gray-800'
                   >
                     <td className='px-4 py-3'>
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleDateString()
+                      {item.movementDate
+                        ? new Date(item.movementDate).toLocaleDateString()
+                        : item.createdAt
+                          ? new Date(item.createdAt).toLocaleDateString()
                         : "-"}
                     </td>
+                    <td className='px-4 py-3'>{item.product?.name || "-"}</td>
                     <td className='px-4 py-3'>
                       <div className='flex items-center gap-2'>
-                        {item.direction === "in" ? (
+                        {item.transactionType === "increase" ? (
                           <ArrowDownLeft className='w-4 h-4 text-green-600' />
                         ) : (
                           <ArrowUpRight className='w-4 h-4 text-red-600' />
@@ -440,13 +503,17 @@ export function MovimientosView() {
                       </div>
                     </td>
                     <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
-                      {item.referenceNumber || "-"}
+                      {item.documentNumber || item.referenceNumber || "-"}
                     </td>
                     <td className='px-4 py-3 text-right text-green-600 font-medium'>
-                      {item.direction === "in" ? `+${item.quantity}` : ""}
+                      {item.transactionType === "increase"
+                        ? `+${item.quantity}`
+                        : ""}
                     </td>
                     <td className='px-4 py-3 text-right text-red-600 font-medium'>
-                      {item.direction === "out" ? `-${item.quantity}` : ""}
+                      {item.transactionType === "decrease"
+                        ? `-${item.quantity}`
+                        : ""}
                     </td>
                     <td className='px-4 py-3 text-right font-medium'>
                       {item.balanceQuantity}
@@ -532,8 +599,8 @@ export function MovimientosView() {
           )}
         </div>
 
-        {((selectedProduct && kardexData.length === 0) ||
-          (!selectedProduct && movements.length === 0)) && (
+        {(((selectedProduct || selectedProducer) && kardexData.length === 0) ||
+          (!selectedProduct && !selectedProducer && movements.length === 0)) && (
           <div className='p-12 text-center'>
             <ClipboardList className='w-16 h-16 mx-auto mb-4 text-gray-300' />
             <p className='text-gray-500 dark:text-gray-400'>

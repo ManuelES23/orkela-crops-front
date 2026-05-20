@@ -216,8 +216,12 @@ export const generateCierreEmpaqueReport = async ({
   label,
   temporada,
   empaque,
+  producerId = null,
   empresaLogoUrl = null,
   sentinelLogoUrl = null,
+  reportTitle = "Cierre del Día · Empaque",
+  metaProducerName = null,
+  filePrefix = "cierre-empaque",
 }) => {
   if (!temporada?.id) {
     throw new Error("Selecciona una temporada para generar el cierre");
@@ -302,19 +306,19 @@ export const generateCierreEmpaqueReport = async ({
   };
 
   const [
-    recepcionesData,
-    procesosData,
-    produccionesData,
-    embarquesData,
-    rezagasData,
-    ventasRezagaData,
-    calidadData,
-    recepcionesHistData,
-    procesosHistData,
-    produccionesHistData,
-    rezagasHistData,
-    ventasRezagaHistData,
-    pisoDirectoData,
+    recepcionesDataAll,
+    procesosDataAll,
+    produccionesDataAll,
+    embarquesDataAll,
+    rezagasDataAll,
+    ventasRezagaDataAll,
+    calidadDataAll,
+    recepcionesHistDataAll,
+    procesosHistDataAll,
+    produccionesHistDataAll,
+    rezagasHistDataAll,
+    ventasRezagaHistDataAll,
+    pisoDirectoDataAll,
     lavadoPendientesApi,
     lavadoPipelineApi,
   ] = await Promise.all([
@@ -409,6 +413,59 @@ export const generateCierreEmpaqueReport = async ({
       "Sesión expirada. Cierra sesión y vuelve a entrar para generar el reporte.",
     );
   }
+
+  const selectedProducerId = producerId ? String(producerId) : null;
+  const resolveProducerId = (item) => {
+    const ids = [
+      item?.productorId,
+      item?.productor_id,
+      item?.productor?.id,
+      item?.proceso?.productorId,
+      item?.proceso?.productor_id,
+      item?.proceso?.productor?.id,
+      item?.recepcion?.productorId,
+      item?.recepcion?.productor_id,
+      item?.recepcion?.productor?.id,
+      item?.salidaCampo?.productorId,
+      item?.salidaCampo?.productor_id,
+      item?.salidaCampo?.productor?.id,
+      item?.recepcion?.salidaCampo?.productorId,
+      item?.recepcion?.salidaCampo?.productor_id,
+      item?.recepcion?.salidaCampo?.productor?.id,
+      item?.proceso?.recepcion?.salidaCampo?.productorId,
+      item?.proceso?.recepcion?.salidaCampo?.productor_id,
+      item?.proceso?.recepcion?.salidaCampo?.productor?.id,
+      item?.rezaga?.proceso?.productorId,
+      item?.rezaga?.proceso?.productor_id,
+      item?.rezaga?.proceso?.productor?.id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.productorId,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.productor_id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.productor?.id,
+    ];
+    const found = ids.find((v) => v !== null && v !== undefined && v !== "");
+    return found !== undefined ? String(found) : null;
+  };
+
+  const filterByProducer = (items) => {
+    if (!selectedProducerId) return items || [];
+    return (items || []).filter(
+      (item) => resolveProducerId(item) === selectedProducerId,
+    );
+  };
+
+  const recepcionesData = filterByProducer(recepcionesDataAll);
+  const procesosData = filterByProducer(procesosDataAll);
+  const produccionesData = filterByProducer(produccionesDataAll);
+  const embarquesData = filterByProducer(embarquesDataAll);
+  const rezagasData = filterByProducer(rezagasDataAll);
+  const ventasRezagaData = filterByProducer(ventasRezagaDataAll);
+  const calidadData = filterByProducer(calidadDataAll);
+  const recepcionesHistData = filterByProducer(recepcionesHistDataAll);
+  const procesosHistData = filterByProducer(procesosHistDataAll);
+  const produccionesHistData = filterByProducer(produccionesHistDataAll);
+  const rezagasHistData = filterByProducer(rezagasHistDataAll);
+  const ventasRezagaHistData = filterByProducer(ventasRezagaHistDataAll);
+  const pisoDirectoData = filterByProducer(pisoDirectoDataAll);
 
   const filterByRange = (items, dateKeys) =>
     (items || []).filter((item) =>
@@ -813,7 +870,7 @@ export const generateCierreEmpaqueReport = async ({
   // Prioridad: usar exactamente los mismos datos de endpoints del módulo Lavado
   // para que el PDF coincida con la pantalla operativa.
   const lavadoPendientesBackend = Array.isArray(lavadoPendientesApi?.data)
-    ? lavadoPendientesApi.data
+    ? filterByProducer(lavadoPendientesApi.data)
     : null;
 
   if (lavadoPendientesBackend) {
@@ -828,22 +885,24 @@ export const generateCierreEmpaqueReport = async ({
   if (pipelineBackend && typeof pipelineBackend === "object") {
     pipelineFiltrado = {
       lavado: Array.isArray(pipelineBackend?.lavado)
-        ? pipelineBackend.lavado
+        ? filterByProducer(pipelineBackend.lavado)
         : [],
       enfriando: Array.isArray(pipelineBackend?.enfriando)
-        ? pipelineBackend.enfriando
+        ? filterByProducer(pipelineBackend.enfriando)
         : [],
       listo_produccion: Array.isArray(
         pipelineBackend?.listoProduccion ?? pipelineBackend?.listo_produccion,
       )
-        ? (pipelineBackend?.listoProduccion ??
-          pipelineBackend?.listo_produccion)
+        ? filterByProducer(
+            pipelineBackend?.listoProduccion ??
+              pipelineBackend?.listo_produccion,
+          )
         : [],
       hidrotermico: Array.isArray(pipelineBackend?.hidrotermico)
-        ? pipelineBackend.hidrotermico
+        ? filterByProducer(pipelineBackend.hidrotermico)
         : [],
       lavando: Array.isArray(pipelineBackend?.lavando)
-        ? pipelineBackend.lavando
+        ? filterByProducer(pipelineBackend.lavando)
         : [],
     };
   }
@@ -1684,16 +1743,59 @@ export const generateCierreEmpaqueReport = async ({
       empresaLogoUrl={empresaLogoUrl}
       sentinelLogoUrl={sentinelLogoUrl}
       generatedAt={new Date()}
+      reportTitle={reportTitle}
+      metaProducerName={metaProducerName}
       data={reportData}
     />,
   ).toBlob();
 
   const url = URL.createObjectURL(blob);
+  const safePrefix = (filePrefix || "cierre-empaque")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   const safeLabel = (label || "cierre")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  const fileName = `cierre-empaque_${safeLabel || from}_${to}.pdf`;
+  const fileName = `${safePrefix || "cierre-empaque"}_${safeLabel || from}_${to}.pdf`;
 
   return { url, blob, fileName };
+};
+
+/**
+ * Genera PDF de kardex por productor con formato visual del reporte diario.
+ */
+export const generateKardexEmpaqueReport = async ({
+  from,
+  to,
+  label,
+  temporada,
+  empaque,
+  producer,
+  empresaLogoUrl = null,
+  sentinelLogoUrl = null,
+}) => {
+  if (!temporada?.id) {
+    throw new Error("Selecciona una temporada para generar el kardex");
+  }
+  if (!producer?.id) {
+    throw new Error("Selecciona un productor para generar el kardex");
+  }
+
+  const producerName = `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
+
+  return generateCierreEmpaqueReport({
+    from,
+    to,
+    label,
+    temporada,
+    empaque,
+    producerId: producer.id,
+    empresaLogoUrl,
+    sentinelLogoUrl,
+    reportTitle: "Kardex · Empaque",
+    metaProducerName: producerName || "—",
+    filePrefix: "kardex-empaque",
+  });
 };

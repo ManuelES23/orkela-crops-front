@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { DynamicIcon } from "../sistema";
 import { hierarchicalPermissionsAPI } from "../../services/api";
+import { STORAGE_KEYS } from "../../config/api.config";
 import "../sistema/Modal.css";
 
 /**
@@ -40,7 +41,9 @@ const UserHierarchicalPermissionsModal = ({
   const [expandedSubmodules, setExpandedSubmodules] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
+  const abortControllerRef = React.useRef(null);
 
   // Estado de permisos del usuario
   const [userPermissions, setUserPermissions] = useState(null);
@@ -493,104 +496,69 @@ const UserHierarchicalPermissionsModal = ({
   // Guardar cambios
   const handleSave = async () => {
     setSaving(true);
+    setProgress(0);
     setError(null);
 
     try {
-      const results = {
-        success: [],
-        failed: [],
+      setProgress(10);
+
+      const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+      if (!token) {
+        throw new Error("Sesión expirada. Inicia sesión nuevamente.");
+      }
+
+      const requestOptions = {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       };
 
-      // Guardar cambios de empresas
-      for (const [id, isActive] of Object.entries(pendingChanges.enterprises)) {
-        try {
-          await hierarchicalPermissionsAPI.assignEnterpriseAccess(
-            user.id,
-            parseInt(id),
-            isActive,
-          );
-          results.success.push(`Empresa ${id}`);
-        } catch (err) {
-          console.error(`Error en empresa ${id}:`, err);
-          results.failed.push(`Empresa ${id}: ${err.message}`);
-        }
-      }
-
-      // Guardar cambios de aplicaciones
-      for (const [id, isActive] of Object.entries(
-        pendingChanges.applications,
-      )) {
-        try {
-          await hierarchicalPermissionsAPI.assignApplicationAccess(
-            user.id,
-            parseInt(id),
-            isActive,
-          );
-          results.success.push(`Aplicación ${id}`);
-        } catch (err) {
-          console.error(`Error en aplicación ${id}:`, err);
-          results.failed.push(`Aplicación ${id}: ${err.message}`);
-        }
-      }
-
-      // Guardar cambios de módulos
-      for (const [id, isActive] of Object.entries(pendingChanges.modules)) {
-        try {
-          await hierarchicalPermissionsAPI.assignModuleAccess(
-            user.id,
-            parseInt(id),
-            isActive,
-          );
-          results.success.push(`Módulo ${id}`);
-        } catch (err) {
-          console.error(`Error en módulo ${id}:`, err);
-          results.failed.push(`Módulo ${id}: ${err.message}`);
-        }
-      }
-
-      // Guardar cambios de submódulos
-      for (const [id, isActive] of Object.entries(pendingChanges.submodules)) {
-        try {
-          await hierarchicalPermissionsAPI.assignSubmoduleAccess(
-            user.id,
-            parseInt(id),
-            isActive,
-          );
-          results.success.push(`Submódulo ${id}`);
-        } catch (err) {
-          console.error(`Error en submódulo ${id}:`, err);
-          results.failed.push(`Submódulo ${id}: ${err.message}`);
-        }
-      }
-
-      // Guardar cambios de permisos de submódulos
-      for (const [key, isGranted] of Object.entries(
-        pendingChanges.submodulePermissions,
-      )) {
-        const [submoduleId, permissionTypeId] = key.split("_").map(Number);
-        try {
-          await hierarchicalPermissionsAPI.assignSubmodulePermission(
-            user.id,
-            submoduleId,
-            permissionTypeId,
-            isGranted,
-          );
-          results.success.push(`Permiso ${key}`);
-        } catch (err) {
-          console.error(`Error en permiso ${key}:`, err);
-          results.failed.push(`Permiso ${key}: ${err.message}`);
-        }
-      }
-
-      // Mostrar resultados
-      if (results.failed.length > 0) {
-        console.error("Errores al guardar:", results.failed);
-        setError(
-          `Se guardaron ${results.success.length} cambios, pero ${results.failed.length} fallaron. Revisa la consola para más detalles.`,
+      const buildActiveIds = (currentList = [], type) => {
+        const activeSet = new Set(
+          currentList.filter((item) => item.isActive).map((item) => item.id),
         );
-      } else {
-        console.log("Todos los cambios se guardaron exitosamente");
-      }
+
+        Object.entries(pendingChanges[type]).forEach(([id, isActive]) => {
+          const numericId = Number(id);
+          if (isActive) {
+            activeSet.add(numericId);
+          } else {
+            activeSet.delete(numericId);
+          }
+        });
+
+        return Array.from(activeSet);
+      };
+
+      const payload = {
+        enterprises: buildActiveIds(userPermissions?.enterprises || [], "enterprises"),
+        applications: buildActiveIds(
+          userPermissions?.applications || [],
+          "applications",
+        ),
+        modules: buildActiveIds(userPermissions?.modules || [], "modules"),
+        submodules: buildActiveIds(userPermissions?.submodules || [], "submodules"),
+        permissions: Object.entries(pendingChanges.submodulePermissions).map(
+          ([key, isGranted]) => {
+            const [submoduleId, permissionTypeId] = key.split("_").map(Number);
+            return {
+              submodule_id: submoduleId,
+              permission_type_id: permissionTypeId,
+              is_granted: isGranted,
+            };
+          },
+        ),
+      };
+
+      setProgress(40);
+
+      await hierarchicalPermissionsAPI.bulkAssignPermissions(
+        user.id,
+        payload,
+        requestOptions,
+      );
+
+      setProgress(85);
 
       // Limpiar cambios pendientes solo de los que se guardaron exitosamente
       setPendingChanges({
@@ -603,15 +571,23 @@ const UserHierarchicalPermissionsModal = ({
 
       // Recargar permisos
       await loadUserPermissions();
+      setProgress(100);
 
-      if (onSaveSuccess && results.failed.length === 0) {
+      if (onSaveSuccess) {
         onSaveSuccess();
       }
     } catch (err) {
       console.error("Error crítico al guardar permisos:", err);
-      setError(`Error crítico: ${err.message}`);
+      if (err.message?.includes("Unauthenticated")) {
+        setError(
+          "Tu sesión expiró mientras se guardaban permisos. Cierra sesión e inicia nuevamente.",
+        );
+      } else {
+        setError(`Error crítico: ${err.message}`);
+      }
     } finally {
       setSaving(false);
+      setProgress(0);
     }
   };
 
@@ -639,6 +615,9 @@ const UserHierarchicalPermissionsModal = ({
 
   // Reset al cerrar
   const handleClose = () => {
+    // Prevenir cerrar mientras se está guardando
+    if (saving) return;
+
     setPendingChanges({
       enterprises: {},
       applications: {},
@@ -655,6 +634,13 @@ const UserHierarchicalPermissionsModal = ({
   };
 
   if (!user) return null;
+  const handleCancelSave = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setSaving(false);
+    setProgress(0);
+  };
 
   return (
     <Modal
@@ -676,7 +662,9 @@ const UserHierarchicalPermissionsModal = ({
                 <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
                   Permisos de {user.name}
                 </h2>
-                <p className='text-sm text-gray-500 dark:text-gray-400'>{user.email}</p>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                  {user.email}
+                </p>
               </div>
             </div>
             <button
@@ -728,7 +716,9 @@ const UserHierarchicalPermissionsModal = ({
             {loading ? (
               <div className='flex flex-col items-center justify-center py-12'>
                 <Loader2 className='w-10 h-10 text-blue-600 animate-spin mb-4' />
-                <p className='text-gray-600 dark:text-gray-400'>Cargando permisos...</p>
+                <p className='text-gray-600 dark:text-gray-400'>
+                  Cargando permisos...
+                </p>
               </div>
             ) : (
               <div className='space-y-3'>
@@ -806,12 +796,38 @@ const UserHierarchicalPermissionsModal = ({
                 ) : (
                   <div className='text-center py-12 bg-gray-50 dark:bg-gray-700/50 rounded-lg'>
                     <Building2 className='w-12 h-12 text-gray-400 mx-auto mb-3' />
-                    <p className='text-gray-600 dark:text-gray-400'>No hay empresas disponibles</p>
+                    <p className='text-gray-600 dark:text-gray-400'>
+                      No hay empresas disponibles
+                    </p>
                   </div>
                 )}
               </div>
             )}
           </div>
+
+          {/* Barra de progreso */}
+          {saving && (
+            <div className='px-6 py-3 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800 shrink-0'>
+              <div className='flex items-center gap-3'>
+                <div className='flex-1'>
+                  <div className='flex items-center justify-between mb-1'>
+                    <span className='text-xs font-medium text-blue-700 dark:text-blue-400'>
+                      Guardando permisos...
+                    </span>
+                    <span className='text-xs font-semibold text-blue-600 dark:text-blue-300'>
+                      {progress}%
+                    </span>
+                  </div>
+                  <div className='w-full h-2 bg-blue-200 dark:bg-blue-800 rounded-full overflow-hidden'>
+                    <div
+                      className='h-full bg-linear-to-r from-blue-500 to-blue-600 transition-all duration-300'
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Footer */}
           <div className='px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0'>
@@ -927,7 +943,9 @@ const EnterpriseItem = ({
         </div>
 
         <div className='flex-1 min-w-0'>
-          <p className='font-semibold text-gray-900 dark:text-white'>{enterprise.name}</p>
+          <p className='font-semibold text-gray-900 dark:text-white'>
+            {enterprise.name}
+          </p>
           {enterprise.description && (
             <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
               {enterprise.description}
@@ -1056,7 +1074,9 @@ const ApplicationItem = ({
       {/* Application Header */}
       <div
         className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${
-          hasAccess ? "bg-green-50 hover:bg-green-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
+          hasAccess
+            ? "bg-green-50 hover:bg-green-100"
+            : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={onToggleExpand}
       >
@@ -1198,7 +1218,9 @@ const ModuleItem = ({
       {/* Module Header */}
       <div
         className={`flex items-center gap-2 p-2 cursor-pointer transition-colors ${
-          hasAccess ? "bg-amber-50 hover:bg-amber-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
+          hasAccess
+            ? "bg-amber-50 hover:bg-amber-100"
+            : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={onToggleExpand}
       >
@@ -1234,7 +1256,9 @@ const ModuleItem = ({
           />
         </div>
 
-        <p className='flex-1 text-sm text-gray-800 dark:text-white'>{module.name}</p>
+        <p className='flex-1 text-sm text-gray-800 dark:text-white'>
+          {module.name}
+        </p>
 
         <button
           onClick={(e) => {
@@ -1341,7 +1365,9 @@ const SubmoduleItem = ({
       {/* Submodule Header */}
       <div
         className={`flex items-center gap-2 p-2 cursor-pointer transition-colors ${
-          hasAccess ? "bg-cyan-50 hover:bg-cyan-100" : "hover:bg-gray-50 dark:hover:bg-gray-700"
+          hasAccess
+            ? "bg-cyan-50 hover:bg-cyan-100"
+            : "hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
         onClick={hasPermissions ? onToggleExpand : undefined}
       >
@@ -1379,7 +1405,9 @@ const SubmoduleItem = ({
           />
         </div>
 
-        <p className='flex-1 text-xs text-gray-700 dark:text-gray-300'>{submodule.name}</p>
+        <p className='flex-1 text-xs text-gray-700 dark:text-gray-300'>
+          {submodule.name}
+        </p>
 
         {hasPermissions && (
           <>
