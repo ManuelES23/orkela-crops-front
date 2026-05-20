@@ -146,7 +146,9 @@ const buildPalletDetailRows = (p) => {
               d?.fechaProduccion || d?.fecha_produccion,
             ),
             totalCajas: Number(d?.totalCajas || d?.total_cajas || 0),
-            pesoNetoKg: Number(parseFloat(d?.pesoNetoKg || d?.peso_neto_kg || 0)),
+            pesoNetoKg: Number(
+              parseFloat(d?.pesoNetoKg || d?.peso_neto_kg || 0),
+            ),
           };
         })
         .filter(
@@ -1370,9 +1372,12 @@ const PreEmbarqueScannerModal = ({
                                             </thead>
                                             <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
                                               {detailRows.map((row, idx) => (
-                                                <tr key={`${prodId}-det-${idx}`}>
+                                                <tr
+                                                  key={`${prodId}-det-${idx}`}
+                                                >
                                                   <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
-                                                    {row.numeroEntrada || idx + 1}
+                                                    {row.numeroEntrada ||
+                                                      idx + 1}
                                                   </td>
                                                   <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
                                                     {row.productor || "-"}
@@ -1384,10 +1389,14 @@ const PreEmbarqueScannerModal = ({
                                                     {row.fechaProduccion || "-"}
                                                   </td>
                                                   <td className='px-3 py-1.5 text-right text-gray-700 dark:text-gray-300'>
-                                                    {Number(row.totalCajas || 0).toLocaleString("es-MX")}
+                                                    {Number(
+                                                      row.totalCajas || 0,
+                                                    ).toLocaleString("es-MX")}
                                                   </td>
                                                   <td className='px-3 py-1.5 text-right text-gray-700 dark:text-gray-300'>
-                                                    {Number(row.pesoNetoKg || 0).toLocaleString("es-MX", {
+                                                    {Number(
+                                                      row.pesoNetoKg || 0,
+                                                    ).toLocaleString("es-MX", {
                                                       minimumFractionDigits: 2,
                                                       maximumFractionDigits: 2,
                                                     })}
