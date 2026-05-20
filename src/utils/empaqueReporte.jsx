@@ -1783,7 +1783,8 @@ export const generateKardexEmpaqueReport = async ({
     throw new Error("Selecciona un productor para generar el kardex");
   }
 
-  const producerName = `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
+  const producerName =
+    `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
 
   return generateCierreEmpaqueReport({
     from,

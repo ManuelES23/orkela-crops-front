@@ -225,7 +225,8 @@ export function ReportesEmpaqueView() {
       }
 
       const label = `Kardex del ${kardexFilters.dateFrom} al ${kardexFilters.dateTo}`;
-      const producerFullName = `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
+      const producerFullName =
+        `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
       const result = await generateKardexEmpaqueReport({
         from: kardexFilters.dateFrom,
         to: kardexFilters.dateTo,
@@ -444,7 +445,8 @@ export function ReportesEmpaqueView() {
                 Kardex por Productor
               </h3>
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                El PDF se genera con la misma estructura del Cierre del Día, filtrado por productor.
+                El PDF se genera con la misma estructura del Cierre del Día,
+                filtrado por productor.
               </p>
             </div>
           </div>
@@ -515,7 +517,9 @@ export function ReportesEmpaqueView() {
               onClick={loadKardex}
               className='inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium'
             >
-              {kardexLoading ? <Loader2 className='w-4 h-4 animate-spin' /> : null}
+              {kardexLoading ? (
+                <Loader2 className='w-4 h-4 animate-spin' />
+              ) : null}
               Consultar kardex
             </button>
             <button
@@ -524,7 +528,11 @@ export function ReportesEmpaqueView() {
               disabled={printing || !kardexFilters.producerId}
               className='inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-medium'
             >
-              {printing ? <Loader2 className='w-4 h-4 animate-spin' /> : <Printer className='w-4 h-4' />}
+              {printing ? (
+                <Loader2 className='w-4 h-4 animate-spin' />
+              ) : (
+                <Printer className='w-4 h-4' />
+              )}
               Generar PDF
             </button>
           </div>

@@ -138,9 +138,7 @@ const todayISO = () => {
 const formatSummaryDate = (value) => {
   if (!value) return "-";
   const source = String(value);
-  const date = new Date(
-    source.includes("T") ? source : `${source}T00:00:00`,
-  );
+  const date = new Date(source.includes("T") ? source : `${source}T00:00:00`);
   if (Number.isNaN(date.getTime())) return source;
   return date.toLocaleDateString("es-MX", {
     day: "2-digit",
@@ -152,7 +150,9 @@ const formatSummaryDate = (value) => {
 const formatSummaryDateTime = (value) => {
   if (!value) return "-";
   const source = String(value);
-  const date = new Date(source.includes("T") ? source : source.replace(" ", "T"));
+  const date = new Date(
+    source.includes("T") ? source : source.replace(" ", "T"),
+  );
   if (Number.isNaN(date.getTime())) return source;
   return date.toLocaleString("es-MX", {
     day: "2-digit",
@@ -1268,7 +1268,12 @@ const RevisionSalidaRezagaModal = ({ isOpen, onClose, salida, onSave }) => {
   );
 };
 
-const RevisionObservacionesModal = ({ isOpen, onClose, salida, canViewTicket }) => {
+const RevisionObservacionesModal = ({
+  isOpen,
+  onClose,
+  salida,
+  canViewTicket,
+}) => {
   if (!isOpen || !salida) return null;
 
   const reviewStatus = getReviewStatus(salida);
@@ -1305,19 +1310,24 @@ const RevisionObservacionesModal = ({ isOpen, onClose, salida, canViewTicket }) 
               {rc.label}
             </span>
             <span className='text-xs text-gray-500 dark:text-gray-400'>
-              Fecha salida: {formatSummaryDate(salida.fechaVenta || salida.fecha_venta)}
+              Fecha salida:{" "}
+              {formatSummaryDate(salida.fechaVenta || salida.fecha_venta)}
             </span>
           </div>
 
           <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
             <div className='rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-700/40'>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>Revisado por</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Revisado por
+              </p>
               <p className='text-sm font-semibold text-gray-900 dark:text-white'>
                 {revisadoPor}
               </p>
             </div>
             <div className='rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-700/40'>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>Fecha de revisión</p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Fecha de revisión
+              </p>
               <p className='text-sm font-semibold text-gray-900 dark:text-white'>
                 {revisadoEn}
               </p>
@@ -1831,29 +1841,29 @@ export function SalidaRezagaEmpaqueView() {
                                       </span>
                                       {canViewReviewTicket &&
                                         v.ticketTransferenciaUrl && (
-                                        <a
-                                          href={v.ticketTransferenciaUrl}
-                                          target='_blank'
-                                          rel='noreferrer'
-                                          className='text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline'
-                                        >
-                                          Ver ticket
-                                        </a>
-                                      )}
+                                          <a
+                                            href={v.ticketTransferenciaUrl}
+                                            target='_blank'
+                                            rel='noreferrer'
+                                            className='text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline'
+                                          >
+                                            Ver ticket
+                                          </a>
+                                        )}
                                       {canViewReviewObservations &&
                                         v.revisionObservaciones && (
-                                        <button
-                                          onClick={() => {
-                                            setRevisionInfoTarget(v);
-                                            setRevisionInfoModalOpen(true);
-                                          }}
-                                          className='inline-flex items-center gap-1 text-[11px] text-sky-600 dark:text-sky-400 hover:underline'
-                                          title='Ver observaciones de revisión'
-                                        >
-                                          <FileText className='w-3.5 h-3.5' />
-                                          Ver observaciones
-                                        </button>
-                                      )}
+                                          <button
+                                            onClick={() => {
+                                              setRevisionInfoTarget(v);
+                                              setRevisionInfoModalOpen(true);
+                                            }}
+                                            className='inline-flex items-center gap-1 text-[11px] text-sky-600 dark:text-sky-400 hover:underline'
+                                            title='Ver observaciones de revisión'
+                                          >
+                                            <FileText className='w-3.5 h-3.5' />
+                                            Ver observaciones
+                                          </button>
+                                        )}
                                     </div>
                                   </td>
                                   <td className='px-3 py-2.5'>
