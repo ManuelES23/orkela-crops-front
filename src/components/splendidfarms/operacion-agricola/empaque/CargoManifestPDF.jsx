@@ -391,16 +391,18 @@ const s = StyleSheet.create({
 
 /* ── Column widths ── */
 const W = {
-  pos: "5%",
-  pallet: "12%",
-  pkgs: "7%",
-  item: "10%",
+  pos: "4%",
+  pallet: "10%",
+  pkgs: "6%",
+  item: "9%",
   lote: "7%",
-  brand: "12%",
-  label: "13%",
-  pres: "12%",
-  size: "10%",
-  weight: "12%",
+  brand: "10%",
+  label: "11%",
+  pres: "10%",
+  size: "8%",
+  prodDate: "8%",
+  shipDate: "8%",
+  weight: "9%",
 };
 
 const fmt = (n, d = 0) => {
@@ -411,6 +413,40 @@ const fmt = (n, d = 0) => {
   });
 };
 
+const fmtDate = (value) => {
+  if (!value) return "—";
+  const source = String(value);
+  const date = new Date(source.includes("T") ? source : `${source}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return source;
+  return date.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+const getProducerName = (proceso, fallback = "—") => {
+  const p = proceso?.productor;
+  if (p) {
+    return `${p.nombre || ""} ${p.apellido || ""}`.trim() || fallback;
+  }
+  return fallback;
+};
+
+const getPackingLot = (proceso) =>
+  proceso?.lote?.nombre ||
+  proceso?.lote?.numeroLote ||
+  proceso?.lote?.numero_lote ||
+  null;
+
+const getFinishedLot = (det) =>
+  det?.loteProductoTerminado || det?.lote_producto_terminado || null;
+
+const getFinishedLotFromRecepcion = (proceso) =>
+  proceso?.recepcion?.loteProductoTerminado ||
+  proceso?.recepcion?.lote_producto_terminado ||
+  null;
+
 const groupByPosicion = (detalles) => {
   const groups = {};
   (detalles || []).forEach((det, idx) => {
@@ -420,6 +456,13 @@ const groupByPosicion = (detalles) => {
     const prodDetalles = det.produccion?.detalles;
     if (prodDetalles && prodDetalles.length > 1) {
       prodDetalles.forEach((sub, si) => {
+        const subProceso = sub.proceso;
+        const subProductor = getProducerName(subProceso, det.productor || "—");
+        const subLoteEmpaque = getPackingLot(subProceso) || det.lote || "—";
+        const subLoteTerminado =
+          getFinishedLotFromRecepcion(subProceso) || getFinishedLot(det) || "—";
+        const subVariedad =
+          subProceso?.etapa?.variedad?.nombre || det.variedad || "—";
         groups[pos].push({
           ...det,
           cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
@@ -428,6 +471,17 @@ const groupByPosicion = (detalles) => {
           marca: sub.marca || det.marca,
           presentacion: sub.presentacion || det.presentacion,
           etiqueta: sub.etiqueta || det.etiqueta,
+          variedad: subVariedad,
+          productor: subProductor,
+          lote: subLoteEmpaque,
+          loteProductoTerminado: subLoteTerminado,
+          fechaProduccion:
+            sub.fechaProduccion ??
+            sub.fecha_produccion ??
+            det.fechaProduccion ??
+            det.fecha_produccion ??
+            det.produccion?.fechaProduccion ??
+            det.produccion?.fecha_produccion,
           numeroPallet: si === 0 ? det.numeroPallet : "",
           _subEntry: true,
           _subIndex: si,
@@ -435,7 +489,20 @@ const groupByPosicion = (detalles) => {
         });
       });
     } else {
-      groups[pos].push(det);
+      groups[pos].push({
+        ...det,
+        productor: det.productor || "—",
+        lote: det.lote || "—",
+        loteProductoTerminado:
+          getFinishedLot(det) ||
+          getFinishedLotFromRecepcion(det?.produccion?.detalles?.[0]?.proceso) ||
+          "—",
+        fechaProduccion:
+          det.fechaProduccion ||
+          det.fecha_produccion ||
+          det.produccion?.fechaProduccion ||
+          det.produccion?.fecha_produccion,
+      });
     }
   });
   return Object.entries(groups).sort(([a], [b]) => Number(a) - Number(b));
@@ -448,14 +515,28 @@ const buildSummary = (detalles) => {
     const prodDetalles = det.produccion?.detalles;
     if (prodDetalles && prodDetalles.length > 1) {
       prodDetalles.forEach((sub) => {
+        const subProceso = sub.proceso;
+        const subLoteEmpaque = getPackingLot(subProceso) || det.lote || "—";
         expanded.push({
           ...det,
           cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
           calibre: sub.calibre || det.calibre,
+          productor: getProducerName(subProceso, det.productor || "—"),
+          lote: subLoteEmpaque,
+          loteProductoTerminado:
+            getFinishedLotFromRecepcion(subProceso) || getFinishedLot(det) || "—",
         });
       });
     } else {
-      expanded.push(det);
+      expanded.push({
+        ...det,
+        productor: det.productor || "—",
+        lote: det.lote || "—",
+        loteProductoTerminado:
+          getFinishedLot(det) ||
+          getFinishedLotFromRecepcion(det?.produccion?.detalles?.[0]?.proceso) ||
+          "—",
+      });
     }
   });
   const byKey = (key) => {
@@ -759,6 +840,8 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
             <Text style={[s.th, { width: W.label }]}>LABEL</Text>
             <Text style={[s.th, { width: W.pres }]}>PRESENTATION</Text>
             <Text style={[s.th, { width: W.size }]}>SIZE</Text>
+            <Text style={[s.th, { width: W.prodDate }]}>PROD DATE</Text>
+            <Text style={[s.th, { width: W.shipDate }]}>SHIP DATE</Text>
             <Text style={[s.th, s.thLast, { width: W.weight }]}>GROSS WT</Text>
           </View>
 
@@ -790,7 +873,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                       {d.variedad || "—"}
                     </Text>
                     <Text style={[s.td, { width: W.lote }]}>
-                      {d.loteProductoTerminado || d.lote || "—"}
+                      {d.loteProductoTerminado || "—"}
                     </Text>
                     <Text style={[s.td, s.tdLeft, { width: W.brand }]}>
                       {d.marca || "—"}
@@ -803,6 +886,14 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                     </Text>
                     <Text style={[s.td, { width: W.size }]}>
                       {d.calibre ? `CAL ${d.calibre}` : "—"}
+                    </Text>
+                    <Text style={[s.td, { width: W.prodDate }]}>
+                      {fmtDate(d.fechaProduccion || d.fecha_produccion)}
+                    </Text>
+                    <Text style={[s.td, { width: W.shipDate }]}>
+                      {fmtDate(
+                        embarque.fechaEmbarque || embarque.fecha_embarque,
+                      )}
                     </Text>
                     <Text
                       style={[s.td, s.tdLast, s.tdRight, { width: W.weight }]}
@@ -830,6 +921,8 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                   <Text style={[s.tdSub, { width: W.label }]}> </Text>
                   <Text style={[s.tdSub, { width: W.pres }]}> </Text>
                   <Text style={[s.tdSub, { width: W.size }]}> </Text>
+                  <Text style={[s.tdSub, { width: W.prodDate }]}> </Text>
+                  <Text style={[s.tdSub, { width: W.shipDate }]}> </Text>
                   <Text
                     style={[s.tdSub, { width: W.weight, textAlign: "right" }]}
                   >
@@ -855,6 +948,8 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
             <Text style={[s.tdGrand, { width: W.label }]}> </Text>
             <Text style={[s.tdGrand, { width: W.pres }]}> </Text>
             <Text style={[s.tdGrand, { width: W.size }]}> </Text>
+            <Text style={[s.tdGrand, { width: W.prodDate }]}> </Text>
+            <Text style={[s.tdGrand, { width: W.shipDate }]}> </Text>
             <Text style={[s.tdGrand, { width: W.weight, textAlign: "right" }]}>
               {fmt(grandWeight, 2)}
             </Text>

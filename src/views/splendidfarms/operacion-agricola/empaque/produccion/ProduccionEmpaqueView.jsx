@@ -117,6 +117,118 @@ const getProcesoVariedad = (p) =>
   p?.recepcion?.salidaCampo?.variedad?.nombre ||
   "";
 
+const getProduccionVariedad = (p) =>
+  p?.variedad?.nombre ||
+  p?.proceso?.etapa?.variedad?.nombre ||
+  p?.proceso?.recepcion?.variedad?.nombre ||
+  p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  p?.detalles
+    ?.map(
+      (d) =>
+        d?.proceso?.etapa?.variedad?.nombre ||
+        d?.proceso?.recepcion?.variedad?.nombre ||
+        d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+        "",
+    )
+    .find(Boolean) ||
+  "";
+
+const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
+  if (!recipe?.recipeCalibres || !calibre) return "";
+
+  const calibreKey = normalizeText(calibre);
+  const matchedRecipeCalibre = recipe.recipeCalibres.find((recipeCalibre) => {
+    const calibreNombre = recipeCalibre?.calibre?.nombre || "";
+    const calibreValor = recipeCalibre?.calibre?.valor || "";
+    return (
+      normalizeText(calibreNombre) === calibreKey ||
+      normalizeText(calibreValor) === calibreKey
+    );
+  });
+
+  const plu =
+    matchedRecipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
+    matchedRecipeCalibre?.plus?.[0];
+
+  return plu?.product?.brand?.name || plu?.product?.brand?.code || "";
+};
+
+const getRecipePluByCalibre = (recipe, calibre) => {
+  if (!recipe?.recipeCalibres || !calibre) return "";
+
+  const calibreKey = normalizeText(calibre);
+  const matchedRecipeCalibre = recipe.recipeCalibres.find((recipeCalibre) => {
+    const calibreNombre = recipeCalibre?.calibre?.nombre || "";
+    const calibreValor = recipeCalibre?.calibre?.valor || "";
+    return (
+      normalizeText(calibreNombre) === calibreKey ||
+      normalizeText(calibreValor) === calibreKey
+    );
+  });
+
+  const plu =
+    matchedRecipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
+    matchedRecipeCalibre?.plus?.[0];
+
+  return plu?.product?.name || "";
+};
+
+const getProduccionEtiqueta = (p) =>
+  getRecipeEtiquetaByCalibre(p?.recipe, p?.calibre) ||
+  p?.detalles
+    ?.map(
+      (d) =>
+        getRecipeEtiquetaByCalibre(d?.recipe, d?.calibre) ||
+        getRecipeEtiquetaByCalibre(p?.recipe, d?.calibre) ||
+        d?.etiqueta ||
+        d?.label ||
+        d?.etiqueta_nombre ||
+        "",
+    )
+    .find(Boolean) ||
+  getRecipeEtiquetaByCalibre(p?.recipe, p?.detalles?.[0]?.calibre) ||
+  "";
+
+const getProduccionPlu = (p) =>
+  getRecipePluByCalibre(p?.recipe, p?.calibre) ||
+  p?.detalles
+    ?.map(
+      (d) =>
+        getRecipePluByCalibre(d?.recipe, d?.calibre) ||
+        getRecipePluByCalibre(p?.recipe, d?.calibre) ||
+        d?.plu ||
+        d?.plu_code ||
+        "",
+    )
+    .find(Boolean) ||
+  getRecipePluByCalibre(p?.recipe, p?.detalles?.[0]?.calibre) ||
+  "";
+
+const getProduccionLoteProductoTerminado = (p) => {
+  const directLotePT =
+    p?.loteProductoTerminado || p?.lote_producto_terminado || "";
+  if (directLotePT) return directLotePT;
+
+  if (p?._isVirtualDetail) {
+    return "";
+  }
+
+  const structure = extractMixtureStructure(p?.observaciones);
+  const sourceLotePT = Array.isArray(structure?.source_colas)
+    ? structure.source_colas
+        .map(
+          (cola) =>
+            cola?.lote_producto_terminado || cola?.loteProductoTerminado || "",
+        )
+        .map((value) => String(value).trim())
+        .find(Boolean)
+    : "";
+
+  if (sourceLotePT) return sourceLotePT;
+
+  return "";
+};
+
 const getProcesoVariedadId = (p) =>
   p?.etapa?.variedad?.id ||
   p?.recepcion?.variedad?.id ||
@@ -189,6 +301,8 @@ const getUniqueProcesosInfo = (detalles) => {
   const calibres = new Set();
   const marcas = new Set();
   const etiquetas = new Set();
+  const pluses = new Set();
+  const lotesProductoTerminado = new Set();
   const lotes = new Set();
   const lotesEmpaque = new Set();
   const folios = new Set();
@@ -222,6 +336,30 @@ const getUniqueProcesosInfo = (detalles) => {
       detalle?.etiqueta || detalle?.label || detalle?.etiqueta_nombre;
     if (etiquetaVal) {
       etiquetas.add(String(etiquetaVal));
+    } else if (detalle?.recipe?.outputProduct?.brand?.name) {
+      etiquetas.add(String(detalle.recipe.outputProduct.brand.name));
+    }
+
+    const loteProductoTerminadoVal =
+      detalle?.loteProductoTerminado || detalle?.lote_producto_terminado || "";
+    if (loteProductoTerminadoVal) {
+      lotesProductoTerminado.add(String(loteProductoTerminadoVal));
+    }
+
+    const pluVal =
+      detalle?.plu ||
+      detalle?.plu_code ||
+      detalle?.recipe?.recipeCalibres
+        ?.map((recipeCalibre) => {
+          const matchedPlu =
+            recipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
+            recipeCalibre?.plus?.[0];
+          return matchedPlu?.product?.name || "";
+        })
+        .find(Boolean) ||
+      "";
+    if (pluVal) {
+      pluses.add(String(pluVal));
     }
 
     // Lote - buscar en múltiples ubicaciones
@@ -256,6 +394,8 @@ const getUniqueProcesosInfo = (detalles) => {
     calibres: Array.from(calibres),
     marcas: Array.from(marcas),
     etiquetas: Array.from(etiquetas),
+    plus: Array.from(pluses),
+    lotesProductoTerminado: Array.from(lotesProductoTerminado),
     lotes: Array.from(lotes),
     lotesEmpaque: Array.from(lotesEmpaque),
     folios: Array.from(folios),
@@ -1888,8 +2028,10 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     pallet.proceso?.recepcion?.variedad?.nombre ||
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
+  const etiqueta = getProduccionEtiqueta(pallet);
+  const plu = getProduccionPlu(pallet);
   const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
-  const lotePT = pallet.loteProductoTerminado || "";
+  const lotePT = getProduccionLoteProductoTerminado(pallet) || "";
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
@@ -1918,6 +2060,8 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   <div class="qr">${printContent.querySelector(".qr-container").innerHTML}</div>
   <div class="info">
     ${variedad ? `<div class="row"><span class="row-label">Var:</span><span class="row-value">${variedad}</span></div>` : ""}
+    ${etiqueta ? `<div class="row"><span class="row-label">Etiq:</span><span class="row-value">${etiqueta}</span></div>` : ""}
+    ${plu ? `<div class="row"><span class="row-label">PLU:</span><span class="row-value">${plu}</span></div>` : ""}
     ${folio ? `<div class="row"><span class="row-label">Folio:</span><span class="row-value">${folio}</span></div>` : ""}
     ${lotePT ? `<div class="row"><span class="row-label">Lote PT:</span><span class="row-value">${lotePT}</span></div>` : ""}
   </div>
@@ -1973,6 +2117,16 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                 </span>
                 <span className='text-gray-900 dark:text-white'>
                   {variedad}
+                </span>
+              </div>
+            )}
+            {etiqueta && (
+              <div className='flex justify-between'>
+                <span className='font-medium text-gray-600 dark:text-gray-400'>
+                  Etiqueta:
+                </span>
+                <span className='text-gray-900 dark:text-white'>
+                  {etiqueta}
                 </span>
               </div>
             )}
@@ -2316,6 +2470,17 @@ export function ProduccionEmpaqueView() {
             _isVirtualBase: true,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
+            variedad:
+              p.variedad ||
+              p.proceso?.etapa?.variedad ||
+              p.proceso?.recepcion?.variedad ||
+              p.proceso?.recepcion?.salidaCampo?.variedad ||
+              null,
+            etiqueta:
+              p.etiqueta ||
+              p.recipe?.outputProduct?.brand?.name ||
+              p.marca ||
+              "",
             totalCajas: baseCajas,
             pesoNetoKg: basePeso,
           });
@@ -2324,6 +2489,8 @@ export function ProduccionEmpaqueView() {
         detalles.forEach((d, idx) => {
           const dateKey =
             toIsoDay(d.fechaProduccion || d.createdAt) || baseDate;
+          const loteProductoTerminadoDetalle =
+            d.loteProductoTerminado || d.lote_producto_terminado || "";
           pushToGroup(dateKey, {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
@@ -2331,9 +2498,30 @@ export function ProduccionEmpaqueView() {
             _detalleId: d.id,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
+            variedad:
+              d.proceso?.etapa?.variedad ||
+              d.proceso?.recepcion?.variedad ||
+              d.proceso?.recepcion?.salidaCampo?.variedad ||
+              p.variedad ||
+              null,
+            etiqueta:
+              d.etiqueta ||
+              d.label ||
+              d.etiqueta_nombre ||
+              d.recipe?.outputProduct?.brand?.name ||
+              d.recipe?.outputProduct?.brand?.code ||
+              p.etiqueta ||
+              p.recipe?.outputProduct?.brand?.name ||
+              p.marca ||
+              "",
             calibre: d.calibre || p.calibre || "",
+            loteProductoTerminado: loteProductoTerminadoDetalle,
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
+            // Propagar el proceso individual del sub-detalle para que cada
+            // fila virtual mixta muestre su propio productor/lote/folio/loteEmpaque
+            proceso: d.proceso || p.proceso,
+            recipe: d.recipe || p.recipe,
           });
         });
       } else {
@@ -2847,8 +3035,9 @@ export function ProduccionEmpaqueView() {
         variedad,
         lote,
         tipoEmpaque: p.tipoEmpaque || "",
-        etiqueta: p.etiqueta || "",
-        loteProductoTerminado: p.loteProductoTerminado || "",
+        etiqueta: getProduccionEtiqueta(p) || "",
+        plu: getProduccionPlu(p) || "",
+        loteProductoTerminado: getProduccionLoteProductoTerminado(p) || "",
         calibre: p.calibre || "",
         cajas: p.totalCajas || 0,
         peso: parseFloat(p.pesoNetoKg || 0),
@@ -2869,6 +3058,7 @@ export function ProduccionEmpaqueView() {
       Lote: r.lote,
       "Tipo Empaque": r.tipoEmpaque,
       Etiqueta: r.etiqueta,
+      PLU: r.plu,
       "Lote PT": r.loteProductoTerminado,
       Calibre: r.calibre,
       Cajas: Number(r.cajas || 0),
@@ -2906,9 +3096,10 @@ export function ProduccionEmpaqueView() {
       Pallet: p.numeroPallet || "",
       Presentacion: p.tipoEmpaque || "",
       Calibre: p.calibre || "",
-      Etiqueta: p.etiqueta || "",
+      Etiqueta: getProduccionEtiqueta(p) || "",
+      PLU: getProduccionPlu(p) || "",
       Marca: p.marca || "",
-      "Lote PT": p.loteProductoTerminado || "",
+      "Lote PT": getProduccionLoteProductoTerminado(p) || "",
       "Lote Empaque": p.proceso?.recepcion?.loteProductoTerminado || "",
       Cajas: Number(p.totalCajas || 0),
       "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
@@ -3184,6 +3375,9 @@ export function ProduccionEmpaqueView() {
                                     Etiqueta
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    PLU
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Marca
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
@@ -3212,8 +3406,13 @@ export function ProduccionEmpaqueView() {
                                     statusConfig[p.status] ||
                                     statusConfig.empacado;
 
-                                  // Para pallets mixtos, extraer info agregada de detalles
-                                  const isMixto = p.isMixto;
+                                  // Para pallets mixtos, extraer info agregada de detalles.
+                                  // Los pallets isCola tienen proceso_id propio; se muestran con su info directa.
+                                  // Las filas virtuales de detalle (_isVirtualDetail) ya llevan su propio proceso.
+                                  const isMixto =
+                                    p.isMixto &&
+                                    !p.isCola &&
+                                    !p._isVirtualDetail;
                                   const mixtoInfo = isMixto
                                     ? getUniqueProcesosInfo(p.detalles || [])
                                     : null;
@@ -3241,11 +3440,17 @@ export function ProduccionEmpaqueView() {
 
                                   const etiqueta = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "etiquetas")
-                                    : p.etiqueta || "—";
+                                    : getProduccionEtiqueta(p) || "—";
+
+                                  const plu = isMixto
+                                    ? formatMixtoInfo(mixtoInfo, "plus")
+                                    : getProduccionPlu(p) || "—";
 
                                   const loteProductoTerminado = isMixto
-                                    ? formatMixtoInfo(mixtoInfo, "lotes")
-                                    : p.loteProductoTerminado || "—";
+                                    ? getProduccionLoteProductoTerminado(p) ||
+                                      "—"
+                                    : getProduccionLoteProductoTerminado(p) ||
+                                      "—";
 
                                   const loteEmpaque = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "lotesEmpaque")
@@ -3286,7 +3491,7 @@ export function ProduccionEmpaqueView() {
                                           {productor}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
-                                          {p.variedad?.nombre || "—"}
+                                          {getProduccionVariedad(p) || "—"}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           <div className='flex items-center gap-1.5'>
@@ -3327,6 +3532,9 @@ export function ProduccionEmpaqueView() {
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {etiqueta}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {plu}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {marca || "—"}
@@ -3720,8 +3928,11 @@ export function ProduccionEmpaqueView() {
                       const sc =
                         statusConfig[p.status] || statusConfig.empacado;
 
-                      // Para pallets mixtos, extraer info agregada de detalles
-                      const isMixto = p.isMixto;
+                      // Para pallets mixtos, extraer info agregada de detalles.
+                      // Los pallets isCola tienen proceso_id propio; se muestran con su info directa.
+                      // Las filas virtuales de detalle (_isVirtualDetail) ya llevan su propio proceso.
+                      const isMixto =
+                        p.isMixto && !p.isCola && !p._isVirtualDetail;
                       const mixtoInfo = isMixto
                         ? getUniqueProcesosInfo(p.detalles || [])
                         : null;
@@ -3736,12 +3947,7 @@ export function ProduccionEmpaqueView() {
                           ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
                           : "";
 
-                      const variedad =
-                        p.variedad?.nombre ||
-                        p.proceso?.etapa?.variedad?.nombre ||
-                        p.proceso?.recepcion?.variedad?.nombre ||
-                        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-                        "";
+                      const variedad = getProduccionVariedad(p);
 
                       const lote = isMixto
                         ? formatMixtoInfo(mixtoInfo, "lotes")
@@ -3759,8 +3965,8 @@ export function ProduccionEmpaqueView() {
                         : p.marca || p.tipoEmpaque || "—";
 
                       const loteProductoTerminado = isMixto
-                        ? formatMixtoInfo(mixtoInfo, "lotes")
-                        : p.loteProductoTerminado || "—";
+                        ? getProduccionLoteProductoTerminado(p) || "—"
+                        : getProduccionLoteProductoTerminado(p) || "—";
 
                       const loteEmpaque = isMixto
                         ? formatMixtoInfo(mixtoInfo, "lotesEmpaque")
@@ -3971,14 +4177,8 @@ export function ProduccionEmpaqueView() {
                                       const dProductor = d.proceso?.productor
                                         ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
                                         : productor || "—";
-                                      const dVariedad =
-                                        d.proceso?.etapa?.variedad?.nombre ||
-                                        d.proceso?.recepcion?.variedad
-                                          ?.nombre ||
-                                        d.proceso?.recepcion?.salidaCampo
-                                          ?.variedad?.nombre ||
-                                        variedad ||
-                                        "—";
+                                      const variedad = getProduccionVariedad(p);
+                                      variedad || "—";
                                       const dCajasRaw =
                                         d.totalCajas ??
                                         d.total_cajas ??
