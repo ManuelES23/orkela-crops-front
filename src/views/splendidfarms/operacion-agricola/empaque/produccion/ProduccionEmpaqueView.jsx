@@ -4245,8 +4245,10 @@ export function ProduccionEmpaqueView() {
                                       const dProductor = d.proceso?.productor
                                         ? `${d.proceso.productor.nombre} ${d.proceso.productor.apellido || ""}`.trim()
                                         : productor || "—";
-                                      const variedad = getProduccionVariedad(p);
-                                      variedad || "—";
+                                      const dVariedad =
+                                        getProduccionVariedad(d) ||
+                                        getProduccionVariedad(p) ||
+                                        "—";
                                       const dCajasRaw =
                                         d.totalCajas ??
                                         d.total_cajas ??
