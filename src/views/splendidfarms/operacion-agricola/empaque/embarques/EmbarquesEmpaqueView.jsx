@@ -2957,7 +2957,8 @@ const EmbarquesEmpaqueView = () => {
             Placa: e.placa || "",
             Chofer: e.chofer || "",
             Consignatario: e.consigneNombre || "",
-            "Tipo Venta": tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
+            "Tipo Venta":
+              tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
             Estado: statusConfig[e.status]?.label || e.status || "",
             Pallet: "",
             Entrada: "",
@@ -2982,7 +2983,9 @@ const EmbarquesEmpaqueView = () => {
         const prodDetalles = d?.produccion?.detalles;
         const hasSubs = Array.isArray(prodDetalles) && prodDetalles.length > 1;
 
-        const fechaEmbarqueDetalle = formatDateMx(e.fechaEmbarque || e.fecha_embarque);
+        const fechaEmbarqueDetalle = formatDateMx(
+          e.fechaEmbarque || e.fecha_embarque,
+        );
         const fechaProduccionDetalle = formatDateMx(
           d.fechaProduccion ||
             d.fecha_produccion ||
@@ -2991,19 +2994,20 @@ const EmbarquesEmpaqueView = () => {
         );
 
         const sourceColas =
-          extractMixtureStructure(d.produccion?.observaciones)?.source_colas || [];
+          extractMixtureStructure(d.produccion?.observaciones)?.source_colas ||
+          [];
 
         const lotesBySourceColaId = new Map(
           sourceColas
             .map((source) => [
               parseInt(source?.id, 10),
               String(
-                source?.lote_producto_terminado || source?.loteProductoTerminado || "",
+                source?.lote_producto_terminado ||
+                  source?.loteProductoTerminado ||
+                  "",
               ).trim(),
             ])
-            .filter(
-              ([id, lote]) => Number.isInteger(id) && id > 0 && lote,
-            ),
+            .filter(([id, lote]) => Number.isInteger(id) && id > 0 && lote),
         );
 
         const firstProdDetalle =
@@ -3017,7 +3021,9 @@ const EmbarquesEmpaqueView = () => {
               d.produccion?.etiqueta ||
               getRecipeEtiquetaByCalibre(
                 d?.produccion?.recipe,
-                d?.calibre || d?.produccion?.calibre || firstProdDetalle?.calibre,
+                d?.calibre ||
+                  d?.produccion?.calibre ||
+                  firstProdDetalle?.calibre,
               ) ||
               d.produccion?.recipe?.outputProduct?.brand?.name ||
               d.marca ||
@@ -3030,7 +3036,9 @@ const EmbarquesEmpaqueView = () => {
                 prodDetalles
                   .map((sub) => {
                     const loteDirecto =
-                      sub?.loteProductoTerminado || sub?.lote_producto_terminado || "";
+                      sub?.loteProductoTerminado ||
+                      sub?.lote_producto_terminado ||
+                      "";
                     if (loteDirecto) return String(loteDirecto).trim();
                     return String(
                       lotesBySourceColaId.get(
@@ -3074,7 +3082,8 @@ const EmbarquesEmpaqueView = () => {
           Placa: e.placa || "",
           Chofer: e.chofer || "",
           Consignatario: e.consigneNombre || "",
-          "Tipo Venta": tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
+          "Tipo Venta":
+            tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
           Estado: statusConfig[e.status]?.label || e.status || "",
           Pallet: d.numeroPallet || "",
           Entrada: "",
@@ -3104,7 +3113,10 @@ const EmbarquesEmpaqueView = () => {
 
           const subEtiqueta =
             getRecipeEtiquetaByCalibre(sub?.recipe, sub?.calibre) ||
-            getRecipeEtiquetaByCalibre(d?.produccion?.recipe, sub?.calibre || d?.calibre) ||
+            getRecipeEtiquetaByCalibre(
+              d?.produccion?.recipe,
+              sub?.calibre || d?.calibre,
+            ) ||
             sub?.etiqueta ||
             sub?.label ||
             sub?.etiqueta_nombre ||
@@ -3116,7 +3128,9 @@ const EmbarquesEmpaqueView = () => {
 
           return {
             ...parentRow,
-            Entrada: Number(sub.numeroEntrada || sub.numero_entrada || index + 1),
+            Entrada: Number(
+              sub.numeroEntrada || sub.numero_entrada || index + 1,
+            ),
             "Es Detalle": "Si",
             Productor: subProductor,
             Presentacion: sub.presentacion || d.presentacion || "—",
@@ -3127,7 +3141,9 @@ const EmbarquesEmpaqueView = () => {
               String(
                 sub?.loteProductoTerminado ||
                   sub?.lote_producto_terminado ||
-                  lotesBySourceColaId.get(extractMixSourceColaId(sub?.observaciones)) ||
+                  lotesBySourceColaId.get(
+                    extractMixSourceColaId(sub?.observaciones),
+                  ) ||
                   "",
               ).trim() || "—",
             "Lote Empaque":
@@ -3138,7 +3154,10 @@ const EmbarquesEmpaqueView = () => {
               sub?.lote ||
               "—",
             "Fecha Produccion": formatDateMx(
-              sub.fechaProduccion || sub.fecha_produccion || d.fechaProduccion || d.fecha_produccion,
+              sub.fechaProduccion ||
+                sub.fecha_produccion ||
+                d.fechaProduccion ||
+                d.fecha_produccion,
             ),
             // En filas detalle dejamos métricas en blanco para evitar doble conteo al totalizar.
             Cajas: "",
@@ -3152,8 +3171,12 @@ const EmbarquesEmpaqueView = () => {
     });
 
     const rowsSinSubtotales = rows.filter((row) => {
-      const folio = String(row?.["Folio Embarque"] || "").trim().toUpperCase();
-      const pallet = String(row?.Pallet || "").trim().toUpperCase();
+      const folio = String(row?.["Folio Embarque"] || "")
+        .trim()
+        .toUpperCase();
+      const pallet = String(row?.Pallet || "")
+        .trim()
+        .toUpperCase();
       if (folio.startsWith("TOTAL")) return false;
       if (pallet.startsWith("TOTAL")) return false;
       return true;

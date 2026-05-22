@@ -3122,7 +3122,9 @@ export function ProduccionEmpaqueView() {
         "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
         "Bascula (kg)": Number(p.pesoBasculaKg || 0),
         Cola: p.isCola ? "Si" : "No",
-        Entrada: p._isVirtualDetail ? (p.numeroEntrada || p._detalleId || "") : "",
+        Entrada: p._isVirtualDetail
+          ? p.numeroEntrada || p._detalleId || ""
+          : "",
       };
     });
 
@@ -3171,7 +3173,9 @@ export function ProduccionEmpaqueView() {
           "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
           "Bascula (kg)": Number(p.pesoBasculaKg || 0),
           Cola: p.isCola ? "Si" : "No",
-          Entrada: p._isVirtualDetail ? (p.numeroEntrada || p._detalleId || "") : "",
+          Entrada: p._isVirtualDetail
+            ? p.numeroEntrada || p._detalleId || ""
+            : "",
         };
       }),
     );
