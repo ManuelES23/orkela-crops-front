@@ -2942,25 +2942,270 @@ const EmbarquesEmpaqueView = () => {
       return;
     }
 
-    const rows = filtered.map((e) => ({
-      Folio: e.folioEmbarque || "",
-      Fecha: e.fechaEmbarque || "",
-      Cliente: e.cliente || "",
-      Destino: e.destino || "",
-      Transporte: e.transporte || "",
-      Placa: e.placa || "",
-      Chofer: e.chofer || "",
-      Manifiesto: e.manifiesto || "",
-      Consignatario: e.consigneNombre || "",
-      Estado: statusConfig[e.status]?.label || e.status || "",
-      Pallets: Number(e.detalles?.length || 0),
-    }));
+    const rows = filtered.flatMap((e) => {
+      const details = Array.isArray(e.detalles) ? e.detalles : [];
+
+      if (details.length === 0) {
+        return [
+          {
+            "Folio Embarque": e.folioEmbarque || "",
+            "Fecha Embarque": formatDateMx(e.fechaEmbarque || e.fecha_embarque),
+            Cliente: e.cliente || "",
+            Destino: e.destino || "",
+            Manifiesto: e.manifiesto || "",
+            Transporte: e.transporte || "",
+            Placa: e.placa || "",
+            Chofer: e.chofer || "",
+            Consignatario: e.consigneNombre || "",
+            "Tipo Venta": tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
+            Estado: statusConfig[e.status]?.label || e.status || "",
+            Pallet: "",
+            Entrada: "",
+            "Es Detalle": "No",
+            Productor: "",
+            Variedad: "",
+            Presentacion: "",
+            Marca: "",
+            Etiqueta: "",
+            Calibre: "",
+            "Lote PT": "",
+            "Lote Empaque": "",
+            "Fecha Produccion": "",
+            Cajas: 0,
+            "Peso (kg)": 0,
+            "Bascula (kg)": 0,
+          },
+        ];
+      }
+
+      return details.flatMap((d) => {
+        const prodDetalles = d?.produccion?.detalles;
+        const hasSubs = Array.isArray(prodDetalles) && prodDetalles.length > 1;
+
+        const fechaEmbarqueDetalle = formatDateMx(e.fechaEmbarque || e.fecha_embarque);
+        const fechaProduccionDetalle = formatDateMx(
+          d.fechaProduccion ||
+            d.fecha_produccion ||
+            d.produccion?.fechaProduccion ||
+            d.produccion?.fecha_produccion,
+        );
+
+        const sourceColas =
+          extractMixtureStructure(d.produccion?.observaciones)?.source_colas || [];
+
+        const lotesBySourceColaId = new Map(
+          sourceColas
+            .map((source) => [
+              parseInt(source?.id, 10),
+              String(
+                source?.lote_producto_terminado || source?.loteProductoTerminado || "",
+              ).trim(),
+            ])
+            .filter(
+              ([id, lote]) => Number.isInteger(id) && id > 0 && lote,
+            ),
+        );
+
+        const firstProdDetalle =
+          Array.isArray(prodDetalles) && prodDetalles.length > 0
+            ? prodDetalles[0]
+            : null;
+
+        const etiquetaPadre =
+          String(
+            d.etiqueta ||
+              d.produccion?.etiqueta ||
+              getRecipeEtiquetaByCalibre(
+                d?.produccion?.recipe,
+                d?.calibre || d?.produccion?.calibre || firstProdDetalle?.calibre,
+              ) ||
+              d.produccion?.recipe?.outputProduct?.brand?.name ||
+              d.marca ||
+              "",
+          ).trim() || "—";
+
+        const lotesSubs = Array.isArray(prodDetalles)
+          ? [
+              ...new Set(
+                prodDetalles
+                  .map((sub) => {
+                    const loteDirecto =
+                      sub?.loteProductoTerminado || sub?.lote_producto_terminado || "";
+                    if (loteDirecto) return String(loteDirecto).trim();
+                    return String(
+                      lotesBySourceColaId.get(
+                        extractMixSourceColaId(sub?.observaciones),
+                      ) || "",
+                    ).trim();
+                  })
+                  .filter(Boolean),
+              ),
+            ]
+          : [];
+
+        const lotePtPadre =
+          d.loteProductoTerminado || d.lote_producto_terminado
+            ? String(d.loteProductoTerminado || d.lote_producto_terminado)
+            : lotesSubs.length === 1
+              ? lotesSubs[0]
+              : lotesSubs.length > 1
+                ? `${lotesSubs.length} lotes (mixto)`
+                : "—";
+
+        const loteEmpaquePadre =
+          d.loteEmpaque ||
+          d.lote_empaque ||
+          getLoteEmpaqueLikeProduccion(d?.produccion?.proceso) ||
+          getLoteEmpaqueLikeProduccion(d?.proceso) ||
+          getLoteEmpaqueLikeProduccion(firstProdDetalle?.proceso) ||
+          d.produccion?.proceso?.lote?.nombre ||
+          d.produccion?.proceso?.lote?.numeroLote ||
+          d.produccion?.proceso?.lote?.numero_lote ||
+          d.lote ||
+          "—";
+
+        const parentRow = {
+          "Folio Embarque": e.folioEmbarque || "",
+          "Fecha Embarque": fechaEmbarqueDetalle,
+          Cliente: e.cliente || "",
+          Destino: e.destino || "",
+          Manifiesto: e.manifiesto || "",
+          Transporte: e.transporte || "",
+          Placa: e.placa || "",
+          Chofer: e.chofer || "",
+          Consignatario: e.consigneNombre || "",
+          "Tipo Venta": tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
+          Estado: statusConfig[e.status]?.label || e.status || "",
+          Pallet: d.numeroPallet || "",
+          Entrada: "",
+          "Es Detalle": "No",
+          Productor: d.productor || "—",
+          Variedad: d.variedad || "—",
+          Presentacion: d.presentacion || d.tipoEmpaque || "—",
+          Marca: d.marca || "—",
+          Etiqueta: etiquetaPadre,
+          Calibre: d.calibre || "—",
+          "Lote PT": lotePtPadre,
+          "Lote Empaque": String(loteEmpaquePadre),
+          "Fecha Produccion": fechaProduccionDetalle,
+          Cajas: Number(d.cajas || 0),
+          "Peso (kg)": Number(parseFloat(d.pesoKg || 0)),
+          "Bascula (kg)": Number(
+            parseFloat(d.pesoBasculaKg || d.produccion?.pesoBasculaKg || 0),
+          ),
+        };
+
+        if (!hasSubs) return [parentRow];
+
+        const subRows = prodDetalles.map((sub, index) => {
+          const subProductor = sub?.proceso?.productor
+            ? `${sub.proceso.productor.nombre} ${sub.proceso.productor.apellido || ""}`.trim()
+            : d.productor || "—";
+
+          const subEtiqueta =
+            getRecipeEtiquetaByCalibre(sub?.recipe, sub?.calibre) ||
+            getRecipeEtiquetaByCalibre(d?.produccion?.recipe, sub?.calibre || d?.calibre) ||
+            sub?.etiqueta ||
+            sub?.label ||
+            sub?.etiqueta_nombre ||
+            d.etiqueta ||
+            d?.produccion?.etiqueta ||
+            sub?.marca ||
+            d.marca ||
+            "—";
+
+          return {
+            ...parentRow,
+            Entrada: Number(sub.numeroEntrada || sub.numero_entrada || index + 1),
+            "Es Detalle": "Si",
+            Productor: subProductor,
+            Presentacion: sub.presentacion || d.presentacion || "—",
+            Marca: sub.marca || d.marca || "—",
+            Etiqueta: subEtiqueta,
+            Calibre: sub.calibre || d.calibre || "—",
+            "Lote PT":
+              String(
+                sub?.loteProductoTerminado ||
+                  sub?.lote_producto_terminado ||
+                  lotesBySourceColaId.get(extractMixSourceColaId(sub?.observaciones)) ||
+                  "",
+              ).trim() || "—",
+            "Lote Empaque":
+              getLoteEmpaqueLikeProduccion(sub?.proceso) ||
+              sub?.proceso?.lote?.nombre ||
+              sub?.proceso?.lote?.numeroLote ||
+              sub?.proceso?.lote?.numero_lote ||
+              sub?.lote ||
+              "—",
+            "Fecha Produccion": formatDateMx(
+              sub.fechaProduccion || sub.fecha_produccion || d.fechaProduccion || d.fecha_produccion,
+            ),
+            // En filas detalle dejamos métricas en blanco para evitar doble conteo al totalizar.
+            Cajas: "",
+            "Peso (kg)": "",
+            "Bascula (kg)": "",
+          };
+        });
+
+        return [parentRow, ...subRows];
+      });
+    });
+
+    const rowsSinSubtotales = rows.filter((row) => {
+      const folio = String(row?.["Folio Embarque"] || "").trim().toUpperCase();
+      const pallet = String(row?.Pallet || "").trim().toUpperCase();
+      if (folio.startsWith("TOTAL")) return false;
+      if (pallet.startsWith("TOTAL")) return false;
+      return true;
+    });
+
+    const resumenNoDetalle = rowsSinSubtotales.reduce(
+      (acc, row) => {
+        if (row["Es Detalle"] === "No") {
+          acc.cajas += Number(row.Cajas || 0);
+          acc.peso += Number(row["Peso (kg)"] || 0);
+          acc.bascula += Number(row["Bascula (kg)"] || 0);
+        }
+        return acc;
+      },
+      { cajas: 0, peso: 0, bascula: 0 },
+    );
+
+    rowsSinSubtotales.push({
+      "Folio Embarque": "TOTAL GENERAL",
+      "Fecha Embarque": "",
+      Cliente: "",
+      Destino: "",
+      Manifiesto: "",
+      Transporte: "",
+      Placa: "",
+      Chofer: "",
+      Consignatario: "",
+      "Tipo Venta": "",
+      Estado: "",
+      Pallet: "",
+      Entrada: "",
+      "Es Detalle": "No",
+      Productor: "",
+      Variedad: "",
+      Presentacion: "",
+      Marca: "",
+      Etiqueta: "",
+      Calibre: "",
+      "Lote PT": "",
+      "Lote Empaque": "",
+      "Fecha Produccion": "",
+      Cajas: resumenNoDetalle.cajas,
+      "Peso (kg)": resumenNoDetalle.peso,
+      "Bascula (kg)": resumenNoDetalle.bascula,
+    });
 
     const ok = exportRowsToExcel({
-      rows,
+      rows: rowsSinSubtotales,
       fileName: `embarques_${getTodayLocalISO()}.xlsx`,
-      sheetName: "Embarques",
+      sheetName: "EmbarquesDetalle",
       emptyMessage: "No hay embarques para exportar",
+      includeTotals: false,
       alert,
     });
     if (ok) alert.success("Embarques exportados a Excel");

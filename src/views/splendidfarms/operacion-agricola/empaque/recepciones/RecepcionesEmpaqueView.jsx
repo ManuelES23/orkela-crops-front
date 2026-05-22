@@ -1634,7 +1634,8 @@ export function RecepcionesEmpaqueView() {
       Productor:
         `${r.productor?.nombre || ""} ${r.productor?.apellido || ""}`.trim(),
       Lote: r.lote?.nombre || r.lote?.numeroLote || "",
-      "Lote Empaque": r.loteProductoTerminado || r.loteProductoTerminado || "",
+      "Lote Empaque":
+        r.loteProductoTerminado || r.lote_producto_terminado || "",
       Variedad:
         r.etapa?.variedad?.nombre ||
         r.salidaCampo?.variedad?.nombre ||

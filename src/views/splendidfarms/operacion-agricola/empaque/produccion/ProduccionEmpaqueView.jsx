@@ -3015,60 +3015,116 @@ export function ProduccionEmpaqueView() {
 
   // --- Export helpers ---
   const buildCFRows = () =>
-    cuartoFrioFiltered.map((p) => {
+    cuartoFrioFiltered.flatMap((p) => {
+      const detalles = Array.isArray(p.detalles) ? p.detalles : [];
+      const baseDate = getProduccionEffectiveDate(p) || "sin-fecha";
+
+      if (detalles.length === 0) {
+        return [{ dateKey: baseDate, row: p }];
+      }
+
+      const totalCajasPallet = parseInt(p.totalCajas, 10) || 0;
+      const totalPesoPallet = parseFloat(p.pesoNetoKg) || 0;
+      const totalCajasDetalles = detalles.reduce(
+        (acc, d) => acc + (parseInt(d.totalCajas, 10) || 0),
+        0,
+      );
+      const totalPesoDetalles = detalles.reduce(
+        (acc, d) => acc + (parseFloat(d.pesoNetoKg) || 0),
+        0,
+      );
+      const baseCajas = Math.max(totalCajasPallet - totalCajasDetalles, 0);
+      const basePeso = Math.max(totalPesoPallet - totalPesoDetalles, 0);
+      const hasBaseRegistro = baseCajas > 0 || basePeso > 0;
+
+      const rows = [];
+      if (hasBaseRegistro) {
+        rows.push({
+          dateKey: baseDate,
+          row: {
+            ...p,
+            _isVirtualBase: true,
+            totalCajas: baseCajas,
+            pesoNetoKg: basePeso,
+          },
+        });
+      }
+
+      detalles.forEach((d, idx) => {
+        rows.push({
+          dateKey: toIsoDay(d.fechaProduccion || d.createdAt) || baseDate,
+          row: {
+            ...p,
+            _virtualKey: `${p.id}_${idx}`,
+            _isVirtualDetail: true,
+            _detalleId: d.id,
+            numeroEntrada: d.numeroEntrada || d.numero_entrada || "",
+            variedad:
+              d.proceso?.etapa?.variedad ||
+              d.proceso?.recepcion?.variedad ||
+              d.proceso?.recepcion?.salidaCampo?.variedad ||
+              p.variedad ||
+              null,
+            etiqueta:
+              d.etiqueta ||
+              d.label ||
+              d.etiqueta_nombre ||
+              d.recipe?.outputProduct?.brand?.name ||
+              d.recipe?.outputProduct?.brand?.code ||
+              p.etiqueta ||
+              p.recipe?.outputProduct?.brand?.name ||
+              p.marca ||
+              "",
+            calibre: d.calibre || p.calibre || "",
+            loteProductoTerminado:
+              d.loteProductoTerminado || d.lote_producto_terminado || "",
+            totalCajas: d.totalCajas,
+            pesoNetoKg: d.pesoNetoKg,
+            proceso: d.proceso || p.proceso,
+            recipe: d.recipe || p.recipe,
+          },
+        });
+      });
+
+      return rows;
+    });
+
+  const exportCSV = () => {
+    const rows = buildCFRows().map(({ dateKey, row: p }) => {
       const folio = p.proceso?.folioProceso || p.folioProduccion || "";
       const productor = p.proceso?.productor
         ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
         : "";
-      const variedad =
-        p.variedad?.nombre ||
-        p.proceso?.etapa?.variedad?.nombre ||
-        p.proceso?.recepcion?.variedad?.nombre ||
-        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+      const calibre =
+        p.calibre || p.detalles?.find((d) => d?.calibre)?.calibre || "";
+      const marca = p.marca || "";
+      const loteEmpaque =
+        p.proceso?.recepcion?.loteProductoTerminado ||
+        p.proceso?.recepcion?.lote_producto_terminado ||
+        p.recepcion?.loteProductoTerminado ||
+        p.recepcion?.lote_producto_terminado ||
         "";
-      const lote = p.proceso?.lote?.nombre || p.proceso?.lote?.numeroLote || "";
-      const sc = statusConfig[p.status] || statusConfig.empacado;
+
       return {
-        pallet: p.numeroPallet || "",
-        folio,
-        productor,
-        variedad,
-        lote,
-        tipoEmpaque: p.tipoEmpaque || "",
-        etiqueta: getProduccionEtiqueta(p) || "",
-        plu: getProduccionPlu(p) || "",
-        loteProductoTerminado: getProduccionLoteProductoTerminado(p) || "",
-        calibre: p.calibre || "",
-        cajas: p.totalCajas || 0,
-        peso: parseFloat(p.pesoNetoKg || 0),
-        pesoBascula: parseFloat(p.pesoBasculaKg || 0),
-        fecha: getProduccionEffectiveDate(p) || "",
-        estado: sc.label,
-        enCuartoFrio: p.enCuartoFrio ? "Sí" : "No",
-        cola: p.isCola ? "Sí" : "",
+        Fecha: dateKey === "sin-fecha" ? "" : dateKey,
+        Folio: folio,
+        Productor: productor,
+        Variedad: getProduccionVariedad(p) || "",
+        Pallet: p.numeroPallet || "",
+        Presentacion: p.presentacion || p.tipoEmpaque || marca || "",
+        Calibre: calibre,
+        Etiqueta: getProduccionEtiqueta(p) || "",
+        PLU: getProduccionPlu(p) || "",
+        Marca: marca,
+        "Lote PT": getProduccionLoteProductoTerminado(p) || "",
+        "Lote Empaque": loteEmpaque,
+        Cajas: Number(p.totalCajas || 0),
+        "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
+        "Bascula (kg)": Number(p.pesoBasculaKg || 0),
+        Cola: p.isCola ? "Si" : "No",
+        Entrada: p._isVirtualDetail ? (p.numeroEntrada || p._detalleId || "") : "",
       };
     });
-
-  const exportCSV = () => {
-    const rows = buildCFRows().map((r) => ({
-      Pallet: r.pallet,
-      Folio: r.folio,
-      Productor: r.productor,
-      Variedad: r.variedad,
-      Lote: r.lote,
-      "Tipo Empaque": r.tipoEmpaque,
-      Etiqueta: r.etiqueta,
-      PLU: r.plu,
-      "Lote PT": r.loteProductoTerminado,
-      Calibre: r.calibre,
-      Cajas: Number(r.cajas || 0),
-      "Peso (kg)": Number(r.peso || 0),
-      "Peso Bascula (kg)": Number(r.pesoBascula || 0),
-      Fecha: r.fecha,
-      Estado: r.estado,
-      "En Cuarto Frio": r.enCuartoFrio,
-      Cola: r.cola,
-    }));
 
     const ok = exportRowsToExcel({
       rows,
@@ -3082,31 +3138,43 @@ export function ProduccionEmpaqueView() {
   };
 
   const exportProduccionExcel = () => {
-    const rows = filtered.map((p) => ({
-      Folio: p.proceso?.folioProceso || p.folioProduccion || "",
-      Productor: p.proceso?.productor
-        ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
-        : "",
-      Variedad:
-        p.variedad?.nombre ||
-        p.proceso?.etapa?.variedad?.nombre ||
-        p.proceso?.recepcion?.variedad?.nombre ||
-        p.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-        "",
-      Pallet: p.numeroPallet || "",
-      Presentacion: p.tipoEmpaque || "",
-      Calibre: p.calibre || "",
-      Etiqueta: getProduccionEtiqueta(p) || "",
-      PLU: getProduccionPlu(p) || "",
-      Marca: p.marca || "",
-      "Lote PT": getProduccionLoteProductoTerminado(p) || "",
-      "Lote Empaque": p.proceso?.recepcion?.loteProductoTerminado || "",
-      Cajas: Number(p.totalCajas || 0),
-      "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
-      Fecha: getProduccionEffectiveDate(p) || "",
-      Estado: statusConfig[p.status]?.label || p.status || "",
-      Cola: p.isCola ? "Si" : "No",
-    }));
+    const rows = groupedByDay.flatMap(([dateKey, items]) =>
+      items.map((p) => {
+        const folio = p.proceso?.folioProceso || p.folioProduccion || "";
+        const productor = p.proceso?.productor
+          ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`.trim()
+          : "";
+        const calibre =
+          p.calibre || p.detalles?.find((d) => d?.calibre)?.calibre || "";
+        const marca = p.marca || "";
+        const loteEmpaque =
+          p.proceso?.recepcion?.loteProductoTerminado ||
+          p.proceso?.recepcion?.lote_producto_terminado ||
+          p.recepcion?.loteProductoTerminado ||
+          p.recepcion?.lote_producto_terminado ||
+          "";
+
+        return {
+          Fecha: dateKey === "sin-fecha" ? "" : dateKey,
+          Folio: folio,
+          Productor: productor,
+          Variedad: getProduccionVariedad(p) || "",
+          Pallet: p.numeroPallet || "",
+          Presentacion: p.presentacion || p.tipoEmpaque || marca || "",
+          Calibre: calibre,
+          Etiqueta: getProduccionEtiqueta(p) || "",
+          PLU: getProduccionPlu(p) || "",
+          Marca: marca,
+          "Lote PT": getProduccionLoteProductoTerminado(p) || "",
+          "Lote Empaque": loteEmpaque,
+          Cajas: Number(p.totalCajas || 0),
+          "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
+          "Bascula (kg)": Number(p.pesoBasculaKg || 0),
+          Cola: p.isCola ? "Si" : "No",
+          Entrada: p._isVirtualDetail ? (p.numeroEntrada || p._detalleId || "") : "",
+        };
+      }),
+    );
 
     const ok = exportRowsToExcel({
       rows,
@@ -3392,8 +3460,8 @@ export function ProduccionEmpaqueView() {
                                   <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Peso (kg)
                                   </th>
-                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
-                                    Estado
+                                  <th className='px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Bascula (kg)
                                   </th>
                                   <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Acciones
@@ -3402,10 +3470,6 @@ export function ProduccionEmpaqueView() {
                               </thead>
                               <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
                                 {items.map((p) => {
-                                  const sc =
-                                    statusConfig[p.status] ||
-                                    statusConfig.empacado;
-
                                   // Para pallets mixtos, extraer info agregada de detalles.
                                   // Los pallets isCola tienen proceso_id propio; se muestran con su info directa.
                                   // Las filas virtuales de detalle (_isVirtualDetail) ya llevan su propio proceso.
@@ -3574,12 +3638,12 @@ export function ProduccionEmpaqueView() {
                                             minimumFractionDigits: 1,
                                           })}
                                         </td>
-                                        <td className='px-3 py-2.5 text-center'>
-                                          <span
-                                            className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${sc.bg}`}
-                                          >
-                                            {sc.label}
-                                          </span>
+                                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                                          {parseFloat(
+                                            p.pesoBasculaKg || 0,
+                                          ).toLocaleString("es-MX", {
+                                            minimumFractionDigits: 1,
+                                          })}
                                         </td>
                                         <td className='px-3 py-2.5'>
                                           <div className='flex items-center justify-center gap-1'>

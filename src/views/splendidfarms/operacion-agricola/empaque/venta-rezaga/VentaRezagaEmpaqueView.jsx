@@ -366,6 +366,7 @@ export function VentaRezagaEmpaqueView() {
       Fecha: v.fechaVenta || "",
       Comprador: v.comprador || "",
       "Total Peso (kg)": Number(v.totalPesoKg || 0),
+      "Total Cajas": Number(v.totalCajas || v.total_cajas || 0),
       "Precio (kg)": Number(v.precioKg || 0),
       Monto: Number(v.montoTotal || 0),
       Estado: statusConfig[v.status]?.label || v.status || "",
