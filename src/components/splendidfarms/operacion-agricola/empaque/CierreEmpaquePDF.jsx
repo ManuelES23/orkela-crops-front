@@ -1395,10 +1395,7 @@ export const CierreEmpaquePDF = ({
               subtitle={`${fmtNum(totalMuestreos || 0)} muestreos · ${fmtNum(totalMuestras || 0)} muestras`}
             >
               <View style={styles.statsRow}>
-                <Stat
-                  label='Muestreos'
-                  value={fmtNum(totalMuestreos || 0)}
-                />
+                <Stat label='Muestreos' value={fmtNum(totalMuestreos || 0)} />
                 <Stat
                   label='Muestras evaluadas'
                   value={fmtNum(totalMuestras || 0)}
@@ -1420,10 +1417,30 @@ export const CierreEmpaquePDF = ({
                   { header: "Productor", flex: 1.4, key: "productor" },
                   { header: "Variedad", flex: 1.0, key: "variedad" },
                   { header: "Lote", flex: 1.0, key: "lote" },
-                  { header: "Muestra", flex: 0.8, key: "muestra", align: "right" },
-                  { header: "Cumple", flex: 0.8, key: "cumple", align: "right" },
-                  { header: "No cumple", flex: 0.9, key: "noCumple", align: "right" },
-                  { header: "% cumple", flex: 0.9, key: "porcentaje", align: "right" },
+                  {
+                    header: "Muestra",
+                    flex: 0.8,
+                    key: "muestra",
+                    align: "right",
+                  },
+                  {
+                    header: "Cumple",
+                    flex: 0.8,
+                    key: "cumple",
+                    align: "right",
+                  },
+                  {
+                    header: "No cumple",
+                    flex: 0.9,
+                    key: "noCumple",
+                    align: "right",
+                  },
+                  {
+                    header: "% cumple",
+                    flex: 0.9,
+                    key: "porcentaje",
+                    align: "right",
+                  },
                 ]}
                 rows={(calidadMuestras || []).slice(0, 140).map((m) => ({
                   fecha: m.fecha || "—",

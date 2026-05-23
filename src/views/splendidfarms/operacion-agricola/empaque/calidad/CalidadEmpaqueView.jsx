@@ -68,7 +68,9 @@ const pctBadge = (pct) => {
 };
 
 const normalizeEvalType = (tipo) => {
-  const t = String(tipo || "").toLowerCase().trim();
+  const t = String(tipo || "")
+    .toLowerCase()
+    .trim();
   if (t === "wc") return "empacadores";
   return t;
 };
@@ -1781,10 +1783,14 @@ export const CalidadEmpaqueView = () => {
                                 onClick={() => toggleExpand(item)}
                                 className='p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700'
                                 title={
-                                  isExpanded ? "Ocultar detalle" : "Desplegar detalle"
+                                  isExpanded
+                                    ? "Ocultar detalle"
+                                    : "Desplegar detalle"
                                 }
                                 aria-label={
-                                  isExpanded ? "Ocultar detalle" : "Desplegar detalle"
+                                  isExpanded
+                                    ? "Ocultar detalle"
+                                    : "Desplegar detalle"
                                 }
                               >
                                 <ChevronRight
@@ -1797,7 +1803,10 @@ export const CalidadEmpaqueView = () => {
                             </div>
                           </td>
                           <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap'>
-                            {String(item.fechaEvaluacion || "").substring(0, 10)}
+                            {String(item.fechaEvaluacion || "").substring(
+                              0,
+                              10,
+                            )}
                           </td>
                           <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
                             {item.responsable || (
@@ -1854,7 +1863,10 @@ export const CalidadEmpaqueView = () => {
 
                         {isExpanded && (
                           <tr key={`detail-${item.id}`}>
-                            <td colSpan={7} className='px-4 py-3 bg-gray-50 dark:bg-gray-900/30'>
+                            <td
+                              colSpan={7}
+                              className='px-4 py-3 bg-gray-50 dark:bg-gray-900/30'
+                            >
                               {loadingDetalleById[item.id] ? (
                                 <div className='text-sm text-gray-500 dark:text-gray-400'>
                                   Cargando detalle...
@@ -1870,24 +1882,54 @@ export const CalidadEmpaqueView = () => {
                                       <tr>
                                         {detailType === "recepcion" ? (
                                           <>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Folio recepción</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Productor</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Lote</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Hora</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Muestra</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Cumple</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>No cumple</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Plagas</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Folio recepción
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Productor
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Lote
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Hora
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Muestra
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Cumple
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              No cumple
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Plagas
+                                            </th>
                                           </>
                                         ) : (
                                           <>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Empacador</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Muestra</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Conteo</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Cumple</th>
-                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>No cumple</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Calificación</th>
-                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Plagas</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Empacador
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Muestra
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Conteo
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Cumple
+                                            </th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              No cumple
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Calificación
+                                            </th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                                              Plagas
+                                            </th>
                                           </>
                                         )}
                                       </tr>
@@ -1916,15 +1958,37 @@ export const CalidadEmpaqueView = () => {
                                             r?.lote?.numero_lote ||
                                             "—";
                                           return (
-                                            <tr key={`${item.id}-m-${m.id || i}`}>
-                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{r?.folioRecepcion || "—"}</td>
-                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{productor || "—"}</td>
-                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{lote}</td>
-                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{m?.hora || "—"}</td>
-                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.muestra || 0)}</td>
-                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.cumple || 0)}</td>
-                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.noCumple ?? m?.no_cumple ?? 0)}</td>
-                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{plagasTexto || "—"}</td>
+                                            <tr
+                                              key={`${item.id}-m-${m.id || i}`}
+                                            >
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                                {r?.folioRecepcion || "—"}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                                {productor || "—"}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                                {lote}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                                {m?.hora || "—"}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                                {Number(m?.muestra || 0)}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                                {Number(m?.cumple || 0)}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                                {Number(
+                                                  m?.noCumple ??
+                                                    m?.no_cumple ??
+                                                    0,
+                                                )}
+                                              </td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                                {plagasTexto || "—"}
+                                              </td>
                                             </tr>
                                           );
                                         }
@@ -1934,12 +1998,28 @@ export const CalidadEmpaqueView = () => {
                                             <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
                                               {m?.empacadorNombre || "—"}
                                             </td>
-                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.muestra || 0)}</td>
-                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.conteo || 0)}</td>
-                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.cumple || 0)}</td>
-                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.noCumple ?? m?.no_cumple ?? 0)}</td>
-                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{m?.calificacion || "—"}</td>
-                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{plagasTexto || "—"}</td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                              {Number(m?.muestra || 0)}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                              {Number(m?.conteo || 0)}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                              {Number(m?.cumple || 0)}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>
+                                              {Number(
+                                                m?.noCumple ??
+                                                  m?.no_cumple ??
+                                                  0,
+                                              )}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                              {m?.calificacion || "—"}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                              {plagasTexto || "—"}
+                                            </td>
                                           </tr>
                                         );
                                       })}
