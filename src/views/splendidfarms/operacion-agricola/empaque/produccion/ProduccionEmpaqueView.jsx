@@ -570,8 +570,9 @@ const ProduccionFormModal = ({
   useEffect(() => {
     if (produccion) {
       const incomingObservaciones = produccion.observaciones || "";
-      const hasTechnicalMixtureObservaciones =
-        !!extractMixtureStructure(incomingObservaciones);
+      const hasTechnicalMixtureObservaciones = !!extractMixtureStructure(
+        incomingObservaciones,
+      );
       const resolvedLoteProductoTerminado =
         produccion.loteProductoTerminado ||
         produccion.lote_producto_terminado ||
