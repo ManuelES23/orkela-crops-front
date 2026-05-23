@@ -209,9 +209,13 @@ const getProduccionLoteProductoTerminado = (p) => {
     p?.loteProductoTerminado || p?.lote_producto_terminado || "";
   if (directLotePT) return directLotePT;
 
-  if (p?._isVirtualDetail) {
-    return "";
-  }
+  const recepcionLotePT =
+    p?.proceso?.recepcion?.loteProductoTerminado ||
+    p?.proceso?.recepcion?.lote_producto_terminado ||
+    p?.recepcion?.loteProductoTerminado ||
+    p?.recepcion?.lote_producto_terminado ||
+    "";
+  if (recepcionLotePT) return recepcionLotePT;
 
   const structure = extractMixtureStructure(p?.observaciones);
   const sourceLotePT = Array.isArray(structure?.source_colas)
@@ -233,6 +237,16 @@ const getProcesoVariedadId = (p) =>
   p?.etapa?.variedad?.id ||
   p?.recepcion?.variedad?.id ||
   p?.recepcion?.salidaCampo?.variedad?.id ||
+  null;
+
+const getProduccionVariedadId = (p) =>
+  p?.variedad?.id ||
+  p?.variedadId ||
+  p?.proceso?.etapa?.variedad?.id ||
+  p?.proceso?.recepcion?.variedad?.id ||
+  p?.proceso?.recepcion?.salidaCampo?.variedad?.id ||
+  p?.detalles?.[0]?.proceso?.etapa?.variedad?.id ||
+  p?.detalles?.[0]?.proceso?.recepcion?.variedad?.id ||
   null;
 
 const getRecipeVariedadId = (r) => r?.variedadId || r?.variedad?.id || null;
@@ -534,9 +548,14 @@ const ProduccionFormModal = ({
   const [continuandoColaPallet, setContinuandoColaPallet] = useState(null);
   const [selectedGroups, setSelectedGroups] = useState({});
   const [marcarCompleto, setMarcarCompleto] = useState(false);
+  const [originalTechnicalObservaciones, setOriginalTechnicalObservaciones] =
+    useState(null);
+  const [originalLoteProductoTerminado, setOriginalLoteProductoTerminado] =
+    useState("");
 
   const isEditing = !!produccion;
   const isCompletandoCola = !!completarColaPallet;
+  const hideObservacionesField = isEditing && !!originalTechnicalObservaciones;
 
   const steps = [
     { label: "Proceso", icon: Package, description: "Seleccionar folio" },
@@ -550,10 +569,26 @@ const ProduccionFormModal = ({
 
   useEffect(() => {
     if (produccion) {
+      const incomingObservaciones = produccion.observaciones || "";
+      const hasTechnicalMixtureObservaciones =
+        !!extractMixtureStructure(incomingObservaciones);
+      const resolvedLoteProductoTerminado =
+        produccion.loteProductoTerminado ||
+        produccion.lote_producto_terminado ||
+        getProduccionLoteProductoTerminado(produccion) ||
+        "";
+
+      const resolvedRecipeId =
+        produccion.recipeId ||
+        produccion.recipe?.id ||
+        produccion.detalles?.[0]?.recipeId ||
+        produccion.detalles?.[0]?.recipe?.id ||
+        "";
+
       setFormData({
         procesoId: produccion.procesoId || "",
         entityId: produccion.entityId || "",
-        recipeId: produccion.recipeId || "",
+        recipeId: resolvedRecipeId,
         fechaProduccion: produccion.fechaProduccion
           ? String(produccion.fechaProduccion).split("T")[0]
           : "",
@@ -562,7 +597,7 @@ const ProduccionFormModal = ({
         numeroPallet: produccion.numeroPallet || "",
         palletQrId: produccion.palletQrId || "",
         totalCajas: produccion.totalCajas || "",
-        loteProductoTerminado: produccion.loteProductoTerminado || "",
+        loteProductoTerminado: resolvedLoteProductoTerminado,
         pesoNetoKg: produccion.pesoNetoKg || "",
         tipoEmpaque: produccion.tipoEmpaque || "",
         marca: produccion.marca || "",
@@ -572,8 +607,14 @@ const ProduccionFormModal = ({
         categoria: produccion.categoria || "",
         status: produccion.status || "empacado",
         isCola: produccion.isCola ?? false,
-        observaciones: produccion.observaciones || "",
+        observaciones: hasTechnicalMixtureObservaciones
+          ? ""
+          : incomingObservaciones,
       });
+      setOriginalTechnicalObservaciones(
+        hasTechnicalMixtureObservaciones ? incomingObservaciones : null,
+      );
+      setOriginalLoteProductoTerminado(resolvedLoteProductoTerminado);
       // Parse existing pallet number into prefix + number
       const pallet = produccion.numeroPallet || "";
       const dashIdx = pallet.lastIndexOf("-");
@@ -586,8 +627,8 @@ const ProduccionFormModal = ({
       }
       setStep(1);
       setContinuandoCola(false);
-      if (produccion.recipeId) {
-        loadRecipeDetail(produccion.recipeId);
+      if (resolvedRecipeId) {
+        loadRecipeDetail(resolvedRecipeId);
       }
     } else {
       setFormData({
@@ -620,6 +661,8 @@ const ProduccionFormModal = ({
       setMarcarCompleto(false);
       setColaPallets([]);
       setSelectedGroups({});
+      setOriginalTechnicalObservaciones(null);
+      setOriginalLoteProductoTerminado("");
     }
   }, [produccion]);
 
@@ -814,30 +857,76 @@ const ProduccionFormModal = ({
   );
 
   const recetasFiltradas = useMemo(() => {
-    if (!selectedProceso) return recetasEmpaque;
+    const filterByVariedad = (variedadId, variedadNombre) =>
+      recetasEmpaque.filter((recipe) => {
+        const recipeVariedadId = getRecipeVariedadId(recipe);
+        const recipeVariedadNombre = normalizeText(
+          getRecipeVariedadNombre(recipe),
+        );
 
-    const procesoVariedadId = getProcesoVariedadId(selectedProceso);
-    const procesoVariedadNombre = normalizeText(
-      getProcesoVariedad(selectedProceso),
-    );
+        if (variedadId && recipeVariedadId) {
+          return String(variedadId) === String(recipeVariedadId);
+        }
+        if (variedadNombre && recipeVariedadNombre) {
+          return variedadNombre === recipeVariedadNombre;
+        }
+        return false;
+      });
 
-    return recetasEmpaque.filter((recipe) => {
-      const recipeVariedadId = getRecipeVariedadId(recipe);
-      const recipeVariedadNombre = normalizeText(
-        getRecipeVariedadNombre(recipe),
+    // Caso 1: hay proceso seleccionado (alta de nuevo pallet)
+    if (selectedProceso) {
+      const procesoVariedadId = getProcesoVariedadId(selectedProceso);
+      const procesoVariedadNombre = normalizeText(
+        getProcesoVariedad(selectedProceso),
       );
+      return filterByVariedad(procesoVariedadId, procesoVariedadNombre);
+    }
 
-      if (procesoVariedadId && recipeVariedadId) {
-        return String(procesoVariedadId) === String(recipeVariedadId);
+    // Caso 2: modo edición → filtrar por la variedad del pallet
+    if (isEditing && produccion) {
+      const palletVariedadId = getProduccionVariedadId(produccion);
+      const palletVariedadNombre = normalizeText(
+        getProduccionVariedad(produccion),
+      );
+      if (palletVariedadId || palletVariedadNombre) {
+        const filtered = filterByVariedad(
+          palletVariedadId,
+          palletVariedadNombre,
+        );
+
+        // Si por alguna inconsistencia no cae la receta actual en el filtro,
+        // la agregamos para evitar perder la selección al editar.
+        if (formData.recipeId) {
+          const selectedRecipe = recetasEmpaque.find(
+            (recipe) => String(recipe.id) === String(formData.recipeId),
+          );
+          const alreadyIncluded = filtered.some(
+            (recipe) => String(recipe.id) === String(formData.recipeId),
+          );
+          if (selectedRecipe && !alreadyIncluded) {
+            return [selectedRecipe, ...filtered];
+          }
+        }
+
+        return filtered;
       }
+    }
 
-      if (procesoVariedadNombre && recipeVariedadNombre) {
-        return procesoVariedadNombre === recipeVariedadNombre;
-      }
+    if (isEditing && formData.recipeId) {
+      const selectedRecipe = recetasEmpaque.find(
+        (recipe) => String(recipe.id) === String(formData.recipeId),
+      );
+      if (selectedRecipe) return [selectedRecipe];
+    }
 
-      return false;
-    });
-  }, [recetasEmpaque, selectedProceso]);
+    return recetasEmpaque;
+  }, [
+    recetasEmpaque,
+    selectedProceso,
+    isEditing,
+    produccion,
+    formData.recipeId,
+  ]);
 
   useEffect(() => {
     if (!formData.recipeId) return;
@@ -991,34 +1080,62 @@ const ProduccionFormModal = ({
       return;
     }
 
+    const withEditFallbacks = (payload) => {
+      let nextPayload = payload;
+
+      if (
+        isEditing &&
+        originalTechnicalObservaciones &&
+        !String(nextPayload?.observaciones || "").trim()
+      ) {
+        nextPayload = {
+          ...nextPayload,
+          observaciones: originalTechnicalObservaciones,
+        };
+      }
+
+      if (
+        isEditing &&
+        originalLoteProductoTerminado &&
+        !String(nextPayload?.loteProductoTerminado || "").trim()
+      ) {
+        nextPayload = {
+          ...nextPayload,
+          loteProductoTerminado: originalLoteProductoTerminado,
+        };
+      }
+
+      return nextPayload;
+    };
+
     setSaving(true);
     try {
       if (isCompletandoCola) {
         // Completar cola: enviar datos del wizard al endpoint completarCola
-        const submitData = {
+        const submitData = withEditFallbacks({
           ...formData,
           marcarCompleto,
-        };
+        });
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
         await onCompletarCola(completarColaPallet.id, submitData);
       } else if (continuandoCola && continuandoColaPallet) {
         // Continuar cola existente: agregar entrada al pallet cola
-        const submitData = {
+        const submitData = withEditFallbacks({
           ...formData,
           marcarCompleto,
-        };
+        });
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
         await onCompletarCola(continuandoColaPallet.id, submitData);
       } else {
         const composedPallet = `${palletPrefix}-${palletNumber.padStart(4, "0")}`;
-        const submitData = {
+        const submitData = withEditFallbacks({
           ...formData,
           numeroPallet: composedPallet,
-        };
+        });
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
@@ -1328,11 +1445,13 @@ const ProduccionFormModal = ({
                     disponibles
                   </p>
                 </div>
-                {selectedProceso && (
+                {(selectedProceso || (isEditing && produccion)) && (
                   <div className='p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-xs text-amber-800 dark:text-amber-300'>
                     Mostrando recetas para la variedad:{" "}
                     <b>
-                      {getProcesoVariedad(selectedProceso) || "Sin variedad"}
+                      {selectedProceso
+                        ? getProcesoVariedad(selectedProceso)
+                        : getProduccionVariedad(produccion) || "Sin variedad"}
                     </b>
                   </div>
                 )}
@@ -1943,22 +2062,24 @@ const ProduccionFormModal = ({
                 )}
 
                 {/* Observaciones */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Observaciones
-                  </label>
-                  <textarea
-                    value={formData.observaciones}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        observaciones: e.target.value,
-                      })
-                    }
-                    rows={3}
-                    className={inputClass}
-                  />
-                </div>
+                {!hideObservacionesField && (
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Observaciones
+                    </label>
+                    <textarea
+                      value={formData.observaciones}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          observaciones: e.target.value,
+                        })
+                      }
+                      rows={3}
+                      className={inputClass}
+                    />
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -2353,6 +2474,21 @@ export function ProduccionEmpaqueView() {
       // Si es un registro virtual detail, actualizar el detalle específico
       if (selected._isVirtualDetail && selected._detalleId) {
         await updateProduccionDetalle(selected.id, selected._detalleId, data);
+
+        const parentUpdates = {};
+        if (data.numeroPallet && data.numeroPallet !== selected.numeroPallet) {
+          parentUpdates.numeroPallet = data.numeroPallet;
+        }
+        if (
+          Object.prototype.hasOwnProperty.call(data, "loteProductoTerminado") &&
+          data.loteProductoTerminado !== selected.loteProductoTerminado
+        ) {
+          parentUpdates.loteProductoTerminado = data.loteProductoTerminado;
+        }
+
+        if (Object.keys(parentUpdates).length > 0) {
+          await updateProduccion(selected.id, parentUpdates);
+        }
       } else {
         await updateProduccion(selected.id, data);
       }
@@ -2481,6 +2617,7 @@ export function ProduccionEmpaqueView() {
               p.recipe?.outputProduct?.brand?.name ||
               p.marca ||
               "",
+            recipeId: p.recipeId || p.recipe?.id || "",
             totalCajas: baseCajas,
             pesoNetoKg: basePeso,
           });
@@ -2490,7 +2627,15 @@ export function ProduccionEmpaqueView() {
           const dateKey =
             toIsoDay(d.fechaProduccion || d.createdAt) || baseDate;
           const loteProductoTerminadoDetalle =
-            d.loteProductoTerminado || d.lote_producto_terminado || "";
+            d.loteProductoTerminado ||
+            d.lote_producto_terminado ||
+            p.loteProductoTerminado ||
+            p.lote_producto_terminado ||
+            d.proceso?.recepcion?.loteProductoTerminado ||
+            d.proceso?.recepcion?.lote_producto_terminado ||
+            p.proceso?.recepcion?.loteProductoTerminado ||
+            p.proceso?.recepcion?.lote_producto_terminado ||
+            "";
           pushToGroup(dateKey, {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
@@ -2522,6 +2667,8 @@ export function ProduccionEmpaqueView() {
             // fila virtual mixta muestre su propio productor/lote/folio/loteEmpaque
             proceso: d.proceso || p.proceso,
             recipe: d.recipe || p.recipe,
+            recipeId:
+              d.recipeId || d.recipe?.id || p.recipeId || p.recipe?.id || "",
           });
         });
       } else {
@@ -3044,6 +3191,7 @@ export function ProduccionEmpaqueView() {
           row: {
             ...p,
             _isVirtualBase: true,
+            recipeId: p.recipeId || p.recipe?.id || "",
             totalCajas: baseCajas,
             pesoNetoKg: basePeso,
           },
@@ -3077,11 +3225,21 @@ export function ProduccionEmpaqueView() {
               "",
             calibre: d.calibre || p.calibre || "",
             loteProductoTerminado:
-              d.loteProductoTerminado || d.lote_producto_terminado || "",
+              d.loteProductoTerminado ||
+              d.lote_producto_terminado ||
+              p.loteProductoTerminado ||
+              p.lote_producto_terminado ||
+              d.proceso?.recepcion?.loteProductoTerminado ||
+              d.proceso?.recepcion?.lote_producto_terminado ||
+              p.proceso?.recepcion?.loteProductoTerminado ||
+              p.proceso?.recepcion?.lote_producto_terminado ||
+              "",
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
             proceso: d.proceso || p.proceso,
             recipe: d.recipe || p.recipe,
+            recipeId:
+              d.recipeId || d.recipe?.id || p.recipeId || p.recipe?.id || "",
           },
         });
       });
