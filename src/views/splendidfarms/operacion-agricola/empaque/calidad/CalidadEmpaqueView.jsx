@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { pdf } from "@react-pdf/renderer";
 import {
@@ -65,6 +65,12 @@ const pctBadge = (pct) => {
   if (n >= 80)
     return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300";
   return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300";
+};
+
+const normalizeEvalType = (tipo) => {
+  const t = String(tipo || "").toLowerCase().trim();
+  if (t === "wc") return "empacadores";
+  return t;
 };
 
 const INPUT_CLS =
@@ -1285,6 +1291,7 @@ export const CalidadEmpaqueView = () => {
     createEvaluacion,
     updateEvaluacion,
     deleteEvaluacion,
+    getEvaluacion,
   } = useCalidadEmpaque(temporadaActiva?.id, empaqueActivo?.id);
 
   const {
@@ -1301,12 +1308,46 @@ export const CalidadEmpaqueView = () => {
   const [editItem, setEditItem] = useState(null);
   const [quickPlagaOpen, setQuickPlagaOpen] = useState(false);
   const [plagasCrudOpen, setPlagasCrudOpen] = useState(false);
+  const [expandedRows, setExpandedRows] = useState({});
+  const [detalleById, setDetalleById] = useState({});
+  const [loadingDetalleById, setLoadingDetalleById] = useState({});
+
+  const toggleExpand = useCallback(
+    async (item) => {
+      const id = item?.id;
+      if (!id) return;
+
+      const willOpen = !expandedRows[id];
+      setExpandedRows((prev) => ({ ...prev, [id]: willOpen }));
+
+      if (!willOpen || detalleById[id] || loadingDetalleById[id]) return;
+
+      setLoadingDetalleById((prev) => ({ ...prev, [id]: true }));
+      try {
+        const full = await getEvaluacion(id);
+        setDetalleById((prev) => ({ ...prev, [id]: full || item }));
+      } catch (err) {
+        alert.error(err?.message || "No se pudo cargar el detalle");
+      } finally {
+        setLoadingDetalleById((prev) => ({ ...prev, [id]: false }));
+      }
+    },
+    [expandedRows, detalleById, loadingDetalleById, getEvaluacion, alert],
+  );
+
+  useEffect(() => {
+    setExpandedRows({});
+  }, [tab, search]);
 
   /* Stats */
   const stats = useMemo(() => {
     const all = evaluaciones || [];
-    const rcpn = all.filter((e) => e.tipoEvaluacion === "recepcion");
-    const emp = all.filter((e) => e.tipoEvaluacion === "empacadores");
+    const rcpn = all.filter(
+      (e) => normalizeEvalType(e.tipoEvaluacion) === "recepcion",
+    );
+    const emp = all.filter(
+      (e) => normalizeEvalType(e.tipoEvaluacion) === "empacadores",
+    );
     const avgPct = (arr) => {
       const valid = arr.filter((e) => e.porcentajeCumple !== null);
       if (!valid.length) return null;
@@ -1323,7 +1364,9 @@ export const CalidadEmpaqueView = () => {
   }, [evaluaciones]);
 
   const filtered = useMemo(() => {
-    const items = (evaluaciones || []).filter((e) => e.tipoEvaluacion === tab);
+    const items = (evaluaciones || []).filter(
+      (e) => normalizeEvalType(e.tipoEvaluacion) === tab,
+    );
     if (!search.trim()) return items;
     const s = search.toLowerCase();
     return items.filter(
@@ -1394,8 +1437,9 @@ export const CalidadEmpaqueView = () => {
 
   const handleGeneratePDF = async (item) => {
     try {
+      const normalizedType = normalizeEvalType(item.tipoEvaluacion);
       const Component =
-        item.tipoEvaluacion === "recepcion"
+        normalizedType === "recepcion"
           ? CalidadRecepcionPDF
           : CalidadEmpacadoresPDF;
       const blob = await pdf(<Component calidad={item} />).toBlob();
@@ -1628,8 +1672,9 @@ export const CalidadEmpaqueView = () => {
                 }`}
               >
                 {
-                  (evaluaciones || []).filter((e) => e.tipoEvaluacion === t.key)
-                    .length
+                  (evaluaciones || []).filter(
+                    (e) => normalizeEvalType(e.tipoEvaluacion) === t.key,
+                  ).length
                 }
               </span>
             </button>
@@ -1711,79 +1756,203 @@ export const CalidadEmpaqueView = () => {
               </thead>
               <tbody className='bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700'>
                 <AnimatePresence>
-                  {filtered.map((item, idx) => (
-                    <motion.tr
-                      key={item.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ delay: idx * 0.03 }}
-                      className='hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
-                    >
-                      <td className='px-4 py-3 whitespace-nowrap'>
-                        <div className='flex items-center gap-2'>
-                          <ChevronRight className='w-4 h-4 text-gray-400' />
-                          <span className='font-mono text-sm font-semibold text-blue-700 dark:text-blue-400'>
-                            {item.folioEvaluacion}
-                          </span>
-                        </div>
-                      </td>
-                      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap'>
-                        {String(item.fechaEvaluacion || "").substring(0, 10)}
-                      </td>
-                      <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
-                        {item.responsable || (
-                          <span className='text-gray-400 dark:text-gray-500 italic'>
-                            —
-                          </span>
-                        )}
-                      </td>
-                      <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300'>
-                        {item.muestras?.length ?? 0}
-                      </td>
-                      <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300'>
-                        {item.tamanoMuestraTotal ?? 0}
-                      </td>
-                      <td className='px-4 py-3 text-center'>
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${pctBadge(item.porcentajeCumple)}`}
+                  {filtered.map((item, idx) => {
+                    const isExpanded = !!expandedRows[item.id];
+                    const detail = detalleById[item.id] || item;
+                    const detailMuestras = detail?.muestras || [];
+                    const detailType = normalizeEvalType(
+                      detail?.tipoEvaluacion || item?.tipoEvaluacion,
+                    );
+
+                    return (
+                      <Fragment key={item.id}>
+                        <motion.tr
+                          key={`row-${item.id}`}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ delay: idx * 0.03 }}
+                          className='hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
                         >
-                          {fmtPct(item.porcentajeCumple)}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-right whitespace-nowrap'>
-                        <div className='inline-flex items-center gap-1'>
-                          <button
-                            onClick={() => handleGeneratePDF(item)}
-                            className='p-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors'
-                            title='Ver reporte PDF'
-                            aria-label='Ver reporte PDF'
-                          >
-                            <FileText className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditItem(item);
-                              setModalOpen(true);
-                            }}
-                            className='p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors'
-                            title='Editar'
-                            aria-label='Editar evaluación'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(item)}
-                            className='p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors'
-                            title='Eliminar'
-                            aria-label='Eliminar evaluación'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
+                          <td className='px-4 py-3 whitespace-nowrap'>
+                            <div className='flex items-center gap-2'>
+                              <button
+                                type='button'
+                                onClick={() => toggleExpand(item)}
+                                className='p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700'
+                                title={
+                                  isExpanded ? "Ocultar detalle" : "Desplegar detalle"
+                                }
+                                aria-label={
+                                  isExpanded ? "Ocultar detalle" : "Desplegar detalle"
+                                }
+                              >
+                                <ChevronRight
+                                  className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? "rotate-90" : ""}`}
+                                />
+                              </button>
+                              <span className='font-mono text-sm font-semibold text-blue-700 dark:text-blue-400'>
+                                {item.folioEvaluacion}
+                              </span>
+                            </div>
+                          </td>
+                          <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap'>
+                            {String(item.fechaEvaluacion || "").substring(0, 10)}
+                          </td>
+                          <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                            {item.responsable || (
+                              <span className='text-gray-400 dark:text-gray-500 italic'>
+                                —
+                              </span>
+                            )}
+                          </td>
+                          <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300'>
+                            {item.muestras?.length ?? 0}
+                          </td>
+                          <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300'>
+                            {item.tamanoMuestraTotal ?? 0}
+                          </td>
+                          <td className='px-4 py-3 text-center'>
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${pctBadge(item.porcentajeCumple)}`}
+                            >
+                              {fmtPct(item.porcentajeCumple)}
+                            </span>
+                          </td>
+                          <td className='px-4 py-3 text-right whitespace-nowrap'>
+                            <div className='inline-flex items-center gap-1'>
+                              <button
+                                onClick={() => handleGeneratePDF(item)}
+                                className='p-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors'
+                                title='Ver reporte PDF'
+                                aria-label='Ver reporte PDF'
+                              >
+                                <FileText className='w-4 h-4' />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setEditItem(item);
+                                  setModalOpen(true);
+                                }}
+                                className='p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors'
+                                title='Editar'
+                                aria-label='Editar evaluación'
+                              >
+                                <Edit className='w-4 h-4' />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(item)}
+                                className='p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors'
+                                title='Eliminar'
+                                aria-label='Eliminar evaluación'
+                              >
+                                <Trash2 className='w-4 h-4' />
+                              </button>
+                            </div>
+                          </td>
+                        </motion.tr>
+
+                        {isExpanded && (
+                          <tr key={`detail-${item.id}`}>
+                            <td colSpan={7} className='px-4 py-3 bg-gray-50 dark:bg-gray-900/30'>
+                              {loadingDetalleById[item.id] ? (
+                                <div className='text-sm text-gray-500 dark:text-gray-400'>
+                                  Cargando detalle...
+                                </div>
+                              ) : detailMuestras.length === 0 ? (
+                                <div className='text-sm text-gray-500 dark:text-gray-400'>
+                                  Esta evaluación no tiene muestras registradas.
+                                </div>
+                              ) : (
+                                <div className='overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700'>
+                                  <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+                                    <thead className='bg-white dark:bg-gray-800'>
+                                      <tr>
+                                        {detailType === "recepcion" ? (
+                                          <>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Folio recepción</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Productor</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Lote</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Hora</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Muestra</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Cumple</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>No cumple</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Plagas</th>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Empacador</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Muestra</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Conteo</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Cumple</th>
+                                            <th className='px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>No cumple</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Calificación</th>
+                                            <th className='px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>Plagas</th>
+                                          </>
+                                        )}
+                                      </tr>
+                                    </thead>
+                                    <tbody className='bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700'>
+                                      {detailMuestras.map((m, i) => {
+                                        const plagasTexto = (m.plagas || [])
+                                          .map((p) => {
+                                            const name =
+                                              p?.plaga?.abreviatura ||
+                                              p?.plaga?.nombre ||
+                                              p?.plagaId ||
+                                              "Plaga";
+                                            return `${name}: ${Number(p?.cantidad || 0)}`;
+                                          })
+                                          .join(", ");
+
+                                        if (detailType === "recepcion") {
+                                          const r = m?.recepcion || {};
+                                          const productor = r?.productor
+                                            ? `${r.productor.nombre || ""} ${r.productor.apellido || ""}`.trim()
+                                            : "—";
+                                          const lote =
+                                            r?.lote?.nombre ||
+                                            r?.lote?.numeroLote ||
+                                            r?.lote?.numero_lote ||
+                                            "—";
+                                          return (
+                                            <tr key={`${item.id}-m-${m.id || i}`}>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{r?.folioRecepcion || "—"}</td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{productor || "—"}</td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{lote}</td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{m?.hora || "—"}</td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.muestra || 0)}</td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.cumple || 0)}</td>
+                                              <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.noCumple ?? m?.no_cumple ?? 0)}</td>
+                                              <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{plagasTexto || "—"}</td>
+                                            </tr>
+                                          );
+                                        }
+
+                                        return (
+                                          <tr key={`${item.id}-m-${m.id || i}`}>
+                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                                              {m?.empacadorNombre || "—"}
+                                            </td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.muestra || 0)}</td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.conteo || 0)}</td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.cumple || 0)}</td>
+                                            <td className='px-3 py-2 text-sm text-right text-gray-700 dark:text-gray-300'>{Number(m?.noCumple ?? m?.no_cumple ?? 0)}</td>
+                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{m?.calificacion || "—"}</td>
+                                            <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>{plagasTexto || "—"}</td>
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </AnimatePresence>
               </tbody>
             </table>

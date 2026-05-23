@@ -5,259 +5,253 @@ import {
   View,
   Image,
   StyleSheet,
+  Font,
 } from "@react-pdf/renderer";
 
-/* ── Color palette (matches system: blue-600/indigo-600 gradient, emerald accents) ── */
+Font.register({
+  family: "Montserrat",
+  fonts: [
+    {
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-400-normal.ttf",
+      fontWeight: "normal",
+    },
+    {
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-500-normal.ttf",
+      fontWeight: 500,
+    },
+    {
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-600-normal.ttf",
+      fontWeight: 600,
+    },
+    {
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-700-normal.ttf",
+      fontWeight: "bold",
+    },
+  ],
+});
+
 const C = {
-  primary: "#2563eb",
-  primaryDark: "#1e40af",
-  indigo: "#4f46e5",
+  primary: "#4f46e5",
+  primaryDark: "#3730a3",
+  primarySoft: "#eef2ff",
+  blue: "#2563eb",
+  blueSoft: "#dbeafe",
   emerald: "#059669",
-  emeraldLight: "#d1fae5",
-  grayDark: "#111827",
-  gray700: "#374151",
-  gray600: "#4b5563",
-  gray500: "#6b7280",
-  gray400: "#9ca3af",
-  gray300: "#d1d5db",
-  gray200: "#e5e7eb",
-  gray100: "#f3f4f6",
-  gray50: "#f9fafb",
+  emeraldSoft: "#d1fae5",
+  amber: "#d97706",
+  amberSoft: "#fef3c7",
+  rose: "#e11d48",
+  roseSoft: "#ffe4e6",
+  purple: "#7c3aed",
+  purpleSoft: "#ede9fe",
+  text: "#111827",
+  muted: "#6b7280",
+  light: "#9ca3af",
+  border: "#e5e7eb",
+  zebra: "#f9fafb",
   white: "#ffffff",
-  blueBg: "#eff6ff",
 };
 
 const s = StyleSheet.create({
   page: {
     padding: 0,
-    fontFamily: "Helvetica",
+    paddingTop: 20,
+    paddingBottom: 30,
+    fontFamily: "Montserrat",
     fontSize: 8,
-    color: C.grayDark,
+    color: C.text,
     backgroundColor: C.white,
   },
-
-  /* ── Top Header Band ── */
   headerBand: {
+    backgroundColor: C.primary,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+    marginTop: -20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: C.primary,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
+    flex: 1,
   },
   logo: {
-    width: 36,
-    height: 36,
-    borderRadius: 4,
+    width: 38,
+    height: 38,
+    objectFit: "contain",
   },
   logoPlaceholder: {
-    width: 36,
-    height: 36,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    width: 46,
+    height: 46,
+    borderRadius: 6,
+    backgroundColor: C.white,
     alignItems: "center",
     justifyContent: "center",
+    padding: 4,
   },
   logoPlaceholderText: {
-    color: C.white,
-    fontSize: 16,
+    color: C.primary,
+    fontSize: 14,
     fontWeight: "bold",
+    letterSpacing: 1,
   },
   companyName: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: C.white,
-    letterSpacing: 0.5,
-  },
-  companySubText: {
-    fontSize: 6.5,
-    color: "rgba(255,255,255,0.75)",
-    marginTop: 1,
-  },
-  headerCenter: {
-    alignItems: "center",
-  },
-  manifestTitle: {
     fontSize: 16,
     fontWeight: "bold",
     color: C.white,
-    letterSpacing: 3,
+    letterSpacing: 0.4,
   },
-  manifestSub: {
-    fontSize: 6,
-    color: "rgba(255,255,255,0.7)",
-    letterSpacing: 2,
+  companySubText: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 9,
     marginTop: 2,
+    fontWeight: 500,
   },
   headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    minWidth: 180,
+    alignItems: "flex-start",
   },
-  sentinelLogo: {
-    width: 28,
-    height: 28,
-  },
-  sentinelText: {
-    fontSize: 10,
-    fontWeight: "bold",
-    color: C.white,
-    letterSpacing: 2,
-  },
-
-  /* ── Body Content ── */
-  body: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
-  },
-
-  /* ── MIC / Factura / Date Row ── */
-  topInfoRow: {
-    flexDirection: "row",
-    marginBottom: 8,
-    gap: 0,
-  },
-  topInfoCell: {
-    flex: 1,
-    borderBottom: `1.5 solid ${C.primary}`,
-    paddingBottom: 4,
-    paddingHorizontal: 4,
-  },
-  topInfoLabel: {
-    fontSize: 5.5,
-    color: C.gray500,
+  headerLabel: {
+    color: "rgba(255,255,255,0.75)",
+    fontSize: 8,
     textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 1,
+    letterSpacing: 0.6,
   },
-  topInfoValue: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: C.primaryDark,
+  headerValue: {
+    color: C.white,
+    fontSize: 19,
+    fontWeight: 600,
+    marginTop: 1,
   },
-
-  /* ── Section ── */
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 6,
-    marginBottom: 0,
+  metaRow: {
+    paddingHorizontal: 28,
     paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 3,
+    backgroundColor: C.primarySoft,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
   },
-  sectionHeaderPrimary: {
-    backgroundColor: C.primary,
+  metaItem: { flex: 1 },
+  metaLabel: {
+    fontSize: 5.7,
+    color: C.muted,
+    textTransform: "uppercase",
+    letterSpacing: 0.1,
+    fontWeight: 600,
   },
-  sectionHeaderEmerald: {
-    backgroundColor: C.emerald,
+  metaValue: {
+    fontSize: 7.2,
+    color: C.text,
+    fontWeight: 600,
+    marginTop: 0,
   },
-  sectionDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.5)",
-    marginRight: 6,
+  body: {
+    paddingHorizontal: 28,
+    paddingTop: 0,
   },
   sectionTitle: {
-    fontSize: 7,
-    fontWeight: "bold",
-    color: C.white,
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 5,
+    marginBottom: 1,
   },
-
-  /* ── Info Grid ── */
+  sectionBar: {
+    width: 2,
+    height: 8,
+    backgroundColor: C.primary,
+    borderRadius: 1,
+    marginRight: 3,
+  },
+  sectionTitleText: {
+    fontSize: 7.8,
+    fontWeight: "bold",
+    color: C.text,
+    letterSpacing: 0,
+  },
+  sectionSubtitle: {
+    fontSize: 5.4,
+    color: C.muted,
+    marginTop: 0,
+    marginBottom: 2,
+    fontWeight: 500,
+  },
   infoGrid: {
-    border: `0.75 solid ${C.gray200}`,
-    borderTop: 0,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 4,
+    overflow: "hidden",
+    marginBottom: 4,
   },
   infoRow: {
     flexDirection: "row",
-    borderBottom: `0.5 solid ${C.gray200}`,
+    borderBottom: `1 solid ${C.border}`,
   },
   infoRowLast: {
     flexDirection: "row",
   },
   infoCell: {
-    padding: "3 6",
-    borderRight: `0.5 solid ${C.gray200}`,
+    padding: "1.5 2.5",
+    borderRight: `1 solid ${C.border}`,
   },
   infoCellLast: {
-    padding: "3 6",
+    padding: "1.5 2.5",
   },
   infoLabel: {
-    fontSize: 5.5,
-    color: C.gray500,
+    fontSize: 3.8,
+    color: C.muted,
     textTransform: "uppercase",
-    letterSpacing: 0.4,
-    marginBottom: 1,
+    letterSpacing: 0.1,
+    marginBottom: 0,
+    fontWeight: 600,
   },
   infoValue: {
-    fontSize: 8,
-    fontWeight: "bold",
-    color: C.grayDark,
+    fontSize: 4.8,
+    fontWeight: 600,
+    color: C.text,
   },
-
-  /* ── Description Bar ── */
-  descRow: {
-    flexDirection: "row",
-    border: `0.75 solid ${C.gray200}`,
-    borderTop: 0,
-    marginBottom: 8,
+  tableWrap: {
+    marginTop: 0,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.border,
   },
-  descCell: {
-    flex: 1,
-    padding: "4 6",
-    textAlign: "center",
-    borderRight: `0.5 solid ${C.gray200}`,
-  },
-  descCellLast: {
-    flex: 1,
-    padding: "4 6",
-    textAlign: "center",
-  },
-
-  /* ── Cargo Table ── */
   tableHeader: {
     flexDirection: "row",
-    backgroundColor: C.gray100,
-    borderTop: `1 solid ${C.gray300}`,
-    borderBottom: `1 solid ${C.gray300}`,
+    backgroundColor: C.primary,
   },
   th: {
-    padding: "3 2",
-    fontSize: 5.5,
+    padding: "4 2.6",
+    fontSize: 5.9,
     fontWeight: "bold",
-    color: C.gray600,
+    color: C.white,
     textTransform: "uppercase",
     textAlign: "center",
-    letterSpacing: 0.3,
-    borderRight: `0.5 solid ${C.gray200}`,
+    letterSpacing: 0.2,
+    borderRight: `0.5 solid rgba(255,255,255,0.15)`,
   },
   thLast: {
     borderRight: 0,
   },
   tr: {
     flexDirection: "row",
-    borderBottom: `0.5 solid ${C.gray100}`,
+    borderTop: `1 solid ${C.border}`,
   },
   trAlt: {
     flexDirection: "row",
-    borderBottom: `0.5 solid ${C.gray100}`,
-    backgroundColor: C.gray50,
+    borderTop: `1 solid ${C.border}`,
+    backgroundColor: C.zebra,
   },
   td: {
-    padding: "2 2",
-    fontSize: 6.5,
-    color: C.gray700,
+    padding: "3.8 2.6",
+    fontSize: 5.8,
+    color: C.text,
     textAlign: "center",
-    borderRight: `0.5 solid ${C.gray100}`,
+    borderRight: `0.5 solid ${C.border}`,
   },
   tdLast: {
     borderRight: 0,
@@ -272,48 +266,32 @@ const s = StyleSheet.create({
   /* Subtotal row */
   trSub: {
     flexDirection: "row",
-    backgroundColor: C.blueBg,
-    borderBottom: `0.75 solid ${C.gray300}`,
-    borderTop: `0.75 solid ${C.gray300}`,
+    backgroundColor: C.primarySoft,
+    borderTop: `1 solid ${C.primary}`,
   },
   tdSub: {
-    padding: "2 2",
-    fontSize: 6.5,
+    padding: "3.8 2.6",
+    fontSize: 5.9,
     fontWeight: "bold",
     color: C.primaryDark,
     textAlign: "center",
-    borderRight: `0.5 solid ${C.gray200}`,
+    borderRight: `0.5 solid ${C.border}`,
   },
-
-  /* Grand total */
   trGrand: {
     flexDirection: "row",
     backgroundColor: C.primary,
     borderBottom: `1.5 solid ${C.primaryDark}`,
   },
   tdGrand: {
-    padding: "3 2",
-    fontSize: 7.5,
+    padding: "4.2 2.6",
+    fontSize: 6.1,
     fontWeight: "bold",
     color: C.white,
     textAlign: "center",
     borderRight: `0.5 solid rgba(255,255,255,0.15)`,
   },
-
-  /* ── Summary Section ── */
   summaryContainer: {
     marginTop: 10,
-  },
-  summaryTitle: {
-    fontSize: 9,
-    fontWeight: "bold",
-    color: C.primaryDark,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    textAlign: "center",
-    marginBottom: 6,
-    paddingBottom: 3,
-    borderBottom: `1 solid ${C.gray200}`,
   },
   summaryGrid: {
     flexDirection: "row",
@@ -326,12 +304,13 @@ const s = StyleSheet.create({
   sumHeader: {
     flexDirection: "row",
     backgroundColor: C.primary,
-    borderRadius: 2,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
     marginBottom: 0,
   },
   sumTh: {
-    padding: "2 4",
-    fontSize: 5.5,
+    padding: "5 6",
+    fontSize: 6,
     fontWeight: "bold",
     color: C.white,
     textTransform: "uppercase",
@@ -341,30 +320,29 @@ const s = StyleSheet.create({
     textAlign: "right",
   },
   sumTd: {
-    padding: "2 4",
+    padding: "5 6",
     fontSize: 7,
-    color: C.gray700,
-    borderBottom: `0.5 solid ${C.gray100}`,
+    color: C.text,
+    borderBottom: `1 solid ${C.border}`,
   },
   sumTdR: {
     textAlign: "right",
     fontWeight: "bold",
-    color: C.grayDark,
+    color: C.text,
   },
   sumFoot: {
     flexDirection: "row",
-    backgroundColor: C.blueBg,
+    backgroundColor: C.primarySoft,
     borderTop: `1 solid ${C.primary}`,
-    borderRadius: 2,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
   },
   sumFootText: {
-    padding: "2 4",
+    padding: "5 6",
     fontSize: 7,
     fontWeight: "bold",
     color: C.primaryDark,
   },
-
-  /* ── Footer ── */
   footer: {
     position: "absolute",
     bottom: 0,
@@ -373,18 +351,18 @@ const s = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 6,
-    backgroundColor: C.gray50,
-    borderTop: `0.75 solid ${C.gray200}`,
+    paddingHorizontal: 28,
+    paddingVertical: 3,
+    backgroundColor: C.zebra,
+    borderTop: `1 solid ${C.border}`,
   },
   footerLeft: {
-    fontSize: 5.5,
-    color: C.gray400,
+    fontSize: 6,
+    color: C.light,
   },
   footerRight: {
-    fontSize: 5.5,
-    color: C.gray400,
+    fontSize: 6,
+    color: C.light,
     fontWeight: "bold",
   },
 });
@@ -425,6 +403,33 @@ const fmtDate = (value) => {
   });
 };
 
+const normalizeText = (value) =>
+  String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
+  if (!recipe?.recipeCalibres || !calibre) return "";
+
+  const calibreKey = normalizeText(calibre);
+  const matchedRecipeCalibre = recipe.recipeCalibres.find((recipeCalibre) => {
+    const calibreNombre = recipeCalibre?.calibre?.nombre || "";
+    const calibreValor = recipeCalibre?.calibre?.valor || "";
+    return (
+      normalizeText(calibreNombre) === calibreKey ||
+      normalizeText(calibreValor) === calibreKey
+    );
+  });
+
+  const plu =
+    matchedRecipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
+    matchedRecipeCalibre?.plus?.[0];
+
+  return plu?.product?.brand?.name || plu?.product?.brand?.code || "";
+};
+
 const getProducerName = (proceso, fallback = "—") => {
   const p = proceso?.productor;
   if (p) {
@@ -437,6 +442,26 @@ const getPackingLot = (proceso) =>
   proceso?.lote?.nombre ||
   proceso?.lote?.numeroLote ||
   proceso?.lote?.numero_lote ||
+  null;
+
+// Mantiene la misma prioridad usada en Embarques para Lote Empaque.
+const getLoteEmpaqueLikeProduccion = (item) =>
+  item?.loteProductoTerminado ||
+  item?.lote_producto_terminado ||
+  item?.recepcion?.loteProductoTerminado ||
+  item?.recepcion?.lote_producto_terminado ||
+  "";
+
+const getLoteEmpaqueForDetalle = (det, firstProdDetalle = null) =>
+  det?.loteEmpaque ||
+  det?.lote_empaque ||
+  getLoteEmpaqueLikeProduccion(det?.produccion?.proceso) ||
+  getLoteEmpaqueLikeProduccion(det?.proceso) ||
+  getLoteEmpaqueLikeProduccion(firstProdDetalle?.proceso) ||
+  getPackingLot(det?.produccion?.proceso) ||
+  getPackingLot(det?.proceso) ||
+  getPackingLot(firstProdDetalle?.proceso) ||
+  det?.lote ||
   null;
 
 const getFinishedLot = (det) =>
@@ -458,11 +483,32 @@ const groupByPosicion = (detalles) => {
       prodDetalles.forEach((sub, si) => {
         const subProceso = sub.proceso;
         const subProductor = getProducerName(subProceso, det.productor || "—");
-        const subLoteEmpaque = getPackingLot(subProceso) || det.lote || "—";
+        const subLoteEmpaque =
+          getLoteEmpaqueLikeProduccion(subProceso) ||
+          getPackingLot(subProceso) ||
+          sub?.loteEmpaque ||
+          sub?.lote_empaque ||
+          sub?.lote ||
+          getLoteEmpaqueForDetalle(det, sub) ||
+          "—";
         const subLoteTerminado =
           getFinishedLotFromRecepcion(subProceso) || getFinishedLot(det) || "—";
         const subVariedad =
           subProceso?.etapa?.variedad?.nombre || det.variedad || "—";
+        const subEtiqueta =
+          getRecipeEtiquetaByCalibre(sub?.recipe, sub?.calibre) ||
+          getRecipeEtiquetaByCalibre(
+            det?.produccion?.recipe,
+            sub?.calibre || det?.calibre,
+          ) ||
+          sub?.etiqueta ||
+          sub?.label ||
+          sub?.etiqueta_nombre ||
+          det?.etiqueta ||
+          det?.produccion?.etiqueta ||
+          sub?.marca ||
+          det?.marca ||
+          "—";
         groups[pos].push({
           ...det,
           cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
@@ -470,10 +516,11 @@ const groupByPosicion = (detalles) => {
           calibre: sub.calibre || det.calibre,
           marca: sub.marca || det.marca,
           presentacion: sub.presentacion || det.presentacion,
-          etiqueta: sub.etiqueta || det.etiqueta,
+          etiqueta: subEtiqueta,
           variedad: subVariedad,
           productor: subProductor,
           lote: subLoteEmpaque,
+          loteEmpaque: subLoteEmpaque,
           loteProductoTerminado: subLoteTerminado,
           fechaProduccion:
             sub.fechaProduccion ??
@@ -489,13 +536,35 @@ const groupByPosicion = (detalles) => {
         });
       });
     } else {
+      const firstProdDetalle =
+        Array.isArray(prodDetalles) && prodDetalles.length > 0
+          ? prodDetalles[0]
+          : null;
+      const loteEmpaque =
+        getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
+      const etiquetaPadre =
+        String(
+          det?.etiqueta ||
+            det?.produccion?.etiqueta ||
+            getRecipeEtiquetaByCalibre(
+              det?.produccion?.recipe,
+              det?.calibre || firstProdDetalle?.calibre,
+            ) ||
+            det?.produccion?.recipe?.outputProduct?.brand?.name ||
+            det?.marca ||
+            "",
+        ).trim() || "—";
       groups[pos].push({
         ...det,
         productor: det.productor || "—",
-        lote: det.lote || "—",
+        lote: loteEmpaque,
+        loteEmpaque,
+        etiqueta: etiquetaPadre,
         loteProductoTerminado:
           getFinishedLot(det) ||
-          getFinishedLotFromRecepcion(det?.produccion?.detalles?.[0]?.proceso) ||
+          getFinishedLotFromRecepcion(
+            det?.produccion?.detalles?.[0]?.proceso,
+          ) ||
           "—",
         fechaProduccion:
           det.fechaProduccion ||
@@ -516,25 +585,44 @@ const buildSummary = (detalles) => {
     if (prodDetalles && prodDetalles.length > 1) {
       prodDetalles.forEach((sub) => {
         const subProceso = sub.proceso;
-        const subLoteEmpaque = getPackingLot(subProceso) || det.lote || "—";
+        const subLoteEmpaque =
+          getLoteEmpaqueLikeProduccion(subProceso) ||
+          getPackingLot(subProceso) ||
+          sub?.loteEmpaque ||
+          sub?.lote_empaque ||
+          sub?.lote ||
+          getLoteEmpaqueForDetalle(det, sub) ||
+          "—";
         expanded.push({
           ...det,
           cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
           calibre: sub.calibre || det.calibre,
           productor: getProducerName(subProceso, det.productor || "—"),
           lote: subLoteEmpaque,
+          loteEmpaque: subLoteEmpaque,
           loteProductoTerminado:
-            getFinishedLotFromRecepcion(subProceso) || getFinishedLot(det) || "—",
+            getFinishedLotFromRecepcion(subProceso) ||
+            getFinishedLot(det) ||
+            "—",
         });
       });
     } else {
+      const firstProdDetalle =
+        Array.isArray(prodDetalles) && prodDetalles.length > 0
+          ? prodDetalles[0]
+          : null;
+      const loteEmpaque =
+        getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
       expanded.push({
         ...det,
         productor: det.productor || "—",
-        lote: det.lote || "—",
+        lote: loteEmpaque,
+        loteEmpaque,
         loteProductoTerminado:
           getFinishedLot(det) ||
-          getFinishedLotFromRecepcion(det?.produccion?.detalles?.[0]?.proceso) ||
+          getFinishedLotFromRecepcion(
+            det?.produccion?.detalles?.[0]?.proceso,
+          ) ||
           "—",
       });
     }
@@ -552,7 +640,7 @@ const buildSummary = (detalles) => {
     variedad: byKey("variedad"),
     calibre: byKey("calibre"),
     productor: byKey("productor"),
-    lote: byKey("loteProductoTerminado"),
+    lote: byKey("loteEmpaque"),
   };
 };
 
@@ -567,6 +655,8 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
   const groups = groupByPosicion(det);
   const summary = buildSummary(det);
   const companyInitial = (embarque.empresaRazonSocial || "S")[0];
+  const fechaCarga = fmtDate(embarque.fechaEmbarque || embarque.fecha_embarque);
+  const horaCarga = embarque.createdAt?.slice(11, 19) || "—";
 
   let grandPkgs = 0;
   let grandWeight = 0;
@@ -574,72 +664,60 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
   return (
     <Document>
       <Page size='LETTER' style={s.page}>
-        {/* ═══════ HEADER BAND ═══════ */}
         <View style={s.headerBand}>
           <View style={s.headerLeft}>
             {empresaLogoUrl ? (
-              <Image src={empresaLogoUrl} style={s.logo} />
+              <View style={s.logoPlaceholder}>
+                <Image src={empresaLogoUrl} style={s.logo} />
+              </View>
             ) : (
               <View style={s.logoPlaceholder}>
                 <Text style={s.logoPlaceholderText}>{companyInitial}</Text>
               </View>
             )}
             <View>
-              <Text style={s.companyName}>
-                {(embarque.empresaRazonSocial || "EMPRESA").toUpperCase()}
-              </Text>
+              <Text style={s.companyName}>Cargo Manifest</Text>
               <Text style={s.companySubText}>
-                RFC: {embarque.empresaRfc || "—"}
+                {embarque.empresaRazonSocial || "EMPRESA"}
               </Text>
             </View>
-          </View>
-
-          <View style={s.headerCenter}>
-            <Text style={s.manifestTitle}>CARGO MANIFEST</Text>
-            <Text style={s.manifestSub}>SHIPPING DOCUMENT</Text>
           </View>
 
           <View style={s.headerRight}>
-            {sentinelLogoUrl ? (
-              <Image src={sentinelLogoUrl} style={s.sentinelLogo} />
-            ) : null}
-            <Text style={s.sentinelText}>SENTINEL</Text>
+            <Text style={s.headerLabel}>Manifiesto</Text>
+            <Text style={s.headerValue}>
+              {embarque.manifiesto || embarque.folioEmbarque || "—"}
+            </Text>
           </View>
         </View>
 
-        {/* ═══════ BODY ═══════ */}
-        <View style={s.body}>
-          {/* ── MIC / FACTURA / DATE / HOUR ── */}
-          <View style={s.topInfoRow}>
-            <View style={s.topInfoCell}>
-              <Text style={s.topInfoLabel}>MIC / Manifiesto</Text>
-              <Text style={s.topInfoValue}>
-                {embarque.manifiesto || embarque.folioEmbarque || "—"}
-              </Text>
-            </View>
-            <View style={s.topInfoCell}>
-              <Text style={s.topInfoLabel}>Factura / Invoice</Text>
-              <Text style={s.topInfoValue}>{embarque.factura || "—"}</Text>
-            </View>
-            <View style={s.topInfoCell}>
-              <Text style={s.topInfoLabel}>Date of Loading</Text>
-              <Text style={s.topInfoValue}>
-                {embarque.fechaEmbarque || "—"}
-              </Text>
-            </View>
-            <View style={s.topInfoCell}>
-              <Text style={s.topInfoLabel}>Hour of Loading</Text>
-              <Text style={s.topInfoValue}>
-                {embarque.createdAt?.slice(11, 19) || "—"}
-              </Text>
-            </View>
+        <View style={s.metaRow}>
+          <View style={s.metaItem}>
+            <Text style={s.metaLabel}>Fecha de carga</Text>
+            <Text style={s.metaValue}>{fechaCarga}</Text>
           </View>
+          <View style={s.metaItem}>
+            <Text style={s.metaLabel}>Hora de carga</Text>
+            <Text style={s.metaValue}>{horaCarga}</Text>
+          </View>
+          <View style={s.metaItem}>
+            <Text style={s.metaLabel}>Destino</Text>
+            <Text style={s.metaValue}>{embarque.destino || "—"}</Text>
+          </View>
+          <View style={s.metaItem}>
+            <Text style={s.metaLabel}>Factura</Text>
+            <Text style={s.metaValue}>{embarque.factura || "—"}</Text>
+          </View>
+        </View>
 
-          {/* ── SHIPPER ── */}
-          <View style={[s.sectionHeader, s.sectionHeaderEmerald]}>
-            <View style={s.sectionDot} />
-            <Text style={s.sectionTitle}>Shipper / Embarcador</Text>
+        <View style={s.body}>
+          <View style={s.sectionTitle}>
+            <View style={[s.sectionBar, { backgroundColor: C.emerald }]} />
+            <Text style={s.sectionTitleText}>Shipper / Embarcador</Text>
           </View>
+          <Text style={s.sectionSubtitle}>
+            Datos fiscales y de origen del embarque.
+          </Text>
           <View style={s.infoGrid}>
             <View style={s.infoRow}>
               <View style={[s.infoCell, { width: "40%" }]}>
@@ -677,11 +755,13 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
             </View>
           </View>
 
-          {/* ── CONSIGNEE ── */}
-          <View style={[s.sectionHeader, s.sectionHeaderPrimary]}>
-            <View style={s.sectionDot} />
-            <Text style={s.sectionTitle}>Consignee / Consignatario</Text>
+          <View style={s.sectionTitle}>
+            <View style={s.sectionBar} />
+            <Text style={s.sectionTitleText}>Consignee / Consignatario</Text>
           </View>
+          <Text style={s.sectionSubtitle}>
+            Destino comercial y datos del receptor.
+          </Text>
           <View style={s.infoGrid}>
             <View style={s.infoRow}>
               <View style={[s.infoCell, { width: "40%" }]}>
@@ -727,11 +807,13 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
             </View>
           </View>
 
-          {/* ── TRANSPORTER ── */}
-          <View style={[s.sectionHeader, s.sectionHeaderPrimary]}>
-            <View style={s.sectionDot} />
-            <Text style={s.sectionTitle}>Transporter / Transportista</Text>
+          <View style={s.sectionTitle}>
+            <View style={[s.sectionBar, { backgroundColor: C.blue }]} />
+            <Text style={s.sectionTitleText}>Transporter / Transportista</Text>
           </View>
+          <Text style={s.sectionSubtitle}>
+            Unidad, sellos y condiciones del traslado.
+          </Text>
           <View style={s.infoGrid}>
             <View style={s.infoRow}>
               <View style={[s.infoCell, { width: "25%" }]}>
@@ -795,170 +877,155 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
             </View>
           </View>
 
-          {/* ── DESCRIPTION OF MERCHANDISE ── */}
-          <View style={[s.sectionHeader, s.sectionHeaderEmerald]}>
-            <View style={s.sectionDot} />
-            <Text style={s.sectionTitle}>
+          <View style={s.sectionTitle}>
+            <View style={[s.sectionBar, { backgroundColor: C.purple }]} />
+            <Text style={s.sectionTitleText}>
               Description of Merchandise / Descripción de Mercancía
             </Text>
           </View>
-          <View style={s.descRow}>
-            <View style={s.descCell}>
-              <Text style={s.topInfoLabel}>Total Pallets</Text>
-              <Text style={[s.infoValue, { fontSize: 10 }]}>
-                {embarque.totalPallets ?? 0}
-              </Text>
-            </View>
-            <View style={s.descCell}>
-              <Text style={s.topInfoLabel}>Packages / Cajas</Text>
-              <Text style={[s.infoValue, { fontSize: 10 }]}>
-                {fmt(embarque.totalCajas)}
-              </Text>
-            </View>
-            <View style={s.descCell}>
-              <Text style={s.topInfoLabel}>Weight / KG</Text>
-              <Text style={[s.infoValue, { fontSize: 10 }]}>
-                {fmt(embarque.pesoTotalKg)}
-              </Text>
-            </View>
-            <View style={s.descCellLast}>
-              <Text style={s.topInfoLabel}>Código Rastreabilidad</Text>
-              <Text style={[s.infoValue, { fontSize: 10 }]}>
-                {embarque.codigoRastreo || "—"}
-              </Text>
-            </View>
-          </View>
+          <Text style={s.sectionSubtitle}>
+            Detalle de pallets, lotes y pesos incluidos en la carga.
+          </Text>
 
-          {/* ── CARGO TABLE ── */}
-          <View style={s.tableHeader}>
-            <Text style={[s.th, { width: W.pos }]}>POS.</Text>
-            <Text style={[s.th, { width: W.pallet }]}>PALLETS</Text>
-            <Text style={[s.th, { width: W.pkgs }]}>PKGS</Text>
-            <Text style={[s.th, { width: W.item }]}>ITEM</Text>
-            <Text style={[s.th, { width: W.lote }]}>LOTE</Text>
-            <Text style={[s.th, { width: W.brand }]}>BRAND</Text>
-            <Text style={[s.th, { width: W.label }]}>LABEL</Text>
-            <Text style={[s.th, { width: W.pres }]}>PRESENTATION</Text>
-            <Text style={[s.th, { width: W.size }]}>SIZE</Text>
-            <Text style={[s.th, { width: W.prodDate }]}>PROD DATE</Text>
-            <Text style={[s.th, { width: W.shipDate }]}>SHIP DATE</Text>
-            <Text style={[s.th, s.thLast, { width: W.weight }]}>GROSS WT</Text>
-          </View>
+          <View style={s.tableWrap}>
+            <View style={s.tableHeader}>
+              <Text style={[s.th, { width: W.pos }]}>POS.</Text>
+              <Text style={[s.th, { width: W.pallet }]}>PALLETS</Text>
+              <Text style={[s.th, { width: W.pkgs }]}>PKGS</Text>
+              <Text style={[s.th, { width: W.item }]}>ITEM</Text>
+              <Text style={[s.th, { width: W.lote }]}>LOTE</Text>
+              <Text style={[s.th, { width: W.brand }]}>BRAND</Text>
+              <Text style={[s.th, { width: W.label }]}>LABEL</Text>
+              <Text style={[s.th, { width: W.pres }]}>PRESENTATION</Text>
+              <Text style={[s.th, { width: W.size }]}>SIZE</Text>
+              <Text style={[s.th, { width: W.prodDate }]}>PROD DATE</Text>
+              <Text style={[s.th, { width: W.shipDate }]}>SHIP DATE</Text>
+              <Text style={[s.th, s.thLast, { width: W.weight }]}>
+                GROSS WT
+              </Text>
+            </View>
 
-          {groups.map(([pos, items]) => {
-            let posPkgs = 0;
-            let posWeight = 0;
-            items.forEach((d) => {
-              posPkgs += Number(d.cajas) || 0;
-              posWeight += Number(d.pesoKg) || 0;
-            });
-            grandPkgs += posPkgs;
-            grandWeight += posWeight;
+            {groups.map(([pos, items]) => {
+              let posPkgs = 0;
+              let posWeight = 0;
+              items.forEach((d) => {
+                posPkgs += Number(d.cajas) || 0;
+                posWeight += Number(d.pesoKg) || 0;
+              });
+              grandPkgs += posPkgs;
+              grandWeight += posWeight;
 
-            return (
-              <View key={pos}>
-                {items.map((d, i) => (
-                  <View
-                    style={i % 2 === 0 ? s.tr : s.trAlt}
-                    key={`${pos}-${i}`}
-                  >
-                    <Text style={[s.td, { width: W.pos }]}>{pos}</Text>
-                    <Text style={[s.td, s.tdLeft, { width: W.pallet }]}>
-                      {d.numeroPallet || d.folioProduccin || "—"}
-                    </Text>
-                    <Text style={[s.td, s.tdRight, { width: W.pkgs }]}>
-                      {d.cajas ?? 0}
-                    </Text>
-                    <Text style={[s.td, s.tdLeft, { width: W.item }]}>
-                      {d.variedad || "—"}
-                    </Text>
-                    <Text style={[s.td, { width: W.lote }]}>
-                      {d.loteProductoTerminado || "—"}
-                    </Text>
-                    <Text style={[s.td, s.tdLeft, { width: W.brand }]}>
-                      {d.marca || "—"}
-                    </Text>
-                    <Text style={[s.td, s.tdLeft, { width: W.label }]}>
-                      {d.etiqueta || "—"}
-                    </Text>
-                    <Text style={[s.td, { width: W.pres }]}>
-                      {d.presentacion || d.tipoEmpaque || "—"}
-                    </Text>
-                    <Text style={[s.td, { width: W.size }]}>
-                      {d.calibre ? `CAL ${d.calibre}` : "—"}
-                    </Text>
-                    <Text style={[s.td, { width: W.prodDate }]}>
-                      {fmtDate(d.fechaProduccion || d.fecha_produccion)}
-                    </Text>
-                    <Text style={[s.td, { width: W.shipDate }]}>
-                      {fmtDate(
-                        embarque.fechaEmbarque || embarque.fecha_embarque,
-                      )}
+              return (
+                <View key={pos} wrap={false}>
+                  {items.map((d, i) => (
+                    <View
+                      style={i % 2 === 0 ? s.tr : s.trAlt}
+                      key={`${pos}-${i}`}
+                    >
+                      <Text style={[s.td, { width: W.pos }]}>{pos}</Text>
+                      <Text style={[s.td, s.tdLeft, { width: W.pallet }]}>
+                        {d.numeroPallet || d.folioProduccin || "—"}
+                      </Text>
+                      <Text style={[s.td, s.tdRight, { width: W.pkgs }]}>
+                        {d.cajas ?? 0}
+                      </Text>
+                      <Text style={[s.td, s.tdLeft, { width: W.item }]}>
+                        {d.variedad || "—"}
+                      </Text>
+                      <Text style={[s.td, { width: W.lote }]}>
+                        {d.loteEmpaque || d.lote || "—"}
+                      </Text>
+                      <Text style={[s.td, s.tdLeft, { width: W.brand }]}>
+                        {d.marca || "—"}
+                      </Text>
+                      <Text style={[s.td, s.tdLeft, { width: W.label }]}>
+                        {d.etiqueta || "—"}
+                      </Text>
+                      <Text style={[s.td, { width: W.pres }]}>
+                        {d.presentacion || d.tipoEmpaque || "—"}
+                      </Text>
+                      <Text style={[s.td, { width: W.size }]}>
+                        {d.calibre ? `CAL ${d.calibre}` : "—"}
+                      </Text>
+                      <Text style={[s.td, { width: W.prodDate }]}>
+                        {fmtDate(d.fechaProduccion || d.fecha_produccion)}
+                      </Text>
+                      <Text style={[s.td, { width: W.shipDate }]}>
+                        {fmtDate(
+                          embarque.fechaEmbarque || embarque.fecha_embarque,
+                        )}
+                      </Text>
+                      <Text
+                        style={[s.td, s.tdLast, s.tdRight, { width: W.weight }]}
+                      >
+                        {fmt(d.pesoKg, 2)}
+                      </Text>
+                    </View>
+                  ))}
+                  {/* Position subtotal */}
+                  <View style={s.trSub}>
+                    <Text style={[s.tdSub, { width: W.pos }]}> </Text>
+                    <Text
+                      style={[s.tdSub, { width: W.pallet, textAlign: "left" }]}
+                    >
+                      SUBTOTAL POS. {pos}
                     </Text>
                     <Text
-                      style={[s.td, s.tdLast, s.tdRight, { width: W.weight }]}
+                      style={[s.tdSub, { width: W.pkgs, textAlign: "right" }]}
                     >
-                      {fmt(d.pesoKg, 2)}
+                      {posPkgs}
+                    </Text>
+                    <Text style={[s.tdSub, { width: W.item }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.lote }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.brand }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.label }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.pres }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.size }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.prodDate }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.shipDate }]}> </Text>
+                    <Text
+                      style={[s.tdSub, { width: W.weight, textAlign: "right" }]}
+                    >
+                      {fmt(posWeight, 2)}
                     </Text>
                   </View>
-                ))}
-                {/* Position subtotal */}
-                <View style={s.trSub}>
-                  <Text style={[s.tdSub, { width: W.pos }]}> </Text>
-                  <Text
-                    style={[s.tdSub, { width: W.pallet, textAlign: "left" }]}
-                  >
-                    SUBTOTAL POS. {pos}
-                  </Text>
-                  <Text
-                    style={[s.tdSub, { width: W.pkgs, textAlign: "right" }]}
-                  >
-                    {posPkgs}
-                  </Text>
-                  <Text style={[s.tdSub, { width: W.item }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.lote }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.brand }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.label }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.pres }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.size }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.prodDate }]}> </Text>
-                  <Text style={[s.tdSub, { width: W.shipDate }]}> </Text>
-                  <Text
-                    style={[s.tdSub, { width: W.weight, textAlign: "right" }]}
-                  >
-                    {fmt(posWeight, 2)}
-                  </Text>
                 </View>
-              </View>
-            );
-          })}
+              );
+            })}
 
-          {/* Grand total */}
-          <View style={s.trGrand}>
-            <Text style={[s.tdGrand, { width: W.pos }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.pallet, textAlign: "left" }]}>
-              GRAND TOTAL
-            </Text>
-            <Text style={[s.tdGrand, { width: W.pkgs, textAlign: "right" }]}>
-              {fmt(grandPkgs)}
-            </Text>
-            <Text style={[s.tdGrand, { width: W.item }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.lote }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.brand }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.label }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.pres }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.size }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.prodDate }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.shipDate }]}> </Text>
-            <Text style={[s.tdGrand, { width: W.weight, textAlign: "right" }]}>
-              {fmt(grandWeight, 2)}
-            </Text>
+            <View style={s.trGrand} wrap={false}>
+              <Text style={[s.tdGrand, { width: W.pos }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.pallet, textAlign: "left" }]}>
+                GRAND TOTAL
+              </Text>
+              <Text style={[s.tdGrand, { width: W.pkgs, textAlign: "right" }]}>
+                {fmt(grandPkgs)}
+              </Text>
+              <Text style={[s.tdGrand, { width: W.item }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.lote }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.brand }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.label }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.pres }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.size }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.prodDate }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.shipDate }]}> </Text>
+              <Text
+                style={[s.tdGrand, { width: W.weight, textAlign: "right" }]}
+              >
+                {fmt(grandWeight, 2)}
+              </Text>
+            </View>
           </View>
 
-          {/* ── RESUMEN ── */}
           {det.length > 0 && (
-            <View style={s.summaryContainer}>
-              <Text style={s.summaryTitle}>Summary / Resumen</Text>
+            <View style={s.summaryContainer} wrap={false}>
+              <View style={s.sectionTitle}>
+                <View style={[s.sectionBar, { backgroundColor: C.rose }]} />
+                <Text style={s.sectionTitleText}>Summary / Resumen</Text>
+              </View>
+              <Text style={s.sectionSubtitle}>
+                Concentrado de cajas por variedad, calibre, productor y lote.
+              </Text>
 
               <View style={s.summaryGrid}>
                 {/* By Variedad */}

@@ -308,6 +308,12 @@ const fmtNum = (n, dec = 0) =>
   });
 const fmtKg = (n) => `${fmtNum(n, 1)} kg`;
 const fmtMoney = (n) => `$${fmtNum(n, 2)}`;
+const normalizeForMatch = (v) =>
+  String(v || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 
 const Section = ({ title, subtitle, color = COLORS.primary, children }) => (
   <View minPresenceAhead={36}>
@@ -498,7 +504,24 @@ export const CierreEmpaquePDF = ({
     rezagaRows,
     ventaRezagaRows,
     salidasRezagaDetalle,
+    isCultivoElote: isCultivoEloteData,
+    totalMuestreos,
+    totalMuestras,
+    promedioCalidad,
+    calidadMuestras,
   } = data;
+
+  const cultivoNombre =
+    temporada?.cultivo?.nombre ||
+    temporada?.cultivoNombre ||
+    temporada?.cultivo_nombre ||
+    temporada?.nombre ||
+    label ||
+    "";
+  const isCultivoElote =
+    typeof isCultivoEloteData === "boolean"
+      ? isCultivoEloteData
+      : normalizeForMatch(cultivoNombre).includes("elote");
 
   const fechaGen = generatedAt
     ? generatedAt.toLocaleString("es-MX", {
@@ -1363,6 +1386,83 @@ export const CierreEmpaquePDF = ({
               emptyMessage='Sin embarques en el rango'
             />
           </Section>
+
+          {/* Calidad (solo para cultivo Elote) */}
+          {isCultivoElote ? (
+            <Section
+              title='Calidad'
+              color={COLORS.purple}
+              subtitle={`${fmtNum(totalMuestreos || 0)} muestreos · ${fmtNum(totalMuestras || 0)} muestras`}
+            >
+              <View style={styles.statsRow}>
+                <Stat
+                  label='Muestreos'
+                  value={fmtNum(totalMuestreos || 0)}
+                />
+                <Stat
+                  label='Muestras evaluadas'
+                  value={fmtNum(totalMuestras || 0)}
+                />
+                <Stat
+                  label='Promedio % cumple'
+                  value={
+                    promedioCalidad === null || promedioCalidad === undefined
+                      ? "—"
+                      : `${Number(promedioCalidad).toFixed(1)}%`
+                  }
+                />
+              </View>
+
+              <Table
+                columns={[
+                  { header: "Fecha", flex: 0.9, key: "fecha" },
+                  { header: "Folio", flex: 1.0, key: "folio" },
+                  { header: "Productor", flex: 1.4, key: "productor" },
+                  { header: "Variedad", flex: 1.0, key: "variedad" },
+                  { header: "Lote", flex: 1.0, key: "lote" },
+                  { header: "Muestra", flex: 0.8, key: "muestra", align: "right" },
+                  { header: "Cumple", flex: 0.8, key: "cumple", align: "right" },
+                  { header: "No cumple", flex: 0.9, key: "noCumple", align: "right" },
+                  { header: "% cumple", flex: 0.9, key: "porcentaje", align: "right" },
+                ]}
+                rows={(calidadMuestras || []).slice(0, 140).map((m) => ({
+                  fecha: m.fecha || "—",
+                  folio: m.folio || "—",
+                  productor: m.productor || "—",
+                  variedad: m.variedad || "—",
+                  lote: m.lote || "—",
+                  muestra: fmtNum(m.muestra || 0),
+                  cumple: fmtNum(m.cumple || 0),
+                  noCumple: fmtNum(m.noCumple || 0),
+                  porcentaje:
+                    m.porcentaje === null || m.porcentaje === undefined
+                      ? "—"
+                      : `${Number(m.porcentaje).toFixed(1)}%`,
+                }))}
+                totals={{
+                  muestra: fmtNum(
+                    (calidadMuestras || []).reduce(
+                      (s, r) => s + (Number(r.muestra) || 0),
+                      0,
+                    ),
+                  ),
+                  cumple: fmtNum(
+                    (calidadMuestras || []).reduce(
+                      (s, r) => s + (Number(r.cumple) || 0),
+                      0,
+                    ),
+                  ),
+                  noCumple: fmtNum(
+                    (calidadMuestras || []).reduce(
+                      (s, r) => s + (Number(r.noCumple) || 0),
+                      0,
+                    ),
+                  ),
+                }}
+                emptyMessage='Sin muestras de calidad en el rango'
+              />
+            </Section>
+          ) : null}
 
           {/* Rezaga agrupada (sin folio, sin importes) */}
           <Section title='Rezaga generada' color={COLORS.rose}>

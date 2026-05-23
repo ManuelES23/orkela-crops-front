@@ -21,6 +21,7 @@ import {
   ChevronRight,
   FileText,
   FileDown,
+  Printer,
   Package,
   Check,
   Building2,
@@ -43,7 +44,7 @@ import {
   useConsignatarios,
   usePreEmbarques,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
-import { fetchAPI } from "../../../../../services/api";
+import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
 import { pdf } from "@react-pdf/renderer";
 import CargoManifestPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CargoManifestPDF";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -121,6 +122,24 @@ const normalizeText = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
+
+const toDataUrl = async (src) => {
+  if (!src) return null;
+  if (String(src).startsWith("data:")) return src;
+
+  const resolvedSrc = /^https?:\/\//i.test(src)
+    ? src
+    : `${window.location.origin}${String(src).startsWith("/") ? "" : "/"}${src}`;
+
+  const response = await fetch(resolvedSrc);
+  const blob = await response.blob();
+
+  return await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+};
 
 const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
   if (!recipe?.recipeCalibres || !calibre) return "";
@@ -2841,6 +2860,7 @@ const EmbarqueFormModal = ({
 const EmbarquesEmpaqueView = () => {
   const { empaqueActivo } = useEmpaqueOA();
   const { temporadaActiva } = useTemporadaOA();
+  const { enterprise } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete, confirmAction } = useConfirm();
 
@@ -2885,9 +2905,16 @@ const EmbarquesEmpaqueView = () => {
   const [showScanner, setShowScanner] = useState(false);
   const [scannerPreEmbarqueId, setScannerPreEmbarqueId] = useState(null);
   const [collapsedDays, setCollapsedDays] = useState({});
+  const [manifiestoPreview, setManifiestoPreview] = useState(null);
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  useEffect(() => {
+    return () => {
+      if (manifiestoPreview?.url) URL.revokeObjectURL(manifiestoPreview.url);
+    };
+  }, [manifiestoPreview?.url]);
 
   useEffect(() => {
     if (activeTab === "preembarques" && entityId && temporadaId) {
@@ -3303,18 +3330,25 @@ const EmbarquesEmpaqueView = () => {
     }
   };
 
-  const handleDownloadManifiesto = async (embarque) => {
+  const handleOpenManifiestoPreview = async (embarque) => {
     try {
-      // Fetch empresa logo URL
       let empresaLogoUrl = null;
       try {
-        const res = await fetchAPI("/enterprises/splendidfarms/profile");
-        empresaLogoUrl = res?.data?.logoUrl || null;
+        if (enterprise?.id) {
+          const res = await enterprisesAPI.getLogoData(enterprise.id);
+          empresaLogoUrl =
+            res?.data?.logoDataUrl || res?.data?.logo_data_url || null;
+        }
       } catch {
         // Continue without logo
       }
 
-      const sentinelLogoUrl = `${window.location.origin}/img/logos/icono-logo.blanco.png`;
+      let sentinelLogoUrl = null;
+      try {
+        sentinelLogoUrl = await toDataUrl("/img/logos/sentinel-icon.png");
+      } catch {
+        // Continue without logo
+      }
 
       const blob = await pdf(
         <CargoManifestPDF
@@ -3323,17 +3357,39 @@ const EmbarquesEmpaqueView = () => {
           sentinelLogoUrl={sentinelLogoUrl}
         />,
       ).toBlob();
+
+      if (manifiestoPreview?.url) URL.revokeObjectURL(manifiestoPreview.url);
+
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Manifiesto_${embarque.manifiesto || embarque.folioEmbarque}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setManifiestoPreview({
+        url,
+        fileName: `Manifiesto_${embarque.manifiesto || embarque.folioEmbarque}.pdf`,
+        label: embarque.manifiesto || embarque.folioEmbarque || "Manifiesto",
+      });
     } catch (err) {
       alert.error(err.message || "Error al generar manifiesto");
     }
+  };
+
+  const handleCloseManifiestoPreview = () => {
+    if (manifiestoPreview?.url) URL.revokeObjectURL(manifiestoPreview.url);
+    setManifiestoPreview(null);
+  };
+
+  const handleDownloadManifiesto = () => {
+    if (!manifiestoPreview) return;
+    const a = document.createElement("a");
+    a.href = manifiestoPreview.url;
+    a.download = manifiestoPreview.fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const handlePrintManifiesto = () => {
+    if (!manifiestoPreview) return;
+    const w = window.open(manifiestoPreview.url, "_blank");
+    w?.focus();
   };
 
   const handleCreatePreEmbarque = () => {
@@ -3648,10 +3704,12 @@ const EmbarquesEmpaqueView = () => {
                                               <button
                                                 onClick={(ev) => {
                                                   ev.stopPropagation();
-                                                  handleDownloadManifiesto(e);
+                                                  handleOpenManifiestoPreview(
+                                                    e,
+                                                  );
                                                 }}
                                                 className='p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
-                                                title='Descargar Manifiesto'
+                                                title='Vista previa Manifiesto'
                                               >
                                                 <FileDown className='w-4 h-4' />
                                               </button>
@@ -4557,6 +4615,74 @@ const EmbarquesEmpaqueView = () => {
             onCreated={fetchPreEmbarques}
             alert={alert}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {manifiestoPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-6'
+            onClick={handleCloseManifiestoPreview}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.18 }}
+              className='bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-6xl h-[92vh] overflow-hidden flex flex-col'
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className='flex items-center justify-between px-5 py-3 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-indigo-600 to-indigo-700'>
+                <div className='flex items-center gap-3 text-white min-w-0'>
+                  <div className='p-2 rounded-lg bg-white/15'>
+                    <FileText className='w-5 h-5' />
+                  </div>
+                  <div className='min-w-0'>
+                    <h3 className='font-semibold truncate'>
+                      Vista previa · Manifiesto
+                    </h3>
+                    <p className='text-xs text-indigo-100 truncate'>
+                      {manifiestoPreview.label}
+                    </p>
+                  </div>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <button
+                    onClick={handleDownloadManifiesto}
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition'
+                  >
+                    <FileDown className='w-4 h-4' />
+                    <span className='hidden sm:inline'>Descargar</span>
+                  </button>
+                  <button
+                    onClick={handlePrintManifiesto}
+                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition'
+                  >
+                    <Printer className='w-4 h-4' />
+                    <span className='hidden sm:inline'>Imprimir</span>
+                  </button>
+                  <button
+                    onClick={handleCloseManifiestoPreview}
+                    className='p-2 rounded-lg bg-white/15 hover:bg-white/25 text-white transition'
+                    aria-label='Cerrar vista previa del manifiesto'
+                  >
+                    <X className='w-4 h-4' />
+                  </button>
+                </div>
+              </div>
+
+              <div className='flex-1 bg-gray-100 dark:bg-gray-950'>
+                <iframe
+                  src={manifiestoPreview.url}
+                  title={manifiestoPreview.fileName}
+                  className='w-full h-full border-0'
+                />
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

@@ -731,6 +731,20 @@ export const generateCierreEmpaqueReport = async ({
       calidadConCumple.length
     : null;
 
+  const cultivoSources = [
+    temporada?.cultivo?.nombre,
+    temporada?.cultivoNombre,
+    temporada?.cultivo_nombre,
+    temporada?.nombre,
+    label,
+  ]
+    .filter(Boolean)
+    .map((value) => normalizeText(value));
+
+  const isCultivoElote = cultivoSources.some((value) =>
+    value.includes("elote"),
+  );
+
   const atOrBefore = (value, cutoff) => {
     const day = toIsoDay(value);
     return !!day && day <= cutoff;
@@ -1648,6 +1662,23 @@ export const generateCierreEmpaqueReport = async ({
       a.folio.localeCompare(b.folio) || a.productor.localeCompare(b.productor),
   );
 
+  const getLoteCalidad = (m) => {
+    const loteNombre = m?.recepcion?.lote?.nombre;
+    if (loteNombre) return String(loteNombre);
+
+    const loteEmpaque =
+      m?.recepcion?.loteProductoTerminado ||
+      m?.recepcion?.lote_producto_terminado ||
+      m?.recepcion?.loteEmpaque ||
+      m?.recepcion?.lote_empaque;
+
+    if (loteEmpaque) return String(loteEmpaque);
+
+    const loteCampo = m?.recepcion?.lote?.nombre;
+
+    return loteCampo ? String(loteCampo) : "—";
+  };
+
   // Calidad: por muestras (en piezas)
   const calidadMuestras = calidadRango.flatMap((c) =>
     (c.muestras || []).map((m) => ({
@@ -1660,7 +1691,7 @@ export const generateCierreEmpaqueReport = async ({
         m?.recepcion?.etapa?.variedad?.nombre ||
         m?.recepcion?.salidaCampo?.variedad?.nombre ||
         "—",
-      lote: m?.recepcion?.lote?.numeroLote || m?.recepcion?.lote?.nombre || "—",
+      lote: getLoteCalidad(m),
       muestra: toInt(m.muestra),
       conteo: toInt(m.conteo),
       cumple: toInt(m.cumple),
@@ -1726,6 +1757,7 @@ export const generateCierreEmpaqueReport = async ({
     ventaRezagaRows,
     salidasRezagaDetalle,
     // Calidad
+    isCultivoElote,
     totalMuestreos,
     totalMuestras,
     promedioCalidad,
