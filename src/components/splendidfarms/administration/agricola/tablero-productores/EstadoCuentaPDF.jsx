@@ -223,20 +223,21 @@ const styles = StyleSheet.create({
 });
 
 const colW = {
-  convenio: "11%",
-  folio: "11%",
-  fecha: "8%",
-  tipo: "12%",
-  lote: "10%",
-  cant: "6%",
-  bascula: "8%",
-  rezagaKg: "8%",
-  rezagaPct: "7%",
-  aceptada: "7%",
+  convenio: "10%",
+  folio: "10%",
+  fecha: "7%",
+  tipo: "11%",
+  lote: "8%",
+  variedad: "9%",
+  cant: "5%",
+  bascula: "7%",
+  rezagaKg: "7%",
+  rezagaPct: "6%",
+  aceptada: "6%",
   precio: "6%",
-  subtotal: "8%",
-  descuento: "8%",
-  neto: "8%",
+  subtotal: "6%",
+  descuento: "6%",
+  neto: "6%",
 };
 
 const formatMoney = (value) => {
@@ -267,7 +268,7 @@ const calcDescuento = (row) => {
   if (backend > 0) return backend;
 
   const subtotal = toNum(row?.subtotal);
-  const real = toNum(row?.porcentaje_rezaga);
+  const real = toNum(row?.porcentaje_rezaga_lavado ?? row?.porcentaje_rezaga);
   const aceptada = toNum(row?.convenio_porcentaje_rezaga);
   const excedente = Math.max(0, real - aceptada);
   return subtotal > 0 && excedente > 0 ? (subtotal * excedente) / 100 : 0;
@@ -396,6 +397,9 @@ export const EstadoCuentaPDF = ({
                 Tipo Carga
               </Text>
               <Text style={[styles.tHeadCell, { width: colW.lote }]}>Lote</Text>
+              <Text style={[styles.tHeadCell, { width: colW.variedad }]}>
+                Variedad
+              </Text>
               <Text
                 style={[
                   styles.tHeadCell,
@@ -507,6 +511,9 @@ export const EstadoCuentaPDF = ({
                     <Text style={[styles.tCell, { width: colW.lote }]}>
                       {row?.lote || "-"}
                     </Text>
+                    <Text style={[styles.tCell, { width: colW.variedad }]}>
+                      {row?.variedad || "-"}
+                    </Text>
                     <Text
                       style={[
                         styles.tCell,
@@ -594,7 +601,7 @@ export const EstadoCuentaPDF = ({
             )}
 
             <View style={styles.totalsRow}>
-              <Text style={[styles.totalsCell, { width: "46%" }]}>Totales</Text>
+              <Text style={[styles.totalsCell, { width: "55%" }]}>Totales</Text>
               <Text
                 style={[
                   styles.totalsCell,

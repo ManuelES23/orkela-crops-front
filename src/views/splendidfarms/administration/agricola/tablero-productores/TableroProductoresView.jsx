@@ -55,7 +55,7 @@ const toNum = (v) => {
 const calcExcedenteRezagaPct = (row) => {
   const explicito = toNum(row?.excedente_rezaga_pct);
   if (explicito > 0) return explicito;
-  const real = toNum(row?.porcentaje_rezaga);
+  const real = toNum(row?.porcentaje_rezaga_lavado ?? row?.porcentaje_rezaga);
   const aceptada = toNum(row?.convenio_porcentaje_rezaga);
   return Math.max(0, real - aceptada);
 };
@@ -300,8 +300,15 @@ export const TableroProductoresView = () => {
           Variedad: row?.variedad || "",
           Cantidad: toNum(row?.cantidad),
           "Bascula (kg)": toNum(row?.peso_bascula_kg ?? row?.recibido_kg),
-          "Rezaga (kg)": toNum(row?.rezaga_lavado_kg),
-          "% Rezaga": toNum(row?.porcentaje_rezaga),
+          "Rezaga Lavado (kg)": toNum(row?.rezaga_lavado_kg),
+          "Rezaga Producción (kg)": toNum(row?.rezaga_produccion_kg),
+          "Rezaga Total (kg)": toNum(
+            row?.rezaga_total_kg ??
+              toNum(row?.rezaga_lavado_kg) + toNum(row?.rezaga_produccion_kg),
+          ),
+          "% Rezaga Lavado": toNum(row?.porcentaje_rezaga_lavado),
+          "% Rezaga Producción": toNum(row?.porcentaje_rezaga_produccion),
+          "% Rezaga Total": toNum(row?.porcentaje_rezaga),
           "% Aceptada": toNum(row?.convenio_porcentaje_rezaga),
           Precio: toNum(row?.precio_unitario),
           Subtotal: toNum(row?.subtotal),
@@ -318,8 +325,12 @@ export const TableroProductoresView = () => {
           Variedad: "",
           Cantidad: toNum(totales?.total_cantidad),
           "Bascula (kg)": toNum(totales?.total_kilos),
-          "Rezaga (kg)": toNum(totales?.total_rezaga_kg),
-          "% Rezaga": "",
+          "Rezaga Lavado (kg)": "",
+          "Rezaga Producción (kg)": "",
+          "Rezaga Total (kg)": toNum(totales?.total_rezaga_kg),
+          "% Rezaga Lavado": "",
+          "% Rezaga Producción": "",
+          "% Rezaga Total": "",
           "% Aceptada": "",
           Precio: "",
           Subtotal: toNum(totales?.monto_bruto),
@@ -352,8 +363,15 @@ export const TableroProductoresView = () => {
             Variedad: row?.variedad || "",
             Cantidad: toNum(row?.cantidad),
             "Bascula (kg)": toNum(row?.peso_bascula_kg ?? row?.recibido_kg),
-            "Rezaga (kg)": toNum(row?.rezaga_lavado_kg),
-            "% Rezaga": toNum(row?.porcentaje_rezaga),
+            "Rezaga Lavado (kg)": toNum(row?.rezaga_lavado_kg),
+            "Rezaga Producción (kg)": toNum(row?.rezaga_produccion_kg),
+            "Rezaga Total (kg)": toNum(
+              row?.rezaga_total_kg ??
+                toNum(row?.rezaga_lavado_kg) + toNum(row?.rezaga_produccion_kg),
+            ),
+            "% Rezaga Lavado": toNum(row?.porcentaje_rezaga_lavado),
+            "% Rezaga Producción": toNum(row?.porcentaje_rezaga_produccion),
+            "% Rezaga Total": toNum(row?.porcentaje_rezaga),
             "% Aceptada": toNum(row?.convenio_porcentaje_rezaga),
             Precio: toNum(row?.precio_unitario),
             Subtotal: toNum(row?.subtotal),
@@ -932,6 +950,9 @@ export const TableroProductoresView = () => {
                                           Fecha
                                         </th>
                                         <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                          Variedad
+                                        </th>
+                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
                                           Tipo Carga
                                         </th>
                                         <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
@@ -944,10 +965,16 @@ export const TableroProductoresView = () => {
                                           Báscula
                                         </th>
                                         <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
-                                          Rezaga (kg)
+                                          Rez. Lavado
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                          Rez. Producción
                                         </th>
                                         <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
-                                          % Rezaga
+                                          % Rez. Lavado
+                                        </th>
+                                        <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                          % Rez. Producción
                                         </th>
                                         <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
                                           % Aceptada
@@ -983,6 +1010,9 @@ export const TableroProductoresView = () => {
                                             {row.fecha || "—"}
                                           </td>
                                           <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
+                                            {row.variedad || "—"}
+                                          </td>
+                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
                                             {row.tipo_carga || "—"}
                                           </td>
                                           <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
@@ -1005,9 +1035,22 @@ export const TableroProductoresView = () => {
                                             )}{" "}
                                             kg
                                           </td>
+                                          <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
+                                            {formatNum(
+                                              row.rezaga_produccion_kg ?? 0,
+                                            )}{" "}
+                                            kg
+                                          </td>
                                           <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
                                             {formatNum(
-                                              row.porcentaje_rezaga ?? 0,
+                                              row.porcentaje_rezaga_lavado ?? 0,
+                                            )}
+                                            %
+                                          </td>
+                                          <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
+                                            {formatNum(
+                                              row.porcentaje_rezaga_produccion ??
+                                                0,
                                             )}
                                             %
                                           </td>
@@ -1041,7 +1084,7 @@ export const TableroProductoresView = () => {
                                     <tfoot>
                                       <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-bold bg-gray-100 dark:bg-gray-700 text-sm'>
                                         <td
-                                          colSpan='5'
+                                          colSpan='6'
                                           className='py-2.5 px-2 text-gray-800 dark:text-white'
                                         >
                                           Totales
@@ -1066,8 +1109,11 @@ export const TableroProductoresView = () => {
                                           )}{" "}
                                           kg
                                         </td>
+                                        <td className='py-2.5 px-2 text-right text-orange-600 dark:text-orange-400'>
+                                          —
+                                        </td>
                                         <td
-                                          colSpan='3'
+                                          colSpan='4'
                                           className='py-2.5 px-2 text-right text-gray-500 dark:text-gray-400 text-xs'
                                         ></td>
                                         <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
@@ -1308,10 +1354,16 @@ export const TableroProductoresView = () => {
                                 Peso Báscula
                               </th>
                               <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
-                                Rezaga (kg)
+                                Rez. Lavado
+                              </th>
+                              <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                Rez. Producción
                               </th>
                               <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                % Rezaga
+                                % Rez. Lavado
+                              </th>
+                              <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                % Rez. Producción
                               </th>
                               <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
                                 % Rezaga Acept.
@@ -1369,8 +1421,21 @@ export const TableroProductoresView = () => {
                                   <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
                                     {formatNum(row.rezaga_lavado_kg ?? 0)} kg
                                   </td>
+                                  <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
+                                    {formatNum(row.rezaga_produccion_kg ?? 0)}{" "}
+                                    kg
+                                  </td>
                                   <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                    {formatNum(row.porcentaje_rezaga ?? 0)}%
+                                    {formatNum(
+                                      row.porcentaje_rezaga_lavado ?? 0,
+                                    )}
+                                    %
+                                  </td>
+                                  <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
+                                    {formatNum(
+                                      row.porcentaje_rezaga_produccion ?? 0,
+                                    )}
+                                    %
                                   </td>
                                   <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
                                     {formatNum(

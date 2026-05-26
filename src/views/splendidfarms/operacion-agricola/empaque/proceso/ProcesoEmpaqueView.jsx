@@ -1149,7 +1149,10 @@ export function ProcesoEmpaqueView() {
                                         Producción
                                       </th>
                                       <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-center'>
-                                        Rezaga
+                                        Rezaga Lavado
+                                      </th>
+                                      <th className='px-4 py-2 font-medium text-gray-500 dark:text-gray-400 text-xs text-center'>
+                                        Rezaga Producción
                                       </th>
                                       <th className='px-4 py-2 w-10' />
                                     </tr>
@@ -1163,6 +1166,31 @@ export function ProcesoEmpaqueView() {
                                         (s, pr) => s + (pr.totalCajas || 0),
                                         0,
                                       );
+                                      const totalRezLavadoKg = (
+                                        p.rezagas || []
+                                      ).reduce((s, r) => {
+                                        if (r.tipoRezaga !== "lavado") return s;
+                                        return (
+                                          s +
+                                          (parseFloat(
+                                            r.cantidadHistoricaKg ??
+                                              r.cantidadKg,
+                                          ) || 0)
+                                        );
+                                      }, 0);
+                                      const totalRezProduccionKg = (
+                                        p.rezagas || []
+                                      ).reduce((s, r) => {
+                                        if (r.tipoRezaga !== "produccion")
+                                          return s;
+                                        return (
+                                          s +
+                                          (parseFloat(
+                                            r.cantidadHistoricaKg ??
+                                              r.cantidadKg,
+                                          ) || 0)
+                                        );
+                                      }, 0);
                                       const totalRezKg = (
                                         p.rezagas || []
                                       ).reduce(
@@ -1296,10 +1324,28 @@ export function ProcesoEmpaqueView() {
                                               )}
                                             </td>
                                             <td className='px-4 py-3 text-center'>
-                                              {(p.rezagas?.length || 0) > 0 ? (
+                                              {totalRezLavadoKg > 0 ? (
                                                 <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'>
                                                   <Trash2 className='w-3 h-3' />
-                                                  {totalRezKg.toLocaleString(
+                                                  {totalRezLavadoKg.toLocaleString(
+                                                    "es-MX",
+                                                    {
+                                                      minimumFractionDigits: 1,
+                                                    },
+                                                  )}{" "}
+                                                  kg
+                                                </span>
+                                              ) : (
+                                                <span className='text-xs text-gray-400'>
+                                                  —
+                                                </span>
+                                              )}
+                                            </td>
+                                            <td className='px-4 py-3 text-center'>
+                                              {totalRezProduccionKg > 0 ? (
+                                                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'>
+                                                  <Package className='w-3 h-3' />
+                                                  {totalRezProduccionKg.toLocaleString(
                                                     "es-MX",
                                                     {
                                                       minimumFractionDigits: 1,
@@ -1348,7 +1394,7 @@ export function ProcesoEmpaqueView() {
                                           {/* ── Desglose del folio ── */}
                                           {isExp && (
                                             <tr>
-                                              <td colSpan='8' className='p-0'>
+                                              <td colSpan='11' className='p-0'>
                                                 <div className='px-6 py-4 bg-emerald-50/50 dark:bg-gray-800/80 space-y-4 border-t border-dashed border-emerald-200 dark:border-emerald-800/50'>
                                                   {/* Cierre */}
                                                   <div className='flex flex-wrap items-center gap-6 text-sm'>
