@@ -2443,6 +2443,10 @@ export function ProduccionEmpaqueView() {
     setModalOpen(true);
   };
   const handleEdit = (p) => {
+    if (String(p?.status || "").toLowerCase() === "embarcado") {
+      alert.error("No se puede editar un pallet que ya está embarcado");
+      return;
+    }
     setSelected(p);
     setCompletarColaPallet(null);
     setModalOpen(true);
@@ -2472,6 +2476,11 @@ export function ProduccionEmpaqueView() {
   };
   const handleSave = async (data) => {
     if (selected) {
+      if (String(selected?.status || "").toLowerCase() === "embarcado") {
+        alert.error("No se puede editar un pallet que ya está embarcado");
+        return;
+      }
+
       // Si es un registro virtual detail, actualizar el detalle específico
       if (selected._isVirtualDetail && selected._detalleId) {
         await updateProduccionDetalle(selected.id, selected._detalleId, data);
@@ -3840,8 +3849,30 @@ export function ProduccionEmpaqueView() {
                                                 e.stopPropagation();
                                                 handleEdit(p);
                                               }}
-                                              className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg text-blue-600'
-                                              title='Editar'
+                                              disabled={
+                                                String(
+                                                  p?.status || "",
+                                                ).toLowerCase() === "embarcado"
+                                              }
+                                              className={`p-1.5 rounded-lg ${
+                                                {
+                                                  true: "opacity-40 cursor-not-allowed text-gray-400",
+                                                  false:
+                                                    "hover:bg-blue-100 dark:hover:bg-blue-900 text-blue-600",
+                                                }[
+                                                  String(
+                                                    p?.status || "",
+                                                  ).toLowerCase() ===
+                                                    "embarcado"
+                                                ]
+                                              }`}
+                                              title={
+                                                String(
+                                                  p?.status || "",
+                                                ).toLowerCase() === "embarcado"
+                                                  ? "No editable: pallet embarcado"
+                                                  : "Editar"
+                                              }
                                             >
                                               <Edit className='w-4 h-4' />
                                             </button>
