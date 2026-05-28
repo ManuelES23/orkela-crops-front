@@ -166,6 +166,19 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     [fetchAll],
   );
 
+  const actualizarCaptura = useCallback(
+    async (id, capturaData) => {
+      const data = await fetchAPI(`${API_BASE}/${id}/actualizar-captura`, {
+        method: "PATCH",
+        body: JSON.stringify(capturaData),
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      });
+      await fetchAll();
+      return data;
+    },
+    [fetchAll],
+  );
+
   const devolverAPiso = useCallback(
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/devolver-piso`, {
@@ -220,6 +233,7 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     completarHidrotermico,
     completarEnfriamiento,
     registrarRezaga,
+    actualizarCaptura,
     devolverAPiso,
     devolverALavado,
     resetearFolio,

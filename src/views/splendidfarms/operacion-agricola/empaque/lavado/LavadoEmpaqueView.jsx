@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Trash2,
+  Pencil,
   Package,
   X,
   Scale,
@@ -1535,6 +1536,212 @@ const IniciarHidrotermicoModal = ({ isOpen, onClose, proceso, onConfirm }) => {
   );
 };
 
+/* ───── Modal de edición de captura de lavado ───── */
+const EditarCapturaLavadoModal = ({
+  isOpen,
+  onClose,
+  proceso,
+  tiposCarga,
+  onSubmit,
+}) => {
+  const [form, setForm] = useState({
+    pesoEntradaKg: "",
+    cantidadEntrada: "",
+    fechaLavado: "",
+    tipoCargaId: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !proceso) {
+      return;
+    }
+
+    setForm({
+      pesoEntradaKg: String(proceso?.pesoEntradaKg ?? ""),
+      cantidadEntrada: String(proceso?.cantidadEntrada ?? ""),
+      fechaLavado: proceso?.fechaLavado || "",
+      tipoCargaId:
+        proceso?.tipoCargaId || proceso?.tipo_carga_id
+          ? String(proceso?.tipoCargaId || proceso?.tipo_carga_id)
+          : "",
+    });
+  }, [isOpen, proceso]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const pesoNum = parseFloat(form.pesoEntradaKg);
+    if (!Number.isFinite(pesoNum) || pesoNum <= 0) {
+      return;
+    }
+
+    const payload = {
+      pesoEntradaKg: pesoNum,
+      cantidadEntrada: form.cantidadEntrada
+        ? parseInt(form.cantidadEntrada, 10)
+        : undefined,
+      fechaLavado: form.fechaLavado || undefined,
+      tipoCargaId: form.tipoCargaId ? parseInt(form.tipoCargaId, 10) : null,
+    };
+
+    setSaving(true);
+    try {
+      await onSubmit(proceso.id, payload);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen || !proceso) {
+    return null;
+  }
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 flex items-center justify-between'>
+          <div>
+            <h2 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+              <Pencil className='w-5 h-5 text-blue-600' />
+              Editar Captura de Lavado
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400 mt-0.5 font-mono'>
+              {proceso.folioProceso}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className='p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className='p-5 space-y-4 overflow-y-auto flex-1'
+        >
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <div>
+              <label
+                htmlFor='editarPesoEntradaKg'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Peso entrada (kg) *
+              </label>
+              <input
+                id='editarPesoEntradaKg'
+                type='number'
+                min='0.01'
+                step='0.01'
+                value={form.pesoEntradaKg}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    pesoEntradaKg: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor='editarCantidadEntrada'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Cantidad entrada (cajas)
+              </label>
+              <input
+                id='editarCantidadEntrada'
+                type='number'
+                min='1'
+                step='1'
+                value={form.cantidadEntrada}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    cantidadEntrada: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder='Opcional'
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor='editarFechaLavado'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Fecha de lavado
+              </label>
+              <input
+                id='editarFechaLavado'
+                type='date'
+                value={form.fechaLavado}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, fechaLavado: e.target.value }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor='editarTipoCarga'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Tipo de carga
+              </label>
+              <select
+                id='editarTipoCarga'
+                value={form.tipoCargaId}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, tipoCargaId: e.target.value }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+              >
+                <option value=''>Sin cambio</option>
+                {(tiposCarga || []).map((tipo) => (
+                  <option key={tipo.id} value={tipo.id}>
+                    {tipo.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className='pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={saving}
+              className='px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              {saving ? "Guardando..." : "Guardar cambios"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
 /* ───── Tabla de folios por sección ───── */
 const FolioRow = ({
   item,
@@ -1543,6 +1750,7 @@ const FolioRow = ({
   onRezaga,
   onDevolver,
   onDevolverALavado,
+  onEditarCaptura,
   onResetear,
   canResetear,
   canCreate,
@@ -1672,6 +1880,17 @@ const FolioRow = ({
       </td>
       <td className='px-4 py-3 text-right'>
         <div className='flex items-center justify-end gap-1'>
+          {sectionKey !== "pendientes" && canEdit && (
+            <button
+              onClick={() => onEditarCaptura(item)}
+              className='p-1.5 rounded-lg text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              title='Editar captura de lavado'
+              aria-label='Editar captura de lavado'
+            >
+              <Pencil className='w-4 h-4' />
+            </button>
+          )}
+
           {sectionKey !== "pendientes" && canResetear && (
             <button
               onClick={() => onResetear(item)}
@@ -1806,6 +2025,7 @@ const LavadoEmpaqueView = () => {
     completarHidrotermico,
     completarEnfriamiento,
     registrarRezaga,
+    actualizarCaptura,
     devolverAPiso,
     devolverALavado,
     resetearFolio,
@@ -1829,6 +2049,10 @@ const LavadoEmpaqueView = () => {
     etapa: null,
   });
   const [hidrotermicoModal, setHidrotermicoModal] = useState({
+    open: false,
+    item: null,
+  });
+  const [editarCapturaModal, setEditarCapturaModal] = useState({
     open: false,
     item: null,
   });
@@ -2050,6 +2274,34 @@ const LavadoEmpaqueView = () => {
       setRezagaModal({ open: true, item });
     },
     [canEdit, alert],
+  );
+
+  const handleEditarCaptura = useCallback(
+    (item) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      setEditarCapturaModal({ open: true, item });
+    },
+    [canEdit, alert],
+  );
+
+  const handleGuardarCaptura = useCallback(
+    async (procesoId, payload) => {
+      if (!canEdit) {
+        alert.error("No tienes permiso para editar en este submódulo");
+        return;
+      }
+      try {
+        const res = await actualizarCaptura(procesoId, payload);
+        alert.success(res.message || "Captura de lavado actualizada");
+      } catch (err) {
+        alert.error(err.message || "Error al actualizar captura de lavado");
+        throw err;
+      }
+    },
+    [canEdit, actualizarCaptura, alert],
   );
 
   const handleRezagaSubmit = useCallback(
@@ -2351,6 +2603,7 @@ const LavadoEmpaqueView = () => {
                                 onRezaga={handleRezaga}
                                 onDevolver={handleDevolver}
                                 onDevolverALavado={handleDevolverALavado}
+                                onEditarCaptura={handleEditarCaptura}
                                 onResetear={handleResetearFolio}
                                 canResetear={canResetearRecorrido}
                                 canCreate={canCreate}
@@ -2401,6 +2654,14 @@ const LavadoEmpaqueView = () => {
         onClose={() => setHidrotermicoModal({ open: false, item: null })}
         proceso={hidrotermicoModal.item}
         onConfirm={handleHidrotermicoConfirm}
+      />
+
+      <EditarCapturaLavadoModal
+        isOpen={editarCapturaModal.open}
+        onClose={() => setEditarCapturaModal({ open: false, item: null })}
+        proceso={editarCapturaModal.item}
+        tiposCarga={tiposCarga}
+        onSubmit={handleGuardarCaptura}
       />
     </motion.div>
   );

@@ -103,6 +103,52 @@ const getPesoCalculadoKg = (item) => {
   return null;
 };
 
+const toFiniteNumber = (value) => {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getPesoRecibidoReferenciaKg = (item) => {
+  const pesoBascula = toFiniteNumber(
+    item?.recepcion?.pesoBascula ?? item?.recepcion?.peso_bascula,
+  );
+  if (pesoBascula > 0) return pesoBascula;
+
+  return toFiniteNumber(
+    item?.recepcion?.pesoRecibidoKg ?? item?.recepcion?.peso_recibido_kg,
+  );
+};
+
+const getPesoConsumidoCerradoKg = (item) => {
+  const consumido =
+    toFiniteNumber(item?.cantidadCuartoFrio ?? item?.cantidad_cuarto_frio) +
+    toFiniteNumber(item?.cantidadFresco ?? item?.cantidad_fresco);
+
+  if (consumido <= 0) return 0;
+
+  // Prioridad 1: peso báscula de la recepción
+  const pesoBascula = getPesoRecibidoReferenciaKg(item);
+  const cantidadRecibida = toFiniteNumber(getCantidadRecibidaReferencia(item));
+  if (pesoBascula > 0 && cantidadRecibida > 0) {
+    const pesoUnit = pesoBascula / cantidadRecibida;
+    return Math.min(consumido * pesoUnit, pesoBascula);
+  }
+
+  // Fallback: usar peso estimado del tipo de carga (pesoEntradaKg / cantidadEntrada)
+  const entrada = toFiniteNumber(
+    item?.cantidadEntrada ?? item?.cantidad_entrada,
+  );
+  const pesoEntrada = toFiniteNumber(
+    item?.pesoEntradaKg ?? item?.peso_entrada_kg,
+  );
+  if (entrada > 0 && pesoEntrada > 0) {
+    const pesoUnit = pesoEntrada / entrada;
+    return Math.min(consumido * pesoUnit, pesoEntrada);
+  }
+
+  return 0;
+};
+
 const normalizeUnitMode = (value) => {
   const text = String(value || "")
     .toLowerCase()
@@ -1238,18 +1284,8 @@ export function ProcesoEmpaqueView() {
                                                     p.cantidadCuartoFrio || 0,
                                                   ) +
                                                   Number(p.cantidadFresco || 0);
-                                                const entrada = Number(
-                                                  p.cantidadEntrada || 0,
-                                                );
-                                                const pesoEntrada = Number(
-                                                  p.pesoEntradaKg || 0,
-                                                );
-                                                const pesoUnit =
-                                                  entrada > 0
-                                                    ? pesoEntrada / entrada
-                                                    : 0;
                                                 const pesoConsumido =
-                                                  consumido * pesoUnit;
+                                                  getPesoConsumidoCerradoKg(p);
                                                 return (
                                                   <>
                                                     {consumido} {unitLabel}

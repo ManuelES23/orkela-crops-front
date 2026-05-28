@@ -2609,20 +2609,7 @@ export function ProduccionEmpaqueView() {
     });
   }, []);
 
-  const searchFilteredProducciones = producciones.filter((p) => {
-    const folio = p.proceso?.folioProceso || p.folioProduccion || "";
-    const productor = p.proceso?.productor
-      ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`
-      : "";
-    const term = search.toLowerCase();
-    return (
-      folio.toLowerCase().includes(term) ||
-      productor.toLowerCase().includes(term) ||
-      p.numeroPallet?.toLowerCase().includes(term) ||
-      p.tipoEmpaque?.toLowerCase().includes(term) ||
-      p.etiqueta?.toLowerCase().includes(term)
-    );
-  });
+  const searchFilteredProducciones = producciones;
 
   const produccionRowsBase = useMemo(() => {
     const rows = [];
@@ -2773,10 +2760,33 @@ export function ProduccionEmpaqueView() {
 
   const produccionRowsFiltered = useMemo(() => {
     return produccionRowsBase.filter(({ dateKey, row }) => {
+      const term = search.toLowerCase().trim();
       const productor = getRowProductor(row);
       const lote = getRowLoteEmpaque(row);
       const variedad = getRowVariedad(row);
       const presentacion = getRowPresentacion(row);
+      const folio = row?.proceso?.folioProceso || row?.folioProduccion || "";
+      const pallet = row?.numeroPallet || "";
+      const etiqueta = row?.etiqueta || "";
+
+      if (
+        term &&
+        ![
+          folio,
+          productor,
+          pallet,
+          presentacion,
+          etiqueta,
+          lote,
+          variedad,
+        ].some((value) =>
+          String(value || "")
+            .toLowerCase()
+            .includes(term),
+        )
+      ) {
+        return false;
+      }
 
       if (
         produccionFilters.productor &&
