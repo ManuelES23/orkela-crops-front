@@ -567,7 +567,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.recepcion || "-"}`,
         icon: Droplets,
         tone: "border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-800 text-slate-700 dark:text-slate-200",
-        badge: "bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200",
+        badge:
+          "bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200",
       },
       {
         id: "rezaga-lavado",
@@ -578,7 +579,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.recepcion || "-"}`,
         icon: Trash2,
         tone: "border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 text-amber-800 dark:text-amber-200",
-        badge: "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300",
+        badge:
+          "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300",
       },
       {
         id: "hidrotermico",
@@ -589,7 +591,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || "-"}`,
         icon: Thermometer,
         tone: "border-cyan-200 dark:border-cyan-800 bg-cyan-50/60 dark:bg-cyan-950/20 text-cyan-800 dark:text-cyan-200",
-        badge: "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300",
+        badge:
+          "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300",
       },
       {
         id: "listo-produccion",
@@ -600,7 +603,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Transformación: ${detalleRecorrido.tipoCarga.transformacion ? "Si" : "No"}`,
         icon: CheckCircle2,
         tone: "border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-200",
-        badge: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300",
+        badge:
+          "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300",
       },
       {
         id: "produccion",
@@ -611,7 +615,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || "-"}`,
         icon: Package,
         tone: "border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/20 text-indigo-800 dark:text-indigo-200",
-        badge: "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300",
+        badge:
+          "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300",
       },
       {
         id: "rezaga-produccion",
@@ -622,7 +627,8 @@ export default function RecorridoFoliosEmpaqueView() {
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || "-"}`,
         icon: Trash2,
         tone: "border-rose-200 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/20 text-rose-800 dark:text-rose-200",
-        badge: "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300",
+        badge:
+          "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300",
       },
     ],
     [detalleRecorrido, recorridoGeneral, recorridoPostProduccion],
@@ -982,7 +988,9 @@ export default function RecorridoFoliosEmpaqueView() {
                       className={`relative rounded-xl border p-3 shadow-sm ${item.tone}`}
                     >
                       <div className='flex items-center justify-between gap-2 mb-2'>
-                        <div className={`inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full ${item.badge}`}>
+                        <div
+                          className={`inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full ${item.badge}`}
+                        >
                           Paso {index + 1}
                         </div>
                         <div className='w-8 h-8 rounded-full bg-white/80 dark:bg-gray-900/70 border border-current/20 flex items-center justify-center'>
@@ -993,7 +1001,9 @@ export default function RecorridoFoliosEmpaqueView() {
                       <p className='text-xs font-semibold uppercase tracking-wider opacity-80'>
                         {item.titulo}
                       </p>
-                      <p className='text-xl font-bold mt-1'>{formatNum(item.kilos, 2)} kg</p>
+                      <p className='text-xl font-bold mt-1'>
+                        {formatNum(item.kilos, 2)} kg
+                      </p>
 
                       <div className='mt-2 space-y-1 text-xs'>
                         <p>Fecha: {item.fecha}</p>
