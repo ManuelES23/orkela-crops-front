@@ -9,6 +9,7 @@ import {
   Check,
   Loader2,
   Calendar,
+  BadgeCheck,
 } from "lucide-react";
 
 /**
@@ -236,6 +237,35 @@ export const ProductorFormModal = ({
                   placeholder='Notas adicionales sobre el productor'
                   rows={3}
                 />
+              </div>
+
+              {/* Maquila */}
+              <div className='rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4'>
+                <label
+                  htmlFor='maquila'
+                  className='flex items-start gap-3 cursor-pointer'
+                >
+                  <input
+                    type='checkbox'
+                    id='maquila'
+                    checked={formulario.maquila ?? false}
+                    onChange={(e) => manejarCambio("maquila", e.target.checked)}
+                    className='mt-1 w-5 h-5 text-blue-600 rounded focus:ring-blue-500'
+                    disabled={guardando}
+                  />
+                  <div>
+                    <div className='flex items-center gap-2'>
+                      <BadgeCheck className='w-4 h-4 text-blue-600' />
+                      <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                        Productor de maquila
+                      </span>
+                    </div>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                      Actívalo si este productor trabaja bajo esquema de
+                      maquila.
+                    </p>
+                  </div>
+                </label>
               </div>
 
               {/* Cultivos que maneja */}

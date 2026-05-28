@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Plus, Edit, Trash2, Users, Phone, X } from "lucide-react";
+import { Plus, Edit, Trash2, Users, Phone, X, BadgeCheck } from "lucide-react";
 import { useProductoresSimple } from "../../../../../hooks/splendidfarms/operacion-agricola/agricola";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
@@ -19,6 +19,7 @@ const ProductorFormModal = ({ isOpen, onClose, productor, onSave }) => {
     nombre: "",
     apellido: "",
     telefono: "",
+    maquila: false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -29,9 +30,16 @@ const ProductorFormModal = ({ isOpen, onClose, productor, onSave }) => {
         nombre: productor.nombre || "",
         apellido: productor.apellido || "",
         telefono: productor.telefono || "",
+        maquila: productor.maquila ?? false,
       });
     } else {
-      setFormData({ tipo: "externo", nombre: "", apellido: "", telefono: "" });
+      setFormData({
+        tipo: "externo",
+        nombre: "",
+        apellido: "",
+        telefono: "",
+        maquila: false,
+      });
     }
   }, [productor]);
 
@@ -131,6 +139,34 @@ const ProductorFormModal = ({ isOpen, onClose, productor, onSave }) => {
               placeholder='Ej: 667-123-4567'
               className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
             />
+          </div>
+
+          <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4'>
+            <label
+              htmlFor='maquila'
+              className='flex items-start gap-3 cursor-pointer'
+            >
+              <input
+                type='checkbox'
+                id='maquila'
+                checked={formData.maquila ?? false}
+                onChange={(e) =>
+                  setFormData({ ...formData, maquila: e.target.checked })
+                }
+                className='mt-1 w-4 h-4 text-amber-600 rounded focus:ring-amber-500'
+              />
+              <div>
+                <div className='flex items-center gap-2'>
+                  <BadgeCheck className='w-4 h-4 text-amber-600' />
+                  <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                    Productor de maquila
+                  </span>
+                </div>
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                  Marcar si este productor trabaja bajo esquema de maquila.
+                </p>
+              </div>
+            </label>
           </div>
         </form>
 
@@ -292,6 +328,11 @@ export function ProductoresView() {
                       >
                         {productor.tipo === "interno" ? "Interno" : "Externo"}
                       </span>
+                      {productor.maquila && (
+                        <span className='inline-block mt-1 ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
+                          Maquila
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className='opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity'>

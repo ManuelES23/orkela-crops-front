@@ -13,6 +13,7 @@
     "@react-leaflet/core": "^3.0.0",
     "@react-pdf/renderer": "^4.5.1",
     "@tailwindcss/vite": "^4.1.17",
+    "buffer": "^6.0.3",
     "docx": "^9.6.1",
     "file-saver": "^2.0.5",
     "framer-motion": "^12.23.25",

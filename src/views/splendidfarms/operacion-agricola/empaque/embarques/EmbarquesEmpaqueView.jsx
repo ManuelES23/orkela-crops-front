@@ -2898,6 +2898,14 @@ const EmbarquesEmpaqueView = () => {
   const [showModal, setShowModal] = useState(false);
   const [preEmbarqueData, setPreEmbarqueData] = useState(null);
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({
+    productor: "",
+    lote: "",
+    variedad: "",
+    presentacion: "",
+    fechaDesde: "",
+    fechaHasta: "",
+  });
   const [expandedId, setExpandedId] = useState(null);
 
   // Pre-embarque state
@@ -2922,18 +2930,435 @@ const EmbarquesEmpaqueView = () => {
     }
   }, [activeTab, entityId, temporadaId, fetchPreEmbarques]);
 
+  const getEmbarqueFiltersData = useCallback((embarque) => {
+    const detalles = Array.isArray(embarque?.detalles) ? embarque.detalles : [];
+
+    const productores = [];
+    const lotes = [];
+    const variedades = [];
+    const presentaciones = [];
+
+    detalles.forEach((detalle) => {
+      const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+        ? detalle.produccion.detalles
+        : [];
+
+      const productor =
+        detalle?.productor ||
+        (detalle?.produccion?.proceso?.productor
+          ? `${detalle.produccion.proceso.productor.nombre || ""} ${detalle.produccion.proceso.productor.apellido || ""}`.trim()
+          : "");
+
+      const lote =
+        detalle?.loteEmpaque ||
+        detalle?.lote_empaque ||
+        detalle?.lote ||
+        getLoteEmpaqueLikeProduccion(detalle?.proceso) ||
+        getLoteEmpaqueLikeProduccion(detalle?.produccion?.proceso) ||
+        detalle?.produccion?.proceso?.lote?.nombre ||
+        detalle?.produccion?.proceso?.lote?.numeroLote ||
+        detalle?.produccion?.proceso?.lote?.numero_lote ||
+        "";
+
+      const variedad =
+        detalle?.variedad ||
+        detalle?.produccion?.proceso?.recepcion?.variedad?.nombre ||
+        detalle?.produccion?.proceso?.recepcion?.salidaCampo?.variedad
+          ?.nombre ||
+        "";
+
+      const presentacion =
+        detalle?.presentacion ||
+        detalle?.tipoEmpaque ||
+        detalle?.tipo_empaque ||
+        detalle?.produccion?.presentacion ||
+        "";
+
+      if (String(productor).trim()) productores.push(String(productor).trim());
+      if (String(lote).trim()) lotes.push(String(lote).trim());
+      if (String(variedad).trim()) variedades.push(String(variedad).trim());
+      if (String(presentacion).trim())
+        presentaciones.push(String(presentacion).trim());
+
+      subDetalles.forEach((subDetalle) => {
+        const subProductor = subDetalle?.proceso?.productor
+          ? `${subDetalle.proceso.productor.nombre || ""} ${subDetalle.proceso.productor.apellido || ""}`.trim()
+          : "";
+
+        const subLote =
+          getLoteEmpaqueLikeProduccion(subDetalle?.proceso) ||
+          subDetalle?.proceso?.lote?.nombre ||
+          subDetalle?.proceso?.lote?.numeroLote ||
+          subDetalle?.proceso?.lote?.numero_lote ||
+          subDetalle?.lote ||
+          "";
+
+        const subPresentacion =
+          subDetalle?.presentacion ||
+          detalle?.presentacion ||
+          detalle?.tipoEmpaque ||
+          "";
+
+        if (String(subProductor).trim())
+          productores.push(String(subProductor).trim());
+        if (String(subLote).trim()) lotes.push(String(subLote).trim());
+        if (String(subPresentacion).trim())
+          presentaciones.push(String(subPresentacion).trim());
+      });
+    });
+
+    return {
+      productores,
+      lotes,
+      variedades,
+      presentaciones,
+    };
+  }, []);
+
+  const filterOptions = useMemo(() => {
+    const productores = new Set();
+    const lotes = new Set();
+    const variedades = new Set();
+    const presentaciones = new Set();
+
+    embarques.forEach((embarque) => {
+      const data = getEmbarqueFiltersData(embarque);
+      data.productores.forEach((item) => productores.add(item));
+      data.lotes.forEach((item) => lotes.add(item));
+      data.variedades.forEach((item) => variedades.add(item));
+      data.presentaciones.forEach((item) => presentaciones.add(item));
+    });
+
+    const sortText = (a, b) =>
+      String(a).localeCompare(String(b), "es", { sensitivity: "base" });
+
+    return {
+      productores: Array.from(productores).sort(sortText),
+      lotes: Array.from(lotes).sort(sortText),
+      variedades: Array.from(variedades).sort(sortText),
+      presentaciones: Array.from(presentaciones).sort(sortText),
+    };
+  }, [embarques, getEmbarqueFiltersData]);
+
+  const hasActiveFilters = useMemo(
+    () =>
+      Boolean(search) ||
+      Boolean(filters.productor) ||
+      Boolean(filters.lote) ||
+      Boolean(filters.variedad) ||
+      Boolean(filters.presentacion) ||
+      Boolean(filters.fechaDesde) ||
+      Boolean(filters.fechaHasta),
+    [search, filters],
+  );
+
+  const hasDetailFilters = useMemo(
+    () =>
+      Boolean(filters.productor) ||
+      Boolean(filters.lote) ||
+      Boolean(filters.variedad) ||
+      Boolean(filters.presentacion),
+    [filters],
+  );
+
+  const matchDetalleFilters = useCallback(
+    (detalle) => {
+      const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+        ? detalle.produccion.detalles
+        : [];
+
+      const productores = [
+        detalle?.productor,
+        detalle?.proceso?.productor
+          ? `${detalle.proceso.productor.nombre || ""} ${detalle.proceso.productor.apellido || ""}`.trim()
+          : "",
+        detalle?.produccion?.proceso?.productor
+          ? `${detalle.produccion.proceso.productor.nombre || ""} ${detalle.produccion.proceso.productor.apellido || ""}`.trim()
+          : "",
+        ...subDetalles.map((sub) =>
+          sub?.proceso?.productor
+            ? `${sub.proceso.productor.nombre || ""} ${sub.proceso.productor.apellido || ""}`.trim()
+            : "",
+        ),
+      ].map((item) => String(item || "").trim());
+
+      const lotes = [
+        detalle?.loteEmpaque,
+        detalle?.lote_empaque,
+        detalle?.lote,
+        getLoteEmpaqueLikeProduccion(detalle?.proceso),
+        getLoteEmpaqueLikeProduccion(detalle?.produccion?.proceso),
+        detalle?.produccion?.proceso?.lote?.nombre,
+        detalle?.produccion?.proceso?.lote?.numeroLote,
+        detalle?.produccion?.proceso?.lote?.numero_lote,
+        ...subDetalles.flatMap((sub) => [
+          getLoteEmpaqueLikeProduccion(sub?.proceso),
+          sub?.proceso?.lote?.nombre,
+          sub?.proceso?.lote?.numeroLote,
+          sub?.proceso?.lote?.numero_lote,
+          sub?.lote,
+        ]),
+      ].map((item) => String(item || "").trim());
+
+      const variedades = [
+        detalle?.variedad,
+        detalle?.produccion?.proceso?.recepcion?.variedad?.nombre,
+        detalle?.produccion?.proceso?.recepcion?.salidaCampo?.variedad?.nombre,
+      ].map((item) => String(item || "").trim());
+
+      const presentaciones = [
+        detalle?.presentacion,
+        detalle?.tipoEmpaque,
+        detalle?.tipo_empaque,
+        detalle?.produccion?.presentacion,
+        ...subDetalles.map(
+          (sub) => sub?.presentacion || detalle?.presentacion || "",
+        ),
+      ].map((item) => String(item || "").trim());
+
+      if (filters.productor) {
+        const match = productores.some(
+          (value) => normalizeText(value) === normalizeText(filters.productor),
+        );
+        if (!match) return false;
+      }
+
+      if (filters.lote) {
+        const match = lotes.some(
+          (value) => normalizeText(value) === normalizeText(filters.lote),
+        );
+        if (!match) return false;
+      }
+
+      if (filters.variedad) {
+        const match = variedades.some(
+          (value) => normalizeText(value) === normalizeText(filters.variedad),
+        );
+        if (!match) return false;
+      }
+
+      if (filters.presentacion) {
+        const match = presentaciones.some(
+          (value) =>
+            normalizeText(value) === normalizeText(filters.presentacion),
+        );
+        if (!match) return false;
+      }
+
+      return true;
+    },
+    [filters],
+  );
+
+  const matchSubDetalleFilters = useCallback(
+    (detalle, subDetalle) => {
+      const productorSub = subDetalle?.proceso?.productor
+        ? `${subDetalle.proceso.productor.nombre || ""} ${subDetalle.proceso.productor.apellido || ""}`.trim()
+        : "";
+
+      const loteSub =
+        getLoteEmpaqueLikeProduccion(subDetalle?.proceso) ||
+        subDetalle?.proceso?.lote?.nombre ||
+        subDetalle?.proceso?.lote?.numeroLote ||
+        subDetalle?.proceso?.lote?.numero_lote ||
+        subDetalle?.lote ||
+        "";
+
+      const variedadSub =
+        subDetalle?.proceso?.recepcion?.variedad?.nombre ||
+        subDetalle?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+        detalle?.variedad ||
+        "";
+
+      const presentacionSub =
+        subDetalle?.presentacion ||
+        detalle?.presentacion ||
+        detalle?.tipoEmpaque ||
+        "";
+
+      if (filters.productor) {
+        if (normalizeText(productorSub) !== normalizeText(filters.productor)) {
+          return false;
+        }
+      }
+
+      if (filters.lote) {
+        if (normalizeText(loteSub) !== normalizeText(filters.lote)) {
+          return false;
+        }
+      }
+
+      if (filters.variedad) {
+        if (normalizeText(variedadSub) !== normalizeText(filters.variedad)) {
+          return false;
+        }
+      }
+
+      if (filters.presentacion) {
+        if (
+          normalizeText(presentacionSub) !== normalizeText(filters.presentacion)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    },
+    [filters],
+  );
+
+  const getDetallesFiltrados = useCallback(
+    (embarque) => {
+      const detalles = Array.isArray(embarque?.detalles)
+        ? embarque.detalles
+        : [];
+      if (!hasDetailFilters) return detalles;
+
+      return detalles
+        .map((detalle) => {
+          const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+            ? detalle.produccion.detalles
+            : [];
+
+          if (subDetalles.length === 0) {
+            return matchDetalleFilters(detalle) ? detalle : null;
+          }
+
+          const subDetallesFiltrados = subDetalles.filter((subDetalle) =>
+            matchSubDetalleFilters(detalle, subDetalle),
+          );
+
+          if (subDetallesFiltrados.length > 0) {
+            return {
+              ...detalle,
+              _filteredSubDetalles: subDetallesFiltrados,
+            };
+          }
+
+          if (filters.productor) {
+            return null;
+          }
+
+          return matchDetalleFilters(detalle) ? detalle : null;
+        })
+        .filter(Boolean);
+    },
+    [
+      hasDetailFilters,
+      matchDetalleFilters,
+      matchSubDetalleFilters,
+      filters.productor,
+    ],
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearch("");
+    setFilters({
+      productor: "",
+      lote: "",
+      variedad: "",
+      presentacion: "",
+      fechaDesde: "",
+      fechaHasta: "",
+    });
+  }, []);
+
   const filtered = useMemo(() => {
-    if (!search) return embarques;
-    const s = search.toLowerCase();
-    return embarques.filter(
-      (e) =>
-        (e.folioEmbarque || "").toLowerCase().includes(s) ||
-        (e.manifiesto || "").toLowerCase().includes(s) ||
-        (e.cliente || "").toLowerCase().includes(s) ||
-        (e.destino || "").toLowerCase().includes(s) ||
-        (e.consigneNombre || "").toLowerCase().includes(s),
-    );
-  }, [embarques, search]);
+    const s = search.toLowerCase().trim();
+
+    return embarques
+      .map((embarque) => {
+        const detallesFiltrados = getDetallesFiltrados(embarque);
+        const totalPalletsApi = parseInt(embarque.totalPallets, 10) || 0;
+        const totalCajasApi = parseInt(embarque.totalCajas, 10) || 0;
+
+        const totalPalletsFiltrados = detallesFiltrados.length;
+        const totalCajasFiltradas = detallesFiltrados.reduce((sum, detalle) => {
+          const subDetallesFiltrados = Array.isArray(
+            detalle?._filteredSubDetalles,
+          )
+            ? detalle._filteredSubDetalles
+            : [];
+
+          if (subDetallesFiltrados.length > 0) {
+            return (
+              sum +
+              subDetallesFiltrados.reduce(
+                (subSum, subDetalle) =>
+                  subSum +
+                  (parseInt(
+                    subDetalle?.totalCajas ?? subDetalle?.total_cajas ?? 0,
+                    10,
+                  ) || 0),
+                0,
+              )
+            );
+          }
+
+          return (
+            sum +
+            (parseInt(detalle?.cajas ?? detalle?.totalCajas ?? 0, 10) || 0)
+          );
+        }, 0);
+        const pesoBasculaTotalKgFiltrado = detallesFiltrados.reduce(
+          (sum, detalle) =>
+            sum +
+            (parseFloat(
+              detalle?.pesoBasculaKg || detalle?.produccion?.pesoBasculaKg || 0,
+            ) || 0),
+          0,
+        );
+
+        return {
+          ...embarque,
+          totalPalletsApi,
+          totalCajasApi,
+          detallesFiltrados,
+          totalPalletsFiltrados,
+          totalCajasFiltradas,
+          pesoBasculaTotalKgFiltrado,
+        };
+      })
+      .filter((embarque) => {
+        if (s) {
+          const matchSearch =
+            (embarque.folioEmbarque || "").toLowerCase().includes(s) ||
+            (embarque.manifiesto || "").toLowerCase().includes(s) ||
+            (embarque.cliente || "").toLowerCase().includes(s) ||
+            (embarque.destino || "").toLowerCase().includes(s) ||
+            (embarque.consigneNombre || "").toLowerCase().includes(s);
+
+          if (!matchSearch) return false;
+        }
+
+        if (hasDetailFilters) {
+          if (embarque.detallesFiltrados.length === 0) return false;
+        }
+
+        const fechaEmbarque =
+          embarque.fechaEmbarque || embarque.fecha_embarque
+            ? String(embarque.fechaEmbarque || embarque.fecha_embarque).split(
+                "T",
+              )[0]
+            : "";
+
+        if (
+          filters.fechaDesde &&
+          (!fechaEmbarque || fechaEmbarque < filters.fechaDesde)
+        ) {
+          return false;
+        }
+
+        if (
+          filters.fechaHasta &&
+          (!fechaEmbarque || fechaEmbarque > filters.fechaHasta)
+        ) {
+          return false;
+        }
+
+        return true;
+      });
+  }, [embarques, search, filters, hasDetailFilters, getDetallesFiltrados]);
 
   const groupedByDay = useMemo(() => {
     const groups = {};
@@ -2945,6 +3370,38 @@ const EmbarquesEmpaqueView = () => {
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
+
+  const resumenGeneral = useMemo(() => {
+    const totalPallets = filtered.reduce(
+      (sum, embarque) =>
+        sum +
+        (hasDetailFilters
+          ? embarque.totalPalletsFiltrados
+          : embarque.totalPalletsApi),
+      0,
+    );
+
+    const totalCajas = filtered.reduce(
+      (sum, embarque) =>
+        sum +
+        (hasDetailFilters
+          ? embarque.totalCajasFiltradas
+          : embarque.totalCajasApi),
+      0,
+    );
+
+    const manifiestosUnicos = new Set(
+      filtered
+        .map((embarque) => String(embarque.manifiesto || "").trim())
+        .filter((manifiesto) => manifiesto !== ""),
+    );
+
+    return {
+      totalPallets,
+      totalCajas,
+      totalManifiestos: manifiestosUnicos.size,
+    };
+  }, [filtered, hasDetailFilters]);
 
   const handleExportExcel = useCallback(() => {
     if (activeTab === "preembarques") {
@@ -2970,7 +3427,11 @@ const EmbarquesEmpaqueView = () => {
     }
 
     const rows = filtered.flatMap((e) => {
-      const details = Array.isArray(e.detalles) ? e.detalles : [];
+      const details = Array.isArray(e.detallesFiltrados)
+        ? e.detallesFiltrados
+        : Array.isArray(e.detalles)
+          ? e.detalles
+          : [];
 
       if (details.length === 0) {
         return [
@@ -3007,7 +3468,9 @@ const EmbarquesEmpaqueView = () => {
       }
 
       return details.flatMap((d) => {
-        const prodDetalles = d?.produccion?.detalles;
+        const prodDetalles = Array.isArray(d?._filteredSubDetalles)
+          ? d._filteredSubDetalles
+          : d?.produccion?.detalles;
         const hasSubs = Array.isArray(prodDetalles) && prodDetalles.length > 1;
 
         const fechaEmbarqueDetalle = formatDateMx(
@@ -3518,16 +3981,194 @@ const EmbarquesEmpaqueView = () => {
         ))}
       </div>
 
-      {/* SEARCH - only for embarques */}
+      {/* SEARCH + FILTERS - only for embarques */}
       {activeTab === "embarques" && (
-        <div className='relative max-w-md'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder='Buscar por folio, manifiesto, cliente...'
-            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
-          />
+        <Card className='p-4 border border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center justify-between gap-3 mb-3'>
+            <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-200'>
+              Filtros
+            </h3>
+            {hasActiveFilters && (
+              <button
+                type='button'
+                onClick={clearFilters}
+                className='inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+              >
+                <X className='w-3.5 h-3.5' /> Limpiar
+              </button>
+            )}
+          </div>
+
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3'>
+            <div className='sm:col-span-2 lg:col-span-3 xl:col-span-4'>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Búsqueda general
+              </label>
+              <div className='relative'>
+                <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder='Buscar por folio, manifiesto, cliente...'
+                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Productor
+              </label>
+              <select
+                value={filters.productor}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, productor: e.target.value }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todos los productores</option>
+                {filterOptions.productores.map((productor) => (
+                  <option key={productor} value={productor}>
+                    {productor}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Lote
+              </label>
+              <select
+                value={filters.lote}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, lote: e.target.value }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todos los lotes</option>
+                {filterOptions.lotes.map((lote) => (
+                  <option key={lote} value={lote}>
+                    {lote}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Variedad
+              </label>
+              <select
+                value={filters.variedad}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, variedad: e.target.value }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todas las variedades</option>
+                {filterOptions.variedades.map((variedad) => (
+                  <option key={variedad} value={variedad}>
+                    {variedad}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Presentación
+              </label>
+              <select
+                value={filters.presentacion}
+                onChange={(e) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    presentacion: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todas las presentaciones</option>
+                {filterOptions.presentaciones.map((presentacion) => (
+                  <option key={presentacion} value={presentacion}>
+                    {presentacion}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Fecha inicio
+              </label>
+              <div className='relative'>
+                <Calendar className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+                <input
+                  type='date'
+                  value={filters.fechaDesde}
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      fechaDesde: e.target.value,
+                    }))
+                  }
+                  className='w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Fecha fin
+              </label>
+              <div className='relative'>
+                <Calendar className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+                <input
+                  type='date'
+                  value={filters.fechaHasta}
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      fechaHasta: e.target.value,
+                    }))
+                  }
+                  className='w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {activeTab === "embarques" && (
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-cyan-600 dark:text-cyan-400'>
+              {resumenGeneral.totalPallets.toLocaleString("es-MX")}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Pallets totales
+            </p>
+          </Card>
+
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-blue-600 dark:text-blue-400'>
+              {resumenGeneral.totalCajas.toLocaleString("es-MX")}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Total cajas
+            </p>
+          </Card>
+
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-indigo-600 dark:text-indigo-400'>
+              {resumenGeneral.totalManifiestos.toLocaleString("es-MX")}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Manifiestos
+            </p>
+          </Card>
         </div>
       )}
 
@@ -3553,11 +4194,19 @@ const EmbarquesEmpaqueView = () => {
               {groupedByDay.map(([dateKey, items]) => {
                 const isDayCollapsed = collapsedDays[dateKey];
                 const dayPallets = items.reduce(
-                  (a, e) => a + (parseInt(e.totalPallets) || 0),
+                  (a, e) =>
+                    a +
+                    (hasDetailFilters
+                      ? e.totalPalletsFiltrados
+                      : e.totalPalletsApi),
                   0,
                 );
                 const dayCajas = items.reduce(
-                  (a, e) => a + (parseInt(e.totalCajas) || 0),
+                  (a, e) =>
+                    a +
+                    (hasDetailFilters
+                      ? e.totalCajasFiltradas
+                      : e.totalCajasApi),
                   0,
                 );
                 return (
@@ -3639,6 +4288,20 @@ const EmbarquesEmpaqueView = () => {
                                     tipoVentaConfig[e.tipoVenta] ||
                                     tipoVentaConfig.exportacion;
                                   const isExpanded = expandedId === e.id;
+                                  const detallesFiltrados = Array.isArray(
+                                    e.detallesFiltrados,
+                                  )
+                                    ? e.detallesFiltrados
+                                    : getDetallesFiltrados(e);
+                                  const totalPalletsVisible = hasDetailFilters
+                                    ? e.totalPalletsFiltrados
+                                    : e.totalPalletsApi;
+                                  const totalCajasVisible = hasDetailFilters
+                                    ? e.totalCajasFiltradas
+                                    : e.totalCajasApi;
+                                  const totalBasculaVisible = hasDetailFilters
+                                    ? e.pesoBasculaTotalKgFiltrado
+                                    : parseFloat(e.pesoBasculaTotalKg || 0);
                                   return (
                                     <Fragment key={e.id}>
                                       <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
@@ -3679,17 +4342,18 @@ const EmbarquesEmpaqueView = () => {
                                           {e.consigneNombre || "--"}
                                         </td>
                                         <td className='px-3 py-2.5 text-center font-semibold text-gray-700 dark:text-gray-300'>
-                                          {e.totalPallets}
+                                          {totalPalletsVisible}
                                         </td>
                                         <td className='px-3 py-2.5 text-center text-gray-700 dark:text-gray-300'>
-                                          {e.totalCajas}
+                                          {totalCajasVisible}
                                         </td>
                                         <td className='px-3 py-2.5 text-center text-gray-700 dark:text-gray-300'>
-                                          {parseFloat(
-                                            e.pesoBasculaTotalKg || 0,
-                                          ).toLocaleString("es-MX", {
-                                            minimumFractionDigits: 1,
-                                          })}
+                                          {totalBasculaVisible.toLocaleString(
+                                            "es-MX",
+                                            {
+                                              minimumFractionDigits: 1,
+                                            },
+                                          )}
                                         </td>
                                         <td className='px-3 py-2.5 text-center'>
                                           <span
@@ -3726,256 +4390,677 @@ const EmbarquesEmpaqueView = () => {
                                       </tr>
 
                                       {/* EXPANDED ROW */}
-                                      {isExpanded && e.detalles?.length > 0 && (
-                                        <tr>
-                                          <td colSpan='10' className='p-0'>
-                                            <motion.div
-                                              initial={{
-                                                height: 0,
-                                                opacity: 0,
-                                              }}
-                                              animate={{
-                                                height: "auto",
-                                                opacity: 1,
-                                              }}
-                                              exit={{ height: 0, opacity: 0 }}
-                                              className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
-                                            >
-                                              <div className='p-4'>
-                                                <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-3'>
-                                                  Detalle de pallets (
-                                                  {e.detalles.length})
-                                                </h5>
-                                                <div className='overflow-x-auto'>
-                                                  <table className='w-full text-xs'>
-                                                    <thead>
-                                                      <tr className='bg-gray-100 dark:bg-gray-700/50 text-left'>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Pos.
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Pallet
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Productor
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Variedad
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Presentación
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Marca
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Etiqueta
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Calibre
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Lote de Producto
-                                                          Terminado
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Lote Empaque
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Fecha Produccion
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
-                                                          Fecha Embarque
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
-                                                          Cajas
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
-                                                          Peso (kg)
-                                                        </th>
-                                                        <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
-                                                          Bascula (kg)
-                                                        </th>
-                                                      </tr>
-                                                    </thead>
-                                                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                                                      {e.detalles.map((d) => {
-                                                        const prodDetalles =
-                                                          d.produccion
-                                                            ?.detalles;
-                                                        const hasSubs =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            1;
-                                                        const fechaEmbarqueDetalle =
-                                                          formatDateMx(
-                                                            e.fechaEmbarque ||
-                                                              e.fecha_embarque,
-                                                          );
-                                                        const fechaProduccionDetalle =
-                                                          formatDateMx(
-                                                            d.fechaProduccion ||
-                                                              d.fecha_produccion ||
-                                                              d.produccion
-                                                                ?.fechaProduccion ||
-                                                              d.produccion
-                                                                ?.fecha_produccion,
-                                                          );
-                                                        const loteTerminadoBase =
-                                                          d.loteProductoTerminado ||
-                                                          d.lote_producto_terminado;
-                                                        const sourceColas =
-                                                          extractMixtureStructure(
-                                                            d.produccion
-                                                              ?.observaciones,
-                                                          )?.source_colas || [];
-                                                        const lotesBySourceColaId =
-                                                          new Map(
-                                                            sourceColas
-                                                              .map((source) => [
-                                                                parseInt(
-                                                                  source?.id,
-                                                                  10,
-                                                                ),
-                                                                String(
-                                                                  source?.lote_producto_terminado ||
-                                                                    source?.loteProductoTerminado ||
-                                                                    "",
-                                                                ).trim(),
-                                                              ])
-                                                              .filter(
-                                                                ([id, lote]) =>
-                                                                  Number.isInteger(
-                                                                    id,
-                                                                  ) &&
-                                                                  id > 0 &&
-                                                                  lote,
-                                                              ),
-                                                          );
-                                                        const lotesOrigenUnicos =
-                                                          [
-                                                            ...new Set(
-                                                              Array.from(
-                                                                lotesBySourceColaId.values(),
-                                                              ).filter(Boolean),
-                                                            ),
-                                                          ];
-                                                        const firstProdDetalle =
-                                                          Array.isArray(
-                                                            prodDetalles,
-                                                          ) &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? prodDetalles[0]
-                                                            : null;
-                                                        const foliosUnicos =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? [
+                                      {isExpanded &&
+                                        detallesFiltrados.length > 0 && (
+                                          <tr>
+                                            <td colSpan='10' className='p-0'>
+                                              <motion.div
+                                                initial={{
+                                                  height: 0,
+                                                  opacity: 0,
+                                                }}
+                                                animate={{
+                                                  height: "auto",
+                                                  opacity: 1,
+                                                }}
+                                                exit={{ height: 0, opacity: 0 }}
+                                                className='bg-blue-50/30 dark:bg-gray-750 border-t border-gray-100 dark:border-gray-700'
+                                              >
+                                                <div className='p-4'>
+                                                  <h5 className='text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-3'>
+                                                    Detalle de pallets (
+                                                    {detallesFiltrados.length})
+                                                  </h5>
+                                                  <div className='overflow-x-auto'>
+                                                    <table className='w-full text-xs'>
+                                                      <thead>
+                                                        <tr className='bg-gray-100 dark:bg-gray-700/50 text-left'>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Pos.
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Pallet
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Productor
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Variedad
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Presentación
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Marca
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Etiqueta
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Calibre
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Lote de Producto
+                                                            Terminado
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Lote Empaque
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Fecha Produccion
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Fecha Embarque
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                            Cajas
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                            Peso (kg)
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400 text-right'>
+                                                            Bascula (kg)
+                                                          </th>
+                                                        </tr>
+                                                      </thead>
+                                                      <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                                                        {detallesFiltrados.map(
+                                                          (d) => {
+                                                            const prodDetalles =
+                                                              Array.isArray(
+                                                                d?._filteredSubDetalles,
+                                                              )
+                                                                ? d._filteredSubDetalles
+                                                                : d.produccion
+                                                                    ?.detalles;
+                                                            const parentCajasVisible =
+                                                              Array.isArray(
+                                                                prodDetalles,
+                                                              ) &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? prodDetalles.reduce(
+                                                                    (
+                                                                      sum,
+                                                                      sub,
+                                                                    ) =>
+                                                                      sum +
+                                                                      (parseInt(
+                                                                        sub?.totalCajas ??
+                                                                          sub?.total_cajas ??
+                                                                          0,
+                                                                        10,
+                                                                      ) || 0),
+                                                                    0,
+                                                                  )
+                                                                : parseInt(
+                                                                    d?.cajas ??
+                                                                      d?.totalCajas ??
+                                                                      0,
+                                                                    10,
+                                                                  ) || 0;
+                                                            const hasSubs =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                1;
+                                                            const fechaEmbarqueDetalle =
+                                                              formatDateMx(
+                                                                e.fechaEmbarque ||
+                                                                  e.fecha_embarque,
+                                                              );
+                                                            const fechaProduccionDetalle =
+                                                              formatDateMx(
+                                                                d.fechaProduccion ||
+                                                                  d.fecha_produccion ||
+                                                                  d.produccion
+                                                                    ?.fechaProduccion ||
+                                                                  d.produccion
+                                                                    ?.fecha_produccion,
+                                                              );
+                                                            const loteTerminadoBase =
+                                                              d.loteProductoTerminado ||
+                                                              d.lote_producto_terminado;
+                                                            const sourceColas =
+                                                              extractMixtureStructure(
+                                                                d.produccion
+                                                                  ?.observaciones,
+                                                              )?.source_colas ||
+                                                              [];
+                                                            const lotesBySourceColaId =
+                                                              new Map(
+                                                                sourceColas
+                                                                  .map(
+                                                                    (
+                                                                      source,
+                                                                    ) => [
+                                                                      parseInt(
+                                                                        source?.id,
+                                                                        10,
+                                                                      ),
+                                                                      String(
+                                                                        source?.lote_producto_terminado ||
+                                                                          source?.loteProductoTerminado ||
+                                                                          "",
+                                                                      ).trim(),
+                                                                    ],
+                                                                  )
+                                                                  .filter(
+                                                                    ([
+                                                                      id,
+                                                                      lote,
+                                                                    ]) =>
+                                                                      Number.isInteger(
+                                                                        id,
+                                                                      ) &&
+                                                                      id > 0 &&
+                                                                      lote,
+                                                                  ),
+                                                              );
+                                                            const lotesOrigenUnicos =
+                                                              [
                                                                 ...new Set(
-                                                                  prodDetalles
-                                                                    .map(
-                                                                      (sub) =>
-                                                                        sub
-                                                                          ?.proceso
-                                                                          ?.folioProceso ||
-                                                                        sub
-                                                                          ?.proceso
-                                                                          ?.folio_proceso ||
-                                                                        "",
-                                                                    )
-                                                                    .map(
-                                                                      (value) =>
-                                                                        String(
-                                                                          value,
-                                                                        ).trim(),
-                                                                    )
-                                                                    .filter(
-                                                                      Boolean,
+                                                                  Array.from(
+                                                                    lotesBySourceColaId.values(),
+                                                                  ).filter(
+                                                                    Boolean,
+                                                                  ),
+                                                                ),
+                                                              ];
+                                                            const firstProdDetalle =
+                                                              Array.isArray(
+                                                                prodDetalles,
+                                                              ) &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? prodDetalles[0]
+                                                                : null;
+                                                            const foliosUnicos =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.folioProceso ||
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.folio_proceso ||
+                                                                            "",
+                                                                        )
+                                                                        .map(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            String(
+                                                                              value,
+                                                                            ).trim(),
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
                                                                     ),
-                                                                ),
-                                                              ]
-                                                            : [];
-                                                        const productoresUnicos =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? [
-                                                                ...new Set(
-                                                                  prodDetalles
-                                                                    .map(
-                                                                      (sub) => {
-                                                                        const nombre =
-                                                                          sub
-                                                                            ?.proceso
-                                                                            ?.productor
-                                                                            ? `${sub.proceso.productor.nombre || ""} ${sub.proceso.productor.apellido || ""}`.trim()
-                                                                            : "";
-                                                                        return nombre;
+                                                                  ]
+                                                                : [];
+                                                            const productoresUnicos =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) => {
+                                                                            const nombre =
+                                                                              sub
+                                                                                ?.proceso
+                                                                                ?.productor
+                                                                                ? `${sub.proceso.productor.nombre || ""} ${sub.proceso.productor.apellido || ""}`.trim()
+                                                                                : "";
+                                                                            return nombre;
+                                                                          },
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [];
+                                                            const productorDetalle =
+                                                              productoresUnicos.length >
+                                                              1
+                                                                ? `${productoresUnicos.length} productores (mixto)`
+                                                                : productoresUnicos.length ===
+                                                                    1
+                                                                  ? productoresUnicos[0]
+                                                                  : d.productor ||
+                                                                    "—";
+                                                            const loteEmpaqueFromProduccion =
+                                                              getLoteEmpaqueLikeProduccion(
+                                                                d?.produccion
+                                                                  ?.proceso,
+                                                              ) ||
+                                                              getLoteEmpaqueLikeProduccion(
+                                                                d?.proceso,
+                                                              ) ||
+                                                              getLoteEmpaqueLikeProduccion(
+                                                                firstProdDetalle?.proceso,
+                                                              );
+                                                            const loteEmpaqueBase =
+                                                              d.loteEmpaque ||
+                                                              d.lote_empaque ||
+                                                              d.produccion
+                                                                ?.loteEmpaque ||
+                                                              d.produccion
+                                                                ?.lote_empaque ||
+                                                              loteEmpaqueFromProduccion ||
+                                                              d.produccion
+                                                                ?.proceso?.lote
+                                                                ?.nombre ||
+                                                              d.produccion
+                                                                ?.proceso?.lote
+                                                                ?.numeroLote ||
+                                                              d.produccion
+                                                                ?.proceso?.lote
+                                                                ?.numero_lote ||
+                                                              d.lote;
+                                                            const etiquetaFromProduccionRecipe =
+                                                              getRecipeEtiquetaByCalibre(
+                                                                d?.produccion
+                                                                  ?.recipe,
+                                                                d?.calibre ||
+                                                                  d?.produccion
+                                                                    ?.calibre ||
+                                                                  firstProdDetalle?.calibre,
+                                                              );
+                                                            const etiquetasSubs =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
+                                                                            getRecipeEtiquetaByCalibre(
+                                                                              sub?.recipe,
+                                                                              sub?.calibre,
+                                                                            ) ||
+                                                                            getRecipeEtiquetaByCalibre(
+                                                                              d
+                                                                                ?.produccion
+                                                                                ?.recipe,
+                                                                              sub?.calibre,
+                                                                            ) ||
+                                                                            sub?.etiqueta ||
+                                                                            sub?.label ||
+                                                                            sub?.etiqueta_nombre ||
+                                                                            sub
+                                                                              ?.recipe
+                                                                              ?.outputProduct
+                                                                              ?.brand
+                                                                              ?.name ||
+                                                                            sub?.marca ||
+                                                                            d?.marca ||
+                                                                            "",
+                                                                        )
+                                                                        .map(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            String(
+                                                                              value,
+                                                                            ).trim(),
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [];
+                                                            const etiquetaDetalle =
+                                                              String(
+                                                                d.etiqueta ||
+                                                                  d.produccion
+                                                                    ?.etiqueta ||
+                                                                  etiquetaFromProduccionRecipe ||
+                                                                  d.produccion
+                                                                    ?.recipe
+                                                                    ?.outputProduct
+                                                                    ?.brand
+                                                                    ?.name ||
+                                                                  d.marca ||
+                                                                  "",
+                                                              ).trim() ||
+                                                              (etiquetasSubs.length ===
+                                                              1
+                                                                ? etiquetasSubs[0]
+                                                                : "—");
+                                                            const etiquetaEsMixta =
+                                                              etiquetaDetalle ===
+                                                                "—" &&
+                                                              etiquetasSubs.length >
+                                                                1;
+                                                            const lotesProductoTerminadoSubs =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) => {
+                                                                            const loteDirecto =
+                                                                              sub?.loteProductoTerminado ||
+                                                                              sub?.lote_producto_terminado ||
+                                                                              "";
+                                                                            if (
+                                                                              loteDirecto
+                                                                            ) {
+                                                                              return String(
+                                                                                loteDirecto,
+                                                                              ).trim();
+                                                                            }
+
+                                                                            const sourceId =
+                                                                              extractMixSourceColaId(
+                                                                                sub?.observaciones,
+                                                                              );
+                                                                            return String(
+                                                                              lotesBySourceColaId.get(
+                                                                                sourceId,
+                                                                              ) ||
+                                                                                "",
+                                                                            ).trim();
+                                                                          },
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [];
+                                                            const loteProductoTerminadoDetalle =
+                                                              loteTerminadoBase
+                                                                ? String(
+                                                                    loteTerminadoBase,
+                                                                  )
+                                                                : lotesProductoTerminadoSubs.length ===
+                                                                    1
+                                                                  ? lotesProductoTerminadoSubs[0]
+                                                                  : lotesOrigenUnicos.length ===
+                                                                      1
+                                                                    ? lotesOrigenUnicos[0]
+                                                                    : "—";
+                                                            const lotesEmpaqueSubs =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.recepcion
+                                                                              ?.loteProductoTerminado ||
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.recepcion
+                                                                              ?.lote_producto_terminado,
+                                                                        )
+                                                                        .filter(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            value !==
+                                                                              null &&
+                                                                            value !==
+                                                                              undefined &&
+                                                                            value !==
+                                                                              "",
+                                                                        )
+                                                                        .map(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            String(
+                                                                              value,
+                                                                            ),
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [];
+                                                            const loteEmpaqueDetalle =
+                                                              lotesEmpaqueSubs.length ===
+                                                              1
+                                                                ? lotesEmpaqueSubs[0]
+                                                                : lotesEmpaqueSubs.length >
+                                                                    1
+                                                                  ? `Mixto (${lotesEmpaqueSubs.join(", ")})`
+                                                                  : loteEmpaqueBase
+                                                                    ? String(
+                                                                        loteEmpaqueBase,
+                                                                      )
+                                                                    : "—";
+                                                            const loteProductoTerminadoVisible =
+                                                              loteProductoTerminadoDetalle !==
+                                                              "—"
+                                                                ? loteProductoTerminadoDetalle
+                                                                : "—";
+                                                            const loteProductoTerminadoEsMixto =
+                                                              lotesProductoTerminadoSubs.length >
+                                                              1;
+                                                            return (
+                                                              <Fragment
+                                                                key={d.id}
+                                                              >
+                                                                <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
+                                                                  <td className='px-3 py-2 text-gray-500'>
+                                                                    {d.posicionCarga && (
+                                                                      <span className='bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold text-xs'>
+                                                                        P
+                                                                        {
+                                                                          d.posicionCarga
+                                                                        }
+                                                                      </span>
+                                                                    )}
+                                                                  </td>
+                                                                  <td className='px-3 py-2'>
+                                                                    <div className='flex items-center gap-1.5'>
+                                                                      <span className='font-bold text-blue-600 dark:text-blue-400'>
+                                                                        {
+                                                                          d.numeroPallet
+                                                                        }
+                                                                      </span>
+                                                                      {d.isCola && (
+                                                                        <span className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
+                                                                          Cola
+                                                                        </span>
+                                                                      )}
+                                                                      {hasSubs && (
+                                                                        <span className='px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
+                                                                          {
+                                                                            prodDetalles.length
+                                                                          }{" "}
+                                                                          ent.
+                                                                        </span>
+                                                                      )}
+                                                                      {foliosUnicos.length >
+                                                                        1 && (
+                                                                        <span
+                                                                          className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
+                                                                          title={foliosUnicos.join(
+                                                                            ", ",
+                                                                          )}
+                                                                        >
+                                                                          Mixto
+                                                                          ·{" "}
+                                                                          {
+                                                                            foliosUnicos.length
+                                                                          }{" "}
+                                                                          folios
+                                                                        </span>
+                                                                      )}
+                                                                    </div>
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {
+                                                                      productorDetalle
+                                                                    }
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {d.variedad ||
+                                                                      "—"}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {d.presentacion ||
+                                                                      d.tipoEmpaque ||
+                                                                      "—"}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {d.marca ||
+                                                                      "—"}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {etiquetaEsMixta ? (
+                                                                      <span
+                                                                        className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
+                                                                        title={etiquetasSubs.join(
+                                                                          ", ",
+                                                                        )}
+                                                                      >
+                                                                        {
+                                                                          etiquetasSubs.length
+                                                                        }{" "}
+                                                                        etiquetas
+                                                                        (mixto)
+                                                                      </span>
+                                                                    ) : (
+                                                                      etiquetaDetalle
+                                                                    )}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {d.calibre ||
+                                                                      "—"}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {loteProductoTerminadoEsMixto ? (
+                                                                      <span
+                                                                        className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
+                                                                        title={lotesProductoTerminadoSubs.join(
+                                                                          ", ",
+                                                                        )}
+                                                                      >
+                                                                        {
+                                                                          lotesProductoTerminadoSubs.length
+                                                                        }{" "}
+                                                                        lotes
+                                                                        (mixto)
+                                                                      </span>
+                                                                    ) : (
+                                                                      loteProductoTerminadoVisible
+                                                                    )}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {
+                                                                      loteEmpaqueDetalle
+                                                                    }
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {
+                                                                      fechaProduccionDetalle
+                                                                    }
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                                                                    {
+                                                                      fechaEmbarqueDetalle
+                                                                    }
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
+                                                                    {
+                                                                      parentCajasVisible
+                                                                    }
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                                                                    {parseFloat(
+                                                                      d.pesoKg ||
+                                                                        0,
+                                                                    ).toLocaleString(
+                                                                      "es-MX",
+                                                                      {
+                                                                        minimumFractionDigits: 1,
                                                                       },
-                                                                    )
-                                                                    .filter(
-                                                                      Boolean,
-                                                                    ),
-                                                                ),
-                                                              ]
-                                                            : [];
-                                                        const productorDetalle =
-                                                          productoresUnicos.length >
-                                                          1
-                                                            ? `${productoresUnicos.length} productores (mixto)`
-                                                            : productoresUnicos.length ===
-                                                                1
-                                                              ? productoresUnicos[0]
-                                                              : d.productor ||
-                                                                "—";
-                                                        const loteEmpaqueFromProduccion =
-                                                          getLoteEmpaqueLikeProduccion(
-                                                            d?.produccion
-                                                              ?.proceso,
-                                                          ) ||
-                                                          getLoteEmpaqueLikeProduccion(
-                                                            d?.proceso,
-                                                          ) ||
-                                                          getLoteEmpaqueLikeProduccion(
-                                                            firstProdDetalle?.proceso,
-                                                          );
-                                                        const loteEmpaqueBase =
-                                                          d.loteEmpaque ||
-                                                          d.lote_empaque ||
-                                                          d.produccion
-                                                            ?.loteEmpaque ||
-                                                          d.produccion
-                                                            ?.lote_empaque ||
-                                                          loteEmpaqueFromProduccion ||
-                                                          d.produccion?.proceso
-                                                            ?.lote?.nombre ||
-                                                          d.produccion?.proceso
-                                                            ?.lote
-                                                            ?.numeroLote ||
-                                                          d.produccion?.proceso
-                                                            ?.lote
-                                                            ?.numero_lote ||
-                                                          d.lote;
-                                                        const etiquetaFromProduccionRecipe =
-                                                          getRecipeEtiquetaByCalibre(
-                                                            d?.produccion
-                                                              ?.recipe,
-                                                            d?.calibre ||
-                                                              d?.produccion
-                                                                ?.calibre ||
-                                                              firstProdDetalle?.calibre,
-                                                          );
-                                                        const etiquetasSubs =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? [
-                                                                ...new Set(
-                                                                  prodDetalles
-                                                                    .map(
-                                                                      (sub) =>
+                                                                    )}
+                                                                  </td>
+                                                                  <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                                                                    {parseFloat(
+                                                                      d.pesoBasculaKg ||
+                                                                        d
+                                                                          .produccion
+                                                                          ?.pesoBasculaKg ||
+                                                                        0,
+                                                                    ).toLocaleString(
+                                                                      "es-MX",
+                                                                      {
+                                                                        minimumFractionDigits: 1,
+                                                                      },
+                                                                    )}
+                                                                  </td>
+                                                                </tr>
+                                                                {/* Sub-entries for cola pallets */}
+                                                                {hasSubs &&
+                                                                  prodDetalles.map(
+                                                                    (
+                                                                      sub,
+                                                                      si,
+                                                                    ) => {
+                                                                      const subProductor =
+                                                                        sub
+                                                                          .proceso
+                                                                          ?.productor
+                                                                          ? `${sub.proceso.productor.nombre} ${sub.proceso.productor.apellido || ""}`.trim()
+                                                                          : d.productor;
+                                                                      const subLoteEmpaque =
+                                                                        getLoteEmpaqueLikeProduccion(
+                                                                          sub?.proceso,
+                                                                        ) ||
+                                                                        sub
+                                                                          .proceso
+                                                                          ?.lote
+                                                                          ?.nombre ||
+                                                                        sub
+                                                                          .proceso
+                                                                          ?.lote
+                                                                          ?.numeroLote ||
+                                                                        sub
+                                                                          .proceso
+                                                                          ?.lote
+                                                                          ?.numero_lote ||
+                                                                        sub?.lote ||
+                                                                        "—";
+                                                                      const subFechaProduccion =
+                                                                        formatDateMx(
+                                                                          sub.fechaProduccion ||
+                                                                            sub.fecha_produccion ||
+                                                                            d.fechaProduccion ||
+                                                                            d.fecha_produccion,
+                                                                        );
+                                                                      const subEtiqueta =
                                                                         getRecipeEtiquetaByCalibre(
                                                                           sub?.recipe,
                                                                           sub?.calibre,
@@ -3984,469 +5069,126 @@ const EmbarquesEmpaqueView = () => {
                                                                           d
                                                                             ?.produccion
                                                                             ?.recipe,
-                                                                          sub?.calibre,
+                                                                          sub?.calibre ||
+                                                                            d?.calibre,
                                                                         ) ||
                                                                         sub?.etiqueta ||
                                                                         sub?.label ||
                                                                         sub?.etiqueta_nombre ||
-                                                                        sub
-                                                                          ?.recipe
-                                                                          ?.outputProduct
-                                                                          ?.brand
-                                                                          ?.name ||
+                                                                        d.etiqueta ||
+                                                                        d
+                                                                          ?.produccion
+                                                                          ?.etiqueta ||
                                                                         sub?.marca ||
-                                                                        d?.marca ||
-                                                                        "",
-                                                                    )
-                                                                    .map(
-                                                                      (value) =>
+                                                                        d.marca ||
+                                                                        "—";
+                                                                      const subLoteTerminado =
                                                                         String(
-                                                                          value,
-                                                                        ).trim(),
-                                                                    )
-                                                                    .filter(
-                                                                      Boolean,
-                                                                    ),
-                                                                ),
-                                                              ]
-                                                            : [];
-                                                        const etiquetaDetalle =
-                                                          String(
-                                                            d.etiqueta ||
-                                                              d.produccion
-                                                                ?.etiqueta ||
-                                                              etiquetaFromProduccionRecipe ||
-                                                              d.produccion
-                                                                ?.recipe
-                                                                ?.outputProduct
-                                                                ?.brand?.name ||
-                                                              d.marca ||
-                                                              "",
-                                                          ).trim() ||
-                                                          (etiquetasSubs.length ===
-                                                          1
-                                                            ? etiquetasSubs[0]
-                                                            : "—");
-                                                        const etiquetaEsMixta =
-                                                          etiquetaDetalle ===
-                                                            "—" &&
-                                                          etiquetasSubs.length >
-                                                            1;
-                                                        const lotesProductoTerminadoSubs =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? [
-                                                                ...new Set(
-                                                                  prodDetalles
-                                                                    .map(
-                                                                      (sub) => {
-                                                                        const loteDirecto =
                                                                           sub?.loteProductoTerminado ||
-                                                                          sub?.lote_producto_terminado ||
-                                                                          "";
-                                                                        if (
-                                                                          loteDirecto
-                                                                        ) {
-                                                                          return String(
-                                                                            loteDirecto,
-                                                                          ).trim();
-                                                                        }
-
-                                                                        const sourceId =
-                                                                          extractMixSourceColaId(
-                                                                            sub?.observaciones,
-                                                                          );
-                                                                        return String(
-                                                                          lotesBySourceColaId.get(
-                                                                            sourceId,
-                                                                          ) ||
-                                                                            "",
-                                                                        ).trim();
-                                                                      },
-                                                                    )
-                                                                    .filter(
-                                                                      Boolean,
-                                                                    ),
-                                                                ),
-                                                              ]
-                                                            : [];
-                                                        const loteProductoTerminadoDetalle =
-                                                          loteTerminadoBase
-                                                            ? String(
-                                                                loteTerminadoBase,
-                                                              )
-                                                            : lotesProductoTerminadoSubs.length ===
-                                                                1
-                                                              ? lotesProductoTerminadoSubs[0]
-                                                              : lotesOrigenUnicos.length ===
-                                                                  1
-                                                                ? lotesOrigenUnicos[0]
-                                                                : "—";
-                                                        const lotesEmpaqueSubs =
-                                                          prodDetalles &&
-                                                          prodDetalles.length >
-                                                            0
-                                                            ? [
-                                                                ...new Set(
-                                                                  prodDetalles
-                                                                    .map(
-                                                                      (sub) =>
-                                                                        sub
-                                                                          ?.proceso
-                                                                          ?.recepcion
-                                                                          ?.loteProductoTerminado ||
-                                                                        sub
-                                                                          ?.proceso
-                                                                          ?.recepcion
-                                                                          ?.lote_producto_terminado,
-                                                                    )
-                                                                    .filter(
-                                                                      (value) =>
-                                                                        value !==
-                                                                          null &&
-                                                                        value !==
-                                                                          undefined &&
-                                                                        value !==
-                                                                          "",
-                                                                    )
-                                                                    .map(
-                                                                      (value) =>
-                                                                        String(
-                                                                          value,
-                                                                        ),
-                                                                    ),
-                                                                ),
-                                                              ]
-                                                            : [];
-                                                        const loteEmpaqueDetalle =
-                                                          lotesEmpaqueSubs.length ===
-                                                          1
-                                                            ? lotesEmpaqueSubs[0]
-                                                            : lotesEmpaqueSubs.length >
-                                                                1
-                                                              ? `Mixto (${lotesEmpaqueSubs.join(", ")})`
-                                                              : loteEmpaqueBase
-                                                                ? String(
-                                                                    loteEmpaqueBase,
-                                                                  )
-                                                                : "—";
-                                                        const loteProductoTerminadoVisible =
-                                                          loteProductoTerminadoDetalle !==
-                                                          "—"
-                                                            ? loteProductoTerminadoDetalle
-                                                            : "—";
-                                                        const loteProductoTerminadoEsMixto =
-                                                          lotesProductoTerminadoSubs.length >
-                                                          1;
-                                                        return (
-                                                          <Fragment key={d.id}>
-                                                            <tr className='hover:bg-gray-50 dark:hover:bg-gray-700/30'>
-                                                              <td className='px-3 py-2 text-gray-500'>
-                                                                {d.posicionCarga && (
-                                                                  <span className='bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full font-bold text-xs'>
-                                                                    P
-                                                                    {
-                                                                      d.posicionCarga
-                                                                    }
-                                                                  </span>
-                                                                )}
-                                                              </td>
-                                                              <td className='px-3 py-2'>
-                                                                <div className='flex items-center gap-1.5'>
-                                                                  <span className='font-bold text-blue-600 dark:text-blue-400'>
-                                                                    {
-                                                                      d.numeroPallet
-                                                                    }
-                                                                  </span>
-                                                                  {d.isCola && (
-                                                                    <span className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'>
-                                                                      Cola
-                                                                    </span>
+                                                                            sub?.lote_producto_terminado ||
+                                                                            lotesBySourceColaId.get(
+                                                                              extractMixSourceColaId(
+                                                                                sub?.observaciones,
+                                                                              ),
+                                                                            ) ||
+                                                                            loteProductoTerminadoVisible ||
+                                                                            "—",
+                                                                        ).trim() ||
+                                                                        "—";
+                                                                      return (
+                                                                        <tr
+                                                                          key={`${d.id}-sub-${si}`}
+                                                                          className='bg-amber-50/50 dark:bg-amber-900/10'
+                                                                        >
+                                                                          <td className='px-3 py-1.5 text-gray-400'></td>
+                                                                          <td className='px-3 py-1.5 pl-8 text-gray-500 dark:text-gray-400 text-xs'>
+                                                                            Entrada{" "}
+                                                                            {sub.numeroEntrada ||
+                                                                              si +
+                                                                                1}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {subProductor ||
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {d.variedad ||
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {sub.presentacion ||
+                                                                              d.presentacion ||
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {sub.marca ||
+                                                                              d.marca ||
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {
+                                                                              subEtiqueta
+                                                                            }
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {sub.calibre ||
+                                                                              d.calibre ||
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {
+                                                                              subLoteTerminado
+                                                                            }
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {
+                                                                              subLoteEmpaque
+                                                                            }
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {
+                                                                              subFechaProduccion
+                                                                            }
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
+                                                                            {
+                                                                              fechaEmbarqueDetalle
+                                                                            }
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                            {sub.totalCajas ??
+                                                                              "—"}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                            {parseFloat(
+                                                                              sub.pesoNetoKg ||
+                                                                                0,
+                                                                            ).toLocaleString(
+                                                                              "es-MX",
+                                                                              {
+                                                                                minimumFractionDigits: 1,
+                                                                              },
+                                                                            )}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
+                                                                            —
+                                                                          </td>
+                                                                        </tr>
+                                                                      );
+                                                                    },
                                                                   )}
-                                                                  {hasSubs && (
-                                                                    <span className='px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs font-medium'>
-                                                                      {
-                                                                        prodDetalles.length
-                                                                      }{" "}
-                                                                      ent.
-                                                                    </span>
-                                                                  )}
-                                                                  {foliosUnicos.length >
-                                                                    1 && (
-                                                                    <span
-                                                                      className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
-                                                                      title={foliosUnicos.join(
-                                                                        ", ",
-                                                                      )}
-                                                                    >
-                                                                      Mixto ·{" "}
-                                                                      {
-                                                                        foliosUnicos.length
-                                                                      }{" "}
-                                                                      folios
-                                                                    </span>
-                                                                  )}
-                                                                </div>
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {
-                                                                  productorDetalle
-                                                                }
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {d.variedad ||
-                                                                  "—"}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {d.presentacion ||
-                                                                  d.tipoEmpaque ||
-                                                                  "—"}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {d.marca || "—"}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {etiquetaEsMixta ? (
-                                                                  <span
-                                                                    className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
-                                                                    title={etiquetasSubs.join(
-                                                                      ", ",
-                                                                    )}
-                                                                  >
-                                                                    {
-                                                                      etiquetasSubs.length
-                                                                    }{" "}
-                                                                    etiquetas
-                                                                    (mixto)
-                                                                  </span>
-                                                                ) : (
-                                                                  etiquetaDetalle
-                                                                )}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {d.calibre ||
-                                                                  "—"}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {loteProductoTerminadoEsMixto ? (
-                                                                  <span
-                                                                    className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
-                                                                    title={lotesProductoTerminadoSubs.join(
-                                                                      ", ",
-                                                                    )}
-                                                                  >
-                                                                    {
-                                                                      lotesProductoTerminadoSubs.length
-                                                                    }{" "}
-                                                                    lotes
-                                                                    (mixto)
-                                                                  </span>
-                                                                ) : (
-                                                                  loteProductoTerminadoVisible
-                                                                )}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {
-                                                                  loteEmpaqueDetalle
-                                                                }
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {
-                                                                  fechaProduccionDetalle
-                                                                }
-                                                              </td>
-                                                              <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                {
-                                                                  fechaEmbarqueDetalle
-                                                                }
-                                                              </td>
-                                                              <td className='px-3 py-2 text-right font-medium text-gray-900 dark:text-white'>
-                                                                {d.cajas}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
-                                                                {parseFloat(
-                                                                  d.pesoKg || 0,
-                                                                ).toLocaleString(
-                                                                  "es-MX",
-                                                                  {
-                                                                    minimumFractionDigits: 1,
-                                                                  },
-                                                                )}
-                                                              </td>
-                                                              <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
-                                                                {parseFloat(
-                                                                  d.pesoBasculaKg ||
-                                                                    d.produccion
-                                                                      ?.pesoBasculaKg ||
-                                                                    0,
-                                                                ).toLocaleString(
-                                                                  "es-MX",
-                                                                  {
-                                                                    minimumFractionDigits: 1,
-                                                                  },
-                                                                )}
-                                                              </td>
-                                                            </tr>
-                                                            {/* Sub-entries for cola pallets */}
-                                                            {hasSubs &&
-                                                              prodDetalles.map(
-                                                                (sub, si) => {
-                                                                  const subProductor =
-                                                                    sub.proceso
-                                                                      ?.productor
-                                                                      ? `${sub.proceso.productor.nombre} ${sub.proceso.productor.apellido || ""}`.trim()
-                                                                      : d.productor;
-                                                                  const subLoteEmpaque =
-                                                                    getLoteEmpaqueLikeProduccion(
-                                                                      sub?.proceso,
-                                                                    ) ||
-                                                                    sub.proceso
-                                                                      ?.lote
-                                                                      ?.nombre ||
-                                                                    sub.proceso
-                                                                      ?.lote
-                                                                      ?.numeroLote ||
-                                                                    sub.proceso
-                                                                      ?.lote
-                                                                      ?.numero_lote ||
-                                                                    sub?.lote ||
-                                                                    "—";
-                                                                  const subFechaProduccion =
-                                                                    formatDateMx(
-                                                                      sub.fechaProduccion ||
-                                                                        sub.fecha_produccion ||
-                                                                        d.fechaProduccion ||
-                                                                        d.fecha_produccion,
-                                                                    );
-                                                                  const subEtiqueta =
-                                                                    getRecipeEtiquetaByCalibre(
-                                                                      sub?.recipe,
-                                                                      sub?.calibre,
-                                                                    ) ||
-                                                                    getRecipeEtiquetaByCalibre(
-                                                                      d
-                                                                        ?.produccion
-                                                                        ?.recipe,
-                                                                      sub?.calibre ||
-                                                                        d?.calibre,
-                                                                    ) ||
-                                                                    sub?.etiqueta ||
-                                                                    sub?.label ||
-                                                                    sub?.etiqueta_nombre ||
-                                                                    d.etiqueta ||
-                                                                    d
-                                                                      ?.produccion
-                                                                      ?.etiqueta ||
-                                                                    sub?.marca ||
-                                                                    d.marca ||
-                                                                    "—";
-                                                                  const subLoteTerminado =
-                                                                    String(
-                                                                      sub?.loteProductoTerminado ||
-                                                                        sub?.lote_producto_terminado ||
-                                                                        lotesBySourceColaId.get(
-                                                                          extractMixSourceColaId(
-                                                                            sub?.observaciones,
-                                                                          ),
-                                                                        ) ||
-                                                                        loteProductoTerminadoVisible ||
-                                                                        "—",
-                                                                    ).trim() ||
-                                                                    "—";
-                                                                  return (
-                                                                    <tr
-                                                                      key={`${d.id}-sub-${si}`}
-                                                                      className='bg-amber-50/50 dark:bg-amber-900/10'
-                                                                    >
-                                                                      <td className='px-3 py-1.5 text-gray-400'></td>
-                                                                      <td className='px-3 py-1.5 pl-8 text-gray-500 dark:text-gray-400 text-xs'>
-                                                                        Entrada{" "}
-                                                                        {sub.numeroEntrada ||
-                                                                          si +
-                                                                            1}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {subProductor ||
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {d.variedad ||
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {sub.presentacion ||
-                                                                          d.presentacion ||
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {sub.marca ||
-                                                                          d.marca ||
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {
-                                                                          subEtiqueta
-                                                                        }
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {sub.calibre ||
-                                                                          d.calibre ||
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {
-                                                                          subLoteTerminado
-                                                                        }
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {
-                                                                          subLoteEmpaque
-                                                                        }
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {
-                                                                          subFechaProduccion
-                                                                        }
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
-                                                                        {
-                                                                          fechaEmbarqueDetalle
-                                                                        }
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
-                                                                        {sub.totalCajas ??
-                                                                          "—"}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
-                                                                        {parseFloat(
-                                                                          sub.pesoNetoKg ||
-                                                                            0,
-                                                                        ).toLocaleString(
-                                                                          "es-MX",
-                                                                          {
-                                                                            minimumFractionDigits: 1,
-                                                                          },
-                                                                        )}
-                                                                      </td>
-                                                                      <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
-                                                                        —
-                                                                      </td>
-                                                                    </tr>
-                                                                  );
-                                                                },
-                                                              )}
-                                                          </Fragment>
-                                                        );
-                                                      })}
-                                                    </tbody>
-                                                  </table>
+                                                              </Fragment>
+                                                            );
+                                                          },
+                                                        )}
+                                                      </tbody>
+                                                    </table>
+                                                  </div>
                                                 </div>
-                                              </div>
-                                            </motion.div>
-                                          </td>
-                                        </tr>
-                                      )}
+                                              </motion.div>
+                                            </td>
+                                          </tr>
+                                        )}
                                     </Fragment>
                                   );
                                 })}

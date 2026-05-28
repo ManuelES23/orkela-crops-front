@@ -656,7 +656,7 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Embarcado'
                 value={`${fmtNum(totalEmbPallets)} pallets`}
-                sub={`${fmtNum(embarques.length)} embarques · ${manifiestos.length} manifiestos`}
+                sub={`${fmtNum(embarques.length)} embarques · ${fmtNum(totalEmbCajas)} cajas`}
                 color={COLORS.primary}
               />
               <Kpi
@@ -699,6 +699,7 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
+                { header: "Fecha", flex: 1.0, key: "fecha" },
                 { header: "Productor", flex: 1.8, key: "productor" },
                 { header: "Variedad", flex: 1.2, key: "variedad" },
                 { header: "Lote", flex: 1.2, key: "lote" },
@@ -724,6 +725,7 @@ export const CierreEmpaquePDF = ({
                 },
               ]}
               rows={recepcionesRows.slice(0, 80).map((r) => ({
+                fecha: r.fecha || "—",
                 productor: r.productor,
                 variedad: r.variedad,
                 lote: r.lote,
@@ -1103,6 +1105,7 @@ export const CierreEmpaquePDF = ({
               {/* Detalle por folio agrupado por etapa */}
               <Table
                 columns={[
+                  { header: "Fecha", flex: 1.0, key: "fecha" },
                   { header: "Etapa", flex: 1, key: "etapa" },
                   { header: "T. Carga", flex: 1, key: "tipoCarga" },
                   { header: "Productor", flex: 1.2, key: "productor" },
@@ -1119,6 +1122,7 @@ export const CierreEmpaquePDF = ({
                   { header: "Kilos", flex: 0.8, key: "kg", align: "right" },
                 ]}
                 rows={pipelineRows.slice(0, 120).map((r) => ({
+                  fecha: r.fecha || "—",
                   etapa: r.etapa,
                   tipoCarga: r.tipoCarga,
                   productor: r.productor,
@@ -1202,6 +1206,7 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 { header: "Origen", flex: 1.1, key: "etapa" },
                 { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
                 { header: "Productor", flex: 1.4, key: "productor" },
@@ -1223,6 +1228,7 @@ export const CierreEmpaquePDF = ({
                 },
               ]}
               rows={pisoRows.slice(0, 120).map((r) => ({
+                fecha: r.fecha || "—",
                 etapa: r.etapa,
                 tipoCarga: r.tipoCarga,
                 productor: r.productor,
@@ -1247,6 +1253,7 @@ export const CierreEmpaquePDF = ({
           <Section title='Producción' color={COLORS.emerald}>
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 {
                   header: "Presentación (caja)",
                   flex: 1.5,
@@ -1268,6 +1275,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}
               rows={produccionRows.slice(0, 100).map((p) => ({
+                fecha: p.fecha || "—",
                 presentacion: p.presentacion,
                 marca: p.marca,
                 calibre: p.calibre,
@@ -1298,6 +1306,7 @@ export const CierreEmpaquePDF = ({
           <Section title='Cuarto Frío' color={COLORS.blue}>
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 {
                   header: "Presentación (caja)",
                   flex: 1.5,
@@ -1319,6 +1328,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Colas", flex: 0.6, key: "colas", align: "right" },
               ]}
               rows={cuartoFrioRows.slice(0, 100).map((p) => ({
+                fecha: p.fecha || "—",
                 presentacion: p.presentacion,
                 marca: p.marca,
                 calibre: p.calibre,
@@ -1349,6 +1359,7 @@ export const CierreEmpaquePDF = ({
           <Section title='Embarques y Manifiestos' color={COLORS.blue}>
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 { header: "Manifiesto", flex: 1.2, key: "manifiesto" },
                 {
                   header: "Presentación (caja)",
@@ -1367,6 +1378,7 @@ export const CierreEmpaquePDF = ({
                 { header: "Cajas", flex: 0.8, key: "cajas", align: "right" },
               ]}
               rows={embarquesRows.slice(0, 100).map((e) => ({
+                fecha: e.fecha || "—",
                 manifiesto: e.manifiesto,
                 presentacion: e.presentacion,
                 marca: e.marca,
@@ -1485,6 +1497,7 @@ export const CierreEmpaquePDF = ({
           <Section title='Rezaga generada' color={COLORS.rose}>
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 { header: "Productor", flex: 1.6, key: "productor" },
                 { header: "Variedad", flex: 1.1, key: "variedad" },
                 { header: "Lote", flex: 1, key: "lote" },
@@ -1500,6 +1513,7 @@ export const CierreEmpaquePDF = ({
                 },
               ]}
               rows={rezagaRows.slice(0, 80).map((r) => ({
+                fecha: r.fecha || "—",
                 productor: r.productor,
                 variedad: r.variedad,
                 lote: r.lote,
@@ -1531,6 +1545,7 @@ export const CierreEmpaquePDF = ({
           >
             <Table
               columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
                 { header: "Folio", flex: 1.0, key: "folio" },
                 { header: "Tipo salida", flex: 1.1, key: "tipoSalida" },
                 { header: "Productor", flex: 1.7, key: "productor" },
@@ -1545,6 +1560,7 @@ export const CierreEmpaquePDF = ({
                 },
               ]}
               rows={(salidasRezagaDetalle || []).slice(0, 100).map((v) => ({
+                fecha: v.fecha || "—",
                 folio: v.folio,
                 tipoSalida: v.tipoSalida,
                 productor: v.productor,

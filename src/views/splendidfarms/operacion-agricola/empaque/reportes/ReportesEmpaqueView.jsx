@@ -78,20 +78,28 @@ export function ReportesEmpaqueView() {
   const alert = useAlert();
 
   const [cierreOpen, setCierreOpen] = useState(false);
+  const [kardexOpen, setKardexOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [preview, setPreview] = useState(null); // { url, fileName, label }
-  const [activeReport, setActiveReport] = useState(null);
+  const [preview, setPreview] = useState(null); // { url, fileName, label, title }
 
   const [producers, setProducers] = useState([]);
-  const [kardexLoading, setKardexLoading] = useState(false);
-  const [kardexRows, setKardexRows] = useState([]);
   const [kardexFilters, setKardexFilters] = useState({
     producerId: "",
-    dateFrom: new Date(new Date().setDate(new Date().getDate() - 30))
-      .toISOString()
-      .split("T")[0],
+    dateFrom: "",
     dateTo: new Date().toISOString().split("T")[0],
   });
+
+  const getSeasonStartDate = () => {
+    const raw =
+      temporadaActiva?.fecha_inicio ||
+      temporadaActiva?.fechaInicio ||
+      temporadaActiva?.start_date ||
+      "";
+
+    if (!raw) return "";
+    const match = String(raw).match(/^(\d{4}-\d{2}-\d{2})/);
+    return match ? match[1] : "";
+  };
 
   const empaqueHeaders = {
     "X-Enterprise-Slug": "splendidfarms",
@@ -122,7 +130,15 @@ export function ReportesEmpaqueView() {
     }
 
     if (report.key === "kardex") {
-      setActiveReport("kardex");
+      const seasonStart = getSeasonStartDate();
+      setKardexFilters((prev) => ({
+        ...prev,
+        dateFrom:
+          seasonStart ||
+          prev.dateFrom ||
+          new Date().toISOString().split("T")[0],
+      }));
+      setKardexOpen(true);
       if (producers.length === 0) {
         fetchProducers();
       }
@@ -130,9 +146,14 @@ export function ReportesEmpaqueView() {
   };
 
   const fetchProducers = async () => {
+    if (!temporadaActiva?.id) {
+      setProducers([]);
+      return;
+    }
+
     try {
       const result = await fetchAPI(
-        "/splendidfarms/administration/agricola/productores",
+        `/splendidfarms/administration/agricola/temporadas/${temporadaActiva.id}/productores`,
         {
           headers: empaqueHeaders,
         },
@@ -144,47 +165,21 @@ export function ReportesEmpaqueView() {
           : Array.isArray(result)
             ? result
             : [];
-      setProducers(list);
+
+      const asignadosActivos = list.filter((p) => p?.is_active !== false);
+      setProducers(asignadosActivos);
+
+      if (
+        kardexFilters.producerId &&
+        !asignadosActivos.some(
+          (p) => String(p.id) === String(kardexFilters.producerId),
+        )
+      ) {
+        setKardexFilters((prev) => ({ ...prev, producerId: "" }));
+      }
     } catch (err) {
       setProducers([]);
       alert.error(err?.message || "No se pudieron cargar los productores");
-    }
-  };
-
-  const loadKardex = async () => {
-    if (!kardexFilters.producerId) {
-      alert.error("Selecciona un productor para consultar el kardex");
-      return;
-    }
-
-    setKardexLoading(true);
-    try {
-      const queryString = new URLSearchParams({
-        date_from: kardexFilters.dateFrom,
-        date_to: kardexFilters.dateTo,
-      }).toString();
-
-      const endpoint = `/splendidfarms/inventario/reportes/kardex-productor/${kardexFilters.producerId}?${queryString}`;
-
-      const result = await fetchAPI(endpoint, {
-        headers: empaqueHeaders,
-      });
-
-      const rows = Array.isArray(result?.data?.data)
-        ? result.data.data
-        : Array.isArray(result?.data)
-          ? result.data
-          : Array.isArray(result)
-            ? result
-            : [];
-      setKardexRows(rows);
-      return rows;
-    } catch (err) {
-      setKardexRows([]);
-      alert.error(err?.message || "No se pudo cargar el kardex por productor");
-      return [];
-    } finally {
-      setKardexLoading(false);
     }
   };
 
@@ -196,6 +191,23 @@ export function ReportesEmpaqueView() {
     if (!producer) {
       alert.error("Selecciona un productor para generar el PDF");
       return;
+    }
+
+    const seasonStart = getSeasonStartDate();
+    const effectiveFrom = seasonStart || kardexFilters.dateFrom;
+
+    if (!effectiveFrom) {
+      alert.error("No se pudo determinar la fecha de inicio de temporada");
+      return;
+    }
+
+    if (kardexFilters.dateFrom && kardexFilters.dateTo) {
+      const from = new Date(effectiveFrom);
+      const to = new Date(kardexFilters.dateTo);
+      if (from > to) {
+        alert.error("El rango de fechas no es válido");
+        return;
+      }
     }
 
     setPrinting(true);
@@ -224,11 +236,11 @@ export function ReportesEmpaqueView() {
         // continuar sin logo de Sentinel
       }
 
-      const label = `Kardex del ${kardexFilters.dateFrom} al ${kardexFilters.dateTo}`;
+      const label = `Kardex del ${effectiveFrom} al ${kardexFilters.dateTo}`;
       const producerFullName =
         `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
       const result = await generateKardexEmpaqueReport({
-        from: kardexFilters.dateFrom,
+        from: effectiveFrom,
         to: kardexFilters.dateTo,
         label: `${label} · ${producerFullName || "Productor"}`,
         temporada: temporadaActiva,
@@ -243,7 +255,9 @@ export function ReportesEmpaqueView() {
         url: result.url,
         fileName: result.fileName,
         label,
+        title: "Kardex de Empaque",
       });
+      setKardexOpen(false);
       alert.success("PDF de kardex generado correctamente");
     } catch (err) {
       alert.error(err?.message || "No se pudo generar el PDF de kardex");
@@ -298,6 +312,7 @@ export function ReportesEmpaqueView() {
         url: result.url,
         fileName: result.fileName,
         label,
+        title: "Cierre de Empaque",
       });
       setCierreOpen(false);
       alert.success("Reporte generado, vista previa lista");
@@ -437,173 +452,128 @@ export function ReportesEmpaqueView() {
         loading={printing}
       />
 
-      {activeReport === "kardex" && (
-        <Card className='p-4 space-y-4'>
-          <div className='flex items-center justify-between gap-3'>
-            <div>
-              <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
-                Kardex por Productor
-              </h3>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
-                El PDF se genera con la misma estructura del Cierre del Día,
-                filtrado por productor.
-              </p>
-            </div>
-          </div>
-
-          <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Productor
-              </label>
-              <select
-                value={kardexFilters.producerId}
-                onChange={(e) =>
-                  setKardexFilters((prev) => ({
-                    ...prev,
-                    producerId: e.target.value,
-                  }))
-                }
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
-              >
-                <option value=''>Seleccionar productor</option>
-                {producers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
-                    {p.apellido ? ` ${p.apellido}` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Desde
-              </label>
-              <input
-                type='date'
-                value={kardexFilters.dateFrom}
-                onChange={(e) =>
-                  setKardexFilters((prev) => ({
-                    ...prev,
-                    dateFrom: e.target.value,
-                  }))
-                }
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
-              />
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Hasta
-              </label>
-              <input
-                type='date'
-                value={kardexFilters.dateTo}
-                onChange={(e) =>
-                  setKardexFilters((prev) => ({
-                    ...prev,
-                    dateTo: e.target.value,
-                  }))
-                }
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
-              />
-            </div>
-          </div>
-
-          <div className='flex gap-2'>
-            <button
-              type='button'
-              onClick={loadKardex}
-              className='inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium'
+      <AnimatePresence>
+        {kardexOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-60 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4'
+            onClick={() => setKardexOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className='w-full max-w-2xl bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden'
+              onClick={(e) => e.stopPropagation()}
             >
-              {kardexLoading ? (
-                <Loader2 className='w-4 h-4 animate-spin' />
-              ) : null}
-              Consultar kardex
-            </button>
-            <button
-              type='button'
-              onClick={handlePrintKardex}
-              disabled={printing || !kardexFilters.producerId}
-              className='inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-medium'
-            >
-              {printing ? (
-                <Loader2 className='w-4 h-4 animate-spin' />
-              ) : (
-                <Printer className='w-4 h-4' />
-              )}
-              Generar PDF
-            </button>
-          </div>
+              <div className='flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-purple-600 to-purple-700'>
+                <div className='flex items-center gap-3 text-white'>
+                  <div className='p-2 rounded-lg bg-white/15'>
+                    <FileText className='w-5 h-5' />
+                  </div>
+                  <div>
+                    <h3 className='font-semibold'>Generar Kardex de Empaque</h3>
+                    <p className='text-xs text-purple-100'>
+                      Selecciona productor y rango de fechas
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setKardexOpen(false)}
+                  className='p-2 rounded-lg bg-white/15 hover:bg-white/25 text-white transition'
+                  aria-label='Cerrar modal de kardex'
+                >
+                  <X className='w-4 h-4' />
+                </button>
+              </div>
 
-          <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-            <table className='w-full text-sm'>
-              <thead className='bg-gray-50 dark:bg-gray-800'>
-                <tr>
-                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
-                    Fecha
-                  </th>
-                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
-                    Articulo
-                  </th>
-                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
-                    Tipo
-                  </th>
-                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider'>
-                    Referencia
-                  </th>
-                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
-                    Entrada
-                  </th>
-                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
-                    Salida
-                  </th>
-                  <th className='px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider'>
-                    Saldo
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {kardexRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className='hover:bg-gray-50 dark:hover:bg-gray-700/50'
+              <div className='p-5 space-y-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Productor
+                  </label>
+                  <select
+                    value={kardexFilters.producerId}
+                    onChange={(e) =>
+                      setKardexFilters((prev) => ({
+                        ...prev,
+                        producerId: e.target.value,
+                      }))
+                    }
+                    className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
                   >
-                    <td className='px-3 py-2'>
-                      {row.movementDate
-                        ? new Date(row.movementDate).toLocaleDateString()
-                        : "-"}
-                    </td>
-                    <td className='px-3 py-2'>{row.product?.name || "-"}</td>
-                    <td className='px-3 py-2'>{row.transactionType || "-"}</td>
-                    <td className='px-3 py-2'>{row.documentNumber || "-"}</td>
-                    <td className='px-3 py-2 text-right text-emerald-600'>
-                      {row.transactionType === "increase" ? row.quantity : ""}
-                    </td>
-                    <td className='px-3 py-2 text-right text-red-600'>
-                      {row.transactionType === "decrease" ? row.quantity : ""}
-                    </td>
-                    <td className='px-3 py-2 text-right'>
-                      {row.balanceQuantity ?? "-"}
-                    </td>
-                  </tr>
-                ))}
-                {!kardexLoading && kardexRows.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className='px-3 py-8 text-center text-gray-500 dark:text-gray-400'
-                    >
-                      Sin movimientos para los filtros seleccionados.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+                    <option value=''>Seleccionar productor</option>
+                    {producers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre}
+                        {p.apellido ? ` ${p.apellido}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Desde (inicio de temporada)
+                    </label>
+                    <input
+                      type='date'
+                      value={kardexFilters.dateFrom}
+                      disabled
+                      className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+                    />
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Hasta
+                    </label>
+                    <input
+                      type='date'
+                      value={kardexFilters.dateTo}
+                      onChange={(e) =>
+                        setKardexFilters((prev) => ({
+                          ...prev,
+                          dateTo: e.target.value,
+                        }))
+                      }
+                      className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className='px-5 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex justify-end gap-2'>
+                <button
+                  type='button'
+                  onClick={() => setKardexOpen(false)}
+                  className='inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-4 py-2 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition'
+                >
+                  Cancelar
+                </button>
+                <button
+                  type='button'
+                  onClick={handlePrintKardex}
+                  disabled={printing || !kardexFilters.producerId}
+                  className='inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-medium'
+                >
+                  {printing ? (
+                    <Loader2 className='w-4 h-4 animate-spin' />
+                  ) : (
+                    <Printer className='w-4 h-4' />
+                  )}
+                  Generar PDF
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal de vista previa del PDF */}
       <AnimatePresence>
@@ -631,7 +601,7 @@ export function ReportesEmpaqueView() {
                   </div>
                   <div className='min-w-0'>
                     <h3 className='font-semibold truncate'>
-                      Vista previa · Cierre de Empaque
+                      Vista previa · {preview.title || "Reporte de Empaque"}
                     </h3>
                     <p className='text-xs text-indigo-100 truncate'>
                       {preview.label}

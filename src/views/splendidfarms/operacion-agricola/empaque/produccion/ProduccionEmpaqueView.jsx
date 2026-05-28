@@ -2401,6 +2401,14 @@ export function ProduccionEmpaqueView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
+  const [produccionFilters, setProduccionFilters] = useState({
+    productor: "",
+    lote: "",
+    variedad: "",
+    presentacion: "",
+    fechaDesde: "",
+    fechaHasta: "",
+  });
   const [modalKey, setModalKey] = useState(0);
   const [activeTab, setActiveTab] = useState("produccion");
   const [selectedPallets, setSelectedPallets] = useState([]);
@@ -2547,7 +2555,61 @@ export function ProduccionEmpaqueView() {
     });
   };
 
-  const filtered = producciones.filter((p) => {
+  const normalizeOptionValue = useCallback(
+    (value) => normalizeText(value || ""),
+    [],
+  );
+
+  const getRowProductor = useCallback((row) => {
+    if (row?.proceso?.productor) {
+      return `${row.proceso.productor.nombre || ""} ${row.proceso.productor.apellido || ""}`.trim();
+    }
+    return "";
+  }, []);
+
+  const getRowLoteEmpaque = useCallback((row) => {
+    return (
+      row?.proceso?.recepcion?.loteProductoTerminado ||
+      row?.proceso?.recepcion?.lote_producto_terminado ||
+      row?.recepcion?.loteProductoTerminado ||
+      row?.recepcion?.lote_producto_terminado ||
+      ""
+    );
+  }, []);
+
+  const getRowVariedad = useCallback((row) => {
+    return getProduccionVariedad(row) || "";
+  }, []);
+
+  const getRowPresentacion = useCallback((row) => {
+    return row?.presentacion || row?.tipoEmpaque || row?.marca || "";
+  }, []);
+
+  const hasActiveProduccionFilters = useMemo(
+    () =>
+      Boolean(search) ||
+      Boolean(produccionFilters.productor) ||
+      Boolean(produccionFilters.lote) ||
+      Boolean(produccionFilters.variedad) ||
+      Boolean(produccionFilters.presentacion) ||
+      Boolean(produccionFilters.fechaDesde) ||
+      Boolean(produccionFilters.fechaHasta),
+    [search, produccionFilters],
+  );
+
+  const clearProduccionFilters = useCallback(() => {
+    setSearch("");
+    setProduccionFilters({
+      productor: "",
+      lote: "",
+      variedad: "",
+      presentacion: "",
+      fechaDesde: "",
+      fechaHasta: "",
+    });
+  }, []);
+
+  const searchFilteredProducciones = producciones.filter((p) => {
     const folio = p.proceso?.folioProceso || p.folioProduccion || "";
     const productor = p.proceso?.productor
       ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`
@@ -2562,33 +2624,14 @@ export function ProduccionEmpaqueView() {
     );
   });
 
-  // Contar pallets únicos por ID (excluir colas, contar cada pallet solo una vez aunque tenga múltiples detalles)
-  const palletsPrincipales = useMemo(() => {
-    return countUniquePallets(filtered, (p) => !p.isCola);
-  }, [filtered]);
+  const produccionRowsBase = useMemo(() => {
+    const rows = [];
 
-  const totalColas = useMemo(() => {
-    return countUniquePallets(filtered, (p) => p.isCola);
-  }, [filtered]);
-
-  const totalCajas = filtered.reduce(
-    (a, p) => a + (parseInt(p.totalCajas) || 0),
-    0,
-  );
-  const totalPeso = filtered.reduce(
-    (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
-    0,
-  );
-
-  const groupedByDay = useMemo(() => {
-    // Mostrar todos (pallets + colas), pero agrupar por día
-    const groups = {};
-
-    const pushToGroup = (dateKey, row) => {
-      (groups[dateKey || "sin-fecha"] ||= []).push(row);
+    const pushRow = (dateKey, row) => {
+      rows.push({ dateKey: dateKey || "sin-fecha", row });
     };
 
-    filtered.forEach((p) => {
+    searchFilteredProducciones.forEach((p) => {
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
       const baseDate = getProduccionEffectiveDate(p) || "sin-fecha";
 
@@ -2610,10 +2653,12 @@ export function ProduccionEmpaqueView() {
         const totalRegistros = detalles.length + (hasBaseRegistro ? 1 : 0);
 
         if (hasBaseRegistro) {
-          pushToGroup(baseDate, {
+          pushRow(baseDate, {
             ...p,
             _virtualKey: `${p.id}_base`,
             _isVirtualBase: true,
+            _palletTotalCajas: totalCajasPallet,
+            _palletPesoNetoKg: totalPesoPallet,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
             variedad:
@@ -2646,10 +2691,13 @@ export function ProduccionEmpaqueView() {
             p.proceso?.recepcion?.loteProductoTerminado ||
             p.proceso?.recepcion?.lote_producto_terminado ||
             "";
-          pushToGroup(dateKey, {
+
+          pushRow(dateKey, {
             ...p,
             _virtualKey: `${p.id}_${idx}`,
             _isVirtualDetail: true,
+            _palletTotalCajas: totalCajasPallet,
+            _palletPesoNetoKg: totalPesoPallet,
             _detalleId: d.id,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
@@ -2673,8 +2721,6 @@ export function ProduccionEmpaqueView() {
             loteProductoTerminado: loteProductoTerminadoDetalle,
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
-            // Propagar el proceso individual del sub-detalle para que cada
-            // fila virtual mixta muestre su propio productor/lote/folio/loteEmpaque
             proceso: d.proceso || p.proceso,
             recipe: d.recipe || p.recipe,
             recipeId:
@@ -2682,11 +2728,185 @@ export function ProduccionEmpaqueView() {
           });
         });
       } else {
-        pushToGroup(baseDate, p);
+        pushRow(baseDate, p);
       }
     });
+
+    return rows;
+  }, [searchFilteredProducciones]);
+
+  const produccionFilterOptions = useMemo(() => {
+    const productores = new Set();
+    const lotes = new Set();
+    const variedades = new Set();
+    const presentaciones = new Set();
+
+    produccionRowsBase.forEach(({ row }) => {
+      const productor = getRowProductor(row);
+      const lote = getRowLoteEmpaque(row);
+      const variedad = getRowVariedad(row);
+      const presentacion = getRowPresentacion(row);
+
+      if (String(productor).trim()) productores.add(String(productor).trim());
+      if (String(lote).trim()) lotes.add(String(lote).trim());
+      if (String(variedad).trim()) variedades.add(String(variedad).trim());
+      if (String(presentacion).trim())
+        presentaciones.add(String(presentacion).trim());
+    });
+
+    const sortText = (a, b) =>
+      String(a).localeCompare(String(b), "es", { sensitivity: "base" });
+
+    return {
+      productores: Array.from(productores).sort(sortText),
+      lotes: Array.from(lotes).sort(sortText),
+      variedades: Array.from(variedades).sort(sortText),
+      presentaciones: Array.from(presentaciones).sort(sortText),
+    };
+  }, [
+    produccionRowsBase,
+    getRowProductor,
+    getRowLoteEmpaque,
+    getRowVariedad,
+    getRowPresentacion,
+  ]);
+
+  const produccionRowsFiltered = useMemo(() => {
+    return produccionRowsBase.filter(({ dateKey, row }) => {
+      const productor = getRowProductor(row);
+      const lote = getRowLoteEmpaque(row);
+      const variedad = getRowVariedad(row);
+      const presentacion = getRowPresentacion(row);
+
+      if (
+        produccionFilters.productor &&
+        normalizeOptionValue(productor) !==
+          normalizeOptionValue(produccionFilters.productor)
+      ) {
+        return false;
+      }
+
+      if (
+        produccionFilters.lote &&
+        normalizeOptionValue(lote) !==
+          normalizeOptionValue(produccionFilters.lote)
+      ) {
+        return false;
+      }
+
+      if (
+        produccionFilters.variedad &&
+        normalizeOptionValue(variedad) !==
+          normalizeOptionValue(produccionFilters.variedad)
+      ) {
+        return false;
+      }
+
+      if (
+        produccionFilters.presentacion &&
+        normalizeOptionValue(presentacion) !==
+          normalizeOptionValue(produccionFilters.presentacion)
+      ) {
+        return false;
+      }
+
+      if (
+        produccionFilters.fechaDesde &&
+        (!dateKey ||
+          dateKey === "sin-fecha" ||
+          dateKey < produccionFilters.fechaDesde)
+      ) {
+        return false;
+      }
+
+      if (
+        produccionFilters.fechaHasta &&
+        (!dateKey ||
+          dateKey === "sin-fecha" ||
+          dateKey > produccionFilters.fechaHasta)
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [
+    produccionRowsBase,
+    produccionFilters,
+    getRowProductor,
+    getRowLoteEmpaque,
+    getRowVariedad,
+    getRowPresentacion,
+    normalizeOptionValue,
+  ]);
+
+  // Contar pallets únicos por ID (excluir colas, contar cada pallet solo una vez aunque tenga múltiples detalles)
+  const palletsPrincipales = useMemo(() => {
+    return countUniquePallets(
+      produccionRowsFiltered.map(({ row }) => row),
+      (p) => !p.isCola,
+    );
+  }, [produccionRowsFiltered]);
+
+  const totalColas = useMemo(() => {
+    return countUniquePallets(
+      produccionRowsFiltered.map(({ row }) => row),
+      (p) => p.isCola,
+    );
+  }, [produccionRowsFiltered]);
+
+  const totalCajas = useMemo(() => {
+    if (hasActiveProduccionFilters) {
+      return produccionRowsFiltered.reduce(
+        (a, { row }) => a + (parseInt(row.totalCajas, 10) || 0),
+        0,
+      );
+    }
+
+    const palletTotals = new Map();
+    produccionRowsFiltered.forEach(({ row }) => {
+      const key = row?.id ?? row?._virtualKey;
+      if (!key || palletTotals.has(key)) return;
+      const canonical = parseInt(
+        row?._palletTotalCajas ?? row?.totalCajas ?? 0,
+        10,
+      );
+      palletTotals.set(key, Number.isFinite(canonical) ? canonical : 0);
+    });
+
+    return Array.from(palletTotals.values()).reduce((a, v) => a + v, 0);
+  }, [produccionRowsFiltered, hasActiveProduccionFilters]);
+
+  const totalPeso = useMemo(() => {
+    if (hasActiveProduccionFilters) {
+      return produccionRowsFiltered.reduce(
+        (a, { row }) => a + (parseFloat(row.pesoNetoKg) || 0),
+        0,
+      );
+    }
+
+    const palletTotals = new Map();
+    produccionRowsFiltered.forEach(({ row }) => {
+      const key = row?.id ?? row?._virtualKey;
+      if (!key || palletTotals.has(key)) return;
+      const canonical = parseFloat(
+        row?._palletPesoNetoKg ?? row?.pesoNetoKg ?? 0,
+      );
+      palletTotals.set(key, Number.isFinite(canonical) ? canonical : 0);
+    });
+
+    return Array.from(palletTotals.values()).reduce((a, v) => a + v, 0);
+  }, [produccionRowsFiltered, hasActiveProduccionFilters]);
+
+  const groupedByDay = useMemo(() => {
+    const groups = {};
+
+    produccionRowsFiltered.forEach(({ dateKey, row }) => {
+      (groups[dateKey || "sin-fecha"] ||= []).push(row);
+    });
+
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filtered]);
+  }, [produccionRowsFiltered]);
 
   const formatDiaGrupo = (key) => {
     if (key === "sin-fecha") return "Sin fecha";
@@ -3463,7 +3683,7 @@ export function ProduccionEmpaqueView() {
             }
             disabled={
               activeTab === "produccion"
-                ? filtered.length === 0
+                ? groupedByDay.length === 0
                 : cuartoFrioFiltered.length === 0
             }
             className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
@@ -3510,18 +3730,221 @@ export function ProduccionEmpaqueView() {
         </button>
       </div>
 
-      <Card className='p-4'>
-        <div className='relative'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-          <input
-            type='text'
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder='Buscar por folio, productor, pallet, tipo empaque...'
-            className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
-          />
+      {activeTab === "produccion" ? (
+        <Card className='p-4 border border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center justify-between gap-3 mb-3'>
+            <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-200'>
+              Filtros
+            </h3>
+            {hasActiveProduccionFilters && (
+              <button
+                type='button'
+                onClick={clearProduccionFilters}
+                className='inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+              >
+                <X className='w-3.5 h-3.5' /> Limpiar
+              </button>
+            )}
+          </div>
+
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3'>
+            <div className='sm:col-span-2 lg:col-span-3 xl:col-span-4'>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Búsqueda general
+              </label>
+              <div className='relative'>
+                <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+                <input
+                  type='text'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder='Buscar por folio, productor, pallet, tipo empaque...'
+                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Productor
+              </label>
+              <select
+                value={produccionFilters.productor}
+                onChange={(e) =>
+                  setProduccionFilters((prev) => ({
+                    ...prev,
+                    productor: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todos los productores</option>
+                {produccionFilterOptions.productores.map((productor) => (
+                  <option key={productor} value={productor}>
+                    {productor}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Lote
+              </label>
+              <select
+                value={produccionFilters.lote}
+                onChange={(e) =>
+                  setProduccionFilters((prev) => ({
+                    ...prev,
+                    lote: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todos los lotes</option>
+                {produccionFilterOptions.lotes.map((lote) => (
+                  <option key={lote} value={lote}>
+                    {lote}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Variedad
+              </label>
+              <select
+                value={produccionFilters.variedad}
+                onChange={(e) =>
+                  setProduccionFilters((prev) => ({
+                    ...prev,
+                    variedad: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todas las variedades</option>
+                {produccionFilterOptions.variedades.map((variedad) => (
+                  <option key={variedad} value={variedad}>
+                    {variedad}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Presentación
+              </label>
+              <select
+                value={produccionFilters.presentacion}
+                onChange={(e) =>
+                  setProduccionFilters((prev) => ({
+                    ...prev,
+                    presentacion: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+              >
+                <option value=''>Todas las presentaciones</option>
+                {produccionFilterOptions.presentaciones.map((presentacion) => (
+                  <option key={presentacion} value={presentacion}>
+                    {presentacion}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Fecha inicio
+              </label>
+              <div className='relative'>
+                <Calendar className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+                <input
+                  type='date'
+                  value={produccionFilters.fechaDesde}
+                  onChange={(e) =>
+                    setProduccionFilters((prev) => ({
+                      ...prev,
+                      fechaDesde: e.target.value,
+                    }))
+                  }
+                  className='w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1'>
+                Fecha fin
+              </label>
+              <div className='relative'>
+                <Calendar className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+                <input
+                  type='date'
+                  value={produccionFilters.fechaHasta}
+                  onChange={(e) =>
+                    setProduccionFilters((prev) => ({
+                      ...prev,
+                      fechaHasta: e.target.value,
+                    }))
+                  }
+                  className='w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <Card className='p-4'>
+          <div className='relative'>
+            <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+            <input
+              type='text'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Buscar por folio, productor, pallet...'
+              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+            />
+          </div>
+        </Card>
+      )}
+
+      {activeTab === "produccion" && (
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-cyan-600 dark:text-cyan-400'>
+              {palletsPrincipales.toLocaleString("es-MX")}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Pallets totales
+            </p>
+          </Card>
+
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-blue-600 dark:text-blue-400'>
+              {totalCajas.toLocaleString("es-MX")}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Total cajas
+            </p>
+          </Card>
+
+          <Card className='p-4 text-center'>
+            <p className='text-2xl font-bold text-indigo-600 dark:text-indigo-400'>
+              {totalPeso.toLocaleString("es-MX", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+              })}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+              Peso total (kg)
+            </p>
+          </Card>
         </div>
-      </Card>
+      )}
 
       {/* Tab: Producción */}
       {activeTab === "produccion" && (
@@ -3530,7 +3953,9 @@ export function ProduccionEmpaqueView() {
             <Card className='p-12 text-center'>
               <Package className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
               <p className='text-gray-500 dark:text-gray-400'>
-                {search ? "Sin resultados" : "No hay producción registrada"}
+                {hasActiveProduccionFilters
+                  ? "Sin resultados"
+                  : "No hay producción registrada"}
               </p>
             </Card>
           ) : (
@@ -3636,6 +4061,9 @@ export function ProduccionEmpaqueView() {
                                     Bascula (kg)
                                   </th>
                                   <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    ¿Embarcado?
+                                  </th>
+                                  <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Acciones
                                   </th>
                                 </tr>
@@ -3703,6 +4131,9 @@ export function ProduccionEmpaqueView() {
                                     (p._hasMultipleRegistros ||
                                       (p.detalles && p.detalles.length > 1));
                                   const isExpanded = expandedRows.has(p.id);
+                                  const isEmbarcado =
+                                    String(p?.status || "").toLowerCase() ===
+                                    "embarcado";
                                   return (
                                     <React.Fragment key={p._virtualKey || p.id}>
                                       <tr
@@ -3817,6 +4248,17 @@ export function ProduccionEmpaqueView() {
                                             minimumFractionDigits: 1,
                                           })}
                                         </td>
+                                        <td className='px-3 py-2.5 text-center'>
+                                          <span
+                                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                                              isEmbarcado
+                                                ? "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300"
+                                                : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                                            }`}
+                                          >
+                                            {isEmbarcado ? "Sí" : "No"}
+                                          </span>
+                                        </td>
                                         <td className='px-3 py-2.5'>
                                           <div className='flex items-center justify-center gap-1'>
                                             {p.isCola && (
@@ -3849,27 +4291,16 @@ export function ProduccionEmpaqueView() {
                                                 e.stopPropagation();
                                                 handleEdit(p);
                                               }}
-                                              disabled={
-                                                String(
-                                                  p?.status || "",
-                                                ).toLowerCase() === "embarcado"
-                                              }
+                                              disabled={isEmbarcado}
                                               className={`p-1.5 rounded-lg ${
                                                 {
                                                   true: "opacity-40 cursor-not-allowed text-gray-400",
                                                   false:
                                                     "hover:bg-blue-100 dark:hover:bg-blue-900 text-blue-600",
-                                                }[
-                                                  String(
-                                                    p?.status || "",
-                                                  ).toLowerCase() ===
-                                                    "embarcado"
-                                                ]
+                                                }[isEmbarcado]
                                               }`}
                                               title={
-                                                String(
-                                                  p?.status || "",
-                                                ).toLowerCase() === "embarcado"
+                                                isEmbarcado
                                                   ? "No editable: pallet embarcado"
                                                   : "Editar"
                                               }
@@ -3892,7 +4323,7 @@ export function ProduccionEmpaqueView() {
                                       {hasDetalles && isExpanded && (
                                         <tr>
                                           <td
-                                            colSpan={12}
+                                            colSpan={16}
                                             className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
                                           >
                                             <div className='space-y-1'>

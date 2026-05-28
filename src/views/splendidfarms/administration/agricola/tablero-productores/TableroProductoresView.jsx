@@ -190,6 +190,7 @@ export const TableroProductoresView = () => {
   const [previewPdfFileName, setPreviewPdfFileName] = useState("");
   const [mostrarPreviewPdf, setMostrarPreviewPdf] = useState(false);
   const [exportandoExcel, setExportandoExcel] = useState(false);
+  const [modoVista, setModoVista] = useState("tabla");
 
   useEffect(() => {
     cargarTemporadas();
@@ -616,6 +617,106 @@ export const TableroProductoresView = () => {
   });
 
   const resumen = datos?.resumen;
+  const montoTotalBrutoResumen = toNum(resumen?.monto_total_bruto);
+  const descuentoRezagaResumen = toNum(resumen?.descuento_rezaga_total);
+  const montoTotalNetoResumen =
+    montoTotalBrutoResumen > 0 || descuentoRezagaResumen > 0
+      ? Math.max(0, montoTotalBrutoResumen - descuentoRezagaResumen)
+      : toNum(resumen?.monto_total_neto);
+
+  const filasTablaGlobal = productoresFiltrados.flatMap((item) => {
+    const productorId = item?.productor?.id;
+    const detalle = productorId ? detalleExpandido[productorId] : null;
+    const rows = Array.isArray(detalle?.estado_cuenta_rows)
+      ? detalle.estado_cuenta_rows
+      : [];
+    const nombreProductor =
+      `${item?.productor?.nombre || ""} ${item?.productor?.apellido || ""}`.trim() ||
+      "Sin nombre";
+
+    return rows.map((row, rowIdx) => ({
+      ...row,
+      __key: `${productorId || "na"}-${row?.id || rowIdx}-${row?.folio || "sin-folio"}`,
+      productorNombre: nombreProductor,
+      productorTipo: item?.productor?.tipo || "",
+    }));
+  });
+
+  const productoresPendientesTabla = productoresFiltrados.filter((item) => {
+    const productorId = item?.productor?.id;
+    const detalle = productorId ? detalleExpandido[productorId] : null;
+    return !Array.isArray(detalle?.estado_cuenta_rows);
+  }).length;
+
+  const totalesTablaGlobal = filasTablaGlobal.reduce(
+    (acc, row) => {
+      acc.cantidad += toNum(row?.cantidad);
+      acc.bascula += toNum(row?.peso_bascula_kg ?? row?.recibido_kg);
+      acc.rezagaLavado += toNum(row?.rezaga_lavado_kg);
+      acc.rezagaProduccion += toNum(row?.rezaga_produccion_kg);
+      acc.subtotal += toNum(row?.subtotal);
+      acc.descuento += toNum(calcDescuentoRezaga(row));
+      acc.neto += toNum(calcSubtotalNeto(row));
+      return acc;
+    },
+    {
+      cantidad: 0,
+      bascula: 0,
+      rezagaLavado: 0,
+      rezagaProduccion: 0,
+      subtotal: 0,
+      descuento: 0,
+      neto: 0,
+    },
+  );
+
+  const porcentajeDesdeBase = (valor, base) =>
+    base > 0 ? (valor / base) * 100 : 0;
+
+  const productoresVistaGlobal = new Set(
+    filasTablaGlobal.map((row) => row?.productorNombre).filter(Boolean),
+  ).size;
+  const hayTotalesGlobales = filasTablaGlobal.length > 0;
+  const indicadoresGlobales = hayTotalesGlobales
+    ? {
+        total_productores: productoresVistaGlobal,
+        total_salidas: filasTablaGlobal.length,
+        total_kilos: totalesTablaGlobal.bascula,
+        monto_bruto: totalesTablaGlobal.subtotal,
+        descuento_rezaga: totalesTablaGlobal.descuento,
+        monto_neto: totalesTablaGlobal.neto,
+        rezaga_lavado_kg: totalesTablaGlobal.rezagaLavado,
+        rezaga_produccion_kg: totalesTablaGlobal.rezagaProduccion,
+        porcentaje_rezaga_lavado: porcentajeDesdeBase(
+          totalesTablaGlobal.rezagaLavado,
+          totalesTablaGlobal.bascula,
+        ),
+        porcentaje_rezaga_produccion: porcentajeDesdeBase(
+          totalesTablaGlobal.rezagaProduccion,
+          totalesTablaGlobal.bascula,
+        ),
+      }
+    : {
+        total_productores: toNum(resumen?.total_productores),
+        total_salidas: toNum(resumen?.total_salidas),
+        total_kilos:
+          montoTotalBrutoResumen > 0
+            ? totalesTablaGlobal.bascula
+            : toNum(resumen?.total_kilos),
+        monto_bruto: montoTotalBrutoResumen,
+        descuento_rezaga: descuentoRezagaResumen,
+        monto_neto: montoTotalNetoResumen,
+        rezaga_lavado_kg: totalesTablaGlobal.rezagaLavado,
+        rezaga_produccion_kg: totalesTablaGlobal.rezagaProduccion,
+        porcentaje_rezaga_lavado: porcentajeDesdeBase(
+          totalesTablaGlobal.rezagaLavado,
+          totalesTablaGlobal.bascula,
+        ),
+        porcentaje_rezaga_produccion: porcentajeDesdeBase(
+          totalesTablaGlobal.rezagaProduccion,
+          totalesTablaGlobal.bascula,
+        ),
+      };
 
   return (
     <div className='container mx-auto px-4 md:px-6 py-6'>
@@ -705,9 +806,9 @@ export const TableroProductoresView = () => {
 
         {/* Summary Cards */}
         {resumen && (
-          <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
-            <div className='rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
-              <div className='flex items-center gap-3'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 auto-rows-fr'>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
                 <div className='rounded-lg bg-blue-100 dark:bg-blue-900/30 p-2'>
                   <Users className='h-5 w-5 text-blue-600 dark:text-blue-400' />
                 </div>
@@ -716,13 +817,13 @@ export const TableroProductoresView = () => {
                     Productores
                   </p>
                   <p className='text-xl font-bold text-gray-800 dark:text-white'>
-                    {resumen.total_productores}
+                    {indicadoresGlobales.total_productores}
                   </p>
                 </div>
               </div>
             </div>
-            <div className='rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
-              <div className='flex items-center gap-3'>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
                 <div className='rounded-lg bg-emerald-100 dark:bg-emerald-900/30 p-2'>
                   <Package className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
                 </div>
@@ -731,13 +832,28 @@ export const TableroProductoresView = () => {
                     Total Salidas
                   </p>
                   <p className='text-xl font-bold text-gray-800 dark:text-white'>
-                    {resumen.total_salidas}
+                    {indicadoresGlobales.total_salidas}
                   </p>
                 </div>
               </div>
             </div>
-            <div className='rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
-              <div className='flex items-center gap-3'>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
+                <div className='rounded-lg bg-sky-100 dark:bg-sky-900/30 p-2'>
+                  <Scale className='h-5 w-5 text-sky-600 dark:text-sky-400' />
+                </div>
+                <div>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Total Kilos
+                  </p>
+                  <p className='text-xl font-bold text-gray-800 dark:text-white'>
+                    {formatNum(indicadoresGlobales.total_kilos)}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
                 <div className='rounded-lg bg-purple-100 dark:bg-purple-900/30 p-2'>
                   <DollarSign className='h-5 w-5 text-purple-600 dark:text-purple-400' />
                 </div>
@@ -746,13 +862,52 @@ export const TableroProductoresView = () => {
                     Monto Bruto
                   </p>
                   <p className='text-xl font-bold text-gray-800 dark:text-white'>
-                    {formatMoney(resumen.monto_total_bruto)}
+                    {formatMoney(indicadoresGlobales.monto_bruto)}
                   </p>
                 </div>
               </div>
             </div>
-            <div className='rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
-              <div className='flex items-center gap-3'>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
+                <div className='rounded-lg bg-amber-100 dark:bg-amber-900/30 p-2'>
+                  <Truck className='h-5 w-5 text-amber-600 dark:text-amber-400' />
+                </div>
+                <div>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Rezaga Lavado
+                  </p>
+                  <p className='text-xl font-bold text-amber-600 dark:text-amber-400'>
+                    {formatNum(indicadoresGlobales.rezaga_lavado_kg)} kg
+                  </p>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    {formatNum(indicadoresGlobales.porcentaje_rezaga_lavado)}%
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className='h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
+                <div className='rounded-lg bg-orange-100 dark:bg-orange-900/30 p-2'>
+                  <Box className='h-5 w-5 text-orange-600 dark:text-orange-400' />
+                </div>
+                <div>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Rezaga Producción
+                  </p>
+                  <p className='text-xl font-bold text-orange-600 dark:text-orange-400'>
+                    {formatNum(indicadoresGlobales.rezaga_produccion_kg)} kg
+                  </p>
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    {formatNum(
+                      indicadoresGlobales.porcentaje_rezaga_produccion,
+                    )}
+                    %
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className='sm:col-span-2 xl:col-span-2 h-full min-h-[118px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 shadow-sm'>
+              <div className='flex h-full items-center gap-3'>
                 <div className='rounded-lg bg-amber-100 dark:bg-amber-900/30 p-2'>
                   <TrendingDown className='h-5 w-5 text-amber-600 dark:text-amber-400' />
                 </div>
@@ -761,11 +916,12 @@ export const TableroProductoresView = () => {
                     Monto Neto
                   </p>
                   <p className='text-xl font-bold text-emerald-600 dark:text-emerald-400'>
-                    {formatMoney(resumen.monto_total_neto)}
+                    {formatMoney(indicadoresGlobales.monto_neto)}
                   </p>
-                  {resumen.descuento_rezaga_total > 0 && (
+                  {indicadoresGlobales.descuento_rezaga > 0 && (
                     <p className='text-xs text-amber-500'>
-                      Rezaga: -{formatMoney(resumen.descuento_rezaga_total)}
+                      Bruto - rezaga: -
+                      {formatMoney(indicadoresGlobales.descuento_rezaga)}
                     </p>
                   )}
                 </div>
@@ -776,23 +932,48 @@ export const TableroProductoresView = () => {
 
         {/* Search in results */}
         {datos && (
-          <div className='relative max-w-sm'>
-            <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
-            <input
-              type='text'
-              placeholder='Buscar productor...'
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className='w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white'
-            />
-            {busqueda && (
+          <div className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
+            <div className='relative max-w-sm w-full'>
+              <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
+              <input
+                type='text'
+                placeholder='Buscar productor...'
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className='w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white'
+              />
+              {busqueda && (
+                <button
+                  onClick={() => setBusqueda("")}
+                  className='absolute right-3 top-1/2 -translate-y-1/2'
+                >
+                  <X className='h-4 w-4 text-gray-400' />
+                </button>
+              )}
+            </div>
+
+            <div className='inline-flex rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-gray-800'>
               <button
-                onClick={() => setBusqueda("")}
-                className='absolute right-3 top-1/2 -translate-y-1/2'
+                onClick={() => setModoVista("productores")}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  modoVista === "productores"
+                    ? "bg-indigo-600 text-white"
+                    : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                }`}
               >
-                <X className='h-4 w-4 text-gray-400' />
+                Por productor
               </button>
-            )}
+              <button
+                onClick={() => setModoVista("tabla")}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  modoVista === "tabla"
+                    ? "bg-indigo-600 text-white"
+                    : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                }`}
+              >
+                Tabla única
+              </button>
+            </div>
           </div>
         )}
 
@@ -814,341 +995,556 @@ export const TableroProductoresView = () => {
         )}
 
         {/* Productores List */}
-        {!cargando && productoresFiltrados.length > 0 && (
-          <div className='space-y-3'>
-            {productoresFiltrados.map((item) => (
-              <motion.div
-                key={item.productor?.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className='rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden'
-              >
-                {/* Row principal */}
-                <div className='flex items-center gap-4 px-5 py-4'>
-                  <button
-                    onClick={() => handleToggleExpandido(item.productor?.id)}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                  >
-                    {expandido === item.productor?.id ? (
-                      <ChevronUp className='h-5 w-5' />
-                    ) : (
-                      <ChevronDown className='h-5 w-5' />
-                    )}
-                  </button>
+        {!cargando &&
+          modoVista === "productores" &&
+          productoresFiltrados.length > 0 && (
+            <div className='space-y-3'>
+              {productoresFiltrados.map((item) => (
+                <motion.div
+                  key={item.productor?.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className='rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden'
+                >
+                  {/* Row principal */}
+                  <div className='flex items-center gap-4 px-5 py-4'>
+                    <button
+                      onClick={() => handleToggleExpandido(item.productor?.id)}
+                      className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    >
+                      {expandido === item.productor?.id ? (
+                        <ChevronUp className='h-5 w-5' />
+                      ) : (
+                        <ChevronDown className='h-5 w-5' />
+                      )}
+                    </button>
 
-                  <div className='min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center'>
-                    <div className='sm:col-span-2'>
-                      <span className='text-xs text-gray-400'>Productor</span>
-                      <p className='font-semibold text-gray-800 dark:text-white truncate'>
-                        {item.productor?.nombre} {item.productor?.apellido}
-                      </p>
-                      <span
-                        className={`inline-flex text-xs rounded-full px-2 py-0.5 ${
-                          item.productor?.tipo === "externo"
-                            ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
-                            : "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                        }`}
-                      >
-                        {item.productor?.tipo === "externo"
-                          ? "Externo"
-                          : "Interno"}
-                      </span>
+                    <div className='min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center'>
+                      <div className='sm:col-span-2'>
+                        <span className='text-xs text-gray-400'>Productor</span>
+                        <p className='font-semibold text-gray-800 dark:text-white truncate'>
+                          {item.productor?.nombre} {item.productor?.apellido}
+                        </p>
+                        <span
+                          className={`inline-flex text-xs rounded-full px-2 py-0.5 ${
+                            item.productor?.tipo === "externo"
+                              ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
+                              : "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
+                          }`}
+                        >
+                          {item.productor?.tipo === "externo"
+                            ? "Externo"
+                            : "Interno"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className='text-xs text-gray-400'>Entradas</span>
+                        <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                          {extractRecepcionesDesglose(item).length}
+                        </p>
+                      </div>
+                      <div>
+                        <span className='text-xs text-gray-400'>
+                          Monto Bruto
+                        </span>
+                        <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                          {formatMoney(
+                            detalleExpandido[item.productor?.id]?.totales
+                              ?.monto_bruto ?? item.totales?.monto_bruto,
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <span className='text-xs text-gray-400'>
+                          Monto Neto
+                        </span>
+                        <p className='text-sm font-bold text-emerald-600 dark:text-emerald-400'>
+                          {formatMoney(
+                            detalleExpandido[item.productor?.id]?.totales
+                              ?.monto_neto ?? item.totales?.monto_neto,
+                          )}
+                        </p>
+                        {(() => {
+                          const descuento =
+                            detalleExpandido[item.productor?.id]?.totales
+                              ?.descuento_rezaga ??
+                            item.totales?.descuento_rezaga;
+                          return descuento > 0 ? (
+                            <span className='text-xs text-amber-500'>
+                              -{formatMoney(descuento)} rezaga
+                            </span>
+                          ) : null;
+                        })()}
+                      </div>
                     </div>
-                    <div>
-                      <span className='text-xs text-gray-400'>Entradas</span>
-                      <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                        {extractRecepcionesDesglose(item).length}
-                      </p>
-                    </div>
-                    <div>
-                      <span className='text-xs text-gray-400'>Monto Bruto</span>
-                      <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                        {formatMoney(
-                          detalleExpandido[item.productor?.id]?.totales
-                            ?.monto_bruto ?? item.totales?.monto_bruto,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <span className='text-xs text-gray-400'>Monto Neto</span>
-                      <p className='text-sm font-bold text-emerald-600 dark:text-emerald-400'>
-                        {formatMoney(
-                          detalleExpandido[item.productor?.id]?.totales
-                            ?.monto_neto ?? item.totales?.monto_neto,
-                        )}
-                      </p>
-                      {(() => {
-                        const descuento =
-                          detalleExpandido[item.productor?.id]?.totales
-                            ?.descuento_rezaga ??
-                          item.totales?.descuento_rezaga;
-                        return descuento > 0 ? (
-                          <span className='text-xs text-amber-500'>
-                            -{formatMoney(descuento)} rezaga
-                          </span>
-                        ) : null;
-                      })()}
-                    </div>
+
+                    <button
+                      onClick={() => handleVerDetalle(item.productor?.id)}
+                      className='rounded-lg p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700'
+                      title='Ver reporte detallado'
+                    >
+                      <FileText className='h-4 w-4' />
+                    </button>
                   </div>
 
-                  <button
-                    onClick={() => handleVerDetalle(item.productor?.id)}
-                    className='rounded-lg p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700'
-                    title='Ver reporte detallado'
-                  >
-                    <FileText className='h-4 w-4' />
-                  </button>
-                </div>
+                  {/* Expanded: convenios breakdown */}
+                  <AnimatePresence>
+                    {expandido === item.productor?.id && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className='border-t border-gray-200 dark:border-gray-700'
+                      >
+                        <div className='px-5 py-4 bg-gray-50 dark:bg-gray-800/50 space-y-3'>
+                          {cargandoExpandidoId === item.productor?.id ? (
+                            <div className='flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
+                              <Loader2 className='h-4 w-4 animate-spin' />
+                              Cargando estado de cuenta...
+                            </div>
+                          ) : (
+                            (() => {
+                              const detalle =
+                                detalleExpandido[item.productor?.id];
+                              const rows = Array.isArray(
+                                detalle?.estado_cuenta_rows,
+                              )
+                                ? detalle.estado_cuenta_rows
+                                : [];
 
-                {/* Expanded: convenios breakdown */}
-                <AnimatePresence>
-                  {expandido === item.productor?.id && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className='border-t border-gray-200 dark:border-gray-700'
-                    >
-                      <div className='px-5 py-4 bg-gray-50 dark:bg-gray-800/50 space-y-3'>
-                        {cargandoExpandidoId === item.productor?.id ? (
-                          <div className='flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
-                            <Loader2 className='h-4 w-4 animate-spin' />
-                            Cargando estado de cuenta...
-                          </div>
-                        ) : (
-                          (() => {
-                            const detalle =
-                              detalleExpandido[item.productor?.id];
-                            const rows = Array.isArray(
-                              detalle?.estado_cuenta_rows,
-                            )
-                              ? detalle.estado_cuenta_rows
-                              : [];
+                              if (rows.length === 0) {
+                                return (
+                                  <p className='text-sm text-gray-400 italic'>
+                                    Sin movimientos para este productor en el
+                                    período.
+                                  </p>
+                                );
+                              }
 
-                            if (rows.length === 0) {
                               return (
-                                <p className='text-sm text-gray-400 italic'>
-                                  Sin movimientos para este productor en el
-                                  período.
-                                </p>
-                              );
-                            }
-
-                            return (
-                              <div className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-700'>
-                                <div className='overflow-x-auto'>
-                                  <table className='w-full text-sm'>
-                                    <thead>
-                                      <tr className='text-xs border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Convenio
-                                        </th>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Folio
-                                        </th>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Fecha
-                                        </th>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Variedad
-                                        </th>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Tipo Carga
-                                        </th>
-                                        <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Lote
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Cant.
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
-                                          Báscula
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
-                                          Rez. Lavado
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
-                                          Rez. Producción
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
-                                          % Rez. Lavado
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
-                                          % Rez. Producción
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          % Aceptada
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Precio
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
-                                          Subtotal
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-red-600 dark:text-red-400 font-semibold'>
-                                          Desc. Exced.
-                                        </th>
-                                        <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
-                                          Neto
-                                        </th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {rows.map((row, rowIdx) => (
-                                        <tr
-                                          key={row.id || rowIdx}
-                                          className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30'
-                                        >
-                                          <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
-                                            {row.convenio_folio ||
-                                              "Sin convenio"}
+                                <div className='rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-700'>
+                                  <div className='overflow-x-auto'>
+                                    <table className='w-full text-[12px] leading-tight'>
+                                      <thead>
+                                        <tr className='text-xs border-b dark:border-gray-600 bg-white dark:bg-gray-800'>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Convenio
+                                          </th>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Folio
+                                          </th>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Fecha
+                                          </th>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Variedad
+                                          </th>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Tipo Carga
+                                          </th>
+                                          <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Lote
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Cant.
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                            Báscula
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                            Rez. Lavado
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                            Rez. Producción
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                                            % Rez. Lavado
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                                            % Rez. Producción
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            % Aceptada
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Precio
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                                            Subtotal
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-red-600 dark:text-red-400 font-semibold'>
+                                            Desc. Exced.
+                                          </th>
+                                          <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                                            Neto
+                                          </th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {rows.map((row, rowIdx) => (
+                                          <tr
+                                            key={row.id || rowIdx}
+                                            className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 text-[12px] leading-tight'
+                                          >
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-700 dark:text-gray-300 font-mono'>
+                                              {row.convenio_folio ||
+                                                "Sin convenio"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-700 dark:text-gray-300 font-mono'>
+                                              {row.folio || "—"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                                              {row.fecha || "—"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                                              {row.variedad || "—"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                                              {row.tipo_carga || "—"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                                              {row.lote || "—"}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                                              {formatNum(row.cantidad ?? 0, 0)}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-emerald-600 dark:text-emerald-400 font-medium'>
+                                              {formatNum(
+                                                row.peso_bascula_kg ??
+                                                  row.recibido_kg ??
+                                                  0,
+                                              )}{" "}
+                                              kg
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-amber-600 dark:text-amber-400 font-medium'>
+                                              {formatNum(
+                                                row.rezaga_lavado_kg ?? 0,
+                                              )}{" "}
+                                              kg
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-orange-600 dark:text-orange-400 font-medium'>
+                                              {formatNum(
+                                                row.rezaga_produccion_kg ?? 0,
+                                              )}{" "}
+                                              kg
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-amber-600 dark:text-amber-400 font-medium'>
+                                              {formatNum(
+                                                row.porcentaje_rezaga_lavado ??
+                                                  0,
+                                              )}
+                                              %
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-orange-600 dark:text-orange-400 font-medium'>
+                                              {formatNum(
+                                                row.porcentaje_rezaga_produccion ??
+                                                  0,
+                                              )}
+                                              %
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                                              {formatNum(
+                                                row.convenio_porcentaje_rezaga ??
+                                                  0,
+                                              )}
+                                              %
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                                              {formatMoney(
+                                                row.precio_unitario ?? 0,
+                                              )}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] font-medium text-gray-800 dark:text-white'>
+                                              {formatMoney(row.subtotal ?? 0)}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] font-medium text-red-600 dark:text-red-400'>
+                                              -
+                                              {formatMoney(
+                                                calcDescuentoRezaga(row),
+                                              )}
+                                            </td>
+                                            <td className='py-1.5 px-2 text-right text-[12px] font-semibold text-emerald-600 dark:text-emerald-400'>
+                                              {formatMoney(
+                                                calcSubtotalNeto(row),
+                                              )}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                      <tfoot>
+                                        <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-bold bg-gray-100 dark:bg-gray-700 text-sm'>
+                                          <td
+                                            colSpan='6'
+                                            className='py-2.5 px-2 text-gray-800 dark:text-white'
+                                          >
+                                            Totales
                                           </td>
-                                          <td className='py-1.5 px-2 text-xs text-gray-700 dark:text-gray-300 font-mono'>
-                                            {row.folio || "—"}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                            {row.fecha || "—"}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                            {row.variedad || "—"}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                            {row.tipo_carga || "—"}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-gray-600 dark:text-gray-400'>
-                                            {row.lote || "—"}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                            {formatNum(row.cantidad ?? 0, 0)}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right text-emerald-600 dark:text-emerald-400 font-medium'>
+                                          <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
                                             {formatNum(
-                                              row.peso_bascula_kg ??
-                                                row.recibido_kg ??
+                                              detalle?.totales
+                                                ?.total_cantidad ?? 0,
+                                              0,
+                                            )}
+                                          </td>
+                                          <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
+                                            {formatNum(
+                                              detalle?.totales?.total_kilos ??
                                                 0,
                                             )}{" "}
                                             kg
                                           </td>
-                                          <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
+                                          <td className='py-2.5 px-2 text-right text-amber-600 dark:text-amber-400'>
                                             {formatNum(
-                                              row.rezaga_lavado_kg ?? 0,
+                                              detalle?.totales
+                                                ?.total_rezaga_kg ?? 0,
                                             )}{" "}
                                             kg
                                           </td>
-                                          <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
-                                            {formatNum(
-                                              row.rezaga_produccion_kg ?? 0,
-                                            )}{" "}
-                                            kg
+                                          <td className='py-2.5 px-2 text-right text-orange-600 dark:text-orange-400'>
+                                            —
                                           </td>
-                                          <td className='py-1.5 px-2 text-right text-amber-600 dark:text-amber-400 font-medium'>
-                                            {formatNum(
-                                              row.porcentaje_rezaga_lavado ?? 0,
-                                            )}
-                                            %
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right text-orange-600 dark:text-orange-400 font-medium'>
-                                            {formatNum(
-                                              row.porcentaje_rezaga_produccion ??
-                                                0,
-                                            )}
-                                            %
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
-                                            {formatNum(
-                                              row.convenio_porcentaje_rezaga ??
-                                                0,
-                                            )}
-                                            %
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right text-gray-700 dark:text-gray-300'>
+                                          <td
+                                            colSpan='4'
+                                            className='py-2.5 px-2 text-right text-gray-500 dark:text-gray-400 text-xs'
+                                          ></td>
+                                          <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
                                             {formatMoney(
-                                              row.precio_unitario ?? 0,
+                                              detalle?.totales?.monto_bruto ??
+                                                0,
                                             )}
                                           </td>
-                                          <td className='py-1.5 px-2 text-right font-medium text-gray-800 dark:text-white'>
-                                            {formatMoney(row.subtotal ?? 0)}
-                                          </td>
-                                          <td className='py-1.5 px-2 text-right font-medium text-red-600 dark:text-red-400'>
+                                          <td className='py-2.5 px-2 text-right text-red-600 dark:text-red-400'>
                                             -
                                             {formatMoney(
-                                              calcDescuentoRezaga(row),
+                                              detalle?.totales
+                                                ?.descuento_rezaga ?? 0,
                                             )}
                                           </td>
-                                          <td className='py-1.5 px-2 text-right font-semibold text-emerald-600 dark:text-emerald-400'>
-                                            {formatMoney(calcSubtotalNeto(row))}
+                                          <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
+                                            {formatMoney(
+                                              detalle?.totales?.monto_neto ?? 0,
+                                            )}
                                           </td>
                                         </tr>
-                                      ))}
-                                    </tbody>
-                                    <tfoot>
-                                      <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-bold bg-gray-100 dark:bg-gray-700 text-sm'>
-                                        <td
-                                          colSpan='6'
-                                          className='py-2.5 px-2 text-gray-800 dark:text-white'
-                                        >
-                                          Totales
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
-                                          {formatNum(
-                                            detalle?.totales?.total_cantidad ??
-                                              0,
-                                            0,
-                                          )}
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
-                                          {formatNum(
-                                            detalle?.totales?.total_kilos ?? 0,
-                                          )}{" "}
-                                          kg
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-amber-600 dark:text-amber-400'>
-                                          {formatNum(
-                                            detalle?.totales?.total_rezaga_kg ??
-                                              0,
-                                          )}{" "}
-                                          kg
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-orange-600 dark:text-orange-400'>
-                                          —
-                                        </td>
-                                        <td
-                                          colSpan='4'
-                                          className='py-2.5 px-2 text-right text-gray-500 dark:text-gray-400 text-xs'
-                                        ></td>
-                                        <td className='py-2.5 px-2 text-right text-gray-800 dark:text-white'>
-                                          {formatMoney(
-                                            detalle?.totales?.monto_bruto ?? 0,
-                                          )}
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-red-600 dark:text-red-400'>
-                                          -
-                                          {formatMoney(
-                                            detalle?.totales
-                                              ?.descuento_rezaga ?? 0,
-                                          )}
-                                        </td>
-                                        <td className='py-2.5 px-2 text-right text-emerald-600 dark:text-emerald-400'>
-                                          {formatMoney(
-                                            detalle?.totales?.monto_neto ?? 0,
-                                          )}
-                                        </td>
-                                      </tr>
-                                    </tfoot>
-                                  </table>
+                                      </tfoot>
+                                    </table>
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })()
-                        )}
-                      </div>
-                    </motion.div>
+                              );
+                            })()
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              ))}
+            </div>
+          )}
+
+        {!cargando &&
+          modoVista === "tabla" &&
+          productoresFiltrados.length > 0 && (
+            <div className='rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-sm'>
+              <div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700'>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                  Vista global sin colapsar por productor. Registros:{" "}
+                  {filasTablaGlobal.length}
+                </p>
+              </div>
+
+              {productoresPendientesTabla > 0 && (
+                <div className='mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300'>
+                  Cargando detalle de {productoresPendientesTabla} productor(es)
+                  para completar la tabla global...
+                </div>
+              )}
+
+              <div className='overflow-x-auto mt-3'>
+                <table className='w-full text-[12px] leading-tight'>
+                  <thead>
+                    <tr className='text-xs border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40'>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Productor
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Convenio
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Folio
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Fecha
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Variedad
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Tipo Carga
+                      </th>
+                      <th className='text-left py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Lote
+                      </th>
+                      <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Cant.
+                      </th>
+                      <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                        Báscula
+                      </th>
+                      <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                        Rez. Lavado
+                      </th>
+                      <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                        Rez. Producción
+                      </th>
+                      <th className='text-right py-2 px-2 text-amber-600 dark:text-amber-400 font-semibold'>
+                        % Rez. Lavado
+                      </th>
+                      <th className='text-right py-2 px-2 text-orange-600 dark:text-orange-400 font-semibold'>
+                        % Rez. Producción
+                      </th>
+                      <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        % Aceptada
+                      </th>
+                      <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Precio
+                      </th>
+                      <th className='text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-semibold'>
+                        Subtotal
+                      </th>
+                      <th className='text-right py-2 px-2 text-red-600 dark:text-red-400 font-semibold'>
+                        Desc. Exced.
+                      </th>
+                      <th className='text-right py-2 px-2 text-emerald-600 dark:text-emerald-400 font-semibold'>
+                        Neto
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filasTablaGlobal.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan='18'
+                          className='py-8 px-2 text-center text-sm text-gray-500 dark:text-gray-400'
+                        >
+                          Sin registros para los filtros actuales.
+                        </td>
+                      </tr>
+                    ) : (
+                      filasTablaGlobal.map((row) => (
+                        <tr
+                          key={row.__key}
+                          className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 text-[12px] leading-tight'
+                        >
+                          <td className='py-1.5 px-2 text-[12px] text-gray-700 dark:text-gray-300'>
+                            <div className='font-medium'>
+                              {row.productorNombre}
+                            </div>
+                            <div className='text-[11px] text-gray-500 dark:text-gray-400'>
+                              {row.productorTipo === "externo"
+                                ? "Externo"
+                                : "Interno"}
+                            </div>
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-700 dark:text-gray-300 font-mono'>
+                            {row.convenio_folio || "Sin convenio"}
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-700 dark:text-gray-300 font-mono'>
+                            {row.folio || "—"}
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                            {row.fecha || "—"}
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                            {row.variedad || "—"}
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                            {row.tipo_carga || "—"}
+                          </td>
+                          <td className='py-1.5 px-2 text-[12px] text-gray-600 dark:text-gray-400'>
+                            {row.lote || "—"}
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                            {formatNum(row.cantidad ?? 0, 0)}
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-emerald-600 dark:text-emerald-400 font-medium'>
+                            {formatNum(
+                              row.peso_bascula_kg ?? row.recibido_kg ?? 0,
+                            )}{" "}
+                            kg
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-amber-600 dark:text-amber-400 font-medium'>
+                            {formatNum(row.rezaga_lavado_kg ?? 0)} kg
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-orange-600 dark:text-orange-400 font-medium'>
+                            {formatNum(row.rezaga_produccion_kg ?? 0)} kg
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-amber-600 dark:text-amber-400 font-medium'>
+                            {formatNum(row.porcentaje_rezaga_lavado ?? 0)}%
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-orange-600 dark:text-orange-400 font-medium'>
+                            {formatNum(row.porcentaje_rezaga_produccion ?? 0)}%
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                            {formatNum(row.convenio_porcentaje_rezaga ?? 0)}%
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] text-gray-700 dark:text-gray-300'>
+                            {formatMoney(row.precio_unitario ?? 0)}
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] font-medium text-gray-800 dark:text-white'>
+                            {formatMoney(row.subtotal ?? 0)}
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] font-medium text-red-600 dark:text-red-400'>
+                            -{formatMoney(calcDescuentoRezaga(row))}
+                          </td>
+                          <td className='py-1.5 px-2 text-right text-[12px] font-semibold text-emerald-600 dark:text-emerald-400'>
+                            {formatMoney(calcSubtotalNeto(row))}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                  {filasTablaGlobal.length > 0 && (
+                    <tfoot>
+                      <tr className='border-t-2 border-gray-300 dark:border-gray-600 font-bold bg-gray-100 dark:bg-gray-700 text-sm'>
+                        <td
+                          colSpan='7'
+                          className='py-1.5 px-2 text-gray-800 dark:text-white text-[12px]'
+                        >
+                          Totales vista global
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-gray-800 dark:text-white'>
+                          {formatNum(totalesTablaGlobal.cantidad, 0)}
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-emerald-600 dark:text-emerald-400'>
+                          {formatNum(totalesTablaGlobal.bascula)} kg
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-amber-600 dark:text-amber-400'>
+                          {formatNum(totalesTablaGlobal.rezagaLavado)} kg
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-orange-600 dark:text-orange-400'>
+                          {formatNum(totalesTablaGlobal.rezagaProduccion)} kg
+                        </td>
+                        <td
+                          colSpan='4'
+                          className='py-1.5 px-2 text-right text-[12px] text-gray-500 dark:text-gray-400'
+                        ></td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-gray-800 dark:text-white'>
+                          {formatMoney(totalesTablaGlobal.subtotal)}
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-red-600 dark:text-red-400'>
+                          -{formatMoney(totalesTablaGlobal.descuento)}
+                        </td>
+                        <td className='py-1.5 px-2 text-right text-[12px] text-emerald-600 dark:text-emerald-400'>
+                          {formatMoney(totalesTablaGlobal.neto)}
+                        </td>
+                      </tr>
+                    </tfoot>
                   )}
-                </AnimatePresence>
-              </motion.div>
-            ))}
-          </div>
-        )}
+                </table>
+              </div>
+            </div>
+          )}
 
         {/* Empty state after search */}
         {!cargando &&

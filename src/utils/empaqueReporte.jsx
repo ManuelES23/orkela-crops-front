@@ -19,6 +19,29 @@ export const REPORT_CONTEXT_HEADERS = {
   "X-Submodule-Slug": "reportes",
 };
 
+const ensureBrowserBuffer = async () => {
+  if (typeof globalThis === "undefined" || globalThis.Buffer) return;
+
+  try {
+    const mod = await import("buffer/");
+    if (mod?.Buffer) {
+      globalThis.Buffer = mod.Buffer;
+      return;
+    }
+  } catch {
+    // try alternate package entry
+  }
+
+  try {
+    const mod = await import("buffer/index.js");
+    if (mod?.Buffer) {
+      globalThis.Buffer = mod.Buffer;
+    }
+  } catch {
+    // keep running; not all environments require Buffer for react-pdf
+  }
+};
+
 export const todayISO = () => {
   const d = new Date();
   const y = d.getFullYear();
@@ -223,6 +246,8 @@ export const generateCierreEmpaqueReport = async ({
   metaProducerName = null,
   filePrefix = "cierre-empaque",
 }) => {
+  await ensureBrowserBuffer();
+
   if (!temporada?.id) {
     throw new Error("Selecciona una temporada para generar el cierre");
   }
@@ -381,7 +406,7 @@ export const generateCierreEmpaqueReport = async ({
           [],
         )
       : Promise.resolve([]),
-    empaque?.id
+    empaque?.id && tieneHidrotermico
       ? safe(
           () =>
             fetchAPI(
@@ -393,7 +418,7 @@ export const generateCierreEmpaqueReport = async ({
           null,
         )
       : Promise.resolve(null),
-    empaque?.id
+    empaque?.id && tieneHidrotermico
       ? safe(
           () =>
             fetchAPI(
@@ -414,8 +439,26 @@ export const generateCierreEmpaqueReport = async ({
     );
   }
 
+  const normalizeText = (v) =>
+    String(v || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+
   const selectedProducerId = producerId ? String(producerId) : null;
-  const resolveProducerId = (item) => {
+  const selectedProducerNameNormalized = normalizeText(metaProducerName || "");
+
+  const matchesProducerName = (value) => {
+    if (!selectedProducerNameNormalized) return false;
+    const current = normalizeText(value || "");
+    if (!current) return false;
+    return (
+      current === selectedProducerNameNormalized ||
+      current.includes(selectedProducerNameNormalized) ||
+      selectedProducerNameNormalized.includes(current)
+    );
+  };
+  const resolveProducerIds = (item) => {
     const ids = [
       item?.productorId,
       item?.productor_id,
@@ -441,16 +484,105 @@ export const generateCierreEmpaqueReport = async ({
       item?.rezaga?.proceso?.recepcion?.salidaCampo?.productorId,
       item?.rezaga?.proceso?.recepcion?.salidaCampo?.productor_id,
       item?.rezaga?.proceso?.recepcion?.salidaCampo?.productor?.id,
-    ];
-    const found = ids.find((v) => v !== null && v !== undefined && v !== "");
-    return found !== undefined ? String(found) : null;
+      // Embarques: productor puede venir en producción directa
+      ...(Array.isArray(item?.detalles)
+        ? item.detalles.flatMap((detalle) => [
+            detalle?.productorId,
+            detalle?.productor_id,
+            detalle?.productor?.id,
+            detalle?.proceso?.productorId,
+            detalle?.proceso?.productor_id,
+            detalle?.proceso?.productor?.id,
+            detalle?.proceso?.recepcion?.salidaCampo?.productorId,
+            detalle?.proceso?.recepcion?.salidaCampo?.productor_id,
+            detalle?.proceso?.recepcion?.salidaCampo?.productor?.id,
+            detalle?.produccion?.proceso?.productorId,
+            detalle?.produccion?.proceso?.productor_id,
+            detalle?.produccion?.proceso?.productor?.id,
+            // Embarques mixtos: productor por subdetalle de producción
+            ...(Array.isArray(detalle?.produccion?.detalles)
+              ? detalle.produccion.detalles.flatMap((sub) => [
+                  sub?.proceso?.productorId,
+                  sub?.proceso?.productor_id,
+                  sub?.proceso?.productor?.id,
+                ])
+              : []),
+          ])
+        : []),
+    ]
+      .filter((v) => v !== null && v !== undefined && v !== "")
+      .map((v) => String(v));
+
+    return Array.from(new Set(ids));
+  };
+
+  const resolveProducerNames = (item) => {
+    const names = [
+      item?.productor,
+      item?.productor?.nombre && item?.productor?.apellido
+        ? `${item.productor.nombre} ${item.productor.apellido}`
+        : item?.productor?.nombre,
+      item?.proceso?.productor?.nombre && item?.proceso?.productor?.apellido
+        ? `${item.proceso.productor.nombre} ${item.proceso.productor.apellido}`
+        : item?.proceso?.productor?.nombre,
+      item?.recepcion?.salidaCampo?.productor?.nombre &&
+      item?.recepcion?.salidaCampo?.productor?.apellido
+        ? `${item.recepcion.salidaCampo.productor.nombre} ${item.recepcion.salidaCampo.productor.apellido}`
+        : item?.recepcion?.salidaCampo?.productor?.nombre,
+      ...(Array.isArray(item?.detalles)
+        ? item.detalles.flatMap((detalle) => [
+            detalle?.productor,
+            detalle?.proceso?.productor?.nombre &&
+            detalle?.proceso?.productor?.apellido
+              ? `${detalle.proceso.productor.nombre} ${detalle.proceso.productor.apellido}`
+              : detalle?.proceso?.productor?.nombre,
+            detalle?.produccion?.proceso?.productor?.nombre &&
+            detalle?.produccion?.proceso?.productor?.apellido
+              ? `${detalle.produccion.proceso.productor.nombre} ${detalle.produccion.proceso.productor.apellido}`
+              : detalle?.produccion?.proceso?.productor?.nombre,
+            ...(Array.isArray(detalle?.produccion?.detalles)
+              ? detalle.produccion.detalles.flatMap((sub) =>
+                  sub?.proceso?.productor?.nombre &&
+                  sub?.proceso?.productor?.apellido
+                    ? [
+                        `${sub.proceso.productor.nombre} ${sub.proceso.productor.apellido}`,
+                      ]
+                    : [sub?.proceso?.productor?.nombre],
+                )
+              : []),
+          ])
+        : []),
+    ]
+      .filter((v) => v !== null && v !== undefined && String(v).trim() !== "")
+      .map((v) => String(v));
+
+    return Array.from(new Set(names));
   };
 
   const filterByProducer = (items) => {
-    if (!selectedProducerId) return items || [];
-    return (items || []).filter(
-      (item) => resolveProducerId(item) === selectedProducerId,
-    );
+    if (!selectedProducerId && !selectedProducerNameNormalized)
+      return items || [];
+    return (items || []).filter((item) => {
+      const ids = resolveProducerIds(item);
+      if (selectedProducerId && ids.includes(selectedProducerId)) {
+        return true;
+      }
+
+      const names = resolveProducerNames(item);
+      return names.some((name) => matchesProducerName(name));
+    });
+  };
+
+  const matchesSelectedProducer = (item) => {
+    if (!selectedProducerId && !selectedProducerNameNormalized) return true;
+
+    const ids = resolveProducerIds(item);
+    if (selectedProducerId && ids.includes(selectedProducerId)) {
+      return true;
+    }
+
+    const names = resolveProducerNames(item);
+    return names.some((name) => matchesProducerName(name));
   };
 
   const recepcionesData = filterByProducer(recepcionesDataAll);
@@ -507,11 +639,15 @@ export const generateCierreEmpaqueReport = async ({
   const toInt = (v) => parseInt(v || 0) || 0;
   const isTrueLike = (v) =>
     v === true || v === 1 || v === "1" || String(v).toLowerCase() === "true";
-  const normalizeText = (v) =>
-    String(v || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+  const resolveDetalleCajas = (detalle) =>
+    toInt(
+      detalle?.totalCajas ??
+        detalle?.total_cajas ??
+        detalle?.cajas ??
+        detalle?.cajasAportadas ??
+        detalle?.cajas_aportadas ??
+        0,
+    );
 
   // Peso efectivo por recepción: báscula si existe, si no peso recibido
   const getPesoEfectivo = (r) => {
@@ -583,14 +719,21 @@ export const generateCierreEmpaqueReport = async ({
     if (!lote) return "—";
     return lote.nombre || (lote.numeroLote ? `Lote ${lote.numeroLote}` : "—");
   };
-  const getVariedad = (obj) =>
+  const getVariedadValue = (obj) =>
     obj?.variedad?.nombre ||
+    obj?.proceso?.variedad?.nombre ||
+    obj?.proceso?.recepcion?.variedad?.nombre ||
+    obj?.produccion?.variedad?.nombre ||
+    obj?.produccion?.proceso?.variedad?.nombre ||
+    obj?.produccion?.proceso?.recepcion?.variedad?.nombre ||
+    obj?.produccion?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     obj?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     obj?.proceso?.etapa?.variedad?.nombre ||
     obj?.recepcion?.salidaCampo?.variedad?.nombre ||
     obj?.etapa?.variedad?.nombre ||
     obj?.salidaCampo?.variedad?.nombre ||
-    "—";
+    "";
+  const getVariedad = (obj) => getVariedadValue(obj) || "—";
   const getLoteEmpaque = (obj) =>
     obj?.loteProductoTerminado ||
     obj?.lote_producto_terminado ||
@@ -640,7 +783,7 @@ export const generateCierreEmpaqueReport = async ({
       );
 
       return enRango.map((d, i) => ({
-        cajas: toInt(d.cajasAportadas ?? d.totalCajas ?? d.cajas ?? 0),
+        cajas: resolveDetalleCajas(d),
         kg: toNum(d.pesoNetoKg ?? 0),
         isCola,
         isOnePallet: !isCola && i === 0,
@@ -665,22 +808,16 @@ export const generateCierreEmpaqueReport = async ({
     (a, r) => a + toNum(r.kg),
     0,
   );
-  const totalProdCajas = produccionEntradasRango
+  let totalProdCajas = produccionEntradasRango
     .filter((r) => !r.isCola)
     .reduce((a, r) => a + toInt(r.cajas), 0);
-  const totalProdPallets = produccionEntradasRango.filter(
+  let totalProdPallets = produccionEntradasRango.filter(
     (r) => !r.isCola && r.isOnePallet,
   ).length;
 
-  const totalEmbPallets = embarquesRango.reduce(
-    (a, e) => a + toInt(e.totalPallets),
-    0,
-  );
-  const totalEmbCajas = embarquesRango.reduce(
-    (a, e) => a + toInt(e.totalCajas),
-    0,
-  );
-  const manifiestos = embarquesRango.filter((e) => e.manifiesto);
+  let totalEmbPallets = 0;
+  let totalEmbCajas = 0;
+  let manifiestos = [];
 
   const getTipoRezaga = (r) => r.tipoRezaga || "";
   const getSubtipoRezaga = (r) => r.subtipoRezaga || "—";
@@ -1124,8 +1261,42 @@ export const generateCierreEmpaqueReport = async ({
     return Object.values(map);
   };
 
-  // Recepciones agrupadas por productor + variedad + lote + tipoCarga (sin folio)
+  const initDateRange = (value) => {
+    const d = toIsoDay(value);
+    return {
+      fechaMin: d || "",
+      fechaMax: d || "",
+    };
+  };
+
+  const mergeDateRange = (acc, value) => {
+    const d = toIsoDay(value);
+    if (!d) return;
+    if (!acc.fechaMin || d < acc.fechaMin) acc.fechaMin = d;
+    if (!acc.fechaMax || d > acc.fechaMax) acc.fechaMax = d;
+  };
+
+  const formatDateRange = (min, max) => {
+    if (!min && !max) return "—";
+    if (min && max && min !== max) return `${min} a ${max}`;
+    return min || max || "—";
+  };
+
+  const resolveSortDay = (row) =>
+    toIsoDay(row?.fechaMax) || toIsoDay(row?.fecha) || toIsoDay(row?.fechaMin);
+
+  const compareDateDesc = (a, b) => {
+    const da = resolveSortDay(a);
+    const db = resolveSortDay(b);
+    if (da && db && da !== db) return db.localeCompare(da);
+    if (db && !da) return 1;
+    if (da && !db) return -1;
+    return 0;
+  };
+
+  // Recepciones agrupadas por fecha + productor + variedad + lote + tipoCarga
   const recepcionesDetalle = recepcionesRango.map((r) => ({
+    fecha: toIsoDay(r?.fechaRecepcion ?? r?.fecha ?? r?.createdAt) || "",
     tipoCarga: getTipoCarga(r),
     productor: getProductorName(r),
     variedad: getVariedad(r),
@@ -1136,9 +1307,12 @@ export const generateCierreEmpaqueReport = async ({
   }));
   const recepcionesRows = groupBy(
     recepcionesDetalle,
-    (r) => `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
+    (r) =>
+      `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}`,
     {
       init: (r) => ({
+        ...initDateRange(r.fecha),
+        fecha: r.fecha || "—",
         tipoCarga: r.tipoCarga,
         productor: r.productor,
         variedad: r.variedad,
@@ -1149,16 +1323,26 @@ export const generateCierreEmpaqueReport = async ({
         pesoRecibido: 0,
       }),
       reduce: (acc, r) => {
+        mergeDateRange(acc, r.fecha);
         acc.recepciones += 1;
         acc.cantidad += r.cantidad;
         acc.pesoBascula += r.pesoBascula;
         acc.pesoRecibido += r.pesoRecibido;
       },
     },
-  ).sort((a, b) => b.pesoRecibido - a.pesoRecibido);
+  )
+    .map((r) => ({
+      ...r,
+      fecha: r.fecha || formatDateRange(r.fechaMin, r.fechaMax),
+    }))
+    .sort((a, b) => compareDateDesc(a, b) || b.pesoRecibido - a.pesoRecibido);
 
   const pipelineConsolidadoDetalle = [
     ...lavadoPendientes.map((p) => ({
+      fecha:
+        toIsoDay(
+          p?.fechaRecepcion ?? p?.fecha ?? p?.createdAt ?? p?.fechaEntrada,
+        ) || "",
       etapa: "Pendientes lavado",
       tipoCarga: getTipoCarga(p),
       productor: getProductorName(p),
@@ -1176,6 +1360,15 @@ export const generateCierreEmpaqueReport = async ({
             ? pipelineFiltrado[st]
             : [];
       return arr.map((p) => ({
+        fecha:
+          toIsoDay(
+            p?.fechaEntrada ??
+              p?.fechaLavado ??
+              p?.fechaEnfriamiento ??
+              p?.fechaListoProduccion ??
+              p?.fecha ??
+              p?.createdAt,
+          ) || "",
         etapa: statusLabels[st] || st,
         tipoCarga: getTipoCarga(p),
         productor: getProductorName(p),
@@ -1203,6 +1396,8 @@ export const generateCierreEmpaqueReport = async ({
       `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}`,
     {
       init: (r) => ({
+        ...initDateRange(r.fecha),
+        fecha: "—",
         etapa: r.etapa,
         tipoCarga: r.tipoCarga,
         productor: r.productor,
@@ -1214,20 +1409,37 @@ export const generateCierreEmpaqueReport = async ({
         kg: 0,
       }),
       reduce: (acc, r) => {
+        mergeDateRange(acc, r.fecha);
         acc.folios += 1;
         acc.cantidad += r.cantidad;
         acc.kg += r.kg;
       },
     },
-  ).sort(
-    (a, b) =>
-      (stageOrder[a.etapa] ?? 99) - (stageOrder[b.etapa] ?? 99) || b.kg - a.kg,
-  );
+  )
+    .map((r) => ({
+      ...r,
+      fecha: formatDateRange(r.fechaMin, r.fechaMax),
+    }))
+    .sort(
+      (a, b) =>
+        compareDateDesc(a, b) ||
+        (stageOrder[a.etapa] ?? 99) - (stageOrder[b.etapa] ?? 99) ||
+        b.kg - a.kg,
+    );
 
   const lavadoHistoricoDetalle = (procesosData || [])
-    .filter((p) => inRange(p?.fechaLavado, from, to))
+    .filter((p) =>
+      inRange(
+        p?.fechaLavado ?? p?.fechaProceso ?? p?.fechaEntrada ?? p?.createdAt,
+        from,
+        to,
+      ),
+    )
     .map((p) => ({
-      fecha: toIsoDay(p?.fechaLavado) || "—",
+      fecha:
+        toIsoDay(
+          p?.fechaLavado ?? p?.fechaProceso ?? p?.fechaEntrada ?? p?.createdAt,
+        ) || "—",
       tipoCarga: getTipoCarga(p),
       productor: getProductorName(p),
       variedad: getVariedad(p),
@@ -1264,7 +1476,7 @@ export const generateCierreEmpaqueReport = async ({
         acc.kg += r.kg;
       },
     },
-  ).sort((a, b) => (a.fecha > b.fecha ? 1 : -1) || b.kg - a.kg);
+  ).sort((a, b) => compareDateDesc(a, b) || b.kg - a.kg);
 
   const getPisoEtapa = (item) => {
     const source = item?.source || "";
@@ -1274,6 +1486,16 @@ export const generateCierreEmpaqueReport = async ({
   };
 
   const pisoDetalle = (pisoData || []).map((item) => ({
+    fecha:
+      toIsoDay(
+        item?.fechaEntrada ??
+          item?.fechaLavado ??
+          item?.fechaEnfriamiento ??
+          item?.fechaListoProduccion ??
+          item?.fechaRecepcion ??
+          item?.fecha ??
+          item?.createdAt,
+      ) || "",
     etapa: getPisoEtapa(item),
     tipoCarga: getTipoCarga(item),
     productor: getProductorName(item),
@@ -1297,6 +1519,8 @@ export const generateCierreEmpaqueReport = async ({
       `${r.etapa}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}__${r.unidad}`,
     {
       init: (r) => ({
+        ...initDateRange(r.fecha),
+        fecha: "—",
         etapa: r.etapa,
         tipoCarga: r.tipoCarga,
         productor: r.productor,
@@ -1309,16 +1533,23 @@ export const generateCierreEmpaqueReport = async ({
         kg: 0,
       }),
       reduce: (acc, r) => {
+        mergeDateRange(acc, r.fecha);
         acc.folios += 1;
         acc.cantidad += r.cantidad;
         acc.kg += r.kg;
       },
     },
   )
+    .map((r) => ({
+      ...r,
+      fecha: formatDateRange(r.fechaMin, r.fechaMax),
+    }))
     .filter((r) => r.cantidad > 0 || r.kg > 0)
     .sort(
       (a, b) =>
-        (pisoOrder[a.etapa] ?? 99) - (pisoOrder[b.etapa] ?? 99) || b.kg - a.kg,
+        compareDateDesc(a, b) ||
+        (pisoOrder[a.etapa] ?? 99) - (pisoOrder[b.etapa] ?? 99) ||
+        b.kg - a.kg,
     );
 
   const totalPisoPendienteCajas = pisoRows.reduce(
@@ -1380,7 +1611,11 @@ export const generateCierreEmpaqueReport = async ({
               ),
             );
 
-        return detallesFiltrados.map((d, i) => ({
+        const detallesConProductor = detallesFiltrados.filter((d) =>
+          matchesSelectedProducer(d),
+        );
+
+        return detallesConProductor.map((d, i) => ({
           fecha:
             (d.fechaProduccion || p.fechaProduccion || p.fecha || "").split(
               "T",
@@ -1392,7 +1627,7 @@ export const generateCierreEmpaqueReport = async ({
           productor: getProductorName(d.proceso || d),
           lote: getLoteName(d.proceso || d),
           loteEmpaque: getLoteEmpaque(d.proceso || d),
-          cajas: toInt(d.cajasAportadas ?? d.totalCajas ?? d.cajas ?? 0),
+          cajas: resolveDetalleCajas(d),
           enCuartoFrio,
           isCola,
           isOnePallet: !isCola && i === 0,
@@ -1421,9 +1656,10 @@ export const generateCierreEmpaqueReport = async ({
     groupBy(
       rows,
       (r) =>
-        `${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}__${r.loteEmpaque}`,
+        `${r.fecha}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}__${r.loteEmpaque}`,
       {
         init: (r) => ({
+          fecha: r.fecha || "—",
           presentacion: r.presentacion,
           marca: r.marca,
           calibre: r.calibre,
@@ -1446,10 +1682,16 @@ export const generateCierreEmpaqueReport = async ({
       },
     )
       .filter((r) => r.cajas > 0 || r.colas > 0)
-      .sort((a, b) => b.cajas - a.cajas || b.colas - a.colas);
+      .sort(
+        (a, b) =>
+          compareDateDesc(a, b) || b.cajas - a.cajas || b.colas - a.colas,
+      );
 
   const produccionDetalle = buildProduccionDetalle(produccionesData || []);
   const produccionRows = groupProduccion(produccionDetalle);
+  // Indicadores de producción alineados 1:1 con la tabla agrupada mostrada en el PDF.
+  totalProdCajas = produccionRows.reduce((s, r) => s + (r.cajas || 0), 0);
+  totalProdPallets = produccionRows.reduce((s, r) => s + (r.pallets || 0), 0);
   // Cuarto frío histórico al corte: usa producciones con snapshot as_of_date.
   const cuartoFrioDetalle = buildProduccionDetalle(
     (produccionesHistData || []).filter(
@@ -1475,6 +1717,7 @@ export const generateCierreEmpaqueReport = async ({
   const rezagaDetalle = rezagaRango
     .filter((r) => !isRezagaProduccion(r))
     .map((r) => ({
+      fecha: toIsoDay(r?.fecha ?? r?.createdAt) || "",
       tipoCarga: getTipoCarga(r),
       productor: getProductorName(r),
       variedad: getVariedad(r),
@@ -1486,9 +1729,10 @@ export const generateCierreEmpaqueReport = async ({
   const rezagaRows = groupBy(
     rezagaDetalle,
     (r) =>
-      `${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}__${r.subtipo}`,
+      `${r.fecha}__${r.tipoCarga}__${r.productor}__${r.variedad}__${r.lote}__${r.loteEmpaque}__${r.subtipo}`,
     {
       init: (r) => ({
+        fecha: r.fecha || "—",
         tipoCarga: r.tipoCarga,
         productor: r.productor,
         variedad: r.variedad,
@@ -1501,35 +1745,81 @@ export const generateCierreEmpaqueReport = async ({
         acc.kg += r.kg;
       },
     },
-  ).sort((a, b) => b.kg - a.kg);
+  ).sort((a, b) => compareDateDesc(a, b) || b.kg - a.kg);
 
   // Embarques agrupados por presentación, marca, calibre, variedad
+  const resolveEmbarqueVariedad = ({ sub, detalle, produccion }) =>
+    getVariedadValue(sub) ||
+    getVariedadValue(sub?.proceso) ||
+    getVariedadValue(detalle) ||
+    getVariedadValue(produccion) ||
+    "—";
+
   const embarquesDetalle = embarquesRango.flatMap((e) => {
     const detalles = Array.isArray(e.detalles) ? e.detalles : [];
-    return detalles.map((d) => {
+
+    return detalles.flatMap((d) => {
       const prod = d.produccion || {};
-      return {
-        fecha: (e.fechaEmbarque || e.fecha || "").split("T")[0] || "—",
-        manifiesto: e.manifiesto || "—",
-        presentacion:
-          prod.presentacion ||
-          prod?.recipe?.outputProduct?.name ||
-          prod.tipoEmpaque ||
-          "—",
-        marca: prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—",
-        calibre: prod.calibre || "—",
-        variedad: prod?.variedad?.nombre || "—",
-        cajas: toInt(d.cajas ?? prod.totalCajas ?? 0),
-        pallets: 1,
-      };
+      const baseFecha = (e.fechaEmbarque || e.fecha || "").split("T")[0] || "—";
+      const presentacion =
+        prod.presentacion ||
+        prod?.recipe?.outputProduct?.name ||
+        prod.tipoEmpaque ||
+        "—";
+      const marca =
+        prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—";
+
+      const subDetalles = Array.isArray(prod.detalles) ? prod.detalles : [];
+      if (subDetalles.length > 0) {
+        const subRows = subDetalles
+          .filter((sub) => matchesSelectedProducer(sub))
+          .map((sub) => ({
+            fecha: baseFecha,
+            manifiesto: e.manifiesto || "—",
+            presentacion: sub.presentacion || presentacion,
+            marca: sub.marca || marca,
+            calibre: sub.calibre || prod.calibre || "—",
+            variedad: resolveEmbarqueVariedad({
+              sub,
+              detalle: d,
+              produccion: prod,
+            }),
+            cajas: resolveDetalleCajas(sub),
+            pallets: 0,
+          }))
+          .filter((row) => row.cajas > 0);
+
+        if (subRows.length > 0) {
+          subRows[0].pallets = 1;
+          return subRows;
+        }
+      }
+
+      if (!matchesSelectedProducer({ detalles: [d] })) {
+        return [];
+      }
+
+      return [
+        {
+          fecha: baseFecha,
+          manifiesto: e.manifiesto || "—",
+          presentacion,
+          marca,
+          calibre: prod.calibre || "—",
+          variedad: resolveEmbarqueVariedad({ detalle: d, produccion: prod }),
+          cajas: toInt(d.cajas ?? prod.totalCajas ?? 0),
+          pallets: 1,
+        },
+      ];
     });
   });
   const embarquesRows = groupBy(
     embarquesDetalle,
     (r) =>
-      `${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
+      `${r.fecha}__${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
     {
       init: (r) => ({
+        fecha: r.fecha || "—",
         manifiesto: r.manifiesto,
         presentacion: r.presentacion,
         marca: r.marca,
@@ -1543,7 +1833,18 @@ export const generateCierreEmpaqueReport = async ({
         acc.cajas += r.cajas;
       },
     },
-  ).sort((a, b) => b.cajas - a.cajas);
+  ).sort((a, b) => compareDateDesc(a, b) || b.cajas - a.cajas);
+
+  // Totales alineados con la tabla (detalle ya filtrado por productor)
+  totalEmbPallets = embarquesRows.reduce((s, r) => s + (r.pallets || 0), 0);
+  totalEmbCajas = embarquesRows.reduce((s, r) => s + (r.cajas || 0), 0);
+  manifiestos = Array.from(
+    new Set(
+      embarquesRows
+        .map((row) => row?.manifiesto)
+        .filter((value) => value && value !== "—"),
+    ),
+  );
 
   // Breakdown por tipo de carga (recepciones + rezaga + venta rezaga)
   const tipoCargaMap = {};
@@ -1580,6 +1881,8 @@ export const generateCierreEmpaqueReport = async ({
   // Venta de rezaga: cantidad por tipoCarga + productor + variedad (sin importes)
   const ventaRezagaAgg = {};
   ventasRezagaRango.forEach((v) => {
+    const fechaVenta =
+      toIsoDay(v?.fechaVenta ?? v?.fecha ?? v?.createdAt) || "";
     const detalles = Array.isArray(v.detalles) ? v.detalles : [];
     if (detalles.length === 0) return;
     detalles.forEach((d) => {
@@ -1588,9 +1891,10 @@ export const generateCierreEmpaqueReport = async ({
       const productor = getProductorName(rez);
       const variedad = getVariedad(rez);
       const loteEmpaque = getLoteEmpaque(rez);
-      const key = `${tipoCarga}__${productor}__${variedad}__${loteEmpaque}`;
+      const key = `${fechaVenta}__${tipoCarga}__${productor}__${variedad}__${loteEmpaque}`;
       if (!ventaRezagaAgg[key]) {
         ventaRezagaAgg[key] = {
+          fecha: fechaVenta || "—",
           tipoCarga,
           productor,
           variedad,
@@ -1602,7 +1906,7 @@ export const generateCierreEmpaqueReport = async ({
     });
   });
   const ventaRezagaRows = Object.values(ventaRezagaAgg).sort(
-    (a, b) => b.kg - a.kg,
+    (a, b) => compareDateDesc(a, b) || b.kg - a.kg,
   );
 
   // Salidas de rezaga: detalle por folio (para tabla en PDF)
@@ -1614,14 +1918,17 @@ export const generateCierreEmpaqueReport = async ({
 
   const salidasRezagaAgg = {};
   ventasRezagaRango.forEach((v) => {
+    const fechaSalida =
+      toIsoDay(v?.fechaVenta ?? v?.fecha ?? v?.createdAt) || "";
     const detalles = Array.isArray(v.detalles) ? v.detalles : [];
     const folio = v.folioVenta || v.folio || "—";
     const tipoSalida = TIPO_SALIDA_LABEL[v.tipoSalida] || v.tipoSalida || "—";
 
     if (detalles.length === 0) {
-      const key = `${folio}__${tipoSalida}__—__—__—__—`;
+      const key = `${fechaSalida}__${folio}__${tipoSalida}__—__—__—__—`;
       if (!salidasRezagaAgg[key]) {
         salidasRezagaAgg[key] = {
+          fecha: fechaSalida || "—",
           folio,
           tipoSalida,
           productor: "—",
@@ -1641,9 +1948,10 @@ export const generateCierreEmpaqueReport = async ({
       const variedad = getVariedad(rez);
       const lote = getLoteName(rez);
       const loteEmpaque = getLoteEmpaque(rez);
-      const key = `${folio}__${tipoSalida}__${productor}__${variedad}__${lote}__${loteEmpaque}`;
+      const key = `${fechaSalida}__${folio}__${tipoSalida}__${productor}__${variedad}__${lote}__${loteEmpaque}`;
       if (!salidasRezagaAgg[key]) {
         salidasRezagaAgg[key] = {
+          fecha: fechaSalida || "—",
           folio,
           tipoSalida,
           productor,
@@ -1659,7 +1967,9 @@ export const generateCierreEmpaqueReport = async ({
 
   const salidasRezagaDetalle = Object.values(salidasRezagaAgg).sort(
     (a, b) =>
-      a.folio.localeCompare(b.folio) || a.productor.localeCompare(b.productor),
+      compareDateDesc(a, b) ||
+      a.folio.localeCompare(b.folio) ||
+      a.productor.localeCompare(b.productor),
   );
 
   const getLoteCalidad = (m) => {
@@ -1680,28 +1990,30 @@ export const generateCierreEmpaqueReport = async ({
   };
 
   // Calidad: por muestras (en piezas)
-  const calidadMuestras = calidadRango.flatMap((c) =>
-    (c.muestras || []).map((m) => ({
-      fecha: (c.fechaEvaluacion || c.fecha || "").split("T")[0] || "—",
-      folio: c.folioEvaluacion || "—",
-      productor: m?.recepcion?.productor
-        ? fmtProductor(m.recepcion.productor)
-        : "—",
-      variedad:
-        m?.recepcion?.etapa?.variedad?.nombre ||
-        m?.recepcion?.salidaCampo?.variedad?.nombre ||
-        "—",
-      lote: getLoteCalidad(m),
-      muestra: toInt(m.muestra),
-      conteo: toInt(m.conteo),
-      cumple: toInt(m.cumple),
-      noCumple: toInt(m.noCumple),
-      porcentaje:
-        m.porcentajeCumple !== null && m.porcentajeCumple !== undefined
-          ? toNum(m.porcentajeCumple)
-          : null,
-    })),
-  );
+  const calidadMuestras = calidadRango
+    .flatMap((c) =>
+      (c.muestras || []).map((m) => ({
+        fecha: (c.fechaEvaluacion || c.fecha || "").split("T")[0] || "—",
+        folio: c.folioEvaluacion || "—",
+        productor: m?.recepcion?.productor
+          ? fmtProductor(m.recepcion.productor)
+          : "—",
+        variedad:
+          m?.recepcion?.etapa?.variedad?.nombre ||
+          m?.recepcion?.salidaCampo?.variedad?.nombre ||
+          "—",
+        lote: getLoteCalidad(m),
+        muestra: toInt(m.muestra),
+        conteo: toInt(m.conteo),
+        cumple: toInt(m.cumple),
+        noCumple: toInt(m.noCumple),
+        porcentaje:
+          m.porcentajeCumple !== null && m.porcentajeCumple !== undefined
+            ? toNum(m.porcentajeCumple)
+            : null,
+      })),
+    )
+    .sort((a, b) => compareDateDesc(a, b) || a.folio.localeCompare(b.folio));
 
   const reportData = {
     showLavadoPipeline: tieneHidrotermico,

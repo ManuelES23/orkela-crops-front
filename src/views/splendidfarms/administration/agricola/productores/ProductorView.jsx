@@ -56,6 +56,7 @@ const ProductorView = () => {
     direccion: "",
     rfc: "",
     notas: "",
+    maquila: false,
     is_active: true,
     cultivoIds: [],
     temporadaIds: [],
@@ -175,6 +176,7 @@ const ProductorView = () => {
       direccion: productor.direccion || "",
       rfc: productor.rfc || "",
       notas: productor.notas || "",
+      maquila: productor.maquila ?? false,
       is_active: productor.is_active ?? true,
       cultivoIds,
       temporadaIds,
@@ -193,6 +195,7 @@ const ProductorView = () => {
       direccion: "",
       rfc: "",
       notas: "",
+      maquila: false,
       is_active: true,
       cultivoIds: [],
       temporadaIds: [],
@@ -325,6 +328,11 @@ const ProductorView = () => {
                     >
                       {productor.tipo === "interno" ? "Propio" : "Externo"}
                     </span>
+                    {productor.maquila && (
+                      <span className='px-2 py-0.5 text-xs rounded-full font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'>
+                        Maquila
+                      </span>
+                    )}
                     {!productor.is_active && (
                       <span className='px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-full'>
                         Inactivo
