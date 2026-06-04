@@ -483,6 +483,7 @@ export const CierreEmpaquePDF = ({
     totalPisoPendienteCajas,
     pisoCantidadResumen,
     totalPisoPendienteKg,
+    totalProcesadoKg,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
@@ -544,9 +545,11 @@ export const CierreEmpaquePDF = ({
       ? (totalRezagaLavadoKg / totalLavadoFoliosKg) * 100
       : 0;
   const rezagaProduccionPctDelProcesado =
-    totalProdKg > 0 ? (totalRezagaProduccionKg / totalProdKg) * 100 : 0;
+    totalProcesadoKg > 0
+      ? (totalRezagaProduccionKg / totalProcesadoKg) * 100
+      : 0;
 
-  const baseGeneralRezagaKg = totalLavadoFoliosKg + totalProdKg;
+  const baseGeneralRezagaKg = totalLavadoFoliosKg + totalProcesadoKg;
   const rezagaGeneralPct =
     baseGeneralRezagaKg > 0
       ? (totalRezagaIndicadorKg / baseGeneralRezagaKg) * 100
@@ -554,7 +557,7 @@ export const CierreEmpaquePDF = ({
 
   const rezagaPctBaseKg = showLavadoPipeline
     ? totalLavadoFoliosKg
-    : totalProdKg;
+    : totalProcesadoKg;
 
   return (
     <Document>
@@ -643,7 +646,7 @@ export const CierreEmpaquePDF = ({
               ) : null}
               <Kpi
                 label='Procesado'
-                value={fmtKg(totalProdKg)}
+                value={fmtKg(totalProcesadoKg)}
                 sub={`${fmtNum(totalProdCajas)} cajas`}
                 color={COLORS.emerald}
               />
@@ -672,7 +675,9 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='% Rezaga'
                 value={
-                  (showLavadoPipeline ? baseGeneralRezagaKg : totalProdKg) > 0
+                  (showLavadoPipeline
+                    ? baseGeneralRezagaKg
+                    : totalProcesadoKg) > 0
                     ? `${(showLavadoPipeline ? rezagaGeneralPct : rezagaProduccionPctDelProcesado).toFixed(1)}%`
                     : "—"
                 }

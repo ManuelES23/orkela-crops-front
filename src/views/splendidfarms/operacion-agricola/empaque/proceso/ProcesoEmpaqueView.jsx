@@ -126,6 +126,27 @@ const getPesoConsumidoCerradoKg = (item) => {
 
   if (consumido <= 0) return 0;
 
+  const tieneLavado =
+    !!item?.fechaLavado ||
+    !!item?.fechaHidrotermico ||
+    !!item?.fechaEnfriamiento ||
+    !!item?.fechaListoProduccion ||
+    toFiniteNumber(item?.rezagaLavadoKg ?? item?.rezaga_lavado_kg) > 0 ||
+    toFiniteNumber(item?.rezagaHidrotermicoKg ?? item?.rezaga_hidrotermico_kg) >
+      0;
+
+  // Cuando el folio viene de lavado, usar la salida de lavado (entrada a proceso).
+  const entrada = toFiniteNumber(
+    item?.cantidadEntrada ?? item?.cantidad_entrada,
+  );
+  const pesoEntrada = toFiniteNumber(
+    item?.pesoEntradaKg ?? item?.peso_entrada_kg,
+  );
+  if (tieneLavado && entrada > 0 && pesoEntrada > 0) {
+    const pesoUnit = pesoEntrada / entrada;
+    return Math.min(consumido * pesoUnit, pesoEntrada);
+  }
+
   // Prioridad 1: peso báscula de la recepción
   const pesoBascula = getPesoRecibidoReferenciaKg(item);
   const cantidadRecibida = toFiniteNumber(getCantidadRecibidaReferencia(item));
@@ -135,12 +156,6 @@ const getPesoConsumidoCerradoKg = (item) => {
   }
 
   // Fallback: usar peso estimado del tipo de carga (pesoEntradaKg / cantidadEntrada)
-  const entrada = toFiniteNumber(
-    item?.cantidadEntrada ?? item?.cantidad_entrada,
-  );
-  const pesoEntrada = toFiniteNumber(
-    item?.pesoEntradaKg ?? item?.peso_entrada_kg,
-  );
   if (entrada > 0 && pesoEntrada > 0) {
     const pesoUnit = pesoEntrada / entrada;
     return Math.min(consumido * pesoUnit, pesoEntrada);

@@ -11,6 +11,7 @@ import { X, Download } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { CierreEmpaquePDF } from "../components/splendidfarms/operacion-agricola/empaque/CierreEmpaquePDF";
 import { fetchAPI } from "../services/api";
+import { getProductionVisibleWeight } from "./empaqueProductionWeight";
 
 export const REPORT_CONTEXT_HEADERS = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -696,6 +697,15 @@ export const generateCierreEmpaqueReport = async ({
     return acc;
   }, {});
 
+  const procesosConsumidosRango = (procesosRango || []).filter((p) => {
+    const status = String(p?.status || "").toLowerCase();
+    const consumido =
+      toNum(p?.cantidadCuartoFrio ?? p?.cantidad_cuarto_frio) +
+      toNum(p?.cantidadFresco ?? p?.cantidad_fresco);
+
+    return status === "procesado" || (status === "en_proceso" && consumido > 0);
+  });
+
   // Helpers para extraer productor / variedad / lote de manera consistente
   const fmtProductor = (productor) =>
     productor
@@ -763,6 +773,55 @@ export const generateCierreEmpaqueReport = async ({
     return cantEntrada * pesoEst;
   };
 
+  // Kilos realmente consumidos por folios de Proceso (submódulo Proceso).
+  const getProcesoConsumidoKg = (p) => {
+    const consumido =
+      toNum(p?.cantidadCuartoFrio ?? p?.cantidad_cuarto_frio) +
+      toNum(p?.cantidadFresco ?? p?.cantidad_fresco);
+
+    if (consumido <= 0) {
+      return String(p?.status || "").toLowerCase() === "procesado"
+        ? procesoKgEntrada(p)
+        : 0;
+    }
+
+    const tieneLavado =
+      !!p?.fechaLavado ||
+      !!p?.fechaHidrotermico ||
+      !!p?.fechaEnfriamiento ||
+      !!p?.fechaListoProduccion ||
+      toNum(p?.rezagaLavadoKg ?? p?.rezaga_lavado_kg) > 0 ||
+      toNum(p?.rezagaHidrotermicoKg ?? p?.rezaga_hidrotermico_kg) > 0;
+
+    const entrada = toNum(p?.cantidadEntrada ?? p?.cantidad_entrada);
+    const pesoEntrada = toNum(p?.pesoEntradaKg ?? p?.peso_entrada_kg);
+
+    if (tieneLavado && entrada > 0 && pesoEntrada > 0) {
+      return Math.min((consumido / entrada) * pesoEntrada, pesoEntrada);
+    }
+
+    const pesoBascula = toNum(
+      p?.recepcion?.pesoBascula ?? p?.recepcion?.peso_bascula,
+    );
+    const cantidadRecibida = toNum(
+      p?.recepcion?.cantidadRecibida ?? p?.recepcion?.cantidad_recibida,
+    );
+    if (pesoBascula > 0 && cantidadRecibida > 0) {
+      return Math.min((consumido / cantidadRecibida) * pesoBascula, pesoBascula);
+    }
+
+    if (entrada > 0 && pesoEntrada > 0) {
+      return Math.min((consumido / entrada) * pesoEntrada, pesoEntrada);
+    }
+
+    return procesoKgEntrada(p);
+  };
+
+  const totalProcesadoKg = procesosConsumidosRango.reduce(
+    (sum, p) => sum + getProcesoConsumidoKg(p),
+    0,
+  );
+
   const isProduccionCola = (p) => {
     const colaFlag = !!p?.isCola;
     const total = toInt(p?.totalCajas);
@@ -784,7 +843,16 @@ export const generateCierreEmpaqueReport = async ({
 
       return enRango.map((d, i) => ({
         cajas: resolveDetalleCajas(d),
-        kg: toNum(d.pesoNetoKg ?? 0),
+        kg: getProductionVisibleWeight({
+          ...d,
+          totalCajas: resolveDetalleCajas(d),
+          _palletTotalCajas: toInt(p.totalCajas),
+          _isVirtualDetail: true,
+          pesoBasculaKg: p?.pesoBasculaKg ?? p?.peso_bascula_kg,
+          peso_bascula_kg: p?.pesoBasculaKg ?? p?.peso_bascula_kg,
+          pesoNetoKg: d?.pesoNetoKg ?? d?.peso_neto_kg,
+          peso_neto_kg: d?.pesoNetoKg ?? d?.peso_neto_kg,
+        }),
         isCola,
         isOnePallet: !isCola && i === 0,
       }));
@@ -797,14 +865,14 @@ export const generateCierreEmpaqueReport = async ({
     return [
       {
         cajas: toInt(p.totalCajas),
-        kg: toNum(p.pesoNetoKg),
+        kg: getProductionVisibleWeight(p),
         isCola,
         isOnePallet: !isCola,
       },
     ];
   });
 
-  const totalProdKg = produccionEntradasRango.reduce(
+  let totalProdKg = produccionEntradasRango.reduce(
     (a, r) => a + toNum(r.kg),
     0,
   );
@@ -1628,6 +1696,16 @@ export const generateCierreEmpaqueReport = async ({
           lote: getLoteName(d.proceso || d),
           loteEmpaque: getLoteEmpaque(d.proceso || d),
           cajas: resolveDetalleCajas(d),
+          kg: getProductionVisibleWeight({
+            ...d,
+            totalCajas: resolveDetalleCajas(d),
+            _palletTotalCajas: toInt(p.totalCajas),
+            _isVirtualDetail: true,
+            pesoBasculaKg: p?.pesoBasculaKg ?? p?.peso_bascula_kg,
+            peso_bascula_kg: p?.pesoBasculaKg ?? p?.peso_bascula_kg,
+            pesoNetoKg: d?.pesoNetoKg ?? d?.peso_neto_kg,
+            peso_neto_kg: d?.pesoNetoKg ?? d?.peso_neto_kg,
+          }),
           enCuartoFrio,
           isCola,
           isOnePallet: !isCola && i === 0,
@@ -1644,6 +1722,7 @@ export const generateCierreEmpaqueReport = async ({
         lote: getLoteName(p),
         loteEmpaque: getLoteEmpaque(p),
         cajas: toInt(p.totalCajas),
+        kg: getProductionVisibleWeight(p),
         enCuartoFrio,
         isCola,
         isOnePallet: !isCola,
@@ -1670,6 +1749,7 @@ export const generateCierreEmpaqueReport = async ({
           pallets: 0,
           cajas: 0,
           colas: 0,
+          kg: 0,
         }),
         reduce: (acc, r) => {
           if (r.isCola) {
@@ -1678,6 +1758,7 @@ export const generateCierreEmpaqueReport = async ({
             if (r.isOnePallet) acc.pallets += 1;
             acc.cajas += r.cajas;
           }
+          acc.kg += toNum(r.kg);
         },
       },
     )
@@ -1692,6 +1773,7 @@ export const generateCierreEmpaqueReport = async ({
   // Indicadores de producción alineados 1:1 con la tabla agrupada mostrada en el PDF.
   totalProdCajas = produccionRows.reduce((s, r) => s + (r.cajas || 0), 0);
   totalProdPallets = produccionRows.reduce((s, r) => s + (r.pallets || 0), 0);
+  totalProdKg = produccionRows.reduce((s, r) => s + toNum(r.kg), 0);
   // Cuarto frío histórico al corte: usa producciones con snapshot as_of_date.
   const cuartoFrioDetalle = buildProduccionDetalle(
     (produccionesHistData || []).filter(
@@ -2045,6 +2127,7 @@ export const generateCierreEmpaqueReport = async ({
     pisoCantidadResumen,
     totalPisoPendienteKg,
     // Producción
+    totalProcesadoKg,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
