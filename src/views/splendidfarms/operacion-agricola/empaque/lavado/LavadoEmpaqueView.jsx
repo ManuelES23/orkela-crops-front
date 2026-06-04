@@ -159,16 +159,22 @@ const getRezagaLavadoKgFromRelation = (item) => {
 };
 
 const getRezagaLavadoKgResolved = (item) =>
-  Math.max(getRezagaLavadoKgFromRelation(item), getRezagaLavadoKgFromProceso(item));
+  Math.max(
+    getRezagaLavadoKgFromRelation(item),
+    getRezagaLavadoKgFromProceso(item),
+  );
 
 const getRezagaLavadoCantidadResolved = (item) => {
   const rezaga = item?.rezagaLavadoReal || getRezagaLavadoFromItem(item);
   const relCantidad =
     Number(
-      rezaga?.cantidadUnidadesPequenas ?? rezaga?.cantidad_unidades_pequenas ?? 0,
+      rezaga?.cantidadUnidadesPequenas ??
+        rezaga?.cantidad_unidades_pequenas ??
+        0,
     ) || 0;
   const procesoCantidad =
-    Number(item?.rezagaLavadoCantidad ?? item?.rezaga_lavado_cantidad ?? 0) || 0;
+    Number(item?.rezagaLavadoCantidad ?? item?.rezaga_lavado_cantidad ?? 0) ||
+    0;
 
   return Math.max(relCantidad, procesoCantidad);
 };
@@ -183,13 +189,14 @@ const getRezagaLavadoDisplay = (item) => {
   const rezagaKgActual =
     Number(rezaga?.cantidadKg ?? rezaga?.cantidad_kg ?? 0) || 0;
   const rezagaKgHistorica =
-    Number(
-      rezaga?.cantidadHistoricaKg ?? rezaga?.cantidad_historica_kg ?? 0,
-    ) || 0;
+    Number(rezaga?.cantidadHistoricaKg ?? rezaga?.cantidad_historica_kg ?? 0) ||
+    0;
   const rezagaKg = rezagaKgActual > 0 ? rezagaKgActual : rezagaKgHistorica;
   const rezagaCantidad =
     Number(
-      rezaga?.cantidadUnidadesPequenas ?? rezaga?.cantidad_unidades_pequenas ?? 0,
+      rezaga?.cantidadUnidadesPequenas ??
+        rezaga?.cantidad_unidades_pequenas ??
+        0,
     ) || 0;
 
   return {
@@ -3106,7 +3113,9 @@ const LavadoEmpaqueView = () => {
                     const peso = Number(item?.pesoEntradaKg ?? 0);
                     const rezagaLavado = getRezagaLavadoDisplay(item);
                     const rezagaKg = Number(
-                      rezagaLavado?.cantidadKg ?? rezagaLavado?.cantidad_kg ?? 0,
+                      rezagaLavado?.cantidadKg ??
+                        rezagaLavado?.cantidad_kg ??
+                        0,
                     );
                     const rezagaSubtipo =
                       rezagaLavado?.subtipoRezaga ||
