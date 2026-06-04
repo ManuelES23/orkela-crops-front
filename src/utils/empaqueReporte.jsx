@@ -807,7 +807,10 @@ export const generateCierreEmpaqueReport = async ({
       p?.recepcion?.cantidadRecibida ?? p?.recepcion?.cantidad_recibida,
     );
     if (pesoBascula > 0 && cantidadRecibida > 0) {
-      return Math.min((consumido / cantidadRecibida) * pesoBascula, pesoBascula);
+      return Math.min(
+        (consumido / cantidadRecibida) * pesoBascula,
+        pesoBascula,
+      );
     }
 
     if (entrada > 0 && pesoEntrada > 0) {

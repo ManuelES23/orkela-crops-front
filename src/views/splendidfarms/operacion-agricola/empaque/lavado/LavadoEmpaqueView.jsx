@@ -142,6 +142,65 @@ const getRezagaLavadoFromItem = (item) => {
   );
 };
 
+const getRezagaLavadoKgFromProceso = (item) =>
+  Number(
+    item?.rezagaLavadoKg ??
+      item?.rezaga_lavado_kg ??
+      item?.lavadoSnapshot?.rezagaLavadoKg ??
+      item?.lavadoSnapshot?.rezaga_lavado_kg ??
+      item?.lavado_snapshot?.rezagaLavadoKg ??
+      item?.lavado_snapshot?.rezaga_lavado_kg ??
+      0,
+  ) || 0;
+
+const getRezagaLavadoKgFromRelation = (item) => {
+  const rezaga = item?.rezagaLavadoReal || getRezagaLavadoFromItem(item);
+  return Number(rezaga?.cantidadKg ?? rezaga?.cantidad_kg ?? 0) || 0;
+};
+
+const getRezagaLavadoKgResolved = (item) =>
+  Math.max(getRezagaLavadoKgFromRelation(item), getRezagaLavadoKgFromProceso(item));
+
+const getRezagaLavadoCantidadResolved = (item) => {
+  const rezaga = item?.rezagaLavadoReal || getRezagaLavadoFromItem(item);
+  const relCantidad =
+    Number(
+      rezaga?.cantidadUnidadesPequenas ?? rezaga?.cantidad_unidades_pequenas ?? 0,
+    ) || 0;
+  const procesoCantidad =
+    Number(item?.rezagaLavadoCantidad ?? item?.rezaga_lavado_cantidad ?? 0) || 0;
+
+  return Math.max(relCantidad, procesoCantidad);
+};
+
+const getRezagaLavadoDisplay = (item) => {
+  const rezaga = getRezagaLavadoFromItem(item);
+
+  if (!rezaga) {
+    return null;
+  }
+
+  const rezagaKgActual =
+    Number(rezaga?.cantidadKg ?? rezaga?.cantidad_kg ?? 0) || 0;
+  const rezagaKgHistorica =
+    Number(
+      rezaga?.cantidadHistoricaKg ?? rezaga?.cantidad_historica_kg ?? 0,
+    ) || 0;
+  const rezagaKg = rezagaKgActual > 0 ? rezagaKgActual : rezagaKgHistorica;
+  const rezagaCantidad =
+    Number(
+      rezaga?.cantidadUnidadesPequenas ?? rezaga?.cantidad_unidades_pequenas ?? 0,
+    ) || 0;
+
+  return {
+    ...rezaga,
+    cantidadKg: rezagaKg,
+    cantidad_kg: rezagaKg,
+    cantidadUnidadesPequenas: rezagaCantidad,
+    cantidad_unidades_pequenas: rezagaCantidad,
+  };
+};
+
 const consolidarFoliosListoProduccion = (items = []) => {
   const grouped = new Map();
 
@@ -1602,18 +1661,20 @@ const EditarCapturaLavadoModal = ({
     const rezagaLavadoActual =
       proceso?.rezagaLavadoReal || getRezagaLavadoFromItem(proceso);
 
-    const rezagaKgInicial =
-      rezagaLavadoActual?.cantidadKg ??
-      rezagaLavadoActual?.cantidad_kg ??
-      proceso?.rezagaLavadoKg ??
-      proceso?.rezaga_lavado_kg ??
-      "";
+    const rezagaKgOperativa =
+      Number(
+        rezagaLavadoActual?.cantidadKg ?? rezagaLavadoActual?.cantidad_kg ?? 0,
+      ) || 0;
+    const rezagaCajasOperativa =
+      Number(
+        rezagaLavadoActual?.cantidadUnidadesPequenas ??
+          rezagaLavadoActual?.cantidad_unidades_pequenas ??
+          0,
+      ) || 0;
+
+    const rezagaKgInicial = rezagaKgOperativa > 0 ? rezagaKgOperativa : "";
     const rezagaCajasInicial =
-      rezagaLavadoActual?.cantidadUnidadesPequenas ??
-      rezagaLavadoActual?.cantidad_unidades_pequenas ??
-      proceso?.rezagaLavadoCantidad ??
-      proceso?.rezaga_lavado_cantidad ??
-      "";
+      rezagaCajasOperativa > 0 ? rezagaCajasOperativa : "";
     const subtipoInicial =
       rezagaLavadoActual?.subtipoRezaga ??
       rezagaLavadoActual?.subtipo_rezaga ??
@@ -2355,37 +2416,11 @@ const LavadoEmpaqueView = () => {
 
   const historicoConRezaga = useMemo(() => {
     const rows = Array.isArray(historico) ? historico : [];
-    const folioToRezaga = new Map();
 
-    rows.forEach((item) => {
-      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
-        .trim()
-        .toUpperCase();
-      if (!folioKey) return;
-
-      const rezaga = getRezagaLavadoFromItem(item);
-      if (!rezaga) return;
-
-      const current = folioToRezaga.get(folioKey);
-      const rezagaId = Number(rezaga?.id || 0);
-      const currentId = Number(current?.id || 0);
-
-      if (!current || rezagaId > currentId) {
-        folioToRezaga.set(folioKey, rezaga);
-      }
-    });
-
-    return rows.map((item) => {
-      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
-        .trim()
-        .toUpperCase();
-      const rezagaLocal = getRezagaLavadoFromItem(item);
-
-      return {
-        ...item,
-        rezagaLavadoReal: rezagaLocal || folioToRezaga.get(folioKey) || null,
-      };
-    });
+    return rows.map((item) => ({
+      ...item,
+      rezagaLavadoReal: getRezagaLavadoFromItem(item) || null,
+    }));
   }, [historico]);
 
   const historicoFiltrado = useMemo(() => {
@@ -2632,21 +2667,18 @@ const LavadoEmpaqueView = () => {
         return;
       }
 
-      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
-        .trim()
-        .toUpperCase();
       const enrichedItem =
         historicoConRezaga.find(
-          (row) =>
-            String(row?.folioProceso || row?.folio_proceso || "")
-              .trim()
-              .toUpperCase() === folioKey && !!row?.rezagaLavadoReal,
+          (row) => Number(row?.id || 0) === Number(item?.id || 0),
         ) ||
         historicoConRezaga.find(
           (row) =>
             String(row?.folioProceso || row?.folio_proceso || "")
               .trim()
-              .toUpperCase() === folioKey,
+              .toUpperCase() ===
+            String(item?.folioProceso || item?.folio_proceso || "")
+              .trim()
+              .toUpperCase(),
         ) ||
         item;
 
@@ -3072,11 +3104,9 @@ const LavadoEmpaqueView = () => {
                       item?.cantidadEntrada ?? item?.cantidad_entrada ?? 0,
                     );
                     const peso = Number(item?.pesoEntradaKg ?? 0);
-                    const rezagaLavado = item?.rezagaLavadoReal || null;
+                    const rezagaLavado = getRezagaLavadoDisplay(item);
                     const rezagaKg = Number(
-                      rezagaLavado?.cantidadKg ??
-                        rezagaLavado?.cantidad_kg ??
-                        0,
+                      rezagaLavado?.cantidadKg ?? rezagaLavado?.cantidad_kg ?? 0,
                     );
                     const rezagaSubtipo =
                       rezagaLavado?.subtipoRezaga ||

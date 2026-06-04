@@ -270,6 +270,32 @@ const getProduccionesAtribuidas = (producciones, procesoIdsSet) => {
   return rows;
 };
 
+const getProduccionPesoBasculaVisible = (row) => {
+  const pesoBasculaTotal = toFinite(row?.pesoBasculaKg ?? row?.peso_bascula_kg);
+  if (pesoBasculaTotal <= 0) return 0;
+
+  const isSplitRecord =
+    row?._isAttributedDetail ||
+    row?._isAttributedBase ||
+    row?._isVirtualDetail ||
+    row?._isVirtualBase;
+
+  if (isSplitRecord) {
+    const totalCajasPallet = toFinite(
+      row?._palletTotalCajas ?? row?.palletTotalCajas,
+    );
+    const cajasRegistro = toFinite(row?.totalCajas ?? row?.total_cajas);
+
+    if (totalCajasPallet > 0 && cajasRegistro > 0) {
+      return (pesoBasculaTotal / totalCajasPallet) * cajasRegistro;
+    }
+
+    return 0;
+  }
+
+  return pesoBasculaTotal;
+};
+
 const getCajasAtribuidasByProceso = (produccion, procesoIdsSet) => {
   const detalles = Array.isArray(produccion?.detalles)
     ? produccion.detalles
@@ -371,6 +397,28 @@ const getEmbarquesAtribuidos = (embarques, producciones, procesoIdsSet) => {
       };
     })
     .filter((row) => toFinite(row?.cajas) > 0);
+};
+
+const getEmbarquePesoBasculaVisible = (row) => {
+  const pesoBasculaTotal = toFinite(
+    row?.pesoBasculaKg ??
+      row?.peso_bascula_kg ??
+      row?.produccion?.pesoBasculaKg ??
+      row?.produccion?.peso_bascula_kg,
+  );
+
+  if (pesoBasculaTotal <= 0) return 0;
+
+  const totalCajasPallet = toFinite(
+    row?.produccion?.totalCajas ?? row?.produccion?.total_cajas,
+  );
+  const cajasDetalle = toFinite(row?.cajas);
+
+  if (totalCajasPallet > 0 && cajasDetalle > 0) {
+    return (pesoBasculaTotal / totalCajasPallet) * cajasDetalle;
+  }
+
+  return pesoBasculaTotal;
 };
 
 const getRecorridoKilos = (row) => {
@@ -1289,7 +1337,10 @@ export default function RecorridoFoliosEmpaqueView() {
                       {formatNum(row.totalCajas)}
                     </td>
                     <td className='px-3 py-2 text-right'>
-                      {formatNum(row.pesoBasculaKg ?? row.peso_bascula_kg, 2)}
+                      {(() => {
+                        const bascula = getProduccionPesoBasculaVisible(row);
+                        return bascula > 0 ? formatNum(bascula, 2) : "-";
+                      })()}
                     </td>
                     <td className='px-3 py-2 text-right'>
                       {formatNum(row.pesoNetoKg, 2)}
@@ -1324,6 +1375,7 @@ export default function RecorridoFoliosEmpaqueView() {
                   <th className='px-3 py-2'>Fecha embarque</th>
                   <th className='px-3 py-2'>Destino</th>
                   <th className='px-3 py-2 text-right'>Cajas</th>
+                  <th className='px-3 py-2 text-right'>Peso báscula (kg)</th>
                   <th className='px-3 py-2'>Estado</th>
                 </tr>
               </thead>
@@ -1345,13 +1397,19 @@ export default function RecorridoFoliosEmpaqueView() {
                     <td className='px-3 py-2 text-right'>
                       {formatNum(row.cajas)}
                     </td>
+                    <td className='px-3 py-2 text-right'>
+                      {(() => {
+                        const bascula = getEmbarquePesoBasculaVisible(row);
+                        return bascula > 0 ? formatNum(bascula, 2) : "-";
+                      })()}
+                    </td>
                     <td className='px-3 py-2'>{row.embarque?.status || "-"}</td>
                   </tr>
                 ))}
                 {embarques.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className='px-3 py-4 text-center text-gray-500'
                     >
                       Sin registros de embarque.
