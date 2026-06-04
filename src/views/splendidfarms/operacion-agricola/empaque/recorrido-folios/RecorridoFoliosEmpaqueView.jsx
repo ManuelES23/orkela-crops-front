@@ -19,12 +19,38 @@ import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useCrudPermissions } from "../../../../../hooks/workspace/useCrudPermissions";
 import { useRecorridoFoliosEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { getProductionVisibleWeight } from "../../../../../utils/empaqueProductionWeight";
+
+const getDateKey = (dateValue) => {
+  if (!dateValue) return null;
+
+  if (typeof dateValue === "string") {
+    const match = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      const [, year, month, day] = match;
+      return `${year}-${month}-${day}`;
+    }
+  }
+
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return null;
+
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 const formatDate = (dateValue) => {
   if (!dateValue) return "-";
-  const d = new Date(dateValue);
-  if (Number.isNaN(d.getTime())) return String(dateValue);
-  return d.toLocaleDateString("es-MX");
+
+  const dateKey = getDateKey(dateValue);
+  if (dateKey) {
+    const [year, month, day] = dateKey.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("es-MX");
+  }
+
+  return String(dateValue);
 };
 
 const formatNum = (value, decimals = 0) => {
@@ -60,6 +86,13 @@ const isRezagaProduccion = (row) => {
     .toLowerCase()
     .trim();
   return tipo === "produccion";
+};
+
+const isRezagaLavado = (row) => {
+  const tipo = String(row?.tipoRezaga ?? row?.tipo_rezaga ?? "")
+    .toLowerCase()
+    .trim();
+  return tipo === "lavado";
 };
 
 const getCantidadRecibidaBase = (row) =>
@@ -203,10 +236,13 @@ const getProduccionesAtribuidas = (producciones, procesoIdsSet) => {
       rows.push({
         ...row,
         _rowKey: `produccion-${row.id}-detalle-${detalle?.id ?? index}`,
+        _palletTotalCajas: cajasPallet,
         _folioProcesoSource:
           detalle?.proceso?.folioProceso ??
           detalle?.proceso?.folio_proceso ??
           "-",
+        fechaProduccion:
+          detalle?.fechaProduccion ?? detalle?.fecha_produccion ?? null,
         presentacion: detalle?.presentacion ?? row?.presentacion,
         totalCajas: detalle?.totalCajas ?? detalle?.total_cajas ?? 0,
         pesoNetoKg: detalle?.pesoNetoKg ?? detalle?.peso_neto_kg ?? 0,
@@ -221,6 +257,7 @@ const getProduccionesAtribuidas = (producciones, procesoIdsSet) => {
       rows.push({
         ...row,
         _rowKey: `produccion-${row.id}-base`,
+        _palletTotalCajas: cajasPallet,
         _folioProcesoSource:
           row?.proceso?.folioProceso ?? row?.proceso?.folio_proceso ?? "-",
         totalCajas: cajasBase,
@@ -231,6 +268,109 @@ const getProduccionesAtribuidas = (producciones, procesoIdsSet) => {
   });
 
   return rows;
+};
+
+const getCajasAtribuidasByProceso = (produccion, procesoIdsSet) => {
+  const detalles = Array.isArray(produccion?.detalles)
+    ? produccion.detalles
+    : [];
+  const cajasPallet = toFinite(
+    produccion?.totalCajas ?? produccion?.total_cajas,
+  );
+
+  if (detalles.length === 0) {
+    const procesoId = Number(
+      produccion?.proceso?.id ??
+        produccion?.procesoId ??
+        produccion?.proceso_id ??
+        0,
+    );
+    return procesoIdsSet.has(procesoId) ? cajasPallet : 0;
+  }
+
+  const cajasDetallesCoincidentes = detalles.reduce((acc, detalle) => {
+    const procesoId = Number(
+      detalle?.proceso?.id ?? detalle?.procesoId ?? detalle?.proceso_id ?? 0,
+    );
+
+    if (!procesoIdsSet.has(procesoId)) return acc;
+
+    return acc + toFinite(detalle?.totalCajas ?? detalle?.total_cajas);
+  }, 0);
+
+  const cajasDetallesTotal = detalles.reduce(
+    (acc, detalle) =>
+      acc + toFinite(detalle?.totalCajas ?? detalle?.total_cajas),
+    0,
+  );
+
+  const procesoPrincipalId = Number(
+    produccion?.proceso?.id ??
+      produccion?.procesoId ??
+      produccion?.proceso_id ??
+      0,
+  );
+  const basePerteneceAlFolio = procesoIdsSet.has(procesoPrincipalId);
+  const cajasBase = Math.max(cajasPallet - cajasDetallesTotal, 0);
+
+  return cajasDetallesCoincidentes + (basePerteneceAlFolio ? cajasBase : 0);
+};
+
+const getEmbarquesAtribuidos = (embarques, producciones, procesoIdsSet) => {
+  const produccionesById = new Map(
+    (Array.isArray(producciones) ? producciones : [])
+      .map((row) => {
+        const id = Number(row?.id ?? 0);
+        return [id, row];
+      })
+      .filter(([id]) => id > 0),
+  );
+
+  return (Array.isArray(embarques) ? embarques : [])
+    .map((row) => {
+      const produccionId = Number(
+        row?.produccion?.id ?? row?.produccionId ?? row?.produccion_id ?? 0,
+      );
+
+      if (!produccionId) {
+        return {
+          ...row,
+          cajas: toFinite(row?.cajas),
+        };
+      }
+
+      const produccion = produccionesById.get(produccionId);
+      if (!produccion) {
+        return {
+          ...row,
+          cajas: toFinite(row?.cajas),
+        };
+      }
+
+      const cajasProduccionTotal = toFinite(
+        produccion?.totalCajas ?? produccion?.total_cajas,
+      );
+      const cajasDetalleEmbarque = toFinite(row?.cajas);
+      const cajasAtribuidasProduccion = getCajasAtribuidasByProceso(
+        produccion,
+        procesoIdsSet,
+      );
+
+      let cajasAtribuidas = cajasAtribuidasProduccion;
+
+      // Ajustar proporcionalmente al snapshot del detalle de embarque.
+      if (cajasProduccionTotal > 0 && cajasDetalleEmbarque > 0) {
+        cajasAtribuidas =
+          (cajasAtribuidasProduccion / cajasProduccionTotal) *
+          cajasDetalleEmbarque;
+      }
+
+      return {
+        ...row,
+        cajas: Math.max(cajasAtribuidas, 0),
+      };
+    })
+    .filter((row) => toFinite(row?.cajas) > 0);
 };
 
 const getRecorridoKilos = (row) => {
@@ -254,6 +394,20 @@ const getRecorridoKilos = (row) => {
   };
 };
 
+const getCajasProporcionalesPorKilos = (row, kilosObjetivo) => {
+  const cajasEntrada = toFinite(row?.cantidadEntrada ?? row?.cantidad_entrada);
+  const kilosEntrada = getPesoBasculaProporcional(
+    row,
+    row?.cantidadEntrada ?? row?.cantidad_entrada,
+  );
+  const kilosRef = toFinite(kilosObjetivo);
+
+  if (cajasEntrada <= 0 || kilosEntrada <= 0 || kilosRef <= 0) return 0;
+
+  const ratio = Math.min(kilosRef / kilosEntrada, 1);
+  return cajasEntrada * ratio;
+};
+
 const isProcesoTerminado = (status) => {
   const key = String(status || "")
     .toLowerCase()
@@ -263,12 +417,9 @@ const isProcesoTerminado = (status) => {
 
 const getDateRangeLabel = (values) => {
   const fechas = values
-    .map((value) => {
-      const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? null : date;
-    })
+    .map((value) => getDateKey(value))
     .filter(Boolean)
-    .sort((a, b) => a - b);
+    .sort();
 
   if (fechas.length === 0) return "-";
 
@@ -277,6 +428,26 @@ const getDateRangeLabel = (values) => {
 
   if (first === last) return first;
   return `${first} -> ${last}`;
+};
+
+const getVariedadDisplay = (data, procesos, producciones, embarques) => {
+  const candidates = [
+    data?.recepcion?.variedad?.nombre,
+    ...(Array.isArray(procesos)
+      ? procesos.flatMap((row) => [
+          row?.etapa?.variedad?.nombre,
+          row?.recepcion?.variedad?.nombre,
+        ])
+      : []),
+    ...(Array.isArray(producciones)
+      ? producciones.map((row) => row?.variedad?.nombre)
+      : []),
+    ...(Array.isArray(embarques) ? embarques.map((row) => row?.variedad) : []),
+  ];
+
+  return (
+    candidates.map((value) => String(value || "").trim()).find(Boolean) || "-"
+  );
 };
 
 export default function RecorridoFoliosEmpaqueView() {
@@ -314,7 +485,7 @@ export default function RecorridoFoliosEmpaqueView() {
 
   const procesos = data?.procesos || [];
   const producciones = data?.producciones || [];
-  const embarques = data?.embarques || [];
+  const embarquesRaw = data?.embarques || [];
   const rezagas = data?.rezagas || [];
   const procesoIdsSet = useMemo(
     () => new Set(procesos.map((row) => Number(row?.id || 0)).filter(Boolean)),
@@ -324,9 +495,17 @@ export default function RecorridoFoliosEmpaqueView() {
     () => getProduccionesAtribuidas(producciones, procesoIdsSet),
     [producciones, procesoIdsSet],
   );
+  const embarques = useMemo(
+    () => getEmbarquesAtribuidos(embarquesRaw, producciones, procesoIdsSet),
+    [embarquesRaw, producciones, procesoIdsSet],
+  );
+  const variedadDisplay = useMemo(
+    () => getVariedadDisplay(data, procesos, producciones, embarquesRaw),
+    [data, procesos, producciones, embarquesRaw],
+  );
 
   const recorridoGeneral = useMemo(() => {
-    return procesos.reduce(
+    const base = procesos.reduce(
       (acc, row) => {
         const tramo = getRecorridoKilos(row);
         acc.entrada += tramo.kilosEntrada;
@@ -342,11 +521,31 @@ export default function RecorridoFoliosEmpaqueView() {
         listoProduccion: 0,
       },
     );
-  }, [procesos]);
+
+    const rezagaLavadoDesdeRezagas = rezagas
+      .filter((row) => isRezagaLavado(row))
+      .reduce(
+        (acc, row) =>
+          acc +
+          toFinite(
+            row?.cantidadHistoricaKg ??
+              row?.cantidad_historica_kg ??
+              row?.cantidadKg ??
+              row?.cantidad_kg,
+          ),
+        0,
+      );
+
+    if (rezagaLavadoDesdeRezagas > 0) {
+      base.rezagaLavado = rezagaLavadoDesdeRezagas;
+    }
+
+    return base;
+  }, [procesos, rezagas]);
 
   const recorridoPostProduccion = useMemo(() => {
     const kilosProducidos = produccionesAtribuidas.reduce((acc, row) => {
-      return acc + toFinite(row?.pesoNetoKg ?? row?.peso_neto_kg);
+      return acc + getProductionVisibleWeight(row);
     }, 0);
 
     const kilosRezagaProduccion = rezagas
@@ -387,6 +586,10 @@ export default function RecorridoFoliosEmpaqueView() {
       (acc, row) => acc + toFinite(row?.cajas),
       0,
     );
+    const cajasProduccionTotal = produccionesAtribuidas.reduce(
+      (acc, row) => acc + toFinite(row?.totalCajas ?? row?.total_cajas),
+      0,
+    );
     const procesosTerminados = procesos.filter((row) =>
       isProcesoTerminado(row?.status),
     ).length;
@@ -403,6 +606,7 @@ export default function RecorridoFoliosEmpaqueView() {
       kilosPendientesProduccion,
       kilosDiferenciaProduccion,
       kilosRezagaTotal,
+      cajasProduccionTotal,
       cajasEmbarcadas,
       procesosTerminados,
       folioCerradoProceso,
@@ -505,17 +709,42 @@ export default function RecorridoFoliosEmpaqueView() {
       0,
     );
 
+    const cajasHidrotermico = procesos.reduce((acc, row) => {
+      if (!pasoAHidrotermico(row)) return acc;
+      const kilosBuenos = getPesoProcesoCapturadoKg(row);
+      return acc + getCajasProporcionalesPorKilos(row, kilosBuenos);
+    }, 0);
+
+    const cajasRezagaLavado = procesos.reduce((acc, row) => {
+      const kilosRezaga = toFinite(
+        row?.rezagaLavadoKg ?? row?.rezaga_lavado_kg,
+      );
+      return acc + getCajasProporcionalesPorKilos(row, kilosRezaga);
+    }, 0);
+
     const cajasListo = procesos.reduce((acc, row) => {
       if (!pasoAListoProduccion(row)) return acc;
-      return (
-        acc + toFinite(row?.cantidadDisponible ?? row?.cantidad_disponible)
+      const cajasDisponibles = toFinite(
+        row?.cantidadDisponible ?? row?.cantidad_disponible,
       );
+      if (cajasDisponibles > 0) return acc + cajasDisponibles;
+
+      const kilosListo = getPesoProcesoCapturadoKg(row);
+      return acc + getCajasProporcionalesPorKilos(row, kilosListo);
     }, 0);
 
     const cajasProduccion = produccionesAtribuidas.reduce(
       (acc, row) => acc + toFinite(row?.totalCajas ?? row?.total_cajas),
       0,
     );
+
+    const presentacionesProduccion = [
+      ...new Set(
+        produccionesAtribuidas
+          .map((row) => row?.presentacion)
+          .filter((value) => String(value || "").trim() !== ""),
+      ),
+    ];
 
     return {
       fechas: {
@@ -545,6 +774,8 @@ export default function RecorridoFoliosEmpaqueView() {
       },
       cajas: {
         entradaLavado: cajasEntrada,
+        hidrotermico: cajasHidrotermico,
+        rezagaLavado: cajasRezagaLavado,
         listoProduccion: cajasListo,
         produccion: cajasProduccion,
       },
@@ -553,6 +784,9 @@ export default function RecorridoFoliosEmpaqueView() {
         proceso: tiposProceso,
         transformacion: transformacionTipoCarga,
       },
+      presentaciones: {
+        produccion: presentacionesProduccion,
+      },
     };
   }, [data?.recepcion, procesos, produccionesAtribuidas, rezagas]);
 
@@ -560,7 +794,7 @@ export default function RecorridoFoliosEmpaqueView() {
     () => [
       {
         id: "entrada-lavado",
-        titulo: "Entrada lavado",
+        titulo: "Kilos entrada",
         kilos: recorridoGeneral.entrada,
         fecha: detalleRecorrido.fechas.entradaLavado,
         cajas: formatNum(detalleRecorrido.cajas.entradaLavado),
@@ -571,23 +805,11 @@ export default function RecorridoFoliosEmpaqueView() {
           "bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200",
       },
       {
-        id: "rezaga-lavado",
-        titulo: "Rezaga en lavado",
-        kilos: recorridoGeneral.rezagaLavado,
-        fecha: detalleRecorrido.fechas.entradaLavado,
-        cajas: "Segun captura de kg",
-        extra: `Tipo carga: ${detalleRecorrido.tipoCarga.recepcion || "-"}`,
-        icon: Trash2,
-        tone: "border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 text-amber-800 dark:text-amber-200",
-        badge:
-          "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300",
-      },
-      {
         id: "hidrotermico",
         titulo: "Buenos a hidrotérmico",
         kilos: recorridoGeneral.buenosAHidro,
         fecha: detalleRecorrido.fechas.hidrotermico,
-        cajas: formatNum(detalleRecorrido.cajas.entradaLavado),
+        cajas: formatNum(detalleRecorrido.cajas.hidrotermico),
         extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || "-"}`,
         icon: Thermometer,
         tone: "border-cyan-200 dark:border-cyan-800 bg-cyan-50/60 dark:bg-cyan-950/20 text-cyan-800 dark:text-cyan-200",
@@ -595,12 +817,24 @@ export default function RecorridoFoliosEmpaqueView() {
           "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300",
       },
       {
+        id: "rezaga-lavado",
+        titulo: "Rezaga en lavado",
+        kilos: recorridoGeneral.rezagaLavado,
+        fecha: detalleRecorrido.fechas.entradaLavado,
+        cajas: formatNum(detalleRecorrido.cajas.rezagaLavado),
+        extra: `Tipo carga: ${detalleRecorrido.tipoCarga.recepcion || "-"}`,
+        icon: Trash2,
+        tone: "border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 text-amber-800 dark:text-amber-200",
+        badge:
+          "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300",
+      },
+      {
         id: "listo-produccion",
         titulo: "Listo para producción",
         kilos: recorridoGeneral.listoProduccion,
         fecha: detalleRecorrido.fechas.listoProduccion,
         cajas: formatNum(detalleRecorrido.cajas.listoProduccion),
-        extra: `Transformación: ${detalleRecorrido.tipoCarga.transformacion ? "Si" : "No"}`,
+        extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || detalleRecorrido.tipoCarga.recepcion || "-"}`,
         icon: CheckCircle2,
         tone: "border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-200",
         badge:
@@ -612,7 +846,7 @@ export default function RecorridoFoliosEmpaqueView() {
         kilos: recorridoPostProduccion.kilosProducidos,
         fecha: detalleRecorrido.fechas.produccion,
         cajas: formatNum(detalleRecorrido.cajas.produccion),
-        extra: `Tipo carga: ${detalleRecorrido.tipoCarga.proceso.join(", ") || "-"}`,
+        extra: `Presentación: ${detalleRecorrido.presentaciones.produccion.join(", ") || "-"}`,
         icon: Package,
         tone: "border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/20 text-indigo-800 dark:text-indigo-200",
         badge:
@@ -728,6 +962,105 @@ export default function RecorridoFoliosEmpaqueView() {
 
       {!loading && data && (
         <>
+          <Card className='p-4 space-y-2'>
+            <div className='flex items-center gap-2 text-blue-700 dark:text-blue-300'>
+              <ArrowRightLeft className='w-4 h-4' />
+              <h2 className='font-semibold'>Datos base del folio</h2>
+            </div>
+            <div className='rounded-xl border border-blue-100 dark:border-blue-900/40 bg-linear-to-r from-blue-50/70 to-cyan-50/40 dark:from-blue-950/20 dark:to-cyan-950/10 p-3'>
+              <p className='text-xs uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                Folio
+              </p>
+              <p className='text-lg font-bold text-blue-900 dark:text-blue-100'>
+                {data?.recepcion?.folioRecepcion || data?.folio || "-"}
+              </p>
+            </div>
+
+            <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm'>
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Productor
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {data?.recepcion?.productor
+                    ? `${data.recepcion.productor.nombre || ""} ${data.recepcion.productor.apellido || ""}`.trim()
+                    : "-"}
+                </p>
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Variedad
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {variedadDisplay}
+                </p>
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Zona de cultivo
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {data?.recepcion?.zonaCultivo?.nombre ||
+                    data?.recepcion?.zona_cultivo?.nombre ||
+                    "-"}
+                </p>
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Lote agrícola
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {data?.recepcion?.lote?.nombre ||
+                    data?.recepcion?.lote?.numeroLote ||
+                    data?.recepcion?.lote?.numero_lote ||
+                    "-"}
+                </p>
+                {data?.recepcion?.lote?.nombre &&
+                  (data?.recepcion?.lote?.numeroLote ||
+                    data?.recepcion?.lote?.numero_lote) && (
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                      {data?.recepcion?.lote?.numeroLote ||
+                        data?.recepcion?.lote?.numero_lote}
+                    </p>
+                  )}
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Fecha recepción
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {formatDate(data?.recepcion?.fechaRecepcion)}
+                </p>
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Cantidad recibida
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {formatNum(data?.recepcion?.cantidadRecibida)}{" "}
+                  {data?.recepcion?.tipoCarga?.nombre ||
+                  data?.recepcion?.tipo_carga?.nombre
+                    ? `(${data?.recepcion?.tipoCarga?.nombre || data?.recepcion?.tipo_carga?.nombre})`
+                    : ""}
+                </p>
+              </div>
+
+              <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 p-3'>
+                <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                  Peso recibido (kg)
+                </p>
+                <p className='mt-1 font-semibold text-gray-900 dark:text-white'>
+                  {formatNum(getPesoRecepcionRealKg(data?.recepcion), 2)}
+                </p>
+              </div>
+            </div>
+          </Card>
+
           <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3'>
             <Card className='p-4 bg-linear-to-br from-slate-50 to-white dark:from-gray-900 dark:to-gray-800 border-slate-200 dark:border-gray-700'>
               <p className='text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400'>
@@ -775,7 +1108,7 @@ export default function RecorridoFoliosEmpaqueView() {
             </Card>
           </div>
 
-          <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'>
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
             <Card className='p-4 space-y-2'>
               <div className='flex items-center justify-between gap-3'>
                 <p className='text-sm font-semibold text-gray-900 dark:text-white'>
@@ -868,105 +1201,7 @@ export default function RecorridoFoliosEmpaqueView() {
                 {resumenBalances.mensajeProduccion}
               </p>
             </Card>
-
-            <Card className='p-4 space-y-2'>
-              <div className='flex items-center justify-between gap-3'>
-                <p className='text-sm font-semibold text-gray-900 dark:text-white'>
-                  Actividad relacionada
-                </p>
-                <span className='text-xs text-gray-500 dark:text-gray-400'>
-                  apoyo operativo
-                </span>
-              </div>
-              <div className='grid grid-cols-2 gap-3 text-sm'>
-                <div>
-                  <p className='text-gray-500 dark:text-gray-400'>
-                    Folios proceso
-                  </p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>
-                    {resumenOperativo.procesos}
-                  </p>
-                </div>
-                <div>
-                  <p className='text-gray-500 dark:text-gray-400'>
-                    Rows producción
-                  </p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>
-                    {resumenOperativo.producciones}
-                  </p>
-                </div>
-                <div>
-                  <p className='text-gray-500 dark:text-gray-400'>Embarques</p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>
-                    {resumenOperativo.embarques}
-                  </p>
-                </div>
-                <div>
-                  <p className='text-gray-500 dark:text-gray-400'>
-                    Cajas embarcadas
-                  </p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>
-                    {formatNum(resumenOperativo.cajasEmbarcadas)}
-                  </p>
-                </div>
-              </div>
-            </Card>
           </div>
-
-          <Card className='p-4 space-y-2'>
-            <div className='flex items-center gap-2 text-blue-700 dark:text-blue-300'>
-              <ArrowRightLeft className='w-4 h-4' />
-              <h2 className='font-semibold'>Datos base del folio</h2>
-            </div>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-3 text-sm'>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>
-                  Folio recepción
-                </p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {data?.recepcion?.folioRecepcion || data?.folio || "-"}
-                </p>
-              </div>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>Productor</p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {data?.recepcion?.productor
-                    ? `${data.recepcion.productor.nombre || ""} ${data.recepcion.productor.apellido || ""}`.trim()
-                    : "-"}
-                </p>
-              </div>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>Variedad</p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {data?.recepcion?.variedad?.nombre || "-"}
-                </p>
-              </div>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>
-                  Fecha recepción
-                </p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {formatDate(data?.recepcion?.fechaRecepcion)}
-                </p>
-              </div>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>
-                  Cantidad recibida
-                </p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {formatNum(data?.recepcion?.cantidadRecibida)}
-                </p>
-              </div>
-              <div>
-                <p className='text-gray-500 dark:text-gray-400'>
-                  Peso recibido (kg)
-                </p>
-                <p className='font-medium text-gray-900 dark:text-white'>
-                  {formatNum(getPesoRecepcionRealKg(data?.recepcion), 2)}
-                </p>
-              </div>
-            </div>
-          </Card>
 
           <Card className='p-4 space-y-3'>
             <div className='flex items-center gap-2 text-emerald-700 dark:text-emerald-300'>
@@ -1015,120 +1250,6 @@ export default function RecorridoFoliosEmpaqueView() {
                 })}
               </div>
             </div>
-          </Card>
-
-          <Card className='overflow-x-auto'>
-            <div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2 text-cyan-700 dark:text-cyan-300'>
-              <Droplets className='w-4 h-4' />
-              <h2 className='font-semibold'>Estados de proceso y lavado</h2>
-            </div>
-
-            <div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300 bg-cyan-50/50 dark:bg-cyan-950/10'>
-              Las columnas de kilos muestran la trazabilidad real capturada por
-              tramo. El estado y el disponible siguen siendo el corte actual de
-              cada folio de proceso.
-            </div>
-
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
-                  <th className='px-3 py-2'>Folio proceso</th>
-                  <th className='px-3 py-2'>Estado actual</th>
-                  <th className='px-3 py-2 text-right'>Cajas entrada</th>
-                  <th className='px-3 py-2 text-right'>Kg entrada (báscula)</th>
-                  <th className='px-3 py-2 text-right'>Rezaga lavado (kg)</th>
-                  <th className='px-3 py-2 text-right'>
-                    Buenos a hidrotérmico (kg)
-                  </th>
-                  <th className='px-3 py-2 text-right'>
-                    Listo producción (kg)
-                  </th>
-                  <th className='px-3 py-2 text-right'>Cajas disponible</th>
-                  <th className='px-3 py-2 text-right'>
-                    Kg disponible (báscula)
-                  </th>
-                  <th className='px-3 py-2'>Fecha lavado</th>
-                  <th className='px-3 py-2'>Fecha hidrotérmico</th>
-                  <th className='px-3 py-2'>Fecha enfriamiento</th>
-                  <th className='px-3 py-2'>Listo producción</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {procesos.map((row) => {
-                  const tramo = getRecorridoKilos(row);
-
-                  return (
-                    <tr key={row.id}>
-                      <td className='px-3 py-2 font-mono text-violet-600 dark:text-violet-400'>
-                        {row.folioProceso}
-                      </td>
-                      <td className='px-3 py-2'>{statusLabel(row.status)}</td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(row.cantidadEntrada)}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(
-                          getPesoBasculaProporcional(row, row.cantidadEntrada),
-                          2,
-                        )}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(row.rezagaLavadoKg, 2)}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(tramo.kilosBuenosAHidro, 2)}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(tramo.kilosListoProduccion, 2)}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(row.cantidadDisponible)}
-                      </td>
-                      <td className='px-3 py-2 text-right'>
-                        {formatNum(
-                          getPesoBasculaProporcional(
-                            row,
-                            row.cantidadDisponible,
-                          ),
-                          2,
-                        )}
-                      </td>
-                      <td className='px-3 py-2'>
-                        {formatDate(row.fechaLavado)}
-                      </td>
-                      <td className='px-3 py-2'>
-                        <span className='inline-flex items-center gap-1'>
-                          <Thermometer className='w-3 h-3 text-red-500' />
-                          {formatDate(row.fechaHidrotermico)}
-                        </span>
-                      </td>
-                      <td className='px-3 py-2'>
-                        <span className='inline-flex items-center gap-1'>
-                          <Snowflake className='w-3 h-3 text-cyan-500' />
-                          {formatDate(row.fechaEnfriamiento)}
-                        </span>
-                      </td>
-                      <td className='px-3 py-2'>
-                        <span className='inline-flex items-center gap-1'>
-                          <CheckCircle2 className='w-3 h-3 text-emerald-500' />
-                          {formatDate(row.fechaListoProduccion)}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {procesos.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={14}
-                      className='px-3 py-4 text-center text-gray-500'
-                    >
-                      Sin registros de proceso/lavado.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
           </Card>
 
           <Card className='overflow-x-auto'>

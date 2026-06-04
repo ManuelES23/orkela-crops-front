@@ -57,6 +57,7 @@ import {
   SalidaRezagaDashboard,
   CalidadDashboard,
 } from "./SubmoduleDashboards";
+import { getProductionVisibleWeight } from "../../../../../utils/empaqueProductionWeight";
 
 const SUBMODULE_VIEWS = [
   { key: "general", label: "General", icon: BarChart3, color: "indigo" },
@@ -701,7 +702,7 @@ function DashboardEmpaqueInner() {
         rezagaKg: 0,
         calidadCumple: null,
       };
-      dailyMap[day].producidoKg += Number(p.pesoNetoKg || p.peso_neto_kg || 0);
+      dailyMap[day].producidoKg += getProductionVisibleWeight(p);
     });
     Object.entries(dailyProductionMap).forEach(([day, aggregate]) => {
       dailyMap[day] = dailyMap[day] || {
@@ -861,7 +862,7 @@ function DashboardEmpaqueInner() {
           0,
         ),
         producidoKg: producciones.reduce(
-          (acc, p) => acc + Number(p.pesoNetoKg || p.peso_neto_kg || 0),
+          (acc, p) => acc + getProductionVisibleWeight(p),
           0,
         ),
         calidadPromedio: avgCalidad,
@@ -1197,7 +1198,7 @@ function DashboardEmpaqueInner() {
                     icon={Weight}
                     label='Peso producido'
                     value={fmtKg(metrics.produccion?.temporada?.pesoKg)}
-                    sub='peso neto temporada'
+                    sub='báscula si existe; estimado si no'
                     color='teal'
                   />
                   <KpiCard

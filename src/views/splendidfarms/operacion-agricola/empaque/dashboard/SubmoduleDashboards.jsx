@@ -37,6 +37,7 @@ import {
   Boxes,
 } from "lucide-react";
 import { Card } from "../../../../../components/sistema";
+import { getProductionVisibleWeight } from "../../../../../utils/empaqueProductionWeight";
 
 /* ------------------------------- helpers ------------------------------- */
 
@@ -677,10 +678,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
         (a, p) => a + Number(p.totalCajas || p.total_cajas || 0),
         0,
       ),
-      kg: data.reduce(
-        (a, p) => a + Number(p.pesoNetoKg || p.peso_neto_kg || 0),
-        0,
-      ),
+      kg: data.reduce((a, p) => a + getProductionVisibleWeight(p), 0),
       registros: data.length,
     }),
     [data],
@@ -702,7 +700,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
       }
       if (!item.isCola) map[day]._palletKeys.add(getPalletUniqueKey(item));
       map[day].cajas += Number(item.totalCajas || item.total_cajas || 0);
-      map[day].kg += Number(item.pesoNetoKg || item.peso_neto_kg || 0);
+      map[day].kg += getProductionVisibleWeight(item);
     });
 
     return Object.values(map)
@@ -722,7 +720,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
         data,
         (p) => extractOriginMeta(p).productorId,
         (p) => extractOriginMeta(p).productorName,
-        (p) => Number(p.pesoNetoKg || p.peso_neto_kg || 0),
+        (p) => getProductionVisibleWeight(p),
       ),
     [data],
   );
@@ -744,7 +742,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
         />
         <KpiCard
           icon={Weight}
-          label='Kg netos'
+          label='Kg producidos'
           value={fmtKg(totals.kg)}
           color='blue'
         />
@@ -759,7 +757,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
       <ChartCard
         icon={BarChart3}
         title='Producción diaria'
-        subtitle='Pallets y kg netos por día'
+        subtitle='Pallets y kg producidos por día'
       >
         {serie.length === 0 ? (
           <EmptyState />
@@ -788,7 +786,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
                   yAxisId='right'
                   type='monotone'
                   dataKey='kg'
-                  name='Kg netos'
+                  name='Kg producidos'
                   stroke='#0ea5e9'
                   strokeWidth={2}
                   dot={false}
@@ -801,7 +799,7 @@ export const ProduccionDashboard = ({ raw, metrics, filters, snapshot }) => {
       <ChartCard
         icon={Users}
         title='Top productores por producción'
-        subtitle='kg netos producidos'
+        subtitle='kg producidos'
       >
         {topProductores.length === 0 ? (
           <EmptyState />

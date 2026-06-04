@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchAPI } from "../../../../services/api";
+import { getProductionVisibleWeight } from "../../../../utils/empaqueProductionWeight";
 
 const BASE = "/splendidfarms/operacion-agricola/empaque";
 
@@ -173,12 +174,15 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
       hoy: {
         pallets: prodHoy.length,
         cajas: prodHoy.reduce((a, p) => a + toInt(p.totalCajas), 0),
-        pesoKg: prodHoy.reduce((a, p) => a + toNum(p.pesoNetoKg), 0),
+        pesoKg: prodHoy.reduce((a, p) => a + getProductionVisibleWeight(p), 0),
       },
       temporada: {
         pallets: data.producciones.length,
         cajas: data.producciones.reduce((a, p) => a + toInt(p.totalCajas), 0),
-        pesoKg: data.producciones.reduce((a, p) => a + toNum(p.pesoNetoKg), 0),
+        pesoKg: data.producciones.reduce(
+          (a, p) => a + getProductionVisibleWeight(p),
+          0,
+        ),
       },
       enCuartoFrio: data.producciones.filter(
         (p) => p.enCuartoFrio === true || p.en_cuarto_frio === true,

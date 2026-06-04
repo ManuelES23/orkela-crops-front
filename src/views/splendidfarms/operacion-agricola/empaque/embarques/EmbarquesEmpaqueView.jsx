@@ -116,12 +116,174 @@ const getLote = (p) => {
   return l?.nombre || l?.numeroLote || "";
 };
 
+const getFoliosRecepcionDetalle = (detalle) => {
+  const folios = [
+    detalle?.produccion?.proceso?.recepcion?.folioRecepcion,
+    detalle?.produccion?.proceso?.recepcion?.folio_recepcion,
+  ];
+
+  const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+    ? detalle.produccion.detalles
+    : [];
+
+  subDetalles.forEach((subDetalle) => {
+    folios.push(
+      subDetalle?.proceso?.recepcion?.folioRecepcion,
+      subDetalle?.proceso?.recepcion?.folio_recepcion,
+    );
+  });
+
+  return [
+    ...new Set(folios.map((v) => String(v || "").trim()).filter(Boolean)),
+  ];
+};
+
+const filterDetallesBySearch = (detalles, searchTerm) => {
+  const term = normalizeText(searchTerm);
+  if (!term) return detalles;
+
+  return (Array.isArray(detalles) ? detalles : [])
+    .map((detalle) => {
+      const subDetallesBase = Array.isArray(detalle?._filteredSubDetalles)
+        ? detalle._filteredSubDetalles
+        : Array.isArray(detalle?.produccion?.detalles)
+          ? detalle.produccion.detalles
+          : [];
+
+      const matchDetalle = getFoliosRecepcionDetalle(detalle).some((folio) =>
+        normalizeText(folio).includes(term),
+      );
+
+      if (subDetallesBase.length === 0) {
+        return matchDetalle ? detalle : null;
+      }
+
+      const subDetallesFiltrados = subDetallesBase.filter((subDetalle) => {
+        const folioSub =
+          subDetalle?.proceso?.recepcion?.folioRecepcion ||
+          subDetalle?.proceso?.recepcion?.folio_recepcion ||
+          "";
+        return normalizeText(folioSub).includes(term);
+      });
+
+      if (subDetallesFiltrados.length > 0) {
+        return {
+          ...detalle,
+          _filteredSubDetalles: subDetallesFiltrados,
+        };
+      }
+
+      return matchDetalle ? { ...detalle, _filteredSubDetalles: [] } : null;
+    })
+    .filter(Boolean);
+};
+
 const normalizeText = (value) =>
   String(value || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
+
+const getDetalleTotalCajas = (detalle) =>
+  parseInt(
+    detalle?.cajas ??
+      detalle?.totalCajas ??
+      detalle?.total_cajas ??
+      detalle?.produccion?.totalCajas ??
+      detalle?.produccion?.total_cajas ??
+      0,
+    10,
+  ) || 0;
+
+const getDetallePesoBasculaTotal = (detalle) =>
+  parseFloat(
+    detalle?.pesoBasculaKg ??
+      detalle?.peso_bascula_kg ??
+      detalle?.produccion?.pesoBasculaKg ??
+      detalle?.produccion?.peso_bascula_kg ??
+      0,
+  ) || 0;
+
+const getDetallePesoBasculaVisible = (detalle, cajasVisibles = null) => {
+  const pesoBasculaTotal = getDetallePesoBasculaTotal(detalle);
+  if (pesoBasculaTotal <= 0) return 0;
+
+  const totalCajasPallet = getDetalleTotalCajas(detalle);
+  const cajasDetalle =
+    cajasVisibles == null ? totalCajasPallet : parseInt(cajasVisibles, 10) || 0;
+
+  if (totalCajasPallet <= 0 || cajasDetalle <= 0) {
+    return pesoBasculaTotal;
+  }
+
+  return (pesoBasculaTotal / totalCajasPallet) * cajasDetalle;
+};
+
+const getDetallePesoVisible = (detalle, cajasVisibles = null) => {
+  const pesoBascula = getDetallePesoBasculaVisible(detalle, cajasVisibles);
+  if (pesoBascula > 0) return pesoBascula;
+
+  const pesoEstimado = parseFloat(
+    detalle?.pesoKg ??
+      detalle?.peso_kg ??
+      detalle?.produccion?.pesoNetoKg ??
+      detalle?.produccion?.peso_neto_kg ??
+      0,
+  );
+
+  return Number.isFinite(pesoEstimado) ? pesoEstimado : 0;
+};
+
+const getEmbarquePesoVisible = (embarque, useFilteredDetails = false) => {
+  if (useFilteredDetails) {
+    const detallesFiltrados = Array.isArray(embarque?.detallesFiltrados)
+      ? embarque.detallesFiltrados
+      : [];
+
+    return detallesFiltrados.reduce((sum, detalle) => {
+      const subDetallesFiltrados = Array.isArray(detalle?._filteredSubDetalles)
+        ? detalle._filteredSubDetalles
+        : [];
+
+      const cajasVisibles =
+        subDetallesFiltrados.length > 0
+          ? subDetallesFiltrados.reduce(
+              (subSum, subDetalle) =>
+                subSum +
+                (parseInt(
+                  subDetalle?.totalCajas ?? subDetalle?.total_cajas ?? 0,
+                  10,
+                ) || 0),
+              0,
+            )
+          : parseInt(detalle?.cajas ?? detalle?.totalCajas ?? 0, 10) || 0;
+
+      return sum + getDetallePesoVisible(detalle, cajasVisibles);
+    }, 0);
+  }
+
+  const pesoBascula = parseFloat(embarque?.pesoBasculaTotalKg || 0);
+  if (Number.isFinite(pesoBascula) && pesoBascula > 0) return pesoBascula;
+
+  const pesoEstimado = parseFloat(
+    embarque?.pesoTotalKg ?? embarque?.peso_total_kg ?? 0,
+  );
+  return Number.isFinite(pesoEstimado) ? pesoEstimado : 0;
+};
+
+const getPesoVisibleEmbarque = (item) => {
+  const pesoBascula = parseFloat(
+    item?.pesoBasculaKg ?? item?.peso_bascula_kg ?? 0,
+  );
+
+  if (Number.isFinite(pesoBascula) && pesoBascula > 0) {
+    return pesoBascula;
+  }
+
+  const pesoEstimado = parseFloat(item?.pesoNetoKg ?? item?.peso_neto_kg ?? 0);
+  return Number.isFinite(pesoEstimado) ? pesoEstimado : 0;
+};
 
 const toDataUrl = async (src) => {
   if (!src) return null;
@@ -205,13 +367,54 @@ const formatDateMx = (value) => {
   });
 };
 
+const resolveSubProductionDateRaw = (sub) =>
+  sub?.fechaProduccion ||
+  sub?.fecha_produccion ||
+  sub?.proceso?.fechaProceso ||
+  sub?.proceso?.fecha_proceso ||
+  sub?.proceso?.fechaEntrada ||
+  sub?.proceso?.fecha_entrada ||
+  null;
+
+const resolvePalletProductionDateRaw = (detalle, prodDetalles = []) => {
+  const rawDetailDates = Array.isArray(prodDetalles)
+    ? prodDetalles
+        .map((sub) => resolveSubProductionDateRaw(sub))
+        .filter(Boolean)
+    : [];
+
+  // En pallets mixtos/multi-entrada priorizamos la fecha de cada entrada.
+  if (rawDetailDates.length > 0) {
+    return rawDetailDates[0];
+  }
+
+  return (
+    detalle?.fechaProduccion ||
+    detalle?.fecha_produccion ||
+    detalle?.produccion?.fechaProduccion ||
+    detalle?.produccion?.fecha_produccion ||
+    detalle?.produccion?.proceso?.fechaProceso ||
+    detalle?.produccion?.proceso?.fecha_proceso ||
+    detalle?.produccion?.proceso?.fechaEntrada ||
+    detalle?.produccion?.proceso?.fecha_entrada ||
+    null
+  );
+};
+
 const buildPalletDetailRows = (p) => {
   const rowsFromDetalle = Array.isArray(p?.detalles)
     ? p.detalles
         .map((d) => {
           const prod = d?.proceso?.productor;
+          const folioRecepcion =
+            d?.proceso?.recepcion?.folioRecepcion ||
+            d?.proceso?.recepcion?.folio_recepcion ||
+            p?.proceso?.recepcion?.folioRecepcion ||
+            p?.proceso?.recepcion?.folio_recepcion ||
+            "-";
           return {
             numeroEntrada: d?.numeroEntrada || d?.numero_entrada || 0,
+            folioRecepcion,
             productor: prod
               ? `${prod.nombre || ""} ${prod.apellido || ""}`.trim()
               : "-",
@@ -220,9 +423,8 @@ const buildPalletDetailRows = (p) => {
               d?.proceso?.lote?.numeroLote ||
               d?.proceso?.lote?.numero_lote ||
               "-",
-            fechaProduccion: formatDateMx(
-              d?.fechaProduccion || d?.fecha_produccion,
-            ),
+            fechaProduccion:
+              formatDateMx(resolveSubProductionDateRaw(d)) || "-",
             totalCajas: Number(d?.totalCajas || d?.total_cajas || 0),
             pesoNetoKg: Number(
               parseFloat(d?.pesoNetoKg || d?.peso_neto_kg || 0),
@@ -243,9 +445,22 @@ const buildPalletDetailRows = (p) => {
   return [
     {
       numeroEntrada: 1,
+      folioRecepcion:
+        p?.proceso?.recepcion?.folioRecepcion ||
+        p?.proceso?.recepcion?.folio_recepcion ||
+        "-",
       productor: getProductor(p) || "-",
       lote: getLote(p) || "-",
-      fechaProduccion: formatDateMx(p?.fechaProduccion || p?.fecha_produccion),
+      fechaProduccion:
+        formatDateMx(
+          p?.fechaProduccion ||
+            p?.fecha_produccion ||
+            p?.proceso?.fechaProceso ||
+            p?.proceso?.fecha_proceso ||
+            p?.proceso?.fechaEntrada ||
+            p?.proceso?.fecha_entrada ||
+            null,
+        ) || "-",
       totalCajas: Number(p?.totalCajas || p?.total_cajas || 0),
       pesoNetoKg: Number(parseFloat(p?.pesoNetoKg || p?.peso_neto_kg || 0)),
     },
@@ -1293,6 +1508,9 @@ const PreEmbarqueScannerModal = ({
                             Productores
                           </th>
                           <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden xl:table-cell'>
+                            Folio recepcion
+                          </th>
+                          <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400 hidden xl:table-cell'>
                             Fechas produccion
                           </th>
                           <th className='px-3 py-1.5 text-right font-semibold text-gray-500 dark:text-gray-400'>
@@ -1321,6 +1539,13 @@ const PreEmbarqueScannerModal = ({
                               ...new Set(
                                 detailRows
                                   .map((row) => row.fechaProduccion)
+                                  .filter((value) => value && value !== "-"),
+                              ),
+                            ];
+                            const foliosRecepcionUnicos = [
+                              ...new Set(
+                                detailRows
+                                  .map((row) => row.folioRecepcion)
                                   .filter((value) => value && value !== "-"),
                               ),
                             ];
@@ -1367,6 +1592,20 @@ const PreEmbarqueScannerModal = ({
                                       ? productoresUnicos.length === 1
                                         ? productoresUnicos[0]
                                         : `${productoresUnicos.length} productores`
+                                      : "-"}
+                                  </td>
+                                  <td
+                                    className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden xl:table-cell max-w-[220px] truncate'
+                                    title={
+                                      foliosRecepcionUnicos.length > 0
+                                        ? foliosRecepcionUnicos.join(", ")
+                                        : "-"
+                                    }
+                                  >
+                                    {foliosRecepcionUnicos.length > 0
+                                      ? foliosRecepcionUnicos.length === 1
+                                        ? foliosRecepcionUnicos[0]
+                                        : `${foliosRecepcionUnicos.length} folios`
                                       : "-"}
                                   </td>
                                   <td
@@ -1419,7 +1658,7 @@ const PreEmbarqueScannerModal = ({
                                 </tr>
                                 {isExpanded && (
                                   <tr className='bg-gray-50/70 dark:bg-gray-700/20'>
-                                    <td colSpan={8} className='px-3 py-2.5'>
+                                    <td colSpan={9} className='px-3 py-2.5'>
                                       <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
                                         <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide'>
                                           Detalle del pallet {p.numeroPallet}
@@ -1430,6 +1669,9 @@ const PreEmbarqueScannerModal = ({
                                               <tr>
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Entrada
+                                                </th>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Folio recepcion
                                                 </th>
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Productor
@@ -1456,6 +1698,9 @@ const PreEmbarqueScannerModal = ({
                                                   <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
                                                     {row.numeroEntrada ||
                                                       idx + 1}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300 font-mono'>
+                                                    {row.folioRecepcion || "-"}
                                                   </td>
                                                   <td className='px-3 py-1.5 text-gray-700 dark:text-gray-300'>
                                                     {row.productor || "-"}
@@ -1861,7 +2106,7 @@ const EmbarqueFormModal = ({
     return {
       count: sel.length,
       cajas: sel.reduce((s, p) => s + (Number(p.totalCajas) || 0), 0),
-      peso: sel.reduce((s, p) => s + (parseFloat(p.pesoNetoKg) || 0), 0),
+      peso: sel.reduce((s, p) => s + getPesoVisibleEmbarque(p), 0),
       pesoBascula: sel.reduce(
         (s, p) => s + (parseFloat(p.pesoBasculaKg) || 0),
         0,
@@ -2085,7 +2330,7 @@ const EmbarqueFormModal = ({
                       <div className='flex items-center gap-3 text-sm text-gray-500'>
                         <span>{summary.count} seleccionados</span>
                         <span>{summary.cajas} cajas</span>
-                        <span>{summary.peso.toFixed(1)} kg neto</span>
+                        <span>{summary.peso.toFixed(1)} kg total</span>
                         <span>{summary.pesoBascula.toFixed(1)} kg bascula</span>
                       </div>
                     </div>
@@ -3268,7 +3513,10 @@ const EmbarquesEmpaqueView = () => {
 
     return embarques
       .map((embarque) => {
-        const detallesFiltrados = getDetallesFiltrados(embarque);
+        const detallesBase = getDetallesFiltrados(embarque);
+        const detallesFiltrados = s
+          ? filterDetallesBySearch(detallesBase, s)
+          : detallesBase;
         const totalPalletsApi = parseInt(embarque.totalPallets, 10) || 0;
         const totalCajasApi = parseInt(embarque.totalCajas, 10) || 0;
 
@@ -3301,11 +3549,28 @@ const EmbarquesEmpaqueView = () => {
           );
         }, 0);
         const pesoBasculaTotalKgFiltrado = detallesFiltrados.reduce(
-          (sum, detalle) =>
-            sum +
-            (parseFloat(
-              detalle?.pesoBasculaKg || detalle?.produccion?.pesoBasculaKg || 0,
-            ) || 0),
+          (sum, detalle) => {
+            const subDetallesFiltrados = Array.isArray(
+              detalle?._filteredSubDetalles,
+            )
+              ? detalle._filteredSubDetalles
+              : [];
+
+            const cajasVisibles =
+              subDetallesFiltrados.length > 0
+                ? subDetallesFiltrados.reduce(
+                    (subSum, subDetalle) =>
+                      subSum +
+                      (parseInt(
+                        subDetalle?.totalCajas ?? subDetalle?.total_cajas ?? 0,
+                        10,
+                      ) || 0),
+                    0,
+                  )
+                : parseInt(detalle?.cajas ?? detalle?.totalCajas ?? 0, 10) || 0;
+
+            return sum + getDetallePesoBasculaVisible(detalle, cajasVisibles);
+          },
           0,
         );
 
@@ -3321,12 +3586,18 @@ const EmbarquesEmpaqueView = () => {
       })
       .filter((embarque) => {
         if (s) {
-          const matchSearch =
+          const matchHeaderSearch =
             (embarque.folioEmbarque || "").toLowerCase().includes(s) ||
             (embarque.manifiesto || "").toLowerCase().includes(s) ||
             (embarque.cliente || "").toLowerCase().includes(s) ||
             (embarque.destino || "").toLowerCase().includes(s) ||
             (embarque.consigneNombre || "").toLowerCase().includes(s);
+
+          const matchDetailSearch =
+            Array.isArray(embarque.detallesFiltrados) &&
+            embarque.detallesFiltrados.length > 0;
+
+          const matchSearch = matchHeaderSearch || matchDetailSearch;
 
           if (!matchSearch) return false;
         }
@@ -3477,10 +3748,7 @@ const EmbarquesEmpaqueView = () => {
           e.fechaEmbarque || e.fecha_embarque,
         );
         const fechaProduccionDetalle = formatDateMx(
-          d.fechaProduccion ||
-            d.fecha_produccion ||
-            d.produccion?.fechaProduccion ||
-            d.produccion?.fecha_produccion,
+          resolvePalletProductionDateRaw(d, prodDetalles),
         );
 
         const sourceColas =
@@ -3590,7 +3858,7 @@ const EmbarquesEmpaqueView = () => {
           Cajas: Number(d.cajas || 0),
           "Peso (kg)": Number(parseFloat(d.pesoKg || 0)),
           "Bascula (kg)": Number(
-            parseFloat(d.pesoBasculaKg || d.produccion?.pesoBasculaKg || 0),
+            getDetallePesoBasculaVisible(d, d.cajas || d.totalCajas || 0),
           ),
         };
 
@@ -3643,16 +3911,16 @@ const EmbarquesEmpaqueView = () => {
               sub?.proceso?.lote?.numero_lote ||
               sub?.lote ||
               "—",
-            "Fecha Produccion": formatDateMx(
-              sub.fechaProduccion ||
-                sub.fecha_produccion ||
-                d.fechaProduccion ||
-                d.fecha_produccion,
-            ),
-            // En filas detalle dejamos métricas en blanco para evitar doble conteo al totalizar.
+            "Fecha Produccion": formatDateMx(resolveSubProductionDateRaw(sub)),
+            // El total general ignora filas detalle; aquí sí mostramos el peso proporcional por entrada.
             Cajas: "",
             "Peso (kg)": "",
-            "Bascula (kg)": "",
+            "Bascula (kg)": Number(
+              getDetallePesoBasculaVisible(
+                d,
+                sub?.totalCajas ?? sub?.total_cajas ?? 0,
+              ),
+            ),
           };
         });
 
@@ -4009,7 +4277,7 @@ const EmbarquesEmpaqueView = () => {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder='Buscar por folio, manifiesto, cliente...'
+                  placeholder='Buscar por folio embarque/recepción, manifiesto, cliente...'
                   className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-blue-500 transition-colors'
                 />
               </div>
@@ -4209,6 +4477,10 @@ const EmbarquesEmpaqueView = () => {
                       : e.totalCajasApi),
                   0,
                 );
+                const dayPeso = items.reduce(
+                  (a, e) => a + getEmbarquePesoVisible(e, hasDetailFilters),
+                  0,
+                );
                 return (
                   <Card key={dateKey} className='overflow-hidden'>
                     <button
@@ -4232,6 +4504,13 @@ const EmbarquesEmpaqueView = () => {
                         <span>{dayPallets} pallets</span>
                         <span className='font-semibold text-blue-600 dark:text-blue-400'>
                           {dayCajas} cajas
+                        </span>
+                        <span className='font-semibold text-cyan-600 dark:text-cyan-400'>
+                          {dayPeso.toLocaleString("es-MX", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          kg
                         </span>
                       </div>
                     </button>
@@ -4422,6 +4701,9 @@ const EmbarquesEmpaqueView = () => {
                                                             Pallet
                                                           </th>
                                                           <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
+                                                            Folio recepcion
+                                                          </th>
+                                                          <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
                                                             Productor
                                                           </th>
                                                           <th className='px-3 py-2 font-medium text-gray-500 dark:text-gray-400'>
@@ -4510,12 +4792,10 @@ const EmbarquesEmpaqueView = () => {
                                                               );
                                                             const fechaProduccionDetalle =
                                                               formatDateMx(
-                                                                d.fechaProduccion ||
-                                                                  d.fecha_produccion ||
-                                                                  d.produccion
-                                                                    ?.fechaProduccion ||
-                                                                  d.produccion
-                                                                    ?.fecha_produccion,
+                                                                resolvePalletProductionDateRaw(
+                                                                  d,
+                                                                  prodDetalles,
+                                                                ),
                                                               );
                                                             const loteTerminadoBase =
                                                               d.loteProductoTerminado ||
@@ -4865,6 +5145,72 @@ const EmbarquesEmpaqueView = () => {
                                                             const loteProductoTerminadoEsMixto =
                                                               lotesProductoTerminadoSubs.length >
                                                               1;
+                                                            const foliosRecepcionUnicos =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.recepcion
+                                                                              ?.folioRecepcion ||
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.recepcion
+                                                                              ?.folio_recepcion ||
+                                                                            "",
+                                                                        )
+                                                                        .map(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            String(
+                                                                              value,
+                                                                            ).trim(),
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [
+                                                                    String(
+                                                                      d
+                                                                        ?.produccion
+                                                                        ?.proceso
+                                                                        ?.recepcion
+                                                                        ?.folioRecepcion ||
+                                                                        d
+                                                                          ?.produccion
+                                                                          ?.proceso
+                                                                          ?.recepcion
+                                                                          ?.folio_recepcion ||
+                                                                        "",
+                                                                    )
+                                                                      .trim()
+                                                                      .replace(
+                                                                        /^$/,
+                                                                        "-",
+                                                                      ),
+                                                                  ].filter(
+                                                                    (v) =>
+                                                                      v &&
+                                                                      v !== "-",
+                                                                  );
+                                                            const folioRecepcionDetalle =
+                                                              foliosRecepcionUnicos.length ===
+                                                              0
+                                                                ? "-"
+                                                                : foliosRecepcionUnicos.length ===
+                                                                    1
+                                                                  ? foliosRecepcionUnicos[0]
+                                                                  : `${foliosRecepcionUnicos.length} folios`;
                                                             return (
                                                               <Fragment
                                                                 key={d.id}
@@ -4917,6 +5263,21 @@ const EmbarquesEmpaqueView = () => {
                                                                         </span>
                                                                       )}
                                                                     </div>
+                                                                  </td>
+                                                                  <td
+                                                                    className='px-3 py-2 text-gray-700 dark:text-gray-300'
+                                                                    title={
+                                                                      foliosRecepcionUnicos.length >
+                                                                      1
+                                                                        ? foliosRecepcionUnicos.join(
+                                                                            ", ",
+                                                                          )
+                                                                        : folioRecepcionDetalle
+                                                                    }
+                                                                  >
+                                                                    {
+                                                                      folioRecepcionDetalle
+                                                                    }
                                                                   </td>
                                                                   <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
                                                                     {
@@ -5008,12 +5369,9 @@ const EmbarquesEmpaqueView = () => {
                                                                     )}
                                                                   </td>
                                                                   <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
-                                                                    {parseFloat(
-                                                                      d.pesoBasculaKg ||
-                                                                        d
-                                                                          .produccion
-                                                                          ?.pesoBasculaKg ||
-                                                                        0,
+                                                                    {getDetallePesoBasculaVisible(
+                                                                      d,
+                                                                      parentCajasVisible,
                                                                     ).toLocaleString(
                                                                       "es-MX",
                                                                       {
@@ -5055,11 +5413,11 @@ const EmbarquesEmpaqueView = () => {
                                                                         "—";
                                                                       const subFechaProduccion =
                                                                         formatDateMx(
-                                                                          sub.fechaProduccion ||
-                                                                            sub.fecha_produccion ||
-                                                                            d.fechaProduccion ||
-                                                                            d.fecha_produccion,
-                                                                        );
+                                                                          resolveSubProductionDateRaw(
+                                                                            sub,
+                                                                          ),
+                                                                        ) ||
+                                                                        "—";
                                                                       const subEtiqueta =
                                                                         getRecipeEtiquetaByCalibre(
                                                                           sub?.recipe,
@@ -5095,6 +5453,20 @@ const EmbarquesEmpaqueView = () => {
                                                                             "—",
                                                                         ).trim() ||
                                                                         "—";
+                                                                      const subFolioRecepcion =
+                                                                        String(
+                                                                          sub
+                                                                            ?.proceso
+                                                                            ?.recepcion
+                                                                            ?.folioRecepcion ||
+                                                                            sub
+                                                                              ?.proceso
+                                                                              ?.recepcion
+                                                                              ?.folio_recepcion ||
+                                                                            folioRecepcionDetalle ||
+                                                                            "-",
+                                                                        ).trim() ||
+                                                                        "-";
                                                                       return (
                                                                         <tr
                                                                           key={`${d.id}-sub-${si}`}
@@ -5106,6 +5478,11 @@ const EmbarquesEmpaqueView = () => {
                                                                             {sub.numeroEntrada ||
                                                                               si +
                                                                                 1}
+                                                                          </td>
+                                                                          <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400 font-mono'>
+                                                                            {
+                                                                              subFolioRecepcion
+                                                                            }
                                                                           </td>
                                                                           <td className='px-3 py-1.5 text-gray-500 dark:text-gray-400'>
                                                                             {subProductor ||
@@ -5171,7 +5548,17 @@ const EmbarquesEmpaqueView = () => {
                                                                             )}
                                                                           </td>
                                                                           <td className='px-3 py-1.5 text-right text-gray-500 dark:text-gray-400'>
-                                                                            —
+                                                                            {getDetallePesoBasculaVisible(
+                                                                              d,
+                                                                              sub.totalCajas ??
+                                                                                sub.total_cajas ??
+                                                                                0,
+                                                                            ).toLocaleString(
+                                                                              "es-MX",
+                                                                              {
+                                                                                minimumFractionDigits: 1,
+                                                                              },
+                                                                            )}
                                                                           </td>
                                                                         </tr>
                                                                       );

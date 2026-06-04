@@ -261,6 +261,45 @@ const normalizeText = (value) =>
     .trim()
     .toLowerCase();
 
+/**
+ * Calcula el peso báscula proporcional de un registro virtual.
+ * Cuando un pallet tiene múltiples registros (_isVirtualBase / _isVirtualDetail),
+ * el peso báscula almacenado corresponde al pallet completo.
+ * Esta función distribuye ese peso proporcionalmente según las cajas de cada registro:
+ *   peso_registro = (pesoBasculaTotal / totalCajasPallet) * cajasDelRegistro
+ * Para pallets con un único registro devuelve el peso tal cual.
+ * Devuelve null si no hay peso báscula capturado.
+ */
+const getPesoBasculaProportional = (p) => {
+  const totalKg = parseFloat(p.pesoBasculaKg);
+  if (!totalKg || totalKg <= 0) return null;
+
+  if (p._isVirtualBase || p._isVirtualDetail) {
+    const totalCajasPallet = parseInt(p._palletTotalCajas, 10);
+    const thisCajas = parseInt(p.totalCajas, 10);
+    if (!totalCajasPallet || !thisCajas) return null;
+    return (totalKg / totalCajasPallet) * thisCajas;
+  }
+
+  return totalKg;
+};
+
+const getPesoVisibleProduccion = (p, usePalletTotal = false) => {
+  const pesoBascula = usePalletTotal
+    ? parseFloat(p?._palletPesoBasculaKg ?? p?.pesoBasculaKg)
+    : getPesoBasculaProportional(p);
+
+  if (Number.isFinite(pesoBascula) && pesoBascula > 0) {
+    return pesoBascula;
+  }
+
+  const pesoEstimado = parseFloat(
+    usePalletTotal ? (p?._palletPesoNetoKg ?? p?.pesoNetoKg) : p?.pesoNetoKg,
+  );
+
+  return Number.isFinite(pesoEstimado) ? pesoEstimado : 0;
+};
+
 const resolveCajaGroupTargetFromRecipe = (recipe) => {
   const items = recipe?.items;
   if (!Array.isArray(items)) return 0;
@@ -2890,7 +2929,7 @@ export function ProduccionEmpaqueView() {
   const totalPeso = useMemo(() => {
     if (hasActiveProduccionFilters) {
       return produccionRowsFiltered.reduce(
-        (a, { row }) => a + (parseFloat(row.pesoNetoKg) || 0),
+        (a, { row }) => a + getPesoVisibleProduccion(row),
         0,
       );
     }
@@ -2899,9 +2938,7 @@ export function ProduccionEmpaqueView() {
     produccionRowsFiltered.forEach(({ row }) => {
       const key = row?.id ?? row?._virtualKey;
       if (!key || palletTotals.has(key)) return;
-      const canonical = parseFloat(
-        row?._palletPesoNetoKg ?? row?.pesoNetoKg ?? 0,
-      );
+      const canonical = getPesoVisibleProduccion(row, true);
       palletTotals.set(key, Number.isFinite(canonical) ? canonical : 0);
     });
 
@@ -3569,7 +3606,10 @@ export function ProduccionEmpaqueView() {
           "Lote Empaque": loteEmpaque,
           Cajas: Number(p.totalCajas || 0),
           "Peso Neto (kg)": Number(p.pesoNetoKg || 0),
-          "Bascula (kg)": Number(p.pesoBasculaKg || 0),
+          "Bascula (kg)": (() => {
+            const pb = getPesoBasculaProportional(p);
+            return pb != null ? Math.round(pb * 100) / 100 : 0;
+          })(),
           Cola: p.isCola ? "Si" : "No",
           Entrada: p._isVirtualDetail
             ? p.numeroEntrada || p._detalleId || ""
@@ -3977,7 +4017,7 @@ export function ProduccionEmpaqueView() {
                   0,
                 );
                 const dayPeso = items.reduce(
-                  (a, p) => a + (parseFloat(p.pesoNetoKg) || 0),
+                  (a, p) => a + getPesoVisibleProduccion(p),
                   0,
                 );
                 const dayPallets = countUniquePallets(items, (p) => !p.isCola);
@@ -4252,11 +4292,15 @@ export function ProduccionEmpaqueView() {
                                           })}
                                         </td>
                                         <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
-                                          {parseFloat(
-                                            p.pesoBasculaKg || 0,
-                                          ).toLocaleString("es-MX", {
-                                            minimumFractionDigits: 1,
-                                          })}
+                                          {(() => {
+                                            const pb =
+                                              getPesoBasculaProportional(p);
+                                            return pb != null
+                                              ? pb.toLocaleString("es-MX", {
+                                                  minimumFractionDigits: 1,
+                                                })
+                                              : "—";
+                                          })()}
                                         </td>
                                         <td className='px-3 py-2.5 text-center'>
                                           <span

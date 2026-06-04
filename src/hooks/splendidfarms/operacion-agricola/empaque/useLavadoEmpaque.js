@@ -10,8 +10,13 @@ const contextHeaders = {
   "X-Submodule-Slug": "lavado",
 };
 
-export const useLavadoEmpaque = (temporadaId, entityId) => {
+export const useLavadoEmpaque = (
+  temporadaId,
+  entityId,
+  canViewHistorico = true,
+) => {
   const [pendientes, setPendientes] = useState([]);
+  const [historico, setHistorico] = useState([]);
   const [pipeline, setPipeline] = useState({
     lavando: [],
     lavado: [],
@@ -59,15 +64,34 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
     }
   }, [temporadaId, entityId]);
 
+  const fetchHistorico = useCallback(async () => {
+    if (!canViewHistorico) {
+      setHistorico([]);
+      return;
+    }
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${API_BASE}/historico?${params}`, {
+        headers: contextHeaders,
+      });
+      setHistorico(data.data || []);
+    } catch (err) {
+      console.error("Error cargando histórico de lavado:", err);
+      setHistorico([]);
+    }
+  }, [temporadaId, entityId, canViewHistorico]);
+
   const fetchAll = useCallback(async () => {
     if (!temporadaId) return;
     setLoading(true);
     try {
-      await Promise.all([fetchPendientes(), fetchPipeline()]);
+      await Promise.all([fetchPendientes(), fetchPipeline(), fetchHistorico()]);
     } finally {
       setLoading(false);
     }
-  }, [temporadaId, fetchPendientes, fetchPipeline]);
+  }, [temporadaId, fetchPendientes, fetchPipeline, fetchHistorico]);
 
   const moverALavado = useCallback(
     async (recepcionId, payload) => {
@@ -221,12 +245,14 @@ export const useLavadoEmpaque = (temporadaId, entityId) => {
 
   return {
     pendientes,
+    historico,
     pipeline,
     usaHidrotermico,
     loading,
     fetchAll,
     fetchPendientes,
     fetchPipeline,
+    fetchHistorico,
     moverALavado,
     completarLavado,
     iniciarHidrotermico,

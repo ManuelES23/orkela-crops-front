@@ -16,6 +16,7 @@ import {
   X,
   Scale,
   Download,
+  Search,
 } from "lucide-react";
 import { useLavadoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-agricola/shared/useTiposCargaOA";
@@ -128,6 +129,18 @@ const getPesoUnitarioKg = (item) => {
 
 const round2 = (value) =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
+const getRezagaLavadoFromItem = (item) => {
+  const rezagas = Array.isArray(item?.rezagas) ? item.rezagas : [];
+  return (
+    rezagas.find(
+      (rezaga) =>
+        String(
+          rezaga?.tipoRezaga || rezaga?.tipo_rezaga || "",
+        ).toLowerCase() === "lavado",
+    ) || null
+  );
+};
 
 const consolidarFoliosListoProduccion = (items = []) => {
   const grouped = new Map();
@@ -1549,13 +1562,64 @@ const EditarCapturaLavadoModal = ({
     cantidadEntrada: "",
     fechaLavado: "",
     tipoCargaId: "",
+    rezagaKg: "",
+    rezagaCajas: "",
+    subtipoRezaga: "producto",
+    rezagaMotivo: "",
+    rezagaObservaciones: "",
   });
   const [saving, setSaving] = useState(false);
+
+  const tipoCargaSeleccionada = useMemo(
+    () =>
+      tiposCarga.find((tc) => String(tc.id) === String(form.tipoCargaId)) ||
+      null,
+    [tiposCarga, form.tipoCargaId],
+  );
+  const pesoEstimadoTipoCarga = parseFloat(
+    tipoCargaSeleccionada?.pesoEstimadoKg ||
+      tipoCargaSeleccionada?.peso_estimado_kg ||
+      0,
+  );
+  const pesoReferenciaCaja =
+    pesoEstimadoTipoCarga > 0 ? pesoEstimadoTipoCarga : 18;
+  const pesoEntradaNum = parseFloat(form.pesoEntradaKg) || 0;
+  const cantidadEntradaNum = parseInt(form.cantidadEntrada, 10) || 0;
+  const rezagaKgNum = parseFloat(form.rezagaKg) || 0;
+  const rezagaCajasNum = parseInt(form.rezagaCajas, 10) || 0;
+  const pesoPorCajaReal =
+    pesoEntradaNum > 0 && cantidadEntradaNum > 0
+      ? pesoEntradaNum / cantidadEntradaNum
+      : null;
+  const pesoRezagaPorCajaReal =
+    rezagaKgNum > 0 && rezagaCajasNum > 0 ? rezagaKgNum / rezagaCajasNum : null;
 
   useEffect(() => {
     if (!isOpen || !proceso) {
       return;
     }
+
+    const rezagaLavadoActual =
+      proceso?.rezagaLavadoReal || getRezagaLavadoFromItem(proceso);
+
+    const rezagaKgInicial =
+      rezagaLavadoActual?.cantidadKg ??
+      rezagaLavadoActual?.cantidad_kg ??
+      proceso?.rezagaLavadoKg ??
+      proceso?.rezaga_lavado_kg ??
+      "";
+    const rezagaCajasInicial =
+      rezagaLavadoActual?.cantidadUnidadesPequenas ??
+      rezagaLavadoActual?.cantidad_unidades_pequenas ??
+      proceso?.rezagaLavadoCantidad ??
+      proceso?.rezaga_lavado_cantidad ??
+      "";
+    const subtipoInicial =
+      rezagaLavadoActual?.subtipoRezaga ??
+      rezagaLavadoActual?.subtipo_rezaga ??
+      "producto";
+    const motivoInicial = rezagaLavadoActual?.motivo ?? "";
+    const observacionesInicial = rezagaLavadoActual?.observaciones ?? "";
 
     setForm({
       pesoEntradaKg: String(proceso?.pesoEntradaKg ?? ""),
@@ -1565,6 +1629,11 @@ const EditarCapturaLavadoModal = ({
         proceso?.tipoCargaId || proceso?.tipo_carga_id
           ? String(proceso?.tipoCargaId || proceso?.tipo_carga_id)
           : "",
+      rezagaKg: String(rezagaKgInicial),
+      rezagaCajas: String(rezagaCajasInicial),
+      subtipoRezaga: String(subtipoInicial),
+      rezagaMotivo: String(motivoInicial),
+      rezagaObservaciones: String(observacionesInicial),
     });
   }, [isOpen, proceso]);
 
@@ -1583,6 +1652,17 @@ const EditarCapturaLavadoModal = ({
         : undefined,
       fechaLavado: form.fechaLavado || undefined,
       tipoCargaId: form.tipoCargaId ? parseInt(form.tipoCargaId, 10) : null,
+      rezagaKg:
+        form.rezagaKg === ""
+          ? undefined
+          : Math.max(parseFloat(form.rezagaKg) || 0, 0),
+      rezagaUnidades:
+        form.rezagaCajas === ""
+          ? undefined
+          : Math.max(parseInt(form.rezagaCajas, 10) || 0, 0),
+      subtipoRezaga: form.subtipoRezaga || undefined,
+      rezagaMotivo: form.rezagaMotivo || undefined,
+      rezagaObservaciones: form.rezagaObservaciones || undefined,
     };
 
     setSaving(true);
@@ -1628,6 +1708,21 @@ const EditarCapturaLavadoModal = ({
           onSubmit={handleSubmit}
           className='p-5 space-y-4 overflow-y-auto flex-1'
         >
+          <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-sm'>
+            <div className='flex justify-between'>
+              <span className='text-gray-600 dark:text-gray-400'>Folio:</span>
+              <span className='font-mono text-gray-800 dark:text-white'>
+                {proceso.folioProceso}
+              </span>
+            </div>
+            <div className='flex justify-between mt-1'>
+              <span className='text-gray-600 dark:text-gray-400'>Estado:</span>
+              <span className='font-medium text-gray-800 dark:text-white capitalize'>
+                {proceso.status || "-"}
+              </span>
+            </div>
+          </div>
+
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div>
               <label
@@ -1700,7 +1795,7 @@ const EditarCapturaLavadoModal = ({
                 htmlFor='editarTipoCarga'
                 className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
               >
-                Tipo de carga
+                Tipo de carga (referencia para peso/caja)
               </label>
               <select
                 id='editarTipoCarga'
@@ -1713,10 +1808,192 @@ const EditarCapturaLavadoModal = ({
                 <option value=''>Sin cambio</option>
                 {(tiposCarga || []).map((tipo) => (
                   <option key={tipo.id} value={tipo.id}>
-                    {tipo.nombre}
+                    {tipo.nombre} (
+                    {parseFloat(
+                      tipo.pesoEstimadoKg || tipo.peso_estimado_kg || 0,
+                    ).toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    kg est.)
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          <div className='p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-800/60 text-xs space-y-1'>
+            {pesoPorCajaReal !== null && (
+              <div
+                className={`flex justify-between font-semibold ${
+                  Math.abs(pesoPorCajaReal - pesoReferenciaCaja) <= 1
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-amber-700 dark:text-amber-400"
+                }`}
+              >
+                <span>Peso promedio por caja:</span>
+                <span>
+                  {pesoPorCajaReal.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg
+                  {Math.abs(pesoPorCajaReal - pesoReferenciaCaja) <= 1
+                    ? " ✓"
+                    : ` (est. ${pesoReferenciaCaja.toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })} kg)`}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className='space-y-3 p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20'>
+            <h3 className='text-sm font-semibold text-amber-900 dark:text-amber-200'>
+              Rezaga de lavado
+            </h3>
+
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+              <div>
+                <label
+                  htmlFor='editarRezagaKg'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Cantidad rezaga (kg)
+                </label>
+                <input
+                  id='editarRezagaKg'
+                  type='number'
+                  min='0'
+                  step='0.01'
+                  value={form.rezagaKg}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, rezagaKg: e.target.value }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder='0.00'
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor='editarRezagaCajas'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Cajas rezaga (informativo)
+                </label>
+                <input
+                  id='editarRezagaCajas'
+                  type='number'
+                  min='0'
+                  step='1'
+                  value={form.rezagaCajas}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      rezagaCajas: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                  placeholder='0'
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor='editarSubtipoRezaga'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+                >
+                  Subtipo rezaga
+                </label>
+                <select
+                  id='editarSubtipoRezaga'
+                  value={form.subtipoRezaga}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      subtipoRezaga: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                >
+                  <option value='producto'>Producto</option>
+                  <option value='hoja'>Hoja</option>
+                </select>
+              </div>
+            </div>
+
+            {pesoRezagaPorCajaReal !== null && (
+              <div
+                className={`p-3 rounded-lg border text-xs ${
+                  Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) <= 1
+                    ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300"
+                    : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                Peso promedio rezaga por caja:{" "}
+                <span className='font-semibold'>
+                  {pesoRezagaPorCajaReal.toLocaleString("es-MX", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  kg
+                </span>
+                {Math.abs(pesoRezagaPorCajaReal - pesoReferenciaCaja) > 1 && (
+                  <span>
+                    {" "}
+                    (est.{" "}
+                    {pesoReferenciaCaja.toLocaleString("es-MX", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    kg)
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor='editarRezagaMotivo'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Motivo
+              </label>
+              <input
+                id='editarRezagaMotivo'
+                type='text'
+                value={form.rezagaMotivo}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, rezagaMotivo: e.target.value }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                placeholder='Motivo de la rezaga'
+                maxLength={500}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor='editarRezagaObservaciones'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Observaciones
+              </label>
+              <textarea
+                id='editarRezagaObservaciones'
+                value={form.rezagaObservaciones}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    rezagaObservaciones: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
+                rows={2}
+                maxLength={1000}
+              />
             </div>
           </div>
 
@@ -2012,9 +2289,13 @@ const LavadoEmpaqueView = () => {
   const temporadaId = temporadaActiva?.id;
   const cultivoId = temporadaActiva?.cultivoId || temporadaActiva?.cultivo?.id;
   const entityId = empaqueActivo?.id;
+  const canViewHistoricoLavado = submodule?.id
+    ? hasSubmodulePermission(submodule.id, "ver_historico_lavado")
+    : false;
 
   const {
     pendientes,
+    historico,
     pipeline,
     usaHidrotermico,
     loading,
@@ -2029,7 +2310,7 @@ const LavadoEmpaqueView = () => {
     devolverAPiso,
     devolverALavado,
     resetearFolio,
-  } = useLavadoEmpaque(temporadaId, entityId);
+  } = useLavadoEmpaque(temporadaId, entityId, canViewHistoricoLavado);
   const { tiposCarga } = useTiposCargaOA(cultivoId);
 
   const [expanded, setExpanded] = useState({
@@ -2056,6 +2337,7 @@ const LavadoEmpaqueView = () => {
     open: false,
     item: null,
   });
+  const [historicoSearch, setHistoricoSearch] = useState("");
 
   const canResetearRecorrido = submodule?.id
     ? hasSubmodulePermission(submodule.id, "reiniciar_recorrido")
@@ -2070,6 +2352,73 @@ const LavadoEmpaqueView = () => {
     () => consolidarFoliosListoProduccion(pipeline.listoProduccion || []),
     [pipeline.listoProduccion],
   );
+
+  const historicoConRezaga = useMemo(() => {
+    const rows = Array.isArray(historico) ? historico : [];
+    const folioToRezaga = new Map();
+
+    rows.forEach((item) => {
+      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
+        .trim()
+        .toUpperCase();
+      if (!folioKey) return;
+
+      const rezaga = getRezagaLavadoFromItem(item);
+      if (!rezaga) return;
+
+      const current = folioToRezaga.get(folioKey);
+      const rezagaId = Number(rezaga?.id || 0);
+      const currentId = Number(current?.id || 0);
+
+      if (!current || rezagaId > currentId) {
+        folioToRezaga.set(folioKey, rezaga);
+      }
+    });
+
+    return rows.map((item) => {
+      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
+        .trim()
+        .toUpperCase();
+      const rezagaLocal = getRezagaLavadoFromItem(item);
+
+      return {
+        ...item,
+        rezagaLavadoReal: rezagaLocal || folioToRezaga.get(folioKey) || null,
+      };
+    });
+  }, [historico]);
+
+  const historicoFiltrado = useMemo(() => {
+    const term = String(historicoSearch || "")
+      .trim()
+      .toLowerCase();
+    const rows = historicoConRezaga;
+
+    if (!term) return rows;
+
+    return rows.filter((item) => {
+      const productor = item?.productor
+        ? `${item.productor.nombre || ""} ${item.productor.apellido || ""}`.trim()
+        : "";
+      const variedad = getVariedadNombre(item);
+      const lote = item?.lote
+        ? `${item.lote.nombre || ""} ${item.lote.numeroLote || item.lote.numero_lote || ""}`.trim()
+        : "";
+
+      const haystack = [
+        item?.folioProceso,
+        item?.folio_proceso,
+        item?.status,
+        productor,
+        variedad,
+        lote,
+      ]
+        .map((v) => String(v || "").toLowerCase())
+        .join(" ");
+
+      return haystack.includes(term);
+    });
+  }, [historicoConRezaga, historicoSearch]);
 
   const getItems = useCallback(
     (key) => {
@@ -2282,9 +2631,28 @@ const LavadoEmpaqueView = () => {
         alert.error("No tienes permiso para editar en este submódulo");
         return;
       }
-      setEditarCapturaModal({ open: true, item });
+
+      const folioKey = String(item?.folioProceso || item?.folio_proceso || "")
+        .trim()
+        .toUpperCase();
+      const enrichedItem =
+        historicoConRezaga.find(
+          (row) =>
+            String(row?.folioProceso || row?.folio_proceso || "")
+              .trim()
+              .toUpperCase() === folioKey && !!row?.rezagaLavadoReal,
+        ) ||
+        historicoConRezaga.find(
+          (row) =>
+            String(row?.folioProceso || row?.folio_proceso || "")
+              .trim()
+              .toUpperCase() === folioKey,
+        ) ||
+        item;
+
+      setEditarCapturaModal({ open: true, item: enrichedItem });
     },
-    [canEdit, alert],
+    [canEdit, alert, historicoConRezaga],
   );
 
   const handleGuardarCaptura = useCallback(
@@ -2433,6 +2801,7 @@ const LavadoEmpaqueView = () => {
     hidrotermico: (pipeline.hidrotermico || []).length,
     enfriando: (pipeline.enfriando || []).length,
     listoProduccion: listoProduccionConsolidado.length,
+    historico: canViewHistoricoLavado ? historicoFiltrado.length : 0,
   };
 
   const totalPipeline =
@@ -2460,6 +2829,9 @@ const LavadoEmpaqueView = () => {
             </h1>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
               {totalPipeline} en pipeline · {totals.pendientes} pendientes
+              {canViewHistoricoLavado
+                ? ` · ${totals.historico} en histórico`
+                : ""}
             </p>
           </div>
         </div>
@@ -2621,6 +2993,176 @@ const LavadoEmpaqueView = () => {
             </Card>
           );
         },
+      )}
+
+      {/* Histórico de temporada */}
+      {canViewHistoricoLavado && (
+        <Card className='overflow-hidden'>
+          <div className='p-4 border-b border-gray-200 dark:border-gray-700 bg-violet-50 dark:bg-violet-900/20'>
+            <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+              <div>
+                <h2 className='text-lg font-bold text-violet-800 dark:text-violet-300'>
+                  Histórico de Lavado (Temporada)
+                </h2>
+                <p className='text-sm text-violet-700/80 dark:text-violet-300/80'>
+                  Folios con fecha de lavado para consulta y corrección
+                  histórica. Cantidad entrada = cajas capturadas originalmente
+                  en lavado.
+                </p>
+              </div>
+              <div className='relative w-full md:w-80'>
+                <Search className='w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400' />
+                <input
+                  value={historicoSearch}
+                  onChange={(e) => setHistoricoSearch(e.target.value)}
+                  placeholder='Buscar folio, productor, variedad, lote o estado'
+                  className='w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-violet-200 dark:border-violet-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-violet-500'
+                />
+              </div>
+            </div>
+          </div>
+
+          {historicoFiltrado.length === 0 ? (
+            <div className='p-8 text-center text-gray-500 dark:text-gray-400'>
+              Sin registros históricos para los filtros seleccionados.
+            </div>
+          ) : (
+            <div className='overflow-x-auto'>
+              <table className='w-full text-sm'>
+                <thead>
+                  <tr className='bg-gray-50 dark:bg-gray-700/50 text-left'>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Folio
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Fecha lavado
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Estado
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Productor
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Variedad
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                      Cant. entrada
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                      Peso entrada (kg)
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                      Rezaga lavado (kg)
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                      Subtipo rezaga
+                    </th>
+                    <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
+                      Acciones
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                  {historicoFiltrado.map((item) => {
+                    const productor = item?.productor
+                      ? `${item.productor.nombre || ""} ${item.productor.apellido || ""}`.trim()
+                      : "—";
+                    const cantidadEntrada = Number(
+                      item?.cantidadEntrada ?? item?.cantidad_entrada ?? 0,
+                    );
+                    const peso = Number(item?.pesoEntradaKg ?? 0);
+                    const rezagaLavado = item?.rezagaLavadoReal || null;
+                    const rezagaKg = Number(
+                      rezagaLavado?.cantidadKg ??
+                        rezagaLavado?.cantidad_kg ??
+                        0,
+                    );
+                    const rezagaSubtipo =
+                      rezagaLavado?.subtipoRezaga ||
+                      rezagaLavado?.subtipo_rezaga ||
+                      "—";
+
+                    return (
+                      <tr
+                        key={`historico-${item.id}`}
+                        className='hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors'
+                      >
+                        <td className='px-4 py-3 font-mono text-sm font-medium text-violet-600 dark:text-violet-400'>
+                          {item?.folioProceso || item?.folio_proceso || "—"}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                          {item?.fechaLavado || item?.fecha_lavado
+                            ? new Date(
+                                (
+                                  item?.fechaLavado || item?.fecha_lavado
+                                ).includes("T")
+                                  ? item?.fechaLavado || item?.fecha_lavado
+                                  : `${item?.fechaLavado || item?.fecha_lavado}T00:00:00`,
+                              ).toLocaleDateString("es-MX")
+                            : "—"}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300 capitalize'>
+                          {item?.status || "—"}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                          {productor}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                          {getVariedadNombre(item)}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right font-medium text-gray-900 dark:text-white'>
+                          {cantidadEntrada.toLocaleString("es-MX")}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300'>
+                          {peso.toLocaleString("es-MX", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-right text-amber-700 dark:text-amber-300 font-medium'>
+                          {rezagaKg > 0
+                            ? rezagaKg.toLocaleString("es-MX", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })
+                            : "—"}
+                        </td>
+                        <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300 capitalize'>
+                          {rezagaSubtipo}
+                        </td>
+                        <td className='px-4 py-3 text-right'>
+                          <div className='flex items-center justify-end gap-1'>
+                            {canEdit && (
+                              <button
+                                onClick={() => handleEditarCaptura(item)}
+                                className='p-1.5 rounded-lg text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                                title='Editar captura de lavado'
+                                aria-label='Editar captura de lavado'
+                              >
+                                <Pencil className='w-4 h-4' />
+                              </button>
+                            )}
+                            {canEdit && canResetearRecorrido && (
+                              <button
+                                onClick={() => handleResetearFolio(item)}
+                                className='p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/30'
+                                title='Reiniciar recorrido del folio'
+                                aria-label='Reiniciar recorrido del folio'
+                              >
+                                <Undo2 className='w-4 h-4' />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       )}
 
       {/* Modals */}
