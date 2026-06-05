@@ -484,6 +484,7 @@ export const CierreEmpaquePDF = ({
     pisoCantidadResumen,
     totalPisoPendienteKg,
     totalProcesadoKg,
+    totalProcesadoCajas,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
@@ -647,7 +648,7 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Procesado'
                 value={fmtKg(totalProcesadoKg)}
-                sub={`${fmtNum(totalProdCajas)} cajas`}
+                sub={`${fmtNum(totalProcesadoCajas)} cajas`}
                 color={COLORS.emerald}
               />
               <Kpi

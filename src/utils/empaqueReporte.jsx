@@ -607,18 +607,14 @@ export const generateCierreEmpaqueReport = async ({
 
   const recepcionesRango = filterByRange(recepcionesData, [
     "fechaRecepcion",
+    "fecha_recepcion",
     "fecha",
-    "createdAt",
   ]);
+  // "Procesado" en cierre debe salir de folios consumidos en Proceso:
+  // usar fecha de proceso/consumo y no fechas de otras etapas (entrada/lavado/etc).
   const procesosRango = filterByRange(procesosData, [
-    "fechaEntrada",
     "fechaProceso",
-    "fechaLavado",
-    "fechaHidrotermico",
-    "fechaEnfriamiento",
-    "fechaListoProduccion",
-    "fecha",
-    "createdAt",
+    "fecha_proceso",
   ]);
   const embarquesRango = filterByRange(embarquesData, [
     "fechaEmbarque",
@@ -779,11 +775,7 @@ export const generateCierreEmpaqueReport = async ({
       toNum(p?.cantidadCuartoFrio ?? p?.cantidad_cuarto_frio) +
       toNum(p?.cantidadFresco ?? p?.cantidad_fresco);
 
-    if (consumido <= 0) {
-      return String(p?.status || "").toLowerCase() === "procesado"
-        ? procesoKgEntrada(p)
-        : 0;
-    }
+    if (consumido <= 0) return 0;
 
     const tieneLavado =
       !!p?.fechaLavado ||
@@ -820,8 +812,29 @@ export const generateCierreEmpaqueReport = async ({
     return procesoKgEntrada(p);
   };
 
+  const getProcesoConsumidoCajas = (p) => {
+    const consumido =
+      toInt(p?.cantidadCuartoFrio ?? p?.cantidad_cuarto_frio) +
+      toInt(p?.cantidadFresco ?? p?.cantidad_fresco);
+
+    if (consumido > 0) return consumido;
+
+    if (String(p?.status || "").toLowerCase() === "procesado") {
+      const entrada = toInt(p?.cantidadEntrada ?? p?.cantidad_entrada);
+      const disponible = toInt(p?.cantidadDisponible ?? p?.cantidad_disponible);
+      return Math.max(entrada - disponible, 0);
+    }
+
+    return 0;
+  };
+
   const totalProcesadoKg = procesosConsumidosRango.reduce(
     (sum, p) => sum + getProcesoConsumidoKg(p),
+    0,
+  );
+
+  const totalProcesadoCajas = procesosConsumidosRango.reduce(
+    (sum, p) => sum + getProcesoConsumidoCajas(p),
     0,
   );
 
@@ -1499,18 +1512,9 @@ export const generateCierreEmpaqueReport = async ({
     );
 
   const lavadoHistoricoDetalle = (procesosData || [])
-    .filter((p) =>
-      inRange(
-        p?.fechaLavado ?? p?.fechaProceso ?? p?.fechaEntrada ?? p?.createdAt,
-        from,
-        to,
-      ),
-    )
+    .filter((p) => inRange(p?.fechaLavado ?? p?.fecha_lavado, from, to))
     .map((p) => ({
-      fecha:
-        toIsoDay(
-          p?.fechaLavado ?? p?.fechaProceso ?? p?.fechaEntrada ?? p?.createdAt,
-        ) || "—",
+      fecha: toIsoDay(p?.fechaLavado ?? p?.fecha_lavado) || "—",
       tipoCarga: getTipoCarga(p),
       productor: getProductorName(p),
       variedad: getVariedad(p),
@@ -2131,6 +2135,7 @@ export const generateCierreEmpaqueReport = async ({
     totalPisoPendienteKg,
     // Producción
     totalProcesadoKg,
+    totalProcesadoCajas,
     totalProdPallets,
     totalProdCajas,
     totalProdKg,
