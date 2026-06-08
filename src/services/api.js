@@ -35,6 +35,13 @@ const getCurrentEnterpriseSlug = () => {
 const getOrganizationBasePath = () =>
   `/${getCurrentEnterpriseSlug()}/administration/organizacion`;
 
+const getOrganizationContextHeaders = (submoduleSlug = "organizacion") => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
+  "X-Application-Slug": "administration",
+  "X-Module-Slug": "organizacion",
+  "X-Submodule-Slug": submoduleSlug,
+});
+
 // Función base para hacer peticiones (exportada para uso en hooks específicos)
 export const fetchAPI = async (endpoint, options = {}) => {
   const token = getAuthToken();
@@ -706,7 +713,9 @@ export const organizationAPI = {
       if (filters.activeOnly) params.append("active_only", "true");
 
       const query = params.toString() ? `?${params.toString()}` : "";
-      return fetchAPI(`${getOrganizationBasePath()}/entidades${query}`);
+      return fetchAPI(`${getOrganizationBasePath()}/entidades${query}`, {
+        headers: getOrganizationContextHeaders("entidades"),
+      });
     },
     getExternalOptions: (filters = {}) => {
       const params = new URLSearchParams();
@@ -716,22 +725,31 @@ export const organizationAPI = {
       const query = params.toString() ? `?${params.toString()}` : "";
       return fetchAPI(
         `${getOrganizationBasePath()}/entidades/disponibles-externas${query}`,
+        {
+          headers: getOrganizationContextHeaders("entidades"),
+        },
       );
     },
-    getById: (id) => fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`),
+    getById: (id) =>
+      fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`, {
+        headers: getOrganizationContextHeaders("entidades"),
+      }),
     create: (data) =>
       fetchAPI(`${getOrganizationBasePath()}/entidades`, {
         method: "POST",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("entidades"),
       }),
     update: (id, data) =>
       fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("entidades"),
       }),
     delete: (id) =>
       fetchAPI(`${getOrganizationBasePath()}/entidades/${id}`, {
         method: "DELETE",
+        headers: getOrganizationContextHeaders("entidades"),
       }),
   },
 
