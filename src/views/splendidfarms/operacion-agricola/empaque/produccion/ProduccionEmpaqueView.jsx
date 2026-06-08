@@ -153,8 +153,8 @@ const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
   return plu?.product?.brand?.name || plu?.product?.brand?.code || "";
 };
 
-const getRecipePluByCalibre = (recipe, calibre) => {
-  if (!recipe?.recipeCalibres || !calibre) return "";
+const getRecipePluEntryByCalibre = (recipe, calibre) => {
+  if (!recipe?.recipeCalibres || !calibre) return null;
 
   const calibreKey = normalizeText(calibre);
   const matchedRecipeCalibre = recipe.recipeCalibres.find((recipeCalibre) => {
@@ -166,12 +166,72 @@ const getRecipePluByCalibre = (recipe, calibre) => {
     );
   });
 
-  const plu =
+  return (
     matchedRecipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
-    matchedRecipeCalibre?.plus?.[0];
-
-  return plu?.product?.name || "";
+    matchedRecipeCalibre?.plus?.[0] ||
+    null
+  );
 };
+
+const getPluValueFromEntry = (entry) =>
+  entry?.product?.pluNumber ||
+  entry?.product?.plu_number ||
+  entry?.pluNumber ||
+  entry?.plu_number ||
+  entry?.product?.code ||
+  "";
+
+const getMarcaValueFromEntry = (entry) =>
+  entry?.product?.brand?.name || entry?.product?.brand?.code || "";
+
+const isGenericMarcaValue = (value) => {
+  const normalized = normalizeText(value);
+
+  return (
+    !normalized ||
+    normalized === "generico" ||
+    normalized === "gen" ||
+    normalized === "sin marca"
+  );
+};
+
+const getUniqueRecipeMarca = (recipe) => {
+  if (!Array.isArray(recipe?.recipeCalibres)) return "";
+
+  const marcas = recipe.recipeCalibres
+    .flatMap((recipeCalibre) => recipeCalibre?.plus || [])
+    .map((entry) => getMarcaValueFromEntry(entry))
+    .filter(Boolean);
+
+  const unicas = Array.from(new Set(marcas));
+  return unicas.length === 1 ? unicas[0] : "";
+};
+
+const getRecipePluByCalibre = (recipe, calibre) => {
+  return getPluValueFromEntry(getRecipePluEntryByCalibre(recipe, calibre));
+};
+
+const getProduccionMarca = (p) =>
+  (!isGenericMarcaValue(p?.marca) ? p?.marca : "") ||
+  getMarcaValueFromEntry(getRecipePluEntryByCalibre(p?.recipe, p?.calibre)) ||
+  getUniqueRecipeMarca(p?.recipe) ||
+  p?.marca ||
+  p?.detalles
+    ?.map(
+      (d) =>
+        (!isGenericMarcaValue(d?.marca) ? d?.marca : "") ||
+        getMarcaValueFromEntry(getRecipePluEntryByCalibre(d?.recipe, d?.calibre)) ||
+        getMarcaValueFromEntry(getRecipePluEntryByCalibre(p?.recipe, d?.calibre)) ||
+        getUniqueRecipeMarca(d?.recipe) ||
+        d?.marca ||
+        d?.recipe?.marca ||
+        "",
+    )
+    .find(Boolean) ||
+  getMarcaValueFromEntry(
+    getRecipePluEntryByCalibre(p?.recipe, p?.detalles?.[0]?.calibre),
+  ) ||
+  "";
 
 const getProduccionEtiqueta = (p) =>
   getRecipeEtiquetaByCalibre(p?.recipe, p?.calibre) ||
@@ -191,6 +251,9 @@ const getProduccionEtiqueta = (p) =>
 
 const getProduccionPlu = (p) =>
   getRecipePluByCalibre(p?.recipe, p?.calibre) ||
+  p?.plu ||
+  p?.pluCode ||
+  p?.plu_code ||
   p?.detalles
     ?.map(
       (d) =>
@@ -379,7 +442,7 @@ const getUniqueProcesosInfo = (detalles) => {
 
     // Marca - buscar en múltiples ubicaciones
     const marcaVal =
-      detalle?.marca || detalle?.tipoEmpaque || detalle?.tipo_empaque;
+      getProduccionMarca(detalle) || detalle?.marca || detalle?.recipe?.marca;
     if (marcaVal) {
       marcas.add(String(marcaVal));
     }
@@ -407,7 +470,7 @@ const getUniqueProcesosInfo = (detalles) => {
           const matchedPlu =
             recipeCalibre?.plus?.find((item) => !item?.isOrganic) ||
             recipeCalibre?.plus?.[0];
-          return matchedPlu?.product?.name || "";
+          return getPluValueFromEntry(matchedPlu);
         })
         .find(Boolean) ||
       "";
@@ -822,42 +885,50 @@ const ProduccionFormModal = ({
     }
   };
 
-  // Update marca and presentacion when box group selection changes
+  // Marca/presentación deben venir del grupo de receta "caja" seleccionado.
   useEffect(() => {
     if (!recipeDetail?.items || Object.keys(selectedGroups).length === 0)
       return;
-    // Find the first selected group item to get brand and product name
-    for (const [groupKey, itemId] of Object.entries(selectedGroups)) {
-      const item = recipeDetail.items.find((i) => i.id === itemId);
-      if (item?.product) {
-        setFormData((prev) => ({
-          ...prev,
-          marca: item.product.brand?.name || prev.marca,
-          presentacion: item.product.name || prev.presentacion,
-        }));
-        break;
-      }
-    }
+    const cajaSelection = Object.entries(selectedGroups).find(
+      ([groupKey]) => normalizeText(groupKey) === "caja",
+    );
+
+    if (!cajaSelection) return;
+
+    const [, itemId] = cajaSelection;
+    const item = recipeDetail.items.find((i) => String(i.id) === String(itemId));
+    if (!item?.product) return;
+
+    setFormData((prev) => ({
+      ...prev,
+      marca: item.product.brand?.name || item.product.brand?.code || prev.marca,
+      presentacion: item.product.name || prev.presentacion,
+    }));
   }, [selectedGroups, recipeDetail]);
 
   const handleCalibreSelect = (calibreNombre) => {
-    // Set calibre and resolve etiqueta from PLU brand
-    let etiqueta = "";
-    if (recipeDetail?.recipeCalibres) {
-      const matchingRC = recipeDetail.recipeCalibres.find(
-        (rc) =>
-          rc.calibre?.valor === calibreNombre ||
-          rc.calibre?.nombre === calibreNombre,
-      );
-      if (matchingRC?.plus?.length > 0) {
-        // Get non-organic PLU brand
-        const plu =
-          matchingRC.plus.find((p) => !p.isOrganic) || matchingRC.plus[0];
-        etiqueta = plu?.product?.brand?.name || "";
-      }
-    }
+    // Etiqueta debe salir de la marca del PLU asignado al calibre seleccionado.
+    const etiqueta = getRecipeEtiquetaByCalibre(recipeDetail, calibreNombre);
     setFormData((prev) => ({ ...prev, calibre: calibreNombre, etiqueta }));
   };
+
+  // Mantener etiqueta sincronizada con el PLU del calibre actual (incluye modo edición).
+  useEffect(() => {
+    if (!recipeDetail || !formData.calibre) return;
+
+    const etiquetaFromPlu = getRecipeEtiquetaByCalibre(
+      recipeDetail,
+      formData.calibre,
+    );
+
+    if (!etiquetaFromPlu) return;
+    if (String(formData.etiqueta || "") === String(etiquetaFromPlu)) return;
+
+    setFormData((prev) => ({
+      ...prev,
+      etiqueta: etiquetaFromPlu,
+    }));
+  }, [recipeDetail, formData.calibre, formData.etiqueta]);
 
   const recipeCalibresList = useMemo(() => {
     if (!recipeDetail?.recipeCalibres) return [];
@@ -2727,6 +2798,9 @@ export function ProduccionEmpaqueView() {
             _detalleId: d.id,
             _hasMultipleRegistros: totalRegistros > 1,
             _totalEntradas: totalRegistros,
+            tipoEmpaque: d.tipoEmpaque || d.tipo_empaque || p.tipoEmpaque || "",
+            marca: d.marca || p.marca || "",
+            presentacion: d.presentacion || p.presentacion || "",
             variedad:
               d.proceso?.etapa?.variedad ||
               d.proceso?.recepcion?.variedad ||
@@ -2748,9 +2822,10 @@ export function ProduccionEmpaqueView() {
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
             proceso: d.proceso || p.proceso,
+            procesoId: d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
             recipe: d.recipe || p.recipe,
             recipeId:
-              d.recipeId || d.recipe?.id || p.recipeId || p.recipe?.id || "",
+              d.recipeId || d.recipe_id || d.recipe?.id || p.recipeId || p.recipe?.id || "",
           });
         });
       } else {
@@ -3484,6 +3559,9 @@ export function ProduccionEmpaqueView() {
             _isVirtualDetail: true,
             _detalleId: d.id,
             numeroEntrada: d.numeroEntrada || d.numero_entrada || "",
+            tipoEmpaque: d.tipoEmpaque || d.tipo_empaque || p.tipoEmpaque || "",
+            marca: d.marca || p.marca || "",
+            presentacion: d.presentacion || p.presentacion || "",
             variedad:
               d.proceso?.etapa?.variedad ||
               d.proceso?.recepcion?.variedad ||
@@ -3514,9 +3592,10 @@ export function ProduccionEmpaqueView() {
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
             proceso: d.proceso || p.proceso,
+            procesoId: d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
             recipe: d.recipe || p.recipe,
             recipeId:
-              d.recipeId || d.recipe?.id || p.recipeId || p.recipe?.id || "",
+              d.recipeId || d.recipe_id || d.recipe?.id || p.recipeId || p.recipe?.id || "",
           },
         });
       });
@@ -4150,7 +4229,7 @@ export function ProduccionEmpaqueView() {
 
                                   const marca = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "marcas")
-                                    : p.marca || "—";
+                                    : getProduccionMarca(p) || "—";
 
                                   const etiqueta = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "etiquetas")
@@ -4943,9 +5022,10 @@ export function ProduccionEmpaqueView() {
                                         p.tipoEmpaque ||
                                         "—";
                                       const dMarca =
+                                        getProduccionMarca(d) ||
                                         d.marca ||
                                         d.recipe?.marca ||
-                                        p.marca ||
+                                        getProduccionMarca(p) ||
                                         "—";
                                       const dCalibre =
                                         d.calibre || p.calibre || "—";

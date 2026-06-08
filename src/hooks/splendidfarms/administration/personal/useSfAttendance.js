@@ -7,12 +7,14 @@ const getContextHeaders = () => ({
   "X-Enterprise-Slug": "splendidfarms",
   "X-Application-Slug": "administration",
   "X-Module-Slug": "personal",
-  "X-Submodule-Slug": "empleados",
+  "X-Submodule-Slug": "asistencia",
 });
 
 export const useSfAttendance = () => {
   const [records, setRecords] = useState([]);
+  const [positionAssignments, setPositionAssignments] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [assigning, setAssigning] = useState(false);
 
   const loadRecords = useCallback(async (params = {}) => {
     try {
@@ -57,11 +59,53 @@ export const useSfAttendance = () => {
     });
   }, []);
 
+  const loadPositionAssignments = useCallback(async (params = {}) => {
+    try {
+      setLoading(true);
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(
+          ([, v]) => v !== undefined && v !== null && v !== "",
+        ),
+      );
+      const queryString = new URLSearchParams(cleanParams).toString();
+      const response = await fetchAPI(
+        `${BASE_URL}/asignacion-puestos${queryString ? `?${queryString}` : ""}`,
+        {
+          headers: getContextHeaders(),
+        },
+      );
+
+      const list = response.data || [];
+      setPositionAssignments(list);
+      return list;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const assignPositionByQr = useCallback(async (payload) => {
+    try {
+      setAssigning(true);
+      const response = await fetchAPI(`${BASE_URL}/asignacion-puestos/scan`, {
+        method: "POST",
+        headers: getContextHeaders(),
+        body: JSON.stringify(payload),
+      });
+      return response;
+    } finally {
+      setAssigning(false);
+    }
+  }, []);
+
   return {
     records,
+    positionAssignments,
     loading,
+    assigning,
     loadRecords,
     importFromExcel,
     getPayrollSummary,
+    loadPositionAssignments,
+    assignPositionByQr,
   };
 };

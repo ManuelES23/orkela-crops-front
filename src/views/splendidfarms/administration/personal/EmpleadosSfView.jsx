@@ -178,7 +178,11 @@ const EmployeeFormModal = ({
     return (pos?.name || "").toLowerCase().includes("empacador");
   }, [form.positionId, positionsCatalog]);
 
+  const isTemporaryEmployee = form.employeeType === "temporary";
+
   const handleSelectPosition = (positionId) => {
+    if (isTemporaryEmployee) return;
+
     const selected = positionsCatalog.find(
       (p) => String(p.id) === String(positionId),
     );
@@ -212,7 +216,22 @@ const EmployeeFormModal = ({
   };
 
   const update = (key) => (e) =>
-    setForm((p) => ({ ...p, [key]: e.target.value }));
+    setForm((p) => {
+      const nextValue = e.target.value;
+
+      if (key === "employeeType" && nextValue === "temporary") {
+        return {
+          ...p,
+          employeeType: nextValue,
+          positionId: "",
+          position: "",
+          salary: "",
+          dailyRate: "",
+        };
+      }
+
+      return { ...p, [key]: nextValue };
+    });
 
   const handlePaymentFrequencyChange = (e) => {
     const freq = e.target.value;
@@ -241,6 +260,12 @@ const EmployeeFormModal = ({
         curp: normalizedCurp,
         enterpriseId,
       };
+      if (payload.employeeType === "temporary") {
+        payload.positionId = "";
+        payload.position = "";
+        payload.salary = "";
+        payload.dailyRate = "";
+      }
       if (!payload.terminationDate) delete payload.terminationDate;
       if (!payload.birthDate) delete payload.birthDate;
       await onSave(payload, photoFile);
@@ -573,27 +598,29 @@ const EmployeeFormModal = ({
                 placeholder='Ej. Operaciones'
               />
             </div>
-            <div>
-              <label className={labelCls}>Puesto</label>
-              <select
-                value={form.positionId}
-                onChange={(e) => handleSelectPosition(e.target.value)}
-                className={inputCls}
-              >
-                <option value=''>Seleccionar puesto...</option>
-                {positionsCatalog.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} · {p.name}
-                    {p?.group?.code ? ` · Grupo ${p.group.code}` : ""}
-                  </option>
-                ))}
-              </select>
-              {form.position && (
-                <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-                  Puesto asignado: {form.position}
-                </p>
-              )}
-            </div>
+            {!isTemporaryEmployee && (
+              <div>
+                <label className={labelCls}>Puesto</label>
+                <select
+                  value={form.positionId}
+                  onChange={(e) => handleSelectPosition(e.target.value)}
+                  className={inputCls}
+                >
+                  <option value=''>Seleccionar puesto...</option>
+                  {positionsCatalog.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} · {p.name}
+                      {p?.group?.code ? ` · Grupo ${p.group.code}` : ""}
+                    </option>
+                  ))}
+                </select>
+                {form.position && (
+                  <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                    Puesto asignado: {form.position}
+                  </p>
+                )}
+              </div>
+            )}
             <div>
               <label className={labelCls}>Lugar de trabajo</label>
               <input
@@ -635,53 +662,57 @@ const EmployeeFormModal = ({
                 <option value='monthly'>Mensual</option>
               </select>
             </div>
-            <div>
-              <label className={labelCls}>Sueldo total del período</label>
-              {isDestajo ? (
-                <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
-                  <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
-                    Pago por destajo
-                  </span>
-                </div>
-              ) : (
-                <input
-                  type='number'
-                  step='0.01'
-                  min='0'
-                  value={form.salary}
-                  onChange={update("salary")}
-                  className={inputCls}
-                  placeholder='2500.00'
-                />
-              )}
-            </div>
-            <div>
-              <label className={labelCls}>Tarifa diaria</label>
-              {isDestajo ? (
-                <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
-                  <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
-                    N/A · Destajo
-                  </span>
-                </div>
-              ) : (
-                <input
-                  type='number'
-                  step='0.0001'
-                  min='0'
-                  value={form.dailyRate}
-                  onChange={(e) => {
-                    const rate = e.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      dailyRate: rate,
-                      salary: calcSalaryFromRate(rate, prev.paymentFrequency),
-                    }));
-                  }}
-                  className={inputCls}
-                  placeholder='357.14'
-                />
-              )}
-            </div>
+            {!isTemporaryEmployee && (
+              <div>
+                <label className={labelCls}>Sueldo total del período</label>
+                {isDestajo ? (
+                  <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
+                    <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
+                      Pago por destajo
+                    </span>
+                  </div>
+                ) : (
+                  <input
+                    type='number'
+                    step='0.01'
+                    min='0'
+                    value={form.salary}
+                    onChange={update("salary")}
+                    className={inputCls}
+                    placeholder='2500.00'
+                  />
+                )}
+              </div>
+            )}
+            {!isTemporaryEmployee && (
+              <div>
+                <label className={labelCls}>Tarifa diaria</label>
+                {isDestajo ? (
+                  <div className='flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600'>
+                    <span className='text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide'>
+                      N/A · Destajo
+                    </span>
+                  </div>
+                ) : (
+                  <input
+                    type='number'
+                    step='0.0001'
+                    min='0'
+                    value={form.dailyRate}
+                    onChange={(e) => {
+                      const rate = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        dailyRate: rate,
+                        salary: calcSalaryFromRate(rate, prev.paymentFrequency),
+                      }));
+                    }}
+                    className={inputCls}
+                    placeholder='357.14'
+                  />
+                )}
+              </div>
+            )}
             <div>
               <label className={labelCls}>Horas semanales</label>
               <input
