@@ -433,6 +433,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.RecorridoFoliosEmpaqueView }),
     ),
   ),
+  "splendidfarms/operacion-agricola/empaque/balance-masas": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/empaque/balance-masas").then(
+      (module) => ({ default: module.BalanceMasasEmpaqueView }),
+    ),
+  ),
   "splendidfarms/operacion-agricola/empaque/recepciones": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/empaque/recepciones").then(
       (module) => ({ default: module.RecepcionesEmpaqueView }),

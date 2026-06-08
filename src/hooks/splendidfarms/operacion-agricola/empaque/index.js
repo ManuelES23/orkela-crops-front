@@ -11,3 +11,4 @@ export { usePreEmbarques } from "./usePreEmbarques";
 export { useDashboardEmpaque } from "./useDashboardEmpaque";
 export { useAjustePesoRezaga } from "./useAjustePesoRezaga";
 export { useRecorridoFoliosEmpaque } from "./useRecorridoFoliosEmpaque";
+export { useBalanceMasasEmpaque } from "./useBalanceMasasEmpaque";
