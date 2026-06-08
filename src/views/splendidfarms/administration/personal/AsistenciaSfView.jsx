@@ -10,6 +10,7 @@ import {
   Camera,
   ScanLine,
   Briefcase,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
@@ -50,6 +51,7 @@ const AsistenciaSfView = () => {
     assigning,
     positionAssignments,
     loadRecords,
+    importFromExcel,
     loadPositionAssignments,
     assignPositionByQr,
   } = useSfAttendance();
@@ -66,6 +68,8 @@ const AsistenciaSfView = () => {
   const [selectedPositionId, setSelectedPositionId] = useState("");
   const [scanInput, setScanInput] = useState("");
   const [positionsCatalog, setPositionsCatalog] = useState([]);
+  const [importFile, setImportFile] = useState(null);
+  const [importing, setImporting] = useState(false);
   const [scanDevice, setScanDevice] = useState("pda");
   const [cameraRequested, setCameraRequested] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
@@ -149,6 +153,37 @@ const AsistenciaSfView = () => {
   useEffect(() => {
     enterpriseIdRef.current = enterpriseId;
   }, [enterpriseId]);
+
+  const handleImportExcel = useCallback(async () => {
+    if (!enterpriseId) return;
+    if (!importFile) {
+      alert.warning("Selecciona un archivo de checador (.xlsx, .xls, .csv)");
+      return;
+    }
+
+    try {
+      setImporting(true);
+      const response = await importFromExcel(importFile, enterpriseId);
+      const data = response?.data || {};
+
+      const totalRows = data.totalRows ?? data.total_rows ?? 0;
+      const created = data.created ?? 0;
+      const updated = data.updated ?? 0;
+      const notMatched = data.notMatched ?? data.not_matched ?? 0;
+      const invalidRows = data.invalidRows ?? data.invalid_rows ?? 0;
+
+      alert.success(
+        `Importación completada. Leídas: ${totalRows} · Creadas: ${created} · Actualizadas: ${updated} · Sin empleado: ${notMatched} · Inválidas: ${invalidRows}`,
+      );
+
+      setImportFile(null);
+      await fetchRecords();
+    } catch (err) {
+      alert.error(err.message || "No se pudo importar el archivo");
+    } finally {
+      setImporting(false);
+    }
+  }, [enterpriseId, importFile, importFromExcel, fetchRecords, alert]);
 
   const processScan = useCallback(
     async (rawCode) => {
@@ -716,6 +751,29 @@ const AsistenciaSfView = () => {
       </div>
 
       <Card className='p-4'>
+        <div className='grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-end'>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Archivo del checador
+            </label>
+            <input
+              type='file'
+              accept='.xlsx,.xls,.csv,.txt'
+              onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+              className={inputCls}
+            />
+          </div>
+          <Button
+            icon={FileSpreadsheet}
+            onClick={handleImportExcel}
+            disabled={!importFile || importing}
+          >
+            {importing ? "Importando..." : "Importar asistencias"}
+          </Button>
+        </div>
+      </Card>
+
+      <Card className='p-4'>
         <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
           <div>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -865,8 +923,7 @@ const AsistenciaSfView = () => {
               <ClipboardList className='w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600' />
               No hay registros de asistencia en este rango.
               <div className='mt-2 text-xs'>
-                Importa un archivo desde el submódulo Nómina para generar el
-                histórico.
+                Importa un archivo de checador para generar el histórico.
               </div>
             </div>
           )}

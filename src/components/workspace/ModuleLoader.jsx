@@ -174,6 +174,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.RecetasView }),
     ),
   ),
+  "splendidfarms/inventario/catalogos/entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/entidades").then(
+      (module) => ({ default: module.EntidadesView }),
+    ),
+  ),
   "splendidfarms/inventario/catalogos/tipos-carga": lazy(() =>
     import("../../views/splendidfarms/inventario/catalogos/tipos-carga").then(
       (module) => ({ default: module.TiposCargaView }),
@@ -274,6 +279,11 @@ const REGISTERED_MODULES = {
   "splendidbyporvenir/inventario/catalogos/recetas": lazy(() =>
     import("../../views/splendidfarms/inventory/catalogos/recetas").then(
       (module) => ({ default: module.RecetasView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/catalogos/entidades": lazy(() =>
+    import("../../views/splendidfarms/administration/organizacion/entidades").then(
+      (module) => ({ default: module.EntidadesView }),
     ),
   ),
   "splendidbyporvenir/inventario/catalogos/tipos-carga": lazy(() =>

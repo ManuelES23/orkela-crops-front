@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calculator,
-  FileSpreadsheet,
   History,
   RefreshCw,
-  CalendarRange,
 } from "lucide-react";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 import { useAlert } from "../../../../contexts/AlertContext";
@@ -28,14 +26,8 @@ const NominaSfView = () => {
   const { history, loading, loadHistory, getHistoryDetail, processFile } =
     useSfPayroll();
 
-  const [file, setFile] = useState(null);
-  const [processing, setProcessing] = useState(false);
   const [selectedRun, setSelectedRun] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [filters, setFilters] = useState({
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: new Date().toISOString().slice(0, 10),
-  });
 
   const formatMoney = useCallback((value) => {
     const amount = Number(value || 0);
@@ -72,52 +64,6 @@ const NominaSfView = () => {
   useEffect(() => {
     fetchHistory();
   }, [fetchHistory]);
-
-  const handleProcessFile = async () => {
-    if (!file) {
-      alert.warning("Selecciona un archivo de checador (.xlsx, .xls, .csv)");
-      return;
-    }
-
-    try {
-      setProcessing(true);
-      const response = await processFile({
-        file,
-        enterpriseId,
-        startDate: filters.startDate,
-        endDate: filters.endDate,
-      });
-
-      const importInfo =
-        response?.data?.import || response?.data?.data?.import || null;
-
-      if (importInfo) {
-        const { totalRows, created, updated, notMatched, unmatchedKeys } =
-          importInfo;
-        const unmatched = unmatchedKeys || importInfo.unmatched_keys || [];
-        const summary = `Leídas: ${totalRows ?? 0} | Creadas: ${created ?? 0} | Actualizadas: ${updated ?? 0} | Sin empleado: ${notMatched ?? 0}`;
-
-        if ((notMatched ?? 0) > 0 && unmatched.length) {
-          alert.warning(
-            `${summary}. IDs sin coincidencia: ${unmatched.slice(0, 10).join(", ")}${unmatched.length > 10 ? "..." : ""}`,
-          );
-        } else {
-          alert.success(
-            `${response.message || "Nómina procesada"}. ${summary}`,
-          );
-        }
-      } else {
-        alert.success(response.message || "Nómina procesada y guardada");
-      }
-
-      setFile(null);
-      await fetchHistory();
-    } catch (err) {
-      alert.error(err.message || "No se pudo procesar el archivo de nómina");
-    } finally {
-      setProcessing(false);
-    }
-  };
 
   const handleSelectRun = async (run) => {
     try {
@@ -174,7 +120,7 @@ const NominaSfView = () => {
               {submodule?.name || "Nómina"}
             </h1>
             <p className='text-sm text-gray-600 dark:text-gray-400'>
-              Procesamiento por archivo + histórico de cortes guardados.
+              Histórico de cortes de nómina guardados.
             </p>
           </div>
         </div>
@@ -212,68 +158,6 @@ const NominaSfView = () => {
           </div>
         </Card>
       </div>
-
-      <Card className='p-4 space-y-4'>
-        <div className='flex items-center gap-2 text-gray-800 dark:text-gray-200 font-semibold'>
-          <FileSpreadsheet className='w-4 h-4' />
-          Procesar Archivo y Guardar Nómina
-        </div>
-
-        <div className='grid grid-cols-1 lg:grid-cols-4 gap-3'>
-          <div className='lg:col-span-2'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Archivo del checador
-            </label>
-            <input
-              type='file'
-              accept='.xlsx,.xls,.csv,.txt'
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Fecha inicio
-            </label>
-            <input
-              type='date'
-              value={filters.startDate}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, startDate: e.target.value }))
-              }
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Fecha fin
-            </label>
-            <input
-              type='date'
-              min={filters.startDate}
-              value={filters.endDate}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, endDate: e.target.value }))
-              }
-              className={inputCls}
-            />
-          </div>
-        </div>
-
-        <div className='flex items-center justify-between gap-3'>
-          <p className='text-xs text-gray-500 dark:text-gray-400'>
-            El sistema importa asistencias y guarda un corte histórico de nómina
-            para auditoría.
-          </p>
-          <Button
-            onClick={handleProcessFile}
-            disabled={processing || !file}
-            icon={CalendarRange}
-          >
-            {processing ? "Procesando..." : "Procesar y Guardar"}
-          </Button>
-        </div>
-      </Card>
 
       <div className='grid grid-cols-1 xl:grid-cols-2 gap-6'>
         <Card className='overflow-hidden'>

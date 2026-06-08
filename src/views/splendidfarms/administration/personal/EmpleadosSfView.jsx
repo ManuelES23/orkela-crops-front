@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -14,7 +14,9 @@ import {
   Mail,
   MapPin,
   Calendar,
+  Printer,
 } from "lucide-react";
+import QRCode from "react-qr-code";
 import {
   Card,
   Modal,
@@ -32,7 +34,7 @@ import {
   useSfContracts,
   useSfPositions,
 } from "../../../../hooks/splendidfarms/administration/personal";
-import { enterprisesAPI } from "../../../../services/api";
+import { enterprisesAPI, organizationAPI } from "../../../../services/api";
 import {
   downloadContractPdf,
   downloadContractDocx,
@@ -103,6 +105,7 @@ const EmployeeFormModal = ({
   onSave,
   alert,
   positionsCatalog = [],
+  entitiesCatalog = [],
 }) => {
   const [form, setForm] = useState(emptyForm);
   const [photoFile, setPhotoFile] = useState(null);
@@ -622,14 +625,22 @@ const EmployeeFormModal = ({
               </div>
             )}
             <div>
-              <label className={labelCls}>Lugar de trabajo</label>
-              <input
-                type='text'
+              <label className={labelCls}>Entidad de trabajo</label>
+              <select
                 value={form.workLocation}
                 onChange={update("workLocation")}
                 className={inputCls}
-                placeholder='Ej. Bodega Norte'
-              />
+              >
+                <option value=''>Seleccionar entidad...</option>
+                {entitiesCatalog
+                  .filter((e) => e.isActive ?? e.is_active ?? true)
+                  .map((entity) => (
+                    <option key={entity.id} value={entity.name || ""}>
+                      {entity.code ? `${entity.code} · ` : ""}
+                      {entity.name}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div>
               <label className={labelCls}>Fecha de ingreso *</label>
@@ -1227,6 +1238,142 @@ const STATUS_VARIANTS = {
   terminated: "danger",
 };
 
+const CredentialBatchModal = ({
+  isOpen,
+  onClose,
+  employees,
+  enterpriseName,
+}) => {
+  const printRef = useRef(null);
+
+  const handlePrint = () => {
+    if (!printRef.current) return;
+
+    const printWindow = window.open("", "_blank", "width=1200,height=900");
+    if (!printWindow) return;
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Credenciales Empleados SF</title>
+          <style>
+            @page { size: A4 portrait; margin: 10mm; }
+            body { margin: 0; font-family: Arial, sans-serif; color: #111827; }
+            .sheet {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 8mm;
+            }
+            .card {
+              border: 1px solid #d1d5db;
+              border-radius: 8px;
+              padding: 10px;
+              display: grid;
+              grid-template-columns: 1fr 118px;
+              gap: 8px;
+              min-height: 54mm;
+              box-sizing: border-box;
+              break-inside: avoid;
+            }
+            .title { font-size: 11px; font-weight: 700; color: #1f2937; letter-spacing: .03em; text-transform: uppercase; }
+            .name { font-size: 14px; font-weight: 700; margin-top: 4px; }
+            .meta { font-size: 11px; margin-top: 4px; color: #374151; }
+            .code { font-family: monospace; font-size: 11px; margin-top: 6px; color: #4b5563; }
+            .qr-wrap { display: flex; align-items: center; justify-content: center; }
+            .qr-wrap svg { width: 106px !important; height: 106px !important; }
+          </style>
+        </head>
+        <body>
+          ${printRef.current.innerHTML}
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 350);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Credenciales para impresión (${employees.length})`}
+      size='xl'
+    >
+      <div className='space-y-4'>
+        <div className='flex items-center justify-between gap-3'>
+          <p className='text-sm text-gray-600 dark:text-gray-400'>
+            Vista previa de credenciales con QR para impresión masiva.
+          </p>
+          <Button icon={Printer} onClick={handlePrint}>
+            Imprimir credenciales
+          </Button>
+        </div>
+
+        <div
+          ref={printRef}
+          className='max-h-[65vh] overflow-auto rounded-xl border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900'
+        >
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-3 sheet'>
+            {employees.map((emp) => {
+              const qrValue = String(emp.code || emp.id);
+
+              return (
+                <div
+                  key={emp.id}
+                  className='bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 card'
+                >
+                  <div>
+                    <div className='text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 title'>
+                      {enterpriseName || "Splendid Farms"}
+                    </div>
+                    <div className='text-base font-bold text-gray-900 dark:text-white mt-1 name'>
+                      {emp.fullName || "Sin nombre"}
+                    </div>
+                    {emp.position && (
+                      <div className='text-xs text-gray-600 dark:text-gray-300 mt-1 meta'>
+                        {emp.position}
+                      </div>
+                    )}
+                    {emp.department && (
+                      <div className='text-xs text-gray-500 dark:text-gray-400 meta'>
+                        {emp.department}
+                      </div>
+                    )}
+                    {(emp.workLocation || emp.work_location) && (
+                      <div className='text-[11px] text-gray-600 dark:text-gray-300 mt-1 meta'>
+                        Entidad: {emp.workLocation || emp.work_location}
+                      </div>
+                    )}
+                    {emp.nss && (
+                      <div className='text-[11px] font-mono text-gray-500 dark:text-gray-400 mt-2 code'>
+                        NSS: {emp.nss}
+                      </div>
+                    )}
+                    <div className='text-[11px] font-mono text-gray-500 dark:text-gray-400 mt-1 code'>
+                      Codigo QR: {qrValue}
+                    </div>
+                  </div>
+
+                  <div className='flex flex-col items-center justify-center qr-wrap'>
+                    <QRCode value={String(qrValue)} size={106} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
 const EmpleadosSfView = () => {
   const { workspace, submodule } = useWorkspace();
   const enterpriseId = workspace?.enterprise?.id;
@@ -1254,6 +1401,10 @@ const EmpleadosSfView = () => {
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [contractsEmployee, setContractsEmployee] = useState(null);
   const [positionOptions, setPositionOptions] = useState([]);
+  const [entityOptions, setEntityOptions] = useState([]);
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
+  const [showCredentialBatchModal, setShowCredentialBatchModal] =
+    useState(false);
 
   const fetchList = useCallback(() => {
     if (!enterpriseId) return;
@@ -1285,6 +1436,30 @@ const EmpleadosSfView = () => {
   useEffect(() => {
     loadPositionOptions();
   }, [loadPositionOptions]);
+
+  const loadEntityOptions = useCallback(async () => {
+    if (!enterpriseId) return;
+
+    try {
+      const response = await organizationAPI.entities.getAll({
+        activeOnly: true,
+      });
+      setEntityOptions(response?.data || []);
+    } catch (err) {
+      setEntityOptions([]);
+      alert.error(err.message || "No se pudo cargar el catálogo de entidades");
+    }
+  }, [enterpriseId, alert]);
+
+  useEffect(() => {
+    loadEntityOptions();
+  }, [loadEntityOptions]);
+
+  useEffect(() => {
+    setSelectedEmployeeIds((prev) =>
+      prev.filter((id) => employees.some((emp) => emp.id === id)),
+    );
+  }, [employees]);
 
   const handleSave = async (payload, photoFile) => {
     try {
@@ -1331,6 +1506,30 @@ const EmpleadosSfView = () => {
     const active = employees.filter((e) => e.status === "active").length;
     return { permanent, temporary, active };
   }, [employees]);
+
+  const selectedEmployees = useMemo(
+    () => employees.filter((emp) => selectedEmployeeIds.includes(emp.id)),
+    [employees, selectedEmployeeIds],
+  );
+
+  const isAllSelected =
+    employees.length > 0 && selectedEmployeeIds.length === employees.length;
+
+  const toggleSelectEmployee = (employeeId) => {
+    setSelectedEmployeeIds((prev) =>
+      prev.includes(employeeId)
+        ? prev.filter((id) => id !== employeeId)
+        : [...prev, employeeId],
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedEmployeeIds([]);
+      return;
+    }
+    setSelectedEmployeeIds(employees.map((emp) => emp.id));
+  };
 
   if (!enterpriseId) {
     return (
@@ -1464,6 +1663,14 @@ const EmpleadosSfView = () => {
             <option value='on_leave'>En licencia</option>
             <option value='terminated'>Baja</option>
           </select>
+          <Button
+            variant='outline'
+            icon={IdCard}
+            disabled={selectedEmployeeIds.length === 0}
+            onClick={() => setShowCredentialBatchModal(true)}
+          >
+            Imprimir credenciales ({selectedEmployeeIds.length})
+          </Button>
         </div>
       </Card>
 
@@ -1499,6 +1706,14 @@ const EmpleadosSfView = () => {
             <table className='w-full text-sm'>
               <thead>
                 <tr className='bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700'>
+                  <th className='px-4 py-3 text-center'>
+                    <input
+                      type='checkbox'
+                      checked={isAllSelected}
+                      onChange={toggleSelectAll}
+                      aria-label='Seleccionar todos'
+                    />
+                  </th>
                   <th className='px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                     Código
                   </th>
@@ -1531,6 +1746,14 @@ const EmpleadosSfView = () => {
                     key={emp.id}
                     className='hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors'
                   >
+                    <td className='px-4 py-3 text-center'>
+                      <input
+                        type='checkbox'
+                        checked={selectedEmployeeIds.includes(emp.id)}
+                        onChange={() => toggleSelectEmployee(emp.id)}
+                        aria-label={`Seleccionar ${emp.fullName}`}
+                      />
+                    </td>
                     <td className='px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400'>
                       {emp.code}
                     </td>
@@ -1680,6 +1903,7 @@ const EmpleadosSfView = () => {
         onSave={handleSave}
         alert={alert}
         positionsCatalog={positionOptions}
+        entitiesCatalog={entityOptions}
       />
 
       <ContractsModal
@@ -1687,6 +1911,13 @@ const EmpleadosSfView = () => {
         onClose={() => setContractsEmployee(null)}
         employee={contractsEmployee}
         enterprise={workspace?.enterprise}
+      />
+
+      <CredentialBatchModal
+        isOpen={showCredentialBatchModal}
+        onClose={() => setShowCredentialBatchModal(false)}
+        employees={selectedEmployees}
+        enterpriseName={workspace?.enterprise?.name}
       />
     </motion.div>
   );
