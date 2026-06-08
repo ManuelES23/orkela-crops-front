@@ -220,8 +220,12 @@ const getProduccionMarca = (p) =>
     ?.map(
       (d) =>
         (!isGenericMarcaValue(d?.marca) ? d?.marca : "") ||
-        getMarcaValueFromEntry(getRecipePluEntryByCalibre(d?.recipe, d?.calibre)) ||
-        getMarcaValueFromEntry(getRecipePluEntryByCalibre(p?.recipe, d?.calibre)) ||
+        getMarcaValueFromEntry(
+          getRecipePluEntryByCalibre(d?.recipe, d?.calibre),
+        ) ||
+        getMarcaValueFromEntry(
+          getRecipePluEntryByCalibre(p?.recipe, d?.calibre),
+        ) ||
         getUniqueRecipeMarca(d?.recipe) ||
         d?.marca ||
         d?.recipe?.marca ||
@@ -896,7 +900,9 @@ const ProduccionFormModal = ({
     if (!cajaSelection) return;
 
     const [, itemId] = cajaSelection;
-    const item = recipeDetail.items.find((i) => String(i.id) === String(itemId));
+    const item = recipeDetail.items.find(
+      (i) => String(i.id) === String(itemId),
+    );
     if (!item?.product) return;
 
     setFormData((prev) => ({
@@ -2822,10 +2828,16 @@ export function ProduccionEmpaqueView() {
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
             proceso: d.proceso || p.proceso,
-            procesoId: d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
+            procesoId:
+              d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
             recipe: d.recipe || p.recipe,
             recipeId:
-              d.recipeId || d.recipe_id || d.recipe?.id || p.recipeId || p.recipe?.id || "",
+              d.recipeId ||
+              d.recipe_id ||
+              d.recipe?.id ||
+              p.recipeId ||
+              p.recipe?.id ||
+              "",
           });
         });
       } else {
@@ -3592,10 +3604,16 @@ export function ProduccionEmpaqueView() {
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
             proceso: d.proceso || p.proceso,
-            procesoId: d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
+            procesoId:
+              d.procesoId || d.proceso_id || p.procesoId || p.proceso?.id || "",
             recipe: d.recipe || p.recipe,
             recipeId:
-              d.recipeId || d.recipe_id || d.recipe?.id || p.recipeId || p.recipe?.id || "",
+              d.recipeId ||
+              d.recipe_id ||
+              d.recipe?.id ||
+              p.recipeId ||
+              p.recipe?.id ||
+              "",
           },
         });
       });

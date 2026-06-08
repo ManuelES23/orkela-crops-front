@@ -147,7 +147,8 @@ const AsistenciaSfView = () => {
         });
 
         const employee = response?.data?.employee;
-        const fullName = `${employee?.firstName || employee?.first_name || ""} ${employee?.lastName || employee?.last_name || ""}`.trim();
+        const fullName =
+          `${employee?.firstName || employee?.first_name || ""} ${employee?.lastName || employee?.last_name || ""}`.trim();
         alert.success(
           fullName
             ? `Asignado: ${fullName}`
@@ -526,15 +527,22 @@ const AsistenciaSfView = () => {
               {positionAssignments.map((item) => {
                 const emp = item.employee || {};
                 const pos = item.position || {};
-                const fullName = `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
+                const fullName =
+                  `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
                 return (
                   <tr key={item.id}>
                     <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
                       <div className='font-medium'>{fullName || "—"}</div>
-                      <div className='text-xs text-gray-400'>{emp.code || "—"}</div>
+                      <div className='text-xs text-gray-400'>
+                        {emp.code || "—"}
+                      </div>
                     </td>
                     <td className='px-3 py-2 text-sm font-mono text-gray-700 dark:text-gray-300'>
-                      {emp.checkerKey || emp.checker_key || item.qrCodeRaw || item.qr_code_raw || "—"}
+                      {emp.checkerKey ||
+                        emp.checker_key ||
+                        item.qrCodeRaw ||
+                        item.qr_code_raw ||
+                        "—"}
                     </td>
                     <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
                       <div className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'>
