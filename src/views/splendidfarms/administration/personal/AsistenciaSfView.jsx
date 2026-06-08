@@ -71,6 +71,13 @@ const AsistenciaSfView = () => {
   const [cameraReady, setCameraReady] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const scanInputRef = useRef(null);
+  const selectedPositionIdRef = useRef("");
+  const assignmentDateRef = useRef(assignmentDate);
+  const enterpriseIdRef = useRef(enterpriseId);
+  const isMobileDevice = useMemo(
+    () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ""),
+    [],
+  );
 
   const scannerId = "sf-asistencia-qr-reader";
   const scannerState = window.__SF_ASIG_SCANNER__ || {
@@ -131,22 +138,38 @@ const AsistenciaSfView = () => {
     loadPositions();
   }, [enterpriseId, loadPositionsList, alert]);
 
+  useEffect(() => {
+    selectedPositionIdRef.current = selectedPositionId;
+  }, [selectedPositionId]);
+
+  useEffect(() => {
+    assignmentDateRef.current = assignmentDate;
+  }, [assignmentDate]);
+
+  useEffect(() => {
+    enterpriseIdRef.current = enterpriseId;
+  }, [enterpriseId]);
+
   const processScan = useCallback(
     async (rawCode) => {
       const code = String(rawCode || "").trim();
       if (!code) return;
 
-      if (!selectedPositionId) {
+      const currentPositionId = selectedPositionIdRef.current;
+      const currentAssignmentDate = assignmentDateRef.current;
+      const currentEnterpriseId = enterpriseIdRef.current;
+
+      if (!currentPositionId) {
         alert.warning("Selecciona un puesto antes de escanear");
         return;
       }
 
       try {
         const response = await assignPositionByQr({
-          enterpriseId,
-          sfPositionId: Number(selectedPositionId),
+          enterpriseId: currentEnterpriseId,
+          sfPositionId: Number(currentPositionId),
           qrCode: code,
-          assignmentDate,
+          assignmentDate: currentAssignmentDate,
           sourceDevice: navigator.userAgent?.slice(0, 100),
         });
 
@@ -159,19 +182,15 @@ const AsistenciaSfView = () => {
             : "Asignación de puesto registrada",
         );
         setScanInput("");
-        await loadAssignments();
+        await loadPositionAssignments({
+          enterprise_id: currentEnterpriseId,
+          assignment_date: currentAssignmentDate,
+        });
       } catch (err) {
         alert.error(err.message || "No se pudo registrar la asignación");
       }
     },
-    [
-      selectedPositionId,
-      assignPositionByQr,
-      enterpriseId,
-      assignmentDate,
-      loadAssignments,
-      alert,
-    ],
+    [assignPositionByQr, loadPositionAssignments, alert],
   );
 
   const startCamera = useCallback(async () => {
@@ -232,22 +251,50 @@ const AsistenciaSfView = () => {
   }, []);
 
   useEffect(() => {
-    if (isAssignModalOpen && scanDevice === "camera" && cameraRequested) {
-      startCamera();
-    } else {
+    if (!isAssignModalOpen || scanDevice !== "camera" || !cameraRequested) {
       stopCamera();
     }
 
     return () => {
       stopCamera();
     };
-  }, [isAssignModalOpen, scanDevice, cameraRequested, startCamera, stopCamera]);
+  }, [isAssignModalOpen, scanDevice, cameraRequested, stopCamera]);
 
   useEffect(() => {
     if (isAssignModalOpen && scanDevice === "pda") {
       setTimeout(() => scanInputRef.current?.focus(), 80);
     }
   }, [isAssignModalOpen, scanDevice]);
+
+  const handleToggleCamera = useCallback(async () => {
+    if (scanDevice !== "camera") {
+      setScanDevice("camera");
+      return;
+    }
+
+    if (cameraRequested) {
+      setCameraRequested(false);
+      await stopCamera();
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      alert.error("La cámara requiere HTTPS o localhost");
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert.error("Este dispositivo no soporta acceso a cámara");
+      return;
+    }
+
+    setCameraRequested(true);
+
+    // Permite que el contenedor del scanner exista antes de iniciar.
+    setTimeout(() => {
+      startCamera();
+    }, 50);
+  }, [scanDevice, cameraRequested, stopCamera, alert, startCamera]);
 
   const formatTime = useCallback((value) => {
     if (!value) return "—";
@@ -375,7 +422,9 @@ const AsistenciaSfView = () => {
     );
   }
 
-  if (loading && records.length === 0) return <LoadingScreen />;
+  if (loading && records.length === 0 && !isAssignModalOpen) {
+    return <LoadingScreen />;
+  }
 
   return (
     <motion.div
@@ -405,7 +454,11 @@ const AsistenciaSfView = () => {
           <Button
             variant='outline'
             icon={Briefcase}
-            onClick={() => setIsAssignModalOpen(true)}
+            onClick={() => {
+              setIsAssignModalOpen(true);
+              setScanDevice(isMobileDevice ? "camera" : "pda");
+              setCameraRequested(false);
+            }}
           >
             Asignar puestos
           </Button>
@@ -448,7 +501,10 @@ const AsistenciaSfView = () => {
                 size='sm'
                 variant={scanDevice === "camera" ? "secondary" : "outline"}
                 icon={Camera}
-                onClick={() => setScanDevice("camera")}
+                onClick={() => {
+                  setScanDevice("camera");
+                  setCameraRequested(false);
+                }}
               >
                 Cámara celular
               </Button>
@@ -458,11 +514,8 @@ const AsistenciaSfView = () => {
               type='button'
               variant={cameraRequested ? "secondary" : "outline"}
               icon={Camera}
-              onClick={() => {
-                if (scanDevice !== "camera") return;
-                setCameraRequested((prev) => !prev);
-              }}
-              disabled={scanDevice !== "camera" || !selectedPositionId}
+              onClick={handleToggleCamera}
+              disabled={scanDevice !== "camera"}
             >
               {cameraRequested ? "Detener cámara" : "Abrir cámara"}
             </Button>
@@ -541,16 +594,16 @@ const AsistenciaSfView = () => {
             </Button>
           </form>
 
-          {scanDevice === "camera" && cameraRequested && (
+          {scanDevice === "camera" && (
             <div className='space-y-2'>
               <div
                 id={scannerId}
                 className='w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-gray-300 dark:border-gray-600'
               />
               <p className='text-center text-xs text-gray-500 dark:text-gray-400'>
-                {cameraReady
+                {cameraRequested && cameraReady
                   ? "Cámara activa. Apunta al QR del personal."
-                  : "Iniciando cámara..."}
+                  : "Presiona Abrir cámara para iniciar el escaneo."}
               </p>
             </div>
           )}
