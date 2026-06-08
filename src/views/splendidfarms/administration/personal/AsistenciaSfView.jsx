@@ -241,13 +241,7 @@ const AsistenciaSfView = () => {
     return () => {
       stopCamera();
     };
-  }, [
-    isAssignModalOpen,
-    scanDevice,
-    cameraRequested,
-    startCamera,
-    stopCamera,
-  ]);
+  }, [isAssignModalOpen, scanDevice, cameraRequested, startCamera, stopCamera]);
 
   useEffect(() => {
     if (isAssignModalOpen && scanDevice === "pda") {
