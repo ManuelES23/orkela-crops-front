@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ClipboardList,
@@ -17,6 +17,7 @@ import { useAlert } from "../../../../contexts/AlertContext";
 import {
   Card,
   Button,
+  Modal,
   DynamicIcon,
   LoadingScreen,
 } from "../../../../components/sistema";
@@ -65,8 +66,11 @@ const AsistenciaSfView = () => {
   const [selectedPositionId, setSelectedPositionId] = useState("");
   const [scanInput, setScanInput] = useState("");
   const [positionsCatalog, setPositionsCatalog] = useState([]);
-  const [cameraMode, setCameraMode] = useState(false);
+  const [scanDevice, setScanDevice] = useState("pda");
+  const [cameraRequested, setCameraRequested] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const scanInputRef = useRef(null);
 
   const scannerId = "sf-asistencia-qr-reader";
   const scannerState = window.__SF_ASIG_SCANNER__ || {
@@ -207,7 +211,8 @@ const AsistenciaSfView = () => {
       setCameraReady(true);
     } catch (err) {
       alert.error("No se pudo acceder a la cámara");
-      setCameraMode(false);
+      setScanDevice("pda");
+      setCameraRequested(false);
       scannerState.instance = null;
     }
   }, [processScan, alert]);
@@ -227,7 +232,7 @@ const AsistenciaSfView = () => {
   }, []);
 
   useEffect(() => {
-    if (cameraMode) {
+    if (isAssignModalOpen && scanDevice === "camera" && cameraRequested) {
       startCamera();
     } else {
       stopCamera();
@@ -236,7 +241,19 @@ const AsistenciaSfView = () => {
     return () => {
       stopCamera();
     };
-  }, [cameraMode, startCamera, stopCamera]);
+  }, [
+    isAssignModalOpen,
+    scanDevice,
+    cameraRequested,
+    startCamera,
+    stopCamera,
+  ]);
+
+  useEffect(() => {
+    if (isAssignModalOpen && scanDevice === "pda") {
+      setTimeout(() => scanInputRef.current?.focus(), 80);
+    }
+  }, [isAssignModalOpen, scanDevice]);
 
   const formatTime = useCallback((value) => {
     if (!value) return "—";
@@ -390,35 +407,70 @@ const AsistenciaSfView = () => {
             </p>
           </div>
         </div>
-        <Button variant='secondary' onClick={fetchRecords} icon={RefreshCw}>
-          Actualizar
-        </Button>
+        <div className='flex items-center gap-2'>
+          <Button
+            variant='outline'
+            icon={Briefcase}
+            onClick={() => setIsAssignModalOpen(true)}
+          >
+            Asignar puestos
+          </Button>
+          <Button variant='secondary' onClick={fetchRecords} icon={RefreshCw}>
+            Actualizar
+          </Button>
+        </div>
       </div>
 
-      <Card className='p-4 md:p-5 space-y-4 border-2 border-emerald-200 dark:border-emerald-800'>
-        <div className='flex items-center justify-between gap-3 flex-wrap'>
-          <div className='flex items-center gap-3'>
-            <div className='p-2.5 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl'>
-              <QrCode className='w-5 h-5 text-emerald-600 dark:text-emerald-400' />
+      <Modal
+        isOpen={isAssignModalOpen}
+        onClose={() => {
+          setIsAssignModalOpen(false);
+          setScanDevice("pda");
+          setCameraRequested(false);
+        }}
+        title='Asignación de puestos'
+        size='xl'
+      >
+        <div className='space-y-4'>
+          <div className='flex items-center justify-between gap-2 flex-wrap'>
+            <div className='flex items-center gap-2'>
+              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                Dispositivo:
+              </span>
+              <Button
+                type='button'
+                size='sm'
+                variant={scanDevice === "pda" ? "secondary" : "outline"}
+                icon={ScanLine}
+                onClick={() => {
+                  setScanDevice("pda");
+                  setCameraRequested(false);
+                }}
+              >
+                PDA / Lector
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant={scanDevice === "camera" ? "secondary" : "outline"}
+                icon={Camera}
+                onClick={() => setScanDevice("camera")}
+              >
+                Cámara celular
+              </Button>
             </div>
-            <div>
-              <h2 className='text-lg font-semibold text-gray-900 dark:text-white'>
-                Asignación de puestos
-              </h2>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>
-                Escanea QR o llave de checador para asignar puesto diario.
-              </p>
-            </div>
-          </div>
-          <div className='flex items-center gap-2'>
+
             <Button
               type='button'
-              variant={cameraMode ? "secondary" : "outline"}
+              variant={cameraRequested ? "secondary" : "outline"}
               icon={Camera}
-              onClick={() => setCameraMode((prev) => !prev)}
-              disabled={!selectedPositionId}
+              onClick={() => {
+                if (scanDevice !== "camera") return;
+                setCameraRequested((prev) => !prev);
+              }}
+              disabled={scanDevice !== "camera" || !selectedPositionId}
             >
-              {cameraMode ? "Detener cámara" : "Usar cámara"}
+              {cameraRequested ? "Detener cámara" : "Abrir cámara"}
             </Button>
             <Button
               type='button'
@@ -429,145 +481,150 @@ const AsistenciaSfView = () => {
               Recargar
             </Button>
           </div>
-        </div>
 
-        <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Fecha de asignación
-            </label>
-            <input
-              type='date'
-              className={inputCls}
-              value={assignmentDate}
-              onChange={(e) => setAssignmentDate(e.target.value)}
-            />
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Fecha de asignación
+              </label>
+              <input
+                type='date'
+                className={inputCls}
+                value={assignmentDate}
+                onChange={(e) => setAssignmentDate(e.target.value)}
+              />
+            </div>
+            <div className='md:col-span-2'>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Puesto a asignar
+              </label>
+              <select
+                className={inputCls}
+                value={selectedPositionId}
+                onChange={(e) => setSelectedPositionId(e.target.value)}
+              >
+                <option value=''>Seleccionar puesto...</option>
+                {positionsCatalog.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} · {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <div className='md:col-span-2'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Puesto a asignar
-            </label>
-            <select
-              className={inputCls}
-              value={selectedPositionId}
-              onChange={(e) => setSelectedPositionId(e.target.value)}
-            >
-              <option value=''>Seleccionar puesto...</option>
-              {positionsCatalog.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code} · {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            processScan(scanInput);
-          }}
-          className='grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2'
-        >
-          <div className='relative'>
-            <ScanLine className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
-            <input
-              type='text'
-              value={scanInput}
-              onChange={(e) => setScanInput(e.target.value)}
-              className={`${inputCls} pl-9`}
-              placeholder='Escanea o escribe QR / llave checador y presiona Enter'
-              autoComplete='off'
-              autoCapitalize='characters'
-            />
-          </div>
-          <Button
-            type='submit'
-            icon={QrCode}
-            loading={assigning}
-            disabled={!selectedPositionId || !scanInput.trim()}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              processScan(scanInput);
+            }}
+            className='grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2'
           >
-            Asignar
-          </Button>
-        </form>
+            <div className='relative'>
+              <ScanLine className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+              <input
+                ref={scanInputRef}
+                type='text'
+                value={scanInput}
+                onChange={(e) => setScanInput(e.target.value)}
+                className={`${inputCls} pl-9`}
+                placeholder={
+                  scanDevice === "pda"
+                    ? "Escanea con PDA/lector y Enter"
+                    : "También puedes pegar/escribir QR manual"
+                }
+                autoComplete='off'
+                autoCapitalize='characters'
+              />
+            </div>
+            <Button
+              type='submit'
+              icon={QrCode}
+              loading={assigning}
+              disabled={!selectedPositionId || !scanInput.trim()}
+            >
+              Asignar
+            </Button>
+          </form>
 
-        {cameraMode && (
-          <div className='space-y-2'>
-            <div
-              id={scannerId}
-              className='w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-gray-300 dark:border-gray-600'
-            />
-            <p className='text-center text-xs text-gray-500 dark:text-gray-400'>
-              {cameraReady
-                ? "Cámara activa. Apunta al QR del personal."
-                : "Iniciando cámara..."}
-            </p>
-          </div>
-        )}
-
-        <div className='overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl'>
-          <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
-            <thead className='bg-gray-50 dark:bg-gray-800'>
-              <tr>
-                <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
-                  Personal
-                </th>
-                <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
-                  QR / ID checador
-                </th>
-                <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
-                  Puesto asignado
-                </th>
-                <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
-                  Hora
-                </th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800'>
-              {positionAssignments.map((item) => {
-                const emp = item.employee || {};
-                const pos = item.position || {};
-                const fullName =
-                  `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
-                return (
-                  <tr key={item.id}>
-                    <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
-                      <div className='font-medium'>{fullName || "—"}</div>
-                      <div className='text-xs text-gray-400'>
-                        {emp.code || "—"}
-                      </div>
-                    </td>
-                    <td className='px-3 py-2 text-sm font-mono text-gray-700 dark:text-gray-300'>
-                      {emp.checkerKey ||
-                        emp.checker_key ||
-                        item.qrCodeRaw ||
-                        item.qr_code_raw ||
-                        "—"}
-                    </td>
-                    <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
-                      <div className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'>
-                        <Briefcase className='w-3.5 h-3.5' />
-                        <span className='font-medium'>
-                          {pos.code ? `${pos.code} · ` : ""}
-                          {pos.name || "—"}
-                        </span>
-                      </div>
-                    </td>
-                    <td className='px-3 py-2 text-sm font-mono text-gray-600 dark:text-gray-400'>
-                      {formatTime(item.assignedAt || item.assigned_at)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {positionAssignments.length === 0 && (
-            <div className='p-6 text-center text-sm text-gray-500 dark:text-gray-400'>
-              Sin asignaciones de puestos para esta fecha.
+          {scanDevice === "camera" && cameraRequested && (
+            <div className='space-y-2'>
+              <div
+                id={scannerId}
+                className='w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-gray-300 dark:border-gray-600'
+              />
+              <p className='text-center text-xs text-gray-500 dark:text-gray-400'>
+                {cameraReady
+                  ? "Cámara activa. Apunta al QR del personal."
+                  : "Iniciando cámara..."}
+              </p>
             </div>
           )}
+
+          <div className='overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl'>
+            <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+              <thead className='bg-gray-50 dark:bg-gray-800'>
+                <tr>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Personal
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    QR / ID checador
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Puesto asignado
+                  </th>
+                  <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Hora
+                  </th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800'>
+                {positionAssignments.map((item) => {
+                  const emp = item.employee || {};
+                  const pos = item.position || {};
+                  const fullName =
+                    `${emp.firstName || emp.first_name || ""} ${emp.lastName || emp.last_name || ""} ${emp.secondLastName || emp.second_last_name || ""}`.trim();
+                  return (
+                    <tr key={item.id}>
+                      <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                        <div className='font-medium'>{fullName || "—"}</div>
+                        <div className='text-xs text-gray-400'>
+                          {emp.code || "—"}
+                        </div>
+                      </td>
+                      <td className='px-3 py-2 text-sm font-mono text-gray-700 dark:text-gray-300'>
+                        {emp.checkerKey ||
+                          emp.checker_key ||
+                          item.qrCodeRaw ||
+                          item.qr_code_raw ||
+                          "—"}
+                      </td>
+                      <td className='px-3 py-2 text-sm text-gray-700 dark:text-gray-300'>
+                        <div className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'>
+                          <Briefcase className='w-3.5 h-3.5' />
+                          <span className='font-medium'>
+                            {pos.code ? `${pos.code} · ` : ""}
+                            {pos.name || "—"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className='px-3 py-2 text-sm font-mono text-gray-600 dark:text-gray-400'>
+                        {formatTime(item.assignedAt || item.assigned_at)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {positionAssignments.length === 0 && (
+              <div className='p-6 text-center text-sm text-gray-500 dark:text-gray-400'>
+                Sin asignaciones de puestos para esta fecha.
+              </div>
+            )}
+          </div>
         </div>
-      </Card>
+      </Modal>
 
       <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
         <Card className='p-4 flex items-center gap-3'>
@@ -681,6 +738,9 @@ const AsistenciaSfView = () => {
                 <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
                   Entrada
                 </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                  Puesto
+                </th>
                 <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
                   Salida
                 </th>
@@ -719,6 +779,20 @@ const AsistenciaSfView = () => {
                     </td>
                     <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300 font-mono'>
                       {formatTime(record.checkIn || record.check_in)}
+                    </td>
+                    <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                      {(record.assignedPositionCode ||
+                        record.assigned_position_code) && (
+                        <span className='text-xs font-mono text-gray-500 dark:text-gray-400 mr-1'>
+                          {record.assignedPositionCode ||
+                            record.assigned_position_code}
+                        </span>
+                      )}
+                      <span>
+                        {record.assignedPositionName ||
+                          record.assigned_position_name ||
+                          "—"}
+                      </span>
                     </td>
                     <td className='px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300 font-mono'>
                       {formatTime(record.checkOut || record.check_out)}
