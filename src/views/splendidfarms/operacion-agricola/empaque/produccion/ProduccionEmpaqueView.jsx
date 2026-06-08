@@ -174,12 +174,7 @@ const getRecipePluEntryByCalibre = (recipe, calibre) => {
 };
 
 const getPluValueFromEntry = (entry) =>
-  entry?.product?.pluNumber ||
-  entry?.product?.plu_number ||
-  entry?.pluNumber ||
-  entry?.plu_number ||
-  entry?.product?.code ||
-  "";
+  entry?.product?.name || entry?.name || "";
 
 const getMarcaValueFromEntry = (entry) =>
   entry?.product?.brand?.name || entry?.product?.brand?.code || "";
@@ -239,36 +234,25 @@ const getProduccionMarca = (p) =>
 
 const getProduccionEtiqueta = (p) =>
   getRecipeEtiquetaByCalibre(p?.recipe, p?.calibre) ||
-  p?.detalles
-    ?.map(
-      (d) =>
-        getRecipeEtiquetaByCalibre(d?.recipe, d?.calibre) ||
-        getRecipeEtiquetaByCalibre(p?.recipe, d?.calibre) ||
-        d?.etiqueta ||
-        d?.label ||
-        d?.etiqueta_nombre ||
-        "",
-    )
-    .find(Boolean) ||
-  getRecipeEtiquetaByCalibre(p?.recipe, p?.detalles?.[0]?.calibre) ||
+  (Array.isArray(p?.detalles)
+    ? p.detalles
+        .map((d) => getRecipeEtiquetaByCalibre(d?.recipe, d?.calibre))
+        .find(Boolean)
+    : "") ||
   "";
 
 const getProduccionPlu = (p) =>
   getRecipePluByCalibre(p?.recipe, p?.calibre) ||
-  p?.plu ||
-  p?.pluCode ||
-  p?.plu_code ||
-  p?.detalles
-    ?.map(
-      (d) =>
-        getRecipePluByCalibre(d?.recipe, d?.calibre) ||
-        getRecipePluByCalibre(p?.recipe, d?.calibre) ||
-        d?.plu ||
-        d?.plu_code ||
-        "",
-    )
-    .find(Boolean) ||
-  getRecipePluByCalibre(p?.recipe, p?.detalles?.[0]?.calibre) ||
+  (Array.isArray(p?.detalles)
+    ? p.detalles
+        .map(
+          (d) =>
+            getRecipePluByCalibre(d?.recipe, d?.calibre) ||
+            getRecipePluByCalibre(p?.recipe, d?.calibre) ||
+            "",
+        )
+        .find(Boolean)
+    : "") ||
   "";
 
 const getProduccionLoteProductoTerminado = (p) => {
@@ -2814,15 +2798,7 @@ export function ProduccionEmpaqueView() {
               p.variedad ||
               null,
             etiqueta:
-              d.etiqueta ||
-              d.label ||
-              d.etiqueta_nombre ||
-              d.recipe?.outputProduct?.brand?.name ||
-              d.recipe?.outputProduct?.brand?.code ||
-              p.etiqueta ||
-              p.recipe?.outputProduct?.brand?.name ||
-              p.marca ||
-              "",
+              getProduccionEtiqueta(d) || getProduccionEtiqueta(p) || "",
             calibre: d.calibre || p.calibre || "",
             loteProductoTerminado: loteProductoTerminadoDetalle,
             totalCajas: d.totalCajas,
@@ -3581,15 +3557,7 @@ export function ProduccionEmpaqueView() {
               p.variedad ||
               null,
             etiqueta:
-              d.etiqueta ||
-              d.label ||
-              d.etiqueta_nombre ||
-              d.recipe?.outputProduct?.brand?.name ||
-              d.recipe?.outputProduct?.brand?.code ||
-              p.etiqueta ||
-              p.recipe?.outputProduct?.brand?.name ||
-              p.marca ||
-              "",
+              getProduccionEtiqueta(d) || getProduccionEtiqueta(p) || "",
             calibre: d.calibre || p.calibre || "",
             loteProductoTerminado:
               d.loteProductoTerminado ||
