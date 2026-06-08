@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Calculator,
-  History,
-  RefreshCw,
-} from "lucide-react";
+import { Calculator, History, RefreshCw } from "lucide-react";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 import { useAlert } from "../../../../contexts/AlertContext";
 import {
