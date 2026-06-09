@@ -34,10 +34,12 @@ const SalidaFormModal = ({
   movement,
   products,
   movementTypes,
+  entities,
   onSave,
 }) => {
   const [formData, setFormData] = useState({
     movementTypeId: "",
+    sourceEntityId: "",
     referenceNumber: "",
     movementDate: new Date().toISOString().split("T")[0],
     description: "",
@@ -51,6 +53,12 @@ const SalidaFormModal = ({
   });
   const [saving, setSaving] = useState(false);
 
+  const getProductOptionLabel = (product) => {
+    const brandName =
+      product?.brand?.name || product?.brandName || product?.marca || "";
+    return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
+  };
+
   // Obtener solo tipos de movimiento de salida (memoizado para evitar re-renders infinitos)
   const exitTypes = useMemo(
     () => movementTypes.filter((t) => t.direction === "out"),
@@ -61,6 +69,8 @@ const SalidaFormModal = ({
     if (movement) {
       setFormData({
         movementTypeId: movement.movementTypeId || "",
+        sourceEntityId:
+          movement.sourceEntityId || movement.sourceEntity?.id || "",
         referenceNumber: movement.referenceNumber || "",
         movementDate:
           movement.movementDate?.split("T")[0] ||
@@ -74,13 +84,14 @@ const SalidaFormModal = ({
       setFormData((prev) => ({
         ...prev,
         movementTypeId: defaultType?.id || exitTypes[0]?.id || "",
+        sourceEntityId: entities[0]?.id || "",
         referenceNumber: "",
         movementDate: new Date().toISOString().split("T")[0],
         description: "",
         details: [],
       }));
     }
-  }, [movement, exitTypes]);
+  }, [movement, exitTypes, entities]);
 
   const handleAddDetail = () => {
     if (!newDetail.productId || newDetail.quantity <= 0) return;
@@ -115,13 +126,20 @@ const SalidaFormModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.sourceEntityId) {
+      alert("Debe seleccionar una entidad origen");
+      return;
+    }
     if (formData.details.length === 0) {
       alert("Debe agregar al menos un detalle");
       return;
     }
     setSaving(true);
     try {
-      await onSave(formData);
+      await onSave({
+        ...formData,
+        sourceEntityType: "entity",
+      });
     } finally {
       setSaving(false);
     }
@@ -149,7 +167,7 @@ const SalidaFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -159,7 +177,7 @@ const SalidaFormModal = ({
         <div className='overflow-y-auto flex-1 p-6'>
           <form onSubmit={handleSubmit} className='space-y-6'>
             {/* Encabezado del formulario */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+            <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Tipo de salida <span className='text-red-500'>*</span>
@@ -176,6 +194,28 @@ const SalidaFormModal = ({
                   {exitTypes.map((type) => (
                     <option key={type.id} value={type.id}>
                       {type.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                  Entidad origen <span className='text-red-500'>*</span>
+                </label>
+                <select
+                  value={formData.sourceEntityId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, sourceEntityId: e.target.value })
+                  }
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                  required
+                >
+                  <option value=''>-- Seleccionar entidad --</option>
+                  {entities.map((entity) => (
+                    <option key={entity.id} value={entity.id}>
+                      {entity.code ? `${entity.code} - ` : ""}
+                      {entity.name}
                     </option>
                   ))}
                 </select>
@@ -222,6 +262,9 @@ const SalidaFormModal = ({
               </h4>
               <div className='grid grid-cols-1 md:grid-cols-5 gap-3'>
                 <div className='md:col-span-2'>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Artículo
+                  </label>
                   <select
                     value={newDetail.productId}
                     onChange={(e) => {
@@ -241,12 +284,15 @@ const SalidaFormModal = ({
                       .filter((p) => p.trackInventory)
                       .map((product) => (
                         <option key={product.id} value={product.id}>
-                          {product.code} - {product.name}
+                          {getProductOptionLabel(product)}
                         </option>
                       ))}
                   </select>
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Cantidad
+                  </label>
                   <input
                     type='number'
                     min='0.01'
@@ -263,6 +309,9 @@ const SalidaFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Lote
+                  </label>
                   <input
                     type='text'
                     value={newDetail.lotNumber}
@@ -274,6 +323,9 @@ const SalidaFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Acción
+                  </label>
                   <button
                     type='button'
                     onClick={handleAddDetail}
@@ -389,8 +441,10 @@ const SalidaFormModal = ({
 export function SalidasView() {
   const {
     movements,
+    ownEntities,
     loading,
     fetchMovements,
+    fetchAccessibleEntities,
     createMovement,
     updateMovement,
     deleteMovement,
@@ -419,6 +473,10 @@ export function SalidasView() {
   const exitTypeIds = useMemo(() => exitTypes.map((t) => t.id), [exitTypes]);
 
   // Cargar movimientos cuando tengamos los tipos de salida
+  useEffect(() => {
+    fetchAccessibleEntities();
+  }, [fetchAccessibleEntities]);
+
   useEffect(() => {
     if (exitTypeIds.length > 0) {
       fetchMovements({ movementTypeIds: exitTypeIds }).finally(() => {
@@ -485,10 +543,23 @@ export function SalidasView() {
     return matchesSearch && matchesStatus && matchesType;
   });
 
-  const getStatusBadge = (status) => {
+  const requiresExternalApproval = (movement) =>
+    Boolean(
+      movement?.metadata?.requiresExternalValidation ??
+      movement?.metadata?.requires_external_validation,
+    );
+
+  const getStatusBadge = (movement) => {
+    const status = movement.status;
     const badges = {
       draft: { color: "gray", icon: FileText, text: "Borrador" },
-      pending: { color: "yellow", icon: Clock, text: "Pendiente" },
+      pending: {
+        color: "yellow",
+        icon: Clock,
+        text: requiresExternalApproval(movement)
+          ? "Pendiente validacion externa"
+          : "Pendiente",
+      },
       approved: { color: "green", icon: CheckCircle, text: "Aprobado" },
       cancelled: { color: "red", icon: XCircle, text: "Cancelado" },
     };
@@ -521,7 +592,9 @@ export function SalidasView() {
             <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
               {submodule?.name || "Salidas de Inventario"}
             </h1>
-            <p className='text-gray-600 dark:text-gray-400 mt-1'>Ventas, consumos, bajas</p>
+            <p className='text-gray-600 dark:text-gray-400 mt-1'>
+              Ventas, consumos, bajas
+            </p>
           </div>
         </div>
 
@@ -613,7 +686,7 @@ export function SalidasView() {
                     ${Number(movement.totalValue || 0).toFixed(2)}
                   </td>
                   <td className='px-4 py-3 text-center'>
-                    {getStatusBadge(movement.status)}
+                    {getStatusBadge(movement)}
                   </td>
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
@@ -636,7 +709,8 @@ export function SalidasView() {
                         </>
                       )}
                       {(movement.status === "draft" ||
-                        movement.status === "pending") && (
+                        (movement.status === "pending" &&
+                          !requiresExternalApproval(movement))) && (
                         <button
                           onClick={() => handleApprove(movement)}
                           className='p-1.5 text-green-600 hover:bg-green-50 rounded'
@@ -666,7 +740,9 @@ export function SalidasView() {
         {filteredMovements.length === 0 && (
           <div className='p-12 text-center'>
             <ArrowUpRight className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>No hay salidas registradas</p>
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay salidas registradas
+            </p>
           </div>
         )}
       </Card>
@@ -678,6 +754,7 @@ export function SalidasView() {
         movement={selectedMovement}
         products={products}
         movementTypes={movementTypes}
+        entities={ownEntities}
         onSave={handleSave}
       />
     </div>

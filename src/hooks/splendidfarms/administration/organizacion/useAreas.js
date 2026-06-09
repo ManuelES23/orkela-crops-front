@@ -8,6 +8,7 @@ export const useAreas = (filters = {}) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { enterprise } = useWorkspace();
+  const sameAreaId = (a, b) => String(a) === String(b);
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -17,7 +18,7 @@ export const useAreas = (filters = {}) => {
     switch (action) {
       case "created":
         setAreas((prev) => {
-          if (prev.find((a) => a.id === data.id)) return prev;
+          if (prev.find((a) => sameAreaId(a.id, data.id))) return prev;
           return [...prev, data].sort((a, b) => a.name.localeCompare(b.name));
         });
         break;
@@ -27,12 +28,12 @@ export const useAreas = (filters = {}) => {
       case "unassigned":
       case "assignment_updated":
         setAreas((prev) =>
-          prev.map((a) => (a.id === data.id ? { ...a, ...data } : a)),
+          prev.map((a) => (sameAreaId(a.id, data.id) ? { ...a, ...data } : a)),
         );
         break;
 
       case "deleted":
-        setAreas((prev) => prev.filter((a) => a.id !== data.id));
+        setAreas((prev) => prev.filter((a) => !sameAreaId(a.id, data.id)));
         break;
 
       default:
@@ -75,10 +76,21 @@ export const useAreas = (filters = {}) => {
   const createArea = async (areaData) => {
     try {
       const response = await organizationAPI.areas.create(areaData);
-      // Agregar al estado local
-      setAreas((prev) =>
-        [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)),
-      );
+      setAreas((prev) => {
+        const nextArea = response.data;
+        if (!nextArea) return prev;
+
+        const existingIndex = prev.findIndex((a) =>
+          sameAreaId(a.id, nextArea.id),
+        );
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = { ...updated[existingIndex], ...nextArea };
+          return updated.sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        return [...prev, nextArea].sort((a, b) => a.name.localeCompare(b.name));
+      });
       return response.data;
     } catch (err) {
       console.error("Error al crear área:", err);
@@ -91,7 +103,9 @@ export const useAreas = (filters = {}) => {
       const response = await organizationAPI.areas.update(id, areaData);
       // Actualización optimista del estado local
       setAreas((prev) =>
-        prev.map((a) => (a.id === id ? { ...a, ...response.data } : a)),
+        prev.map((a) =>
+          sameAreaId(a.id, id) ? { ...a, ...response.data } : a,
+        ),
       );
       return response.data;
     } catch (err) {
@@ -104,7 +118,7 @@ export const useAreas = (filters = {}) => {
     try {
       await organizationAPI.areas.delete(id);
       // Eliminar del estado local
-      setAreas((prev) => prev.filter((a) => a.id !== id));
+      setAreas((prev) => prev.filter((a) => !sameAreaId(a.id, id)));
     } catch (err) {
       console.error("Error al eliminar área:", err);
       throw err;
@@ -120,7 +134,9 @@ export const useAreas = (filters = {}) => {
       });
       // Actualizar el estado local
       setAreas((prev) =>
-        prev.map((a) => (a.id === areaId ? { ...a, ...response.data } : a)),
+        prev.map((a) =>
+          sameAreaId(a.id, areaId) ? { ...a, ...response.data } : a,
+        ),
       );
       return response.data;
     } catch (err) {
@@ -138,7 +154,9 @@ export const useAreas = (filters = {}) => {
       );
       // Actualizar el estado local
       setAreas((prev) =>
-        prev.map((a) => (a.id === areaId ? { ...a, ...response.data } : a)),
+        prev.map((a) =>
+          sameAreaId(a.id, areaId) ? { ...a, ...response.data } : a,
+        ),
       );
       return response.data;
     } catch (err) {
@@ -157,7 +175,9 @@ export const useAreas = (filters = {}) => {
       );
       // Actualizar el estado local
       setAreas((prev) =>
-        prev.map((a) => (a.id === areaId ? { ...a, ...response.data } : a)),
+        prev.map((a) =>
+          sameAreaId(a.id, areaId) ? { ...a, ...response.data } : a,
+        ),
       );
       return response.data;
     } catch (err) {

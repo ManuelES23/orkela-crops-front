@@ -8,6 +8,7 @@ export const useConveniosCompra = () => {
   const [convenios, setConvenios] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  const sameConvenioId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -27,17 +28,21 @@ export const useConveniosCompra = () => {
     switch (action) {
       case "created":
         setConvenios((prev) => {
-          if (prev.find((c) => c.id === data.id)) return prev;
+          if (prev.find((c) => sameConvenioId(c.id, data.id))) return prev;
           return [data, ...prev];
         });
         break;
       case "updated":
         setConvenios((prev) =>
-          prev.map((c) => (c.id === data.id ? { ...c, ...data } : c)),
+          prev.map((c) =>
+            sameConvenioId(c.id, data.id) ? { ...c, ...data } : c,
+          ),
         );
         break;
       case "deleted":
-        setConvenios((prev) => prev.filter((c) => c.id !== data.id));
+        setConvenios((prev) =>
+          prev.filter((c) => !sameConvenioId(c.id, data.id)),
+        );
         break;
     }
   }, []);
@@ -93,7 +98,9 @@ export const useConveniosCompra = () => {
     const result = await response.json();
     const nuevo = result.data;
     setConvenios((prev) => {
-      if (prev.find((c) => c.id === nuevo.id)) return prev;
+      if (prev.find((c) => sameConvenioId(c.id, nuevo.id))) {
+        return prev;
+      }
       return [nuevo, ...prev];
     });
     return nuevo;
@@ -111,7 +118,9 @@ export const useConveniosCompra = () => {
     }
     const result = await response.json();
     const actualizado = result.data;
-    setConvenios((prev) => prev.map((c) => (c.id === id ? actualizado : c)));
+    setConvenios((prev) =>
+      prev.map((c) => (sameConvenioId(c.id, id) ? actualizado : c)),
+    );
     return actualizado;
   }, []);
 
@@ -124,7 +133,7 @@ export const useConveniosCompra = () => {
       const err = await response.json();
       throw new Error(err.message || "Error al eliminar convenio");
     }
-    setConvenios((prev) => prev.filter((c) => c.id !== id));
+    setConvenios((prev) => prev.filter((c) => !sameConvenioId(c.id, id)));
   }, []);
 
   // ─── Precios ────────────────────────────────────

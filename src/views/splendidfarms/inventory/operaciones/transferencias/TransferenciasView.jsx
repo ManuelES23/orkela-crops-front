@@ -36,6 +36,7 @@ const TransferenciaFormModal = ({
   products,
   movementTypes,
   accessibleEntities,
+  ownEntities,
   onSave,
 }) => {
   const [formData, setFormData] = useState({
@@ -55,6 +56,12 @@ const TransferenciaFormModal = ({
     lotNumber: "",
   });
   const [saving, setSaving] = useState(false);
+
+  const getProductOptionLabel = (product) => {
+    const brandName =
+      product?.brand?.name || product?.brandName || product?.marca || "";
+    return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
+  };
 
   // Obtener tipos de transferencia (memoizado para evitar re-renders infinitos)
   const transferTypes = useMemo(
@@ -162,7 +169,7 @@ const TransferenciaFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -235,6 +242,9 @@ const TransferenciaFormModal = ({
                   <MapPin className='w-4 h-4 text-red-500' />
                   <h4 className='font-medium text-red-700'>Origen</h4>
                 </div>
+                <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Entidad origen
+                </label>
                 <select
                   value={formData.sourceEntityId}
                   onChange={(e) =>
@@ -244,9 +254,9 @@ const TransferenciaFormModal = ({
                   required
                 >
                   <option value=''>-- Seleccionar ubicación --</option>
-                  {accessibleEntities.map((e) => (
+                  {(ownEntities ?? accessibleEntities).map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.name} {e.isOwn ? "" : `(${e.ownerEnterprise})`}
+                      {e.name}
                     </option>
                   ))}
                 </select>
@@ -257,6 +267,9 @@ const TransferenciaFormModal = ({
                   <MapPin className='w-4 h-4 text-green-500' />
                   <h4 className='font-medium text-green-700'>Destino</h4>
                 </div>
+                <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Entidad destino
+                </label>
                 <select
                   value={formData.destinationEntityId}
                   onChange={(e) =>
@@ -271,7 +284,8 @@ const TransferenciaFormModal = ({
                   <option value=''>-- Seleccionar ubicación --</option>
                   {accessibleEntities.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.name} {e.isOwn ? "" : `(${e.ownerEnterprise})`}
+                      {e.name}
+                      {!e.isOwn ? ` — ${e.ownerEnterprise} (vinculada)` : ""}
                     </option>
                   ))}
                 </select>
@@ -285,6 +299,9 @@ const TransferenciaFormModal = ({
               </h4>
               <div className='grid grid-cols-1 md:grid-cols-4 gap-3'>
                 <div className='md:col-span-2'>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Artículo
+                  </label>
                   <select
                     value={newDetail.productId}
                     onChange={(e) =>
@@ -297,12 +314,15 @@ const TransferenciaFormModal = ({
                       .filter((p) => p.trackInventory)
                       .map((product) => (
                         <option key={product.id} value={product.id}>
-                          {product.code} - {product.name}
+                          {getProductOptionLabel(product)}
                         </option>
                       ))}
                   </select>
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Cantidad
+                  </label>
                   <input
                     type='number'
                     min='0.01'
@@ -319,6 +339,9 @@ const TransferenciaFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Acción
+                  </label>
                   <button
                     type='button'
                     onClick={handleAddDetail}
@@ -429,6 +452,7 @@ export function TransferenciasView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
+    ownEntities,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
@@ -534,10 +558,23 @@ export function TransferenciasView() {
     return `Entidad #${entityId}`;
   };
 
-  const getStatusBadge = (status) => {
+  const requiresExternalApproval = (movement) =>
+    Boolean(
+      movement?.metadata?.requiresExternalValidation ??
+      movement?.metadata?.requires_external_validation,
+    );
+
+  const getStatusBadge = (movement) => {
+    const status = movement.status;
     const badges = {
       draft: { color: "gray", icon: FileText, text: "Borrador" },
-      pending: { color: "yellow", icon: Clock, text: "Pendiente" },
+      pending: {
+        color: "yellow",
+        icon: Clock,
+        text: requiresExternalApproval(movement)
+          ? "Pendiente validacion externa"
+          : "Pendiente",
+      },
       approved: { color: "green", icon: CheckCircle, text: "Completado" },
       cancelled: { color: "red", icon: XCircle, text: "Cancelado" },
     };
@@ -663,7 +700,7 @@ export function TransferenciasView() {
                     <Badge color='gray'>{movement.details?.length || 0}</Badge>
                   </td>
                   <td className='px-4 py-3 text-center'>
-                    {getStatusBadge(movement.status)}
+                    {getStatusBadge(movement)}
                   </td>
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
@@ -686,7 +723,8 @@ export function TransferenciasView() {
                         </>
                       )}
                       {(movement.status === "draft" ||
-                        movement.status === "pending") && (
+                        (movement.status === "pending" &&
+                          !requiresExternalApproval(movement))) && (
                         <button
                           onClick={() => handleApprove(movement)}
                           className='p-1.5 text-green-600 hover:bg-green-50 rounded'
@@ -731,6 +769,7 @@ export function TransferenciasView() {
         products={products}
         movementTypes={movementTypes}
         accessibleEntities={accessibleEntities}
+        ownEntities={ownEntities}
         onSave={handleSave}
       />
     </div>

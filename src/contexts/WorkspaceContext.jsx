@@ -76,6 +76,8 @@ export function WorkspaceProvider({ children }) {
       });
       // Solo limpiar el workspace, NO todo el localStorage
       localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
     }
   }, [isAuthenticated, user, authLoading]);
 
@@ -112,6 +114,24 @@ export function WorkspaceProvider({ children }) {
         WORKSPACE_STORAGE_KEY,
         JSON.stringify(workspaceToSave),
       );
+
+      if (workspace.enterprise) {
+        localStorage.setItem(
+          STORAGE_KEYS.CURRENT_ENTERPRISE,
+          JSON.stringify(workspace.enterprise),
+        );
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
+      }
+
+      if (workspace.application) {
+        localStorage.setItem(
+          STORAGE_KEYS.CURRENT_APPLICATION,
+          JSON.stringify(workspace.application),
+        );
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
+      }
     }
   }, [isAuthenticated, workspace]);
 
@@ -197,6 +217,8 @@ export function WorkspaceProvider({ children }) {
       submodule: null,
     });
     localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
   };
 
   // Verificar si el usuario tiene acceso a una entidad

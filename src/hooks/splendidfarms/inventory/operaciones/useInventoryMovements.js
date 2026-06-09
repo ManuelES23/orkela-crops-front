@@ -238,6 +238,10 @@ export const useInventoryMovements = () => {
   return {
     movements,
     accessibleEntities,
+    /** Solo entidades propias de la empresa → entradas, salidas, ajustes y origen de transferencias */
+    ownEntities: accessibleEntities.filter((e) => e.isOwn),
+    /** Entidades vinculadas de otras empresas → solo destino de transferencias y lectura de stock */
+    linkedEntities: accessibleEntities.filter((e) => !e.isOwn),
     loading,
     error,
     fetchMovements,

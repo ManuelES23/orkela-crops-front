@@ -28,6 +28,7 @@ const TipoCargaFormModal = ({
   const [formData, setFormData] = useState({
     nombre: "",
     cultivoId: "",
+    categoriaCaja: "campo",
     pesoEstimadoKg: "",
     descripcion: "",
     isActive: true,
@@ -39,6 +40,8 @@ const TipoCargaFormModal = ({
       setFormData({
         nombre: tipoCarga.nombre || "",
         cultivoId: tipoCarga.cultivoId || tipoCarga.cultivo?.id || "",
+        categoriaCaja:
+          tipoCarga.categoriaCaja || tipoCarga.categoria_caja || "campo",
         pesoEstimadoKg: tipoCarga.pesoEstimadoKg || "",
         descripcion: tipoCarga.descripcion || "",
         isActive: tipoCarga.isActive ?? true,
@@ -47,6 +50,7 @@ const TipoCargaFormModal = ({
       setFormData({
         nombre: "",
         cultivoId: "",
+        categoriaCaja: "campo",
         pesoEstimadoKg: "",
         descripcion: "",
         isActive: true,
@@ -144,6 +148,28 @@ const TipoCargaFormModal = ({
             </div>
           </div>
 
+          {/* Categoria de caja */}
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
+              Categoria de caja <span className='text-red-500'>*</span>
+            </label>
+            <div className='relative'>
+              <select
+                value={formData.categoriaCaja}
+                onChange={(e) =>
+                  setFormData({ ...formData, categoriaCaja: e.target.value })
+                }
+                className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent appearance-none transition-shadow'
+                required
+              >
+                <option value='campo'>Campo</option>
+                <option value='empaque'>Empaque</option>
+                <option value='hidrotermico'>Hidrotermico</option>
+              </select>
+              <ChevronDown className='absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+            </div>
+          </div>
+
           {/* Peso estimado */}
           <div>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5'>
@@ -219,6 +245,9 @@ const TipoCargaFormModal = ({
                       ({selectedCultivo.nombre})
                     </span>
                   )}
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Categoria: {formData.categoriaCaja}
+                  </p>
                   <p className='text-xs text-gray-500 dark:text-gray-400'>
                     {Number(formData.pesoEstimadoKg).toLocaleString("es-MX", {
                       minimumFractionDigits: 2,

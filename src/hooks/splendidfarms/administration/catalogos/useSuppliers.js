@@ -11,6 +11,7 @@ export const useSuppliers = (autoLoad = true) => {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const sameSupplierId = (a, b) => String(a) === String(b);
 
   // Base URL para la API
   const BASE_URL = "/splendidfarms/administration/catalogos/proveedores";
@@ -31,7 +32,7 @@ export const useSuppliers = (autoLoad = true) => {
     switch (action) {
       case "created":
         setSuppliers((prev) => {
-          if (prev.find((s) => s.id === data.id)) return prev;
+          if (prev.find((s) => sameSupplierId(s.id, data.id))) return prev;
           return [...prev, data].sort((a, b) =>
             a.businessName.localeCompare(b.businessName),
           );
@@ -40,12 +41,16 @@ export const useSuppliers = (autoLoad = true) => {
 
       case "updated":
         setSuppliers((prev) =>
-          prev.map((s) => (s.id === data.id ? { ...s, ...data } : s)),
+          prev.map((s) =>
+            sameSupplierId(s.id, data.id) ? { ...s, ...data } : s,
+          ),
         );
         break;
 
       case "deleted":
-        setSuppliers((prev) => prev.filter((s) => s.id !== data.id));
+        setSuppliers((prev) =>
+          prev.filter((s) => !sameSupplierId(s.id, data.id)),
+        );
         break;
 
       default:
@@ -127,11 +132,26 @@ export const useSuppliers = (autoLoad = true) => {
     const newSupplier = response.data;
 
     if (newSupplier) {
-      setSuppliers((prev) =>
-        [...prev, newSupplier].sort((a, b) =>
+      setSuppliers((prev) => {
+        const existingIndex = prev.findIndex((s) =>
+          sameSupplierId(s.id, newSupplier.id),
+        );
+
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = {
+            ...updated[existingIndex],
+            ...newSupplier,
+          };
+          return updated.sort((a, b) =>
+            (a.businessName || "").localeCompare(b.businessName || ""),
+          );
+        }
+
+        return [...prev, newSupplier].sort((a, b) =>
           (a.businessName || "").localeCompare(b.businessName || ""),
-        ),
-      );
+        );
+      });
     }
 
     return newSupplier;
@@ -147,7 +167,9 @@ export const useSuppliers = (autoLoad = true) => {
 
     if (response.data) {
       setSuppliers((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, ...response.data } : s)),
+        prev.map((s) =>
+          sameSupplierId(s.id, id) ? { ...s, ...response.data } : s,
+        ),
       );
     }
 
@@ -161,7 +183,7 @@ export const useSuppliers = (autoLoad = true) => {
       headers: getContextHeaders(),
     });
 
-    setSuppliers((prev) => prev.filter((s) => s.id !== id));
+    setSuppliers((prev) => prev.filter((s) => !sameSupplierId(s.id, id)));
   }, []);
 
   // ==================== CONTACTOS ====================

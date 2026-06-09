@@ -8,6 +8,7 @@ const API_BASE_URL =
 export const useProductores = () => {
   const [productores, setProductores] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const sameProductorId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -32,7 +33,7 @@ export const useProductores = () => {
     switch (action) {
       case "created":
         setProductores((prev) => {
-          if (prev.find((p) => p.id === data.id)) return prev;
+          if (prev.find((p) => sameProductorId(p.id, data.id))) return prev;
           return [...prev, data].sort((a, b) =>
             a.nombre.localeCompare(b.nombre),
           );
@@ -41,12 +42,16 @@ export const useProductores = () => {
 
       case "updated":
         setProductores((prev) =>
-          prev.map((p) => (p.id === data.id ? { ...p, ...data } : p)),
+          prev.map((p) =>
+            sameProductorId(p.id, data.id) ? { ...p, ...data } : p,
+          ),
         );
         break;
 
       case "deleted":
-        setProductores((prev) => prev.filter((p) => p.id !== data.id));
+        setProductores((prev) =>
+          prev.filter((p) => !sameProductorId(p.id, data.id)),
+        );
         break;
 
       default:
@@ -114,7 +119,9 @@ export const useProductores = () => {
 
     // Actualizar estado local
     setProductores((prev) => {
-      if (prev.find((p) => p.id === nuevoProductor.id)) return prev;
+      if (prev.find((p) => sameProductorId(p.id, nuevoProductor.id))) {
+        return prev;
+      }
       return [...prev, nuevoProductor].sort((a, b) =>
         a.nombre.localeCompare(b.nombre),
       );
@@ -156,7 +163,7 @@ export const useProductores = () => {
       productorActualizado.id
     ) {
       setProductores((prev) =>
-        prev.map((p) => (p.id === id ? productorActualizado : p)),
+        prev.map((p) => (sameProductorId(p.id, id) ? productorActualizado : p)),
       );
     } else {
       // Recargar lista completa si la respuesta no es válida
@@ -182,7 +189,7 @@ export const useProductores = () => {
     }
 
     // Actualizar estado local
-    setProductores((prev) => prev.filter((p) => p.id !== id));
+    setProductores((prev) => prev.filter((p) => !sameProductorId(p.id, id)));
   };
 
   /**
@@ -210,7 +217,9 @@ export const useProductores = () => {
 
     // Actualizar estado local
     setProductores((prev) =>
-      prev.map((p) => (p.id === productorId ? productorActualizado : p)),
+      prev.map((p) =>
+        sameProductorId(p.id, productorId) ? productorActualizado : p,
+      ),
     );
 
     return productorActualizado;
@@ -240,7 +249,9 @@ export const useProductores = () => {
     const productorActualizado = result.data;
 
     setProductores((prev) =>
-      prev.map((p) => (p.id === productorId ? productorActualizado : p)),
+      prev.map((p) =>
+        sameProductorId(p.id, productorId) ? productorActualizado : p,
+      ),
     );
 
     return productorActualizado;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 import { useAlert } from "../../../../../contexts/AlertContext";
@@ -18,11 +18,13 @@ export const EntidadesView = () => {
     updateEntity,
     deleteEntity,
     fetchExternalOptions,
+    linkEntity,
+    unlinkEntity,
   } = useEntities();
   const { branches } = useBranches();
   const { entityTypes } = useEntityTypes();
   const { cultivos } = useCultivos();
-  const { submodule } = useWorkspace();
+  const { submodule, enterprise } = useWorkspace();
   const alert = useAlert();
   const { confirmDelete } = useConfirm();
 
@@ -32,6 +34,7 @@ export const EntidadesView = () => {
   const [useExistingExternal, setUseExistingExternal] = useState(false);
   const [externalOptions, setExternalOptions] = useState([]);
   const [loadingExternalOptions, setLoadingExternalOptions] = useState(false);
+  const lastExternalFetchKeyRef = useRef(null);
   const [formData, setFormData] = useState({
     branchId: "",
     entityTypeId: "",
@@ -79,20 +82,33 @@ export const EntidadesView = () => {
     e.preventDefault();
     if (saving) return;
 
-    if (!selected && useExistingExternal && !formData.externalSourceEntityId) {
-      alert.error("Selecciona una entidad externa existente para vincular");
+    // ── Flujo de vínculo externo (solo crea entrada en pivot, sin copiar entidad) ──
+    if (!selected && useExistingExternal) {
+      if (!formData.externalSourceEntityId) {
+        alert.error("Selecciona una entidad externa para vincular");
+        return;
+      }
+      setSaving(true);
+      try {
+        await linkEntity(formData.externalSourceEntityId);
+        alert.success("Entidad vinculada exitosamente");
+        setShowModal(false);
+        resetForm();
+      } catch (err) {
+        alert.error(err.message || "Error al vincular entidad");
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
     setSaving(true);
     try {
       if (selected) {
-        // Al editar, no enviar el código (es auto-generado)
         const { code, ...dataToUpdate } = formData;
         await updateEntity(selected.id, dataToUpdate);
         alert.success("Entidad actualizada");
       } else {
-        // Al crear, dejar que backend autogenere el código para evitar colisiones.
         const { code, ...dataToCreate } = formData;
         await createEntity(dataToCreate);
         alert.success("Entidad creada");
@@ -104,6 +120,18 @@ export const EntidadesView = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleUnlink = async (entity) => {
+    await confirmDelete(`Desvincular "${entity.name}"`, async () => {
+      try {
+        await unlinkEntity(entity.id);
+        alert.success("Vínculo eliminado exitosamente");
+      } catch (err) {
+        alert.error(err.message || "Error al desvincular entidad");
+        throw err;
+      }
+    });
   };
 
   const handleDelete = async (entity) => {
@@ -124,6 +152,7 @@ export const EntidadesView = () => {
     resetForm();
     setUseExistingExternal(false);
     setExternalOptions([]);
+    lastExternalFetchKeyRef.current = null;
     setSelected(null);
     setShowModal(true);
   };
@@ -187,12 +216,21 @@ export const EntidadesView = () => {
       contractEndDate: "",
       contractNotes: "",
     });
+    lastExternalFetchKeyRef.current = null;
     setSelected(null);
   };
 
   useEffect(() => {
     const loadExternal = async () => {
       if (!showModal || !!selected || !useExistingExternal) return;
+
+      const fetchKey = `${formData.entityTypeId || "all"}`;
+      if (lastExternalFetchKeyRef.current === fetchKey) {
+        return;
+      }
+
+      lastExternalFetchKeyRef.current = fetchKey;
+
       try {
         setLoadingExternalOptions(true);
         const data = await fetchExternalOptions(formData.entityTypeId || null);
@@ -243,6 +281,20 @@ export const EntidadesView = () => {
     }));
   };
 
+  /** Entidad que viene del pivot de otra empresa (vínculo puro, sin copia). */
+  const isLinkedExternalEntity = (entity) =>
+    Boolean(entity.isLinkedExternal ?? entity.is_linked_external);
+
+  const getOwnerEnterpriseName = (entity) =>
+    entity.branch?.enterprise?.name ||
+    entity.ownerCompany ||
+    entity.owner_company ||
+    enterprise?.name ||
+    "Sin empresa";
+
+  const getOwnerEnterpriseVariant = (entity) =>
+    isLinkedExternalEntity(entity) ? "warning" : "info";
+
   if (loading) {
     return (
       <div className='flex items-center justify-center h-64'>
@@ -286,6 +338,7 @@ export const EntidadesView = () => {
           {entities.map((entity, index) => {
             const entityType = entity.entityType || entity.entity_type;
             const branch = entity.branch;
+            const isLinkedExternal = isLinkedExternalEntity(entity);
 
             return (
               <motion.div
@@ -336,6 +389,10 @@ export const EntidadesView = () => {
                           {branch.name}
                         </Badge>
                       )}
+                      <Badge variant={getOwnerEnterpriseVariant(entity)}>
+                        <DynamicIcon name='Building2' className='w-3 h-3' />{" "}
+                        {getOwnerEnterpriseName(entity)}
+                      </Badge>
                       {entityType && (
                         <Badge
                           variant='default'
@@ -372,7 +429,7 @@ export const EntidadesView = () => {
                                 name='Building2'
                                 className='w-3 h-3'
                               />{" "}
-                              {entity.ownerCompany || entity.owner_company}
+                              Vinculada desde {getOwnerEnterpriseName(entity)}
                             </span>
                           </>
                         )}
@@ -405,19 +462,32 @@ export const EntidadesView = () => {
 
                   {/* Acciones */}
                   <div className='shrink-0 flex items-center gap-2'>
-                    <button
-                      onClick={() => openEditModal(entity)}
-                      className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 dark:border-gray-700 font-medium text-sm'
-                    >
-                      <DynamicIcon name='Edit' className='w-4 h-4' />
-                      <span className='hidden sm:inline'>Editar</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(entity)}
-                      className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
-                    >
-                      <DynamicIcon name='Trash2' className='w-4 h-4' />
-                    </button>
+                    {isLinkedExternal ? (
+                      <button
+                        onClick={() => handleUnlink(entity)}
+                        title='Quitar vínculo'
+                        className='flex items-center gap-2 px-4 py-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors border border-transparent hover:border-amber-200 dark:border-gray-700 font-medium text-sm'
+                      >
+                        <DynamicIcon name='Unlink' className='w-4 h-4' />
+                        <span className='hidden sm:inline'>Desvincular</span>
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => openEditModal(entity)}
+                          className='flex items-center gap-2 px-4 py-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-200 dark:border-gray-700 font-medium text-sm'
+                        >
+                          <DynamicIcon name='Edit' className='w-4 h-4' />
+                          <span className='hidden sm:inline'>Editar</span>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(entity)}
+                          className='flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:border-gray-700'
+                        >
+                          <DynamicIcon name='Trash2' className='w-4 h-4' />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -448,498 +518,556 @@ export const EntidadesView = () => {
       <Modal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        title={selected ? "Editar Entidad" : "Nueva Entidad"}
+        title={
+          selected
+            ? "Editar Entidad"
+            : useExistingExternal
+              ? "Vincular Entidad de Otra Empresa"
+              : "Nueva Entidad"
+        }
       >
         <form onSubmit={handleSubmit} className='space-y-4'>
-          <div className='grid grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Sucursal *
-              </label>
-              <select
-                value={formData.branchId}
-                onChange={(e) =>
-                  setFormData({ ...formData, branchId: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                required
-              >
-                <option value=''>Seleccionar...</option>
-                {branches
-                  .filter((b) => b.isActive ?? b.is_active)
-                  .map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Tipo *
-              </label>
-              <select
-                value={formData.entityTypeId}
-                onChange={(e) =>
-                  setFormData({ ...formData, entityTypeId: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                required
-              >
-                <option value=''>Seleccionar...</option>
-                {entityTypes
-                  .filter((et) => et.isActive ?? et.is_active)
-                  .map((type) => (
-                    <option key={type.id} value={type.id}>
-                      {type.name}
-                    </option>
-                  ))}
-              </select>
-              {!selected && useExistingExternal && (
-                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                  Para vínculo externo se sugieren tipos Bodega/Empaque
-                </p>
-              )}
-            </div>
-          </div>
+          {/* ── MODO VINCULAR EXTERNO: formulario simplificado ── */}
+          {!selected && useExistingExternal ? (
+            <>
+              <div className='p-4 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 rounded-xl space-y-3'>
+                <div className='flex items-start gap-3'>
+                  <DynamicIcon
+                    name='Link'
+                    className='w-5 h-5 text-blue-600 shrink-0 mt-0.5'
+                  />
+                  <p className='text-sm text-blue-800 dark:text-blue-200'>
+                    Selecciona una entidad (Bodega o Empaque) de otra empresa.
+                    No se creará una copia: se registrará un{" "}
+                    <strong>vínculo directo</strong> que puedes quitar en
+                    cualquier momento.
+                  </p>
+                </div>
 
-          {!selected && (
-            <label className='flex items-center gap-2 p-3 rounded-lg border border-blue-200 dark:border-gray-700 bg-blue-50/70 dark:bg-gray-800/60'>
-              <input
-                type='checkbox'
-                checked={useExistingExternal}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setUseExistingExternal(checked);
-                  if (!checked) {
-                    setExternalOptions([]);
-                    setFormData((prev) => ({
-                      ...prev,
-                      externalSourceEntityId: "",
-                    }));
-                  } else {
-                    setFormData((prev) => ({ ...prev, isExternal: true }));
-                  }
-                }}
-                className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
-              />
-              <span className='text-sm text-gray-700 dark:text-gray-300 font-medium'>
-                Vincular entidad ya existente de otra empresa como externa
-              </span>
-            </label>
-          )}
-
-          {!selected && useExistingExternal && (
-            <div className='space-y-3 p-4 rounded-lg border border-blue-200 dark:border-gray-700 bg-blue-50/60 dark:bg-gray-800/60'>
-              <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                  Entidad origen (otra empresa) *
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  Entidad a vincular *
                 </label>
                 <select
                   value={formData.externalSourceEntityId}
-                  onChange={(e) => handleSelectExternal(e.target.value)}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      externalSourceEntityId: e.target.value,
+                    }))
+                  }
                   className='w-full px-3 py-2 border border-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent'
-                  required={useExistingExternal}
+                  required
                 >
-                  <option value=''>Seleccionar entidad externa...</option>
-                  {externalOptions.map((entity) => (
-                    <option key={entity.id} value={entity.id}>
-                      [{entity.entityType?.code}] {entity.code} - {entity.name}{" "}
-                      / {entity.sourceEnterprise?.name} (
-                      {entity.sourceBranch?.name})
+                  <option value=''>Seleccionar entidad externa…</option>
+                  {externalOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      [{opt.entityType?.code}] {opt.code} – {opt.name} /
+                      {opt.sourceEnterprise?.name} ({opt.sourceBranch?.name})
                     </option>
                   ))}
                 </select>
+
+                {loadingExternalOptions && (
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Cargando entidades disponibles…
+                  </p>
+                )}
+                {!loadingExternalOptions && externalOptions.length === 0 && (
+                  <p className='text-xs text-amber-600 dark:text-amber-400'>
+                    No hay entidades externas disponibles (Bodega/Empaque) en
+                    otras empresas, o ya las vinculaste todas.
+                  </p>
+                )}
               </div>
 
-              {loadingExternalOptions && (
-                <p className='text-xs text-gray-500 dark:text-gray-400'>
-                  Cargando entidades externas disponibles...
-                </p>
-              )}
+              <button
+                type='button'
+                onClick={() => {
+                  setUseExistingExternal(false);
+                  setExternalOptions([]);
+                  setFormData((prev) => ({
+                    ...prev,
+                    externalSourceEntityId: "",
+                  }));
+                }}
+                className='text-sm text-gray-500 hover:text-gray-700 underline'
+              >
+                ← Crear entidad nueva en cambio
+              </button>
 
-              {!loadingExternalOptions && externalOptions.length === 0 && (
-                <p className='text-xs text-amber-600 dark:text-amber-400'>
-                  No hay entidades externas disponibles (Bodega/Empaque) en
-                  otras empresas.
-                </p>
-              )}
-            </div>
-          )}
+              <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+                <button
+                  type='button'
+                  onClick={() => setShowModal(false)}
+                  className='px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors'
+                >
+                  Cancelar
+                </button>
+                <button
+                  type='submit'
+                  disabled={saving || !formData.externalSourceEntityId}
+                  className='flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  <DynamicIcon name='Link' className='w-4 h-4' />
+                  {saving ? "Vinculando…" : "Vincular entidad"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* ── FORMULARIO NORMAL (crear / editar) ── */}
 
-          <div className='grid grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Código{" "}
-                {!selected && (
-                  <span className='text-xs text-gray-500 dark:text-gray-400'>
-                    (generado automáticamente)
-                  </span>
-                )}
-              </label>
-              <input
-                type='text'
-                value={formData.code}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    code: e.target.value.toUpperCase(),
-                  })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
-                placeholder={
-                  selected ? formData.code : "Se generará automáticamente"
-                }
-                disabled
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Nombre *
-              </label>
-              <input
-                type='text'
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                placeholder='Invernadero 1'
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Abreviatura{" "}
-              <span className='text-xs text-gray-500 dark:text-gray-400'>
-                (para pallets, ej: EMP)
-              </span>
-            </label>
-            <input
-              type='text'
-              value={formData.abbreviation}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  abbreviation: e.target.value
-                    .toUpperCase()
-                    .replace(/[^A-Z0-9]/g, ""),
-                })
-              }
-              maxLength={10}
-              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-              placeholder='EMP'
-            />
-            {formData.abbreviation && (
-              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                Pallet ejemplo: {formData.abbreviation}-0001
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-              Descripción
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-              placeholder='Descripción de la entidad...'
-              rows='2'
-            />
-          </div>
-
-          <div className='grid grid-cols-3 gap-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Ubicación
-              </label>
-              <input
-                type='text'
-                value={formData.location}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                placeholder='Sector Norte'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Área (m²)
-              </label>
-              <input
-                type='number'
-                step='0.01'
-                min='0'
-                value={formData.areaM2}
-                onChange={(e) =>
-                  setFormData({ ...formData, areaM2: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                placeholder='1500.50'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                Responsable
-              </label>
-              <input
-                type='text'
-                value={formData.responsible}
-                onChange={(e) =>
-                  setFormData({ ...formData, responsible: e.target.value })
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                placeholder='María García'
-              />
-            </div>
-          </div>
-
-          <label className='flex items-center gap-2'>
-            <input
-              type='checkbox'
-              checked={formData.isActive}
-              onChange={(e) =>
-                setFormData({ ...formData, isActive: e.target.checked })
-              }
-              className='rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500'
-            />
-            <span className='text-sm text-gray-700 dark:text-gray-300'>
-              Activa
-            </span>
-          </label>
-
-          <label className='flex items-center gap-2'>
-            <input
-              type='checkbox'
-              checked={formData.isExternal}
-              onChange={(e) =>
-                setFormData({ ...formData, isExternal: e.target.checked })
-              }
-              className='rounded border-gray-300 dark:border-gray-600 text-orange-600 focus:ring-orange-500'
-            />
-            <span className='text-sm text-gray-700 dark:text-gray-300'>
-              Empaque/Bodega Externa
-            </span>
-          </label>
-
-          <label className='flex items-center gap-2'>
-            <input
-              type='checkbox'
-              checked={formData.usaHidrotermico}
-              onChange={(e) =>
-                setFormData({ ...formData, usaHidrotermico: e.target.checked })
-              }
-              className='rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500'
-            />
-            <span className='text-sm text-gray-700 dark:text-gray-300'>
-              Usa Hidrotérmico
-            </span>
-          </label>
-
-          {/* Selector de cultivos — solo visible para tipo EMPAQUE */}
-          {isEmpaque && (
-            <div className='mt-2 p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800 space-y-3'>
-              <p className='text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2'>
-                <DynamicIcon name='Leaf' className='w-4 h-4' />
-                Cultivos que maneja este empaque
-              </p>
-              <p className='text-xs text-emerald-600 dark:text-emerald-400'>
-                Al seleccionar una temporada en Operación Agrícola, solo se
-                mostrarán los empaques que tengan el cultivo de esa temporada.
-              </p>
-              {cultivos.length === 0 ? (
-                <p className='text-xs text-gray-500 dark:text-gray-400 italic'>
-                  No hay cultivos registrados en el catálogo.
-                </p>
-              ) : (
-                <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
-                  {cultivos.map((cultivo) => (
-                    <label
-                      key={cultivo.id}
-                      className='flex items-center gap-2 cursor-pointer'
-                    >
-                      <input
-                        type='checkbox'
-                        checked={formData.cultivoIds.includes(cultivo.id)}
-                        onChange={() => toggleCultivoId(cultivo.id)}
-                        className='rounded border-gray-300 dark:border-gray-600 text-emerald-600 focus:ring-emerald-500'
-                      />
-                      <span className='text-sm text-gray-700 dark:text-gray-300 truncate'>
-                        {cultivo.nombre}
-                      </span>
-                    </label>
-                  ))}
+              <div className='grid grid-cols-2 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Sucursal *
+                  </label>
+                  <select
+                    value={formData.branchId}
+                    onChange={(e) =>
+                      setFormData({ ...formData, branchId: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    required
+                  >
+                    <option value=''>Seleccionar...</option>
+                    {branches
+                      .filter((b) => b.isActive ?? b.is_active)
+                      .map((branch) => (
+                        <option key={branch.id} value={branch.id}>
+                          {branch.name}
+                        </option>
+                      ))}
+                  </select>
                 </div>
-              )}
-            </div>
-          )}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Tipo *
+                  </label>
+                  <select
+                    value={formData.entityTypeId}
+                    onChange={(e) =>
+                      setFormData({ ...formData, entityTypeId: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    required
+                  >
+                    <option value=''>Seleccionar...</option>
+                    {entityTypes
+                      .filter((et) => et.isActive ?? et.is_active)
+                      .map((type) => (
+                        <option key={type.id} value={type.id}>
+                          {type.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
 
-          {formData.isExternal && (
-            <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200 dark:border-gray-700'>
-              <h4 className='font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
-                <DynamicIcon
-                  name='Building2'
-                  className='w-4 h-4 text-green-600'
-                />
-                Información de Entidad Externa
-              </h4>
+              <div className='grid grid-cols-2 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Código{" "}
+                    {!selected && (
+                      <span className='text-xs text-gray-500 dark:text-gray-400'>
+                        (generado automáticamente)
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.code}
+                    disabled
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500'
+                    placeholder={
+                      selected ? formData.code : "Se generará automáticamente"
+                    }
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Nombre *
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='Invernadero 1'
+                    required
+                  />
+                </div>
+              </div>
 
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                  Empresa Propietaria *
+                  Abreviatura{" "}
+                  <span className='text-xs text-gray-500 dark:text-gray-400'>
+                    (para pallets, ej: EMP)
+                  </span>
                 </label>
                 <input
                   type='text'
-                  value={formData.ownerCompany}
+                  value={formData.abbreviation}
                   onChange={(e) =>
-                    setFormData({ ...formData, ownerCompany: e.target.value })
+                    setFormData({
+                      ...formData,
+                      abbreviation: e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, ""),
+                    })
                   }
-                  className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                  placeholder='Empresa XYZ S.A.'
-                  required={formData.isExternal}
+                  maxLength={10}
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  placeholder='EMP'
                 />
-              </div>
-
-              <div className='grid grid-cols-3 gap-4'>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Persona de Contacto
-                  </label>
-                  <input
-                    type='text'
-                    value={formData.contactPerson}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        contactPerson: e.target.value,
-                      })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                    placeholder='Juan Pérez'
-                  />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Teléfono de Contacto
-                  </label>
-                  <input
-                    type='tel'
-                    value={formData.contactPhone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, contactPhone: e.target.value })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                    placeholder='+57 300 123 4567'
-                  />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Email de Contacto
-                  </label>
-                  <input
-                    type='email'
-                    value={formData.contactEmail}
-                    onChange={(e) =>
-                      setFormData({ ...formData, contactEmail: e.target.value })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                    placeholder='contacto@empresa.com'
-                  />
-                </div>
-              </div>
-
-              <div className='grid grid-cols-3 gap-4'>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Número de Contrato
-                  </label>
-                  <input
-                    type='text'
-                    value={formData.contractNumber}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        contractNumber: e.target.value,
-                      })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                    placeholder='CTR-2025-001'
-                  />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Fecha Inicio Contrato
-                  </label>
-                  <input
-                    type='date'
-                    value={formData.contractStartDate}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        contractStartDate: e.target.value,
-                      })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                  />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                    Fecha Fin Contrato
-                  </label>
-                  <input
-                    type='date'
-                    value={formData.contractEndDate}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        contractEndDate: e.target.value,
-                      })
-                    }
-                    className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                  />
-                </div>
+                {formData.abbreviation && (
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                    Pallet ejemplo: {formData.abbreviation}-0001
+                  </p>
+                )}
               </div>
 
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
-                  Notas del Contrato
+                  Descripción
                 </label>
                 <textarea
-                  value={formData.contractNotes}
+                  value={formData.description}
                   onChange={(e) =>
-                    setFormData({ ...formData, contractNotes: e.target.value })
+                    setFormData({ ...formData, description: e.target.value })
                   }
-                  className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
-                  placeholder='Información adicional sobre el contrato...'
-                  rows='3'
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                  placeholder='Descripción de la entidad...'
+                  rows='2'
                 />
               </div>
-            </div>
-          )}
 
-          <div className='flex justify-end gap-3 pt-4'>
-            <button
-              type='button'
-              onClick={() => setShowModal(false)}
-              className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
-            >
-              Cancelar
-            </button>
-            <button
-              type='submit'
-              disabled={saving}
-              className='px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50'
-            >
-              {saving ? "Guardando..." : selected ? "Actualizar" : "Crear"}
-            </button>
-          </div>
+              <div className='grid grid-cols-3 gap-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Ubicación
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.location}
+                    onChange={(e) =>
+                      setFormData({ ...formData, location: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='Sector Norte'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Área (m²)
+                  </label>
+                  <input
+                    type='number'
+                    step='0.01'
+                    min='0'
+                    value={formData.areaM2}
+                    onChange={(e) =>
+                      setFormData({ ...formData, areaM2: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='1500.50'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Responsable
+                  </label>
+                  <input
+                    type='text'
+                    value={formData.responsible}
+                    onChange={(e) =>
+                      setFormData({ ...formData, responsible: e.target.value })
+                    }
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                    placeholder='María García'
+                  />
+                </div>
+              </div>
+
+              <label className='flex items-center gap-2'>
+                <input
+                  type='checkbox'
+                  checked={formData.isActive}
+                  onChange={(e) =>
+                    setFormData({ ...formData, isActive: e.target.checked })
+                  }
+                  className='rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500'
+                />
+                <span className='text-sm text-gray-700 dark:text-gray-300'>
+                  Activa
+                </span>
+              </label>
+
+              <label className='flex items-center gap-2'>
+                <input
+                  type='checkbox'
+                  checked={formData.isExternal}
+                  onChange={(e) =>
+                    setFormData({ ...formData, isExternal: e.target.checked })
+                  }
+                  className='rounded border-gray-300 dark:border-gray-600 text-orange-600 focus:ring-orange-500'
+                />
+                <span className='text-sm text-gray-700 dark:text-gray-300'>
+                  Empaque/Bodega Externa
+                </span>
+              </label>
+
+              <label className='flex items-center gap-2'>
+                <input
+                  type='checkbox'
+                  checked={formData.usaHidrotermico}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      usaHidrotermico: e.target.checked,
+                    })
+                  }
+                  className='rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500'
+                />
+                <span className='text-sm text-gray-700 dark:text-gray-300'>
+                  Usa Hidrotérmico
+                </span>
+              </label>
+
+              {/* Selector de cultivos — solo visible para tipo EMPAQUE */}
+              {isEmpaque && (
+                <div className='mt-2 p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800 space-y-3'>
+                  <p className='text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2'>
+                    <DynamicIcon name='Leaf' className='w-4 h-4' />
+                    Cultivos que maneja este empaque
+                  </p>
+                  <p className='text-xs text-emerald-600 dark:text-emerald-400'>
+                    Al seleccionar una temporada en Operación Agrícola, solo se
+                    mostrarán los empaques que tengan el cultivo de esa
+                    temporada.
+                  </p>
+                  {cultivos.length === 0 ? (
+                    <p className='text-xs text-gray-500 dark:text-gray-400 italic'>
+                      No hay cultivos registrados en el catálogo.
+                    </p>
+                  ) : (
+                    <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
+                      {cultivos.map((cultivo) => (
+                        <label
+                          key={cultivo.id}
+                          className='flex items-center gap-2 cursor-pointer'
+                        >
+                          <input
+                            type='checkbox'
+                            checked={formData.cultivoIds.includes(cultivo.id)}
+                            onChange={() => toggleCultivoId(cultivo.id)}
+                            className='rounded border-gray-300 dark:border-gray-600 text-emerald-600 focus:ring-emerald-500'
+                          />
+                          <span className='text-sm text-gray-700 dark:text-gray-300 truncate'>
+                            {cultivo.nombre}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {formData.isExternal && (
+                <div className='space-y-4 p-4 bg-green-50 rounded-lg border-2 border-green-200 dark:border-gray-700'>
+                  <h4 className='font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
+                    <DynamicIcon
+                      name='Building2'
+                      className='w-4 h-4 text-green-600'
+                    />
+                    Información de Entidad Externa
+                  </h4>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Empresa Propietaria *
+                    </label>
+                    <input
+                      type='text'
+                      value={formData.ownerCompany}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          ownerCompany: e.target.value,
+                        })
+                      }
+                      className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      placeholder='Empresa XYZ S.A.'
+                      required={formData.isExternal}
+                    />
+                  </div>
+
+                  <div className='grid grid-cols-3 gap-4'>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Persona de Contacto
+                      </label>
+                      <input
+                        type='text'
+                        value={formData.contactPerson}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contactPerson: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                        placeholder='Juan Pérez'
+                      />
+                    </div>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Teléfono de Contacto
+                      </label>
+                      <input
+                        type='tel'
+                        value={formData.contactPhone}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contactPhone: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                        placeholder='+57 300 123 4567'
+                      />
+                    </div>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Email de Contacto
+                      </label>
+                      <input
+                        type='email'
+                        value={formData.contactEmail}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contactEmail: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                        placeholder='contacto@empresa.com'
+                      />
+                    </div>
+                  </div>
+
+                  <div className='grid grid-cols-3 gap-4'>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Número de Contrato
+                      </label>
+                      <input
+                        type='text'
+                        value={formData.contractNumber}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contractNumber: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                        placeholder='CTR-2025-001'
+                      />
+                    </div>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Fecha Inicio Contrato
+                      </label>
+                      <input
+                        type='date'
+                        value={formData.contractStartDate}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contractStartDate: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      />
+                    </div>
+                    <div>
+                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                        Fecha Fin Contrato
+                      </label>
+                      <input
+                        type='date'
+                        value={formData.contractEndDate}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            contractEndDate: e.target.value,
+                          })
+                        }
+                        className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Notas del Contrato
+                    </label>
+                    <textarea
+                      value={formData.contractNotes}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          contractNotes: e.target.value,
+                        })
+                      }
+                      className='w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent'
+                      placeholder='Información adicional sobre el contrato...'
+                      rows='3'
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className='flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
+                {!selected && (
+                  <button
+                    type='button'
+                    onClick={() => {
+                      setUseExistingExternal(true);
+                      lastExternalFetchKeyRef.current = null;
+                    }}
+                    className='flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200 dark:border-gray-700 font-medium text-sm'
+                  >
+                    <DynamicIcon name='Link' className='w-4 h-4' />
+                    Vincular entidad externa
+                  </button>
+                )}
+                <div className='ml-auto flex gap-3'>
+                  <button
+                    type='button'
+                    onClick={() => setShowModal(false)}
+                    className='px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type='submit'
+                    disabled={saving}
+                    className='px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50'
+                  >
+                    {saving
+                      ? "Guardando..."
+                      : selected
+                        ? "Actualizar"
+                        : "Crear"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </form>
       </Modal>
     </div>

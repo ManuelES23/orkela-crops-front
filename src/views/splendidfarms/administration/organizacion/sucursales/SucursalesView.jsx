@@ -46,7 +46,11 @@ export const SucursalesView = () => {
       const currentEnterprise = JSON.parse(
         localStorage.getItem("sentinel_current_enterprise"),
       );
-      await createBranch({ ...formData, enterpriseId: currentEnterprise.id });
+      const { code, ...dataToCreate } = formData;
+      await createBranch({
+        ...dataToCreate,
+        enterpriseId: currentEnterprise.id,
+      });
       alert.success("Sucursal creada exitosamente");
       setShowModal(false);
       resetForm();
@@ -192,7 +196,7 @@ export const SucursalesView = () => {
               <div className='flex items-center gap-4 p-4'>
                 {/* ID Badge */}
                 <div className='shrink-0'>
-                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-blue-200 dark:border-gray-700 transition-colors'>
+                  <div className='w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-gray-200 dark:border-gray-700 group-hover:border-blue-200 transition-colors'>
                     <span className='text-sm font-bold text-gray-600 dark:text-gray-400 group-hover:text-blue-600 transition-colors'>
                       #{branch.id}
                     </span>

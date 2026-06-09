@@ -8,6 +8,7 @@ const API_BASE_URL =
 export const useCultivos = () => {
   const [cultivos, setCultivos] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const sameCultivoId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -38,21 +39,25 @@ export const useCultivos = () => {
       case "created":
         setCultivos((prev) => {
           // Evitar duplicados
-          if (prev.find((c) => c.id === data.id)) return prev;
+          if (prev.find((c) => sameCultivoId(c.id, data.id))) return prev;
           return [...prev, data].sort((a, b) =>
-            a.nombre.localeCompare(b.nombre)
+            a.nombre.localeCompare(b.nombre),
           );
         });
         break;
 
       case "updated":
         setCultivos((prev) =>
-          prev.map((c) => (c.id === data.id ? { ...c, ...data } : c))
+          prev.map((c) =>
+            sameCultivoId(c.id, data.id) ? { ...c, ...data } : c,
+          ),
         );
         break;
 
       case "deleted":
-        setCultivos((prev) => prev.filter((c) => c.id !== data.id));
+        setCultivos((prev) =>
+          prev.filter((c) => !sameCultivoId(c.id, data.id)),
+        );
         break;
 
       default:
@@ -68,7 +73,7 @@ export const useCultivos = () => {
       module: "agricola",
     },
     "cultivo.updated",
-    handleRealtimeEvent
+    handleRealtimeEvent,
   );
 
   useEffect(() => {
@@ -82,7 +87,7 @@ export const useCultivos = () => {
         `${API_BASE_URL}/splendidfarms/administration/agricola/cultivos`,
         {
           headers: getHeaders(),
-        }
+        },
       );
 
       if (!response.ok) throw new Error("Error al cargar cultivos");
@@ -114,7 +119,7 @@ export const useCultivos = () => {
         method: "POST",
         headers: getHeaders(true),
         body: formData,
-      }
+      },
     );
 
     if (!response.ok) {
@@ -143,7 +148,7 @@ export const useCultivos = () => {
         method: "POST",
         headers: getHeaders(true),
         body: formData,
-      }
+      },
     );
 
     if (!response.ok) {
@@ -162,7 +167,7 @@ export const useCultivos = () => {
       {
         method: "DELETE",
         headers: getHeaders(),
-      }
+      },
     );
 
     if (!response.ok) {

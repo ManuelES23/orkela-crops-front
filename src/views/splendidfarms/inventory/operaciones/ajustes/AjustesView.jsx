@@ -36,10 +36,12 @@ const AjusteFormModal = ({
   movement,
   products,
   movementTypes,
+  entities,
   onSave,
 }) => {
   const [formData, setFormData] = useState({
     movementTypeId: "",
+    entityId: "",
     referenceNumber: "",
     movementDate: new Date().toISOString().split("T")[0],
     description: "",
@@ -53,6 +55,12 @@ const AjusteFormModal = ({
   });
   const [saving, setSaving] = useState(false);
 
+  const getProductOptionLabel = (product) => {
+    const brandName =
+      product?.brand?.name || product?.brandName || product?.marca || "";
+    return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
+  };
+
   // Obtener tipos de ajuste (positivo y negativo) - memoizado para evitar re-renders infinitos
   const adjustmentTypes = useMemo(
     () =>
@@ -64,8 +72,16 @@ const AjusteFormModal = ({
 
   useEffect(() => {
     if (movement) {
+      const movementType = movementTypes.find(
+        (t) => t.id == movement.movementTypeId,
+      );
+      const isIn = movementType?.direction === "in";
+
       setFormData({
         movementTypeId: movement.movementTypeId || "",
+        entityId: isIn
+          ? movement.destinationEntityId || movement.destinationEntity?.id || ""
+          : movement.sourceEntityId || movement.sourceEntity?.id || "",
         referenceNumber: movement.referenceNumber || "",
         movementDate:
           movement.movementDate?.split("T")[0] ||
@@ -77,13 +93,14 @@ const AjusteFormModal = ({
       setFormData((prev) => ({
         ...prev,
         movementTypeId: adjustmentTypes[0]?.id || "",
+        entityId: entities[0]?.id || "",
         referenceNumber: "",
         movementDate: new Date().toISOString().split("T")[0],
         description: "",
         details: [],
       }));
     }
-  }, [movement, adjustmentTypes]);
+  }, [movement, adjustmentTypes, movementTypes, entities]);
 
   const selectedType = movementTypes.find(
     (t) => t.id == formData.movementTypeId,
@@ -123,13 +140,28 @@ const AjusteFormModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.entityId) {
+      alert("Debe seleccionar una entidad");
+      return;
+    }
     if (formData.details.length === 0) {
       alert("Debe agregar al menos un artículo");
       return;
     }
     setSaving(true);
     try {
-      await onSave(formData);
+      const payload = { ...formData };
+
+      if (isPositive) {
+        payload.destinationEntityId = formData.entityId;
+        payload.destinationEntityType = "entity";
+      } else {
+        payload.sourceEntityId = formData.entityId;
+        payload.sourceEntityType = "entity";
+      }
+
+      delete payload.entityId;
+      await onSave(payload);
     } finally {
       setSaving(false);
     }
@@ -157,7 +189,7 @@ const AjusteFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -183,7 +215,7 @@ const AjusteFormModal = ({
                       ? type.direction === "in"
                         ? "border-green-500 bg-green-100"
                         : "border-red-500 bg-red-100"
-                      : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:border-gray-600"
+                      : "border-gray-200 dark:border-gray-600 hover:border-gray-300"
                   }`}
                   >
                     <input
@@ -211,7 +243,30 @@ const AjusteFormModal = ({
             </div>
 
             {/* Encabezado */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                  Entidad {isPositive ? "destino" : "origen"}{" "}
+                  <span className='text-red-500'>*</span>
+                </label>
+                <select
+                  value={formData.entityId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, entityId: e.target.value })
+                  }
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                  required
+                >
+                  <option value=''>-- Seleccionar entidad --</option>
+                  {entities.map((entity) => (
+                    <option key={entity.id} value={entity.id}>
+                      {entity.code ? `${entity.code} - ` : ""}
+                      {entity.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   No. Referencia
@@ -253,6 +308,9 @@ const AjusteFormModal = ({
               </h4>
               <div className='grid grid-cols-1 md:grid-cols-5 gap-3'>
                 <div className='md:col-span-2'>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Artículo
+                  </label>
                   <select
                     value={newDetail.productId}
                     onChange={(e) => {
@@ -272,12 +330,15 @@ const AjusteFormModal = ({
                       .filter((p) => p.trackInventory)
                       .map((product) => (
                         <option key={product.id} value={product.id}>
-                          {product.code} - {product.name}
+                          {getProductOptionLabel(product)}
                         </option>
                       ))}
                   </select>
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Cantidad
+                  </label>
                   <input
                     type='number'
                     min='0.01'
@@ -294,6 +355,9 @@ const AjusteFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Costo unitario
+                  </label>
                   <input
                     type='number'
                     min='0'
@@ -310,6 +374,9 @@ const AjusteFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Acción
+                  </label>
                   <button
                     type='button'
                     onClick={handleAddDetail}
@@ -429,8 +496,10 @@ const AjusteFormModal = ({
 export function AjustesView() {
   const {
     movements,
+    ownEntities,
     loading,
     fetchMovements,
+    fetchAccessibleEntities,
     createMovement,
     updateMovement,
     deleteMovement,
@@ -463,6 +532,11 @@ export function AjustesView() {
     () => adjustmentTypes.map((t) => t.id),
     [adjustmentTypes],
   );
+
+  // Cargar movimientos cuando tengamos los tipos de ajuste
+  useEffect(() => {
+    fetchAccessibleEntities();
+  }, [fetchAccessibleEntities]);
 
   // Cargar movimientos cuando tengamos los tipos de ajuste
   useEffect(() => {
@@ -733,7 +807,9 @@ export function AjustesView() {
         {filteredMovements.length === 0 && (
           <div className='p-12 text-center'>
             <Settings2 className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>No hay ajustes registrados</p>
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay ajustes registrados
+            </p>
           </div>
         )}
       </Card>
@@ -745,6 +821,7 @@ export function AjustesView() {
         movement={selectedMovement}
         products={products}
         movementTypes={movementTypes}
+        entities={ownEntities}
         onSave={handleSave}
       />
     </div>

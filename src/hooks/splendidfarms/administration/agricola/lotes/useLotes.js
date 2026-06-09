@@ -8,6 +8,7 @@ const API_BASE_URL =
 export const useLotes = (productorId = null) => {
   const [lotes, setLotes] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const sameLoteId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -31,7 +32,7 @@ export const useLotes = (productorId = null) => {
     switch (action) {
       case "created":
         setLotes((prev) => {
-          if (prev.find((l) => l.id === data.id)) return prev;
+          if (prev.find((l) => sameLoteId(l.id, data.id))) return prev;
           return [...prev, data].sort(
             (a, b) => (b.numero_lote || 0) - (a.numero_lote || 0),
           );
@@ -40,12 +41,12 @@ export const useLotes = (productorId = null) => {
 
       case "updated":
         setLotes((prev) =>
-          prev.map((l) => (l.id === data.id ? { ...l, ...data } : l)),
+          prev.map((l) => (sameLoteId(l.id, data.id) ? { ...l, ...data } : l)),
         );
         break;
 
       case "deleted":
-        setLotes((prev) => prev.filter((l) => l.id !== data.id));
+        setLotes((prev) => prev.filter((l) => !sameLoteId(l.id, data.id)));
         break;
 
       default:
@@ -161,14 +162,14 @@ export const useLotes = (productorId = null) => {
       const error = await response.json();
       // Si es 404, el lote ya no existe - eliminarlo de la lista local
       if (response.status === 404) {
-        setLotes((prev) => prev.filter((l) => l.id !== id));
+        setLotes((prev) => prev.filter((l) => !sameLoteId(l.id, id)));
         throw new Error("El lote ya no existe o fue eliminado anteriormente");
       }
       throw new Error(error.message || "Error al eliminar lote");
     }
 
     // Eliminar de la lista local después de éxito
-    setLotes((prev) => prev.filter((l) => l.id !== id));
+    setLotes((prev) => prev.filter((l) => !sameLoteId(l.id, id)));
   };
 
   return {

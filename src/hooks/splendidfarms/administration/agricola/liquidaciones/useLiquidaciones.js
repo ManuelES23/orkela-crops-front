@@ -8,6 +8,7 @@ export const useLiquidaciones = () => {
   const [liquidaciones, setLiquidaciones] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  const sameLiquidacionId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -27,17 +28,21 @@ export const useLiquidaciones = () => {
     switch (action) {
       case "created":
         setLiquidaciones((prev) => {
-          if (prev.find((l) => l.id === data.id)) return prev;
+          if (prev.find((l) => sameLiquidacionId(l.id, data.id))) return prev;
           return [data, ...prev];
         });
         break;
       case "updated":
         setLiquidaciones((prev) =>
-          prev.map((l) => (l.id === data.id ? { ...l, ...data } : l)),
+          prev.map((l) =>
+            sameLiquidacionId(l.id, data.id) ? { ...l, ...data } : l,
+          ),
         );
         break;
       case "deleted":
-        setLiquidaciones((prev) => prev.filter((l) => l.id !== data.id));
+        setLiquidaciones((prev) =>
+          prev.filter((l) => !sameLiquidacionId(l.id, data.id)),
+        );
         break;
     }
   }, []);
@@ -93,7 +98,9 @@ export const useLiquidaciones = () => {
     const result = await response.json();
     const nueva = result.data;
     setLiquidaciones((prev) => {
-      if (prev.find((l) => l.id === nueva.id)) return prev;
+      if (prev.find((l) => sameLiquidacionId(l.id, nueva.id))) {
+        return prev;
+      }
       return [nueva, ...prev];
     });
     return nueva;
@@ -112,7 +119,7 @@ export const useLiquidaciones = () => {
     const result = await response.json();
     const actualizada = result.data;
     setLiquidaciones((prev) =>
-      prev.map((l) => (l.id === id ? actualizada : l)),
+      prev.map((l) => (sameLiquidacionId(l.id, id) ? actualizada : l)),
     );
     return actualizada;
   }, []);
@@ -126,7 +133,9 @@ export const useLiquidaciones = () => {
       const err = await response.json();
       throw new Error(err.message || "Error al eliminar liquidación");
     }
-    setLiquidaciones((prev) => prev.filter((l) => l.id !== id));
+    setLiquidaciones((prev) =>
+      prev.filter((l) => !sameLiquidacionId(l.id, id)),
+    );
   }, []);
 
   const recalcular = useCallback(async (id) => {
@@ -141,7 +150,7 @@ export const useLiquidaciones = () => {
     const result = await response.json();
     const actualizada = result.data;
     setLiquidaciones((prev) =>
-      prev.map((l) => (l.id === id ? actualizada : l)),
+      prev.map((l) => (sameLiquidacionId(l.id, id) ? actualizada : l)),
     );
     return actualizada;
   }, []);

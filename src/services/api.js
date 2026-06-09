@@ -1,6 +1,8 @@
 import { API_URL, STORAGE_KEYS } from "../config/api.config";
 import { toSnakeCase, toCamelCase } from "../utils/caseConverter";
 
+const WORKSPACE_STORAGE_KEY = "sentinel_workspace";
+
 // Función para obtener el token del localStorage
 const getAuthToken = () => {
   return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
@@ -22,10 +24,18 @@ export const removeAuthToken = () => {
 const getCurrentEnterpriseSlug = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
-    if (!raw) return "splendidfarms";
-    const parsed = JSON.parse(raw);
-    if (typeof parsed === "string") return parsed;
-    if (parsed?.slug) return parsed.slug;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === "string") return parsed;
+      if (parsed?.slug) return parsed.slug;
+    }
+
+    const workspaceRaw = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (workspaceRaw) {
+      const workspace = JSON.parse(workspaceRaw);
+      if (workspace?.enterprise?.slug) return workspace.enterprise.slug;
+    }
+
     return "splendidfarms";
   } catch {
     return "splendidfarms";
@@ -664,42 +674,59 @@ export const usersAPI = {
 export const organizationAPI = {
   // Sucursales
   branches: {
-    getAll: () => fetchAPI(`${getOrganizationBasePath()}/sucursales`),
-    getById: (id) => fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`),
+    getAll: () =>
+      fetchAPI(`${getOrganizationBasePath()}/sucursales`, {
+        headers: getOrganizationContextHeaders("sucursales"),
+      }),
+    getById: (id) =>
+      fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`, {
+        headers: getOrganizationContextHeaders("sucursales"),
+      }),
     create: (data) =>
       fetchAPI(`${getOrganizationBasePath()}/sucursales`, {
         method: "POST",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("sucursales"),
       }),
     update: (id, data) =>
       fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("sucursales"),
       }),
     delete: (id) =>
       fetchAPI(`${getOrganizationBasePath()}/sucursales/${id}`, {
         method: "DELETE",
+        headers: getOrganizationContextHeaders("sucursales"),
       }),
   },
 
   // Tipos de Entidades
   entityTypes: {
-    getAll: () => fetchAPI(`${getOrganizationBasePath()}/tipos-entidades`),
+    getAll: () =>
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades`, {
+        headers: getOrganizationContextHeaders("tipos-entidades"),
+      }),
     getById: (id) =>
-      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`),
+      fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`, {
+        headers: getOrganizationContextHeaders("tipos-entidades"),
+      }),
     create: (data) =>
       fetchAPI(`${getOrganizationBasePath()}/tipos-entidades`, {
         method: "POST",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("tipos-entidades"),
       }),
     update: (id, data) =>
       fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
+        headers: getOrganizationContextHeaders("tipos-entidades"),
       }),
     delete: (id) =>
       fetchAPI(`${getOrganizationBasePath()}/tipos-entidades/${id}`, {
         method: "DELETE",
+        headers: getOrganizationContextHeaders("tipos-entidades"),
       }),
   },
 
@@ -751,6 +778,22 @@ export const organizationAPI = {
         method: "DELETE",
         headers: getOrganizationContextHeaders("entidades"),
       }),
+    /** Vincular entidad de otra empresa sin crear copia */
+    link: (entityId, accessLevel = "write") =>
+      fetchAPI(`${getOrganizationBasePath()}/entidades/vincular`, {
+        method: "POST",
+        body: JSON.stringify({ entityId, accessLevel }),
+        headers: getOrganizationContextHeaders("entidades"),
+      }),
+    /** Eliminar vínculo de entidad externa */
+    unlink: (entityId) =>
+      fetchAPI(
+        `${getOrganizationBasePath()}/entidades/${entityId}/desvincular`,
+        {
+          method: "DELETE",
+          headers: getOrganizationContextHeaders("entidades"),
+        },
+      ),
   },
 
   // Áreas (catálogo)

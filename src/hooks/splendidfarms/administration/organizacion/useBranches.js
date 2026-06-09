@@ -9,6 +9,8 @@ export const useBranches = () => {
   const [error, setError] = useState(null);
   const { enterprise } = useWorkspace();
 
+  const sameBranchId = (a, b) => String(a) === String(b);
+
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
     console.log("📡 Evento branch en tiempo real:", event);
@@ -17,7 +19,7 @@ export const useBranches = () => {
     switch (action) {
       case "created":
         setBranches((prev) => {
-          if (prev.find((b) => b.id === data.id)) return prev;
+          if (prev.find((b) => sameBranchId(b.id, data.id))) return prev;
           return [...prev, data].sort((a, b) => {
             if (a.isMain !== b.isMain) return b.isMain ? 1 : -1;
             return a.name.localeCompare(b.name);
@@ -27,12 +29,14 @@ export const useBranches = () => {
 
       case "updated":
         setBranches((prev) =>
-          prev.map((b) => (b.id === data.id ? { ...b, ...data } : b)),
+          prev.map((b) =>
+            sameBranchId(b.id, data.id) ? { ...b, ...data } : b,
+          ),
         );
         break;
 
       case "deleted":
-        setBranches((prev) => prev.filter((b) => b.id !== data.id));
+        setBranches((prev) => prev.filter((b) => !sameBranchId(b.id, data.id)));
         break;
 
       default:
@@ -43,7 +47,7 @@ export const useBranches = () => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: enterprise?.slug || "splendidfarms",
+      enterprise: enterprise?.slug,
       application: "administration",
       module: "organizacion",
     },
@@ -75,10 +79,16 @@ export const useBranches = () => {
   const createBranch = async (branchData) => {
     try {
       const response = await organizationAPI.branches.create(branchData);
-      // Agregar al estado local
-      setBranches((prev) =>
-        [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)),
-      );
+      // Evitar duplicados cuando también llega el evento realtime de creación.
+      setBranches((prev) => {
+        if (prev.find((b) => sameBranchId(b.id, response.data?.id))) {
+          return prev;
+        }
+
+        return [...prev, response.data].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        );
+      });
       return response.data;
     } catch (err) {
       console.error("Error al crear sucursal:", err);
@@ -91,7 +101,9 @@ export const useBranches = () => {
       const response = await organizationAPI.branches.update(id, branchData);
       // Actualización optimista del estado local
       setBranches((prev) =>
-        prev.map((b) => (b.id === id ? { ...b, ...response.data } : b)),
+        prev.map((b) =>
+          sameBranchId(b.id, id) ? { ...b, ...response.data } : b,
+        ),
       );
       return response.data;
     } catch (err) {
@@ -104,7 +116,7 @@ export const useBranches = () => {
     try {
       await organizationAPI.branches.delete(id);
       // Eliminar del estado local
-      setBranches((prev) => prev.filter((b) => b.id !== id));
+      setBranches((prev) => prev.filter((b) => !sameBranchId(b.id, id)));
     } catch (err) {
       console.error("Error al eliminar sucursal:", err);
       throw err;

@@ -8,6 +8,7 @@ export const useEntityTypes = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { enterprise } = useWorkspace();
+  const sameEntityTypeId = (a, b) => String(a) === String(b);
 
   // Handler para eventos en tiempo real
   const handleRealtimeEvent = useCallback((event) => {
@@ -17,7 +18,7 @@ export const useEntityTypes = () => {
     switch (action) {
       case "created":
         setEntityTypes((prev) => {
-          if (prev.find((et) => et.id === data.id)) return prev;
+          if (prev.find((et) => sameEntityTypeId(et.id, data.id))) return prev;
           return [...prev, data].sort(
             (a, b) => a.order - b.order || a.name.localeCompare(b.name),
           );
@@ -26,12 +27,16 @@ export const useEntityTypes = () => {
 
       case "updated":
         setEntityTypes((prev) =>
-          prev.map((et) => (et.id === data.id ? { ...et, ...data } : et)),
+          prev.map((et) =>
+            sameEntityTypeId(et.id, data.id) ? { ...et, ...data } : et,
+          ),
         );
         break;
 
       case "deleted":
-        setEntityTypes((prev) => prev.filter((et) => et.id !== data.id));
+        setEntityTypes((prev) =>
+          prev.filter((et) => !sameEntityTypeId(et.id, data.id)),
+        );
         break;
 
       default:
@@ -42,7 +47,7 @@ export const useEntityTypes = () => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: enterprise?.slug || "splendidfarms",
+      enterprise: enterprise?.slug,
       application: "administration",
       module: "organizacion",
     },
@@ -74,10 +79,22 @@ export const useEntityTypes = () => {
   const createEntityType = async (typeData) => {
     try {
       const response = await organizationAPI.entityTypes.create(typeData);
-      // Agregar al estado local
-      setEntityTypes((prev) =>
-        [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)),
-      );
+      // Upsert local para evitar duplicados por diferencias de tipo en id
+      setEntityTypes((prev) => {
+        const nextType = response.data;
+        if (!nextType) return prev;
+
+        const existingIndex = prev.findIndex((et) =>
+          sameEntityTypeId(et.id, nextType.id),
+        );
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = { ...updated[existingIndex], ...nextType };
+          return updated.sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        return [...prev, nextType].sort((a, b) => a.name.localeCompare(b.name));
+      });
       return response.data;
     } catch (err) {
       console.error("Error al crear tipo de entidad:", err);
@@ -90,7 +107,9 @@ export const useEntityTypes = () => {
       const response = await organizationAPI.entityTypes.update(id, typeData);
       // Actualización optimista del estado local
       setEntityTypes((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, ...response.data } : t)),
+        prev.map((t) =>
+          sameEntityTypeId(t.id, id) ? { ...t, ...response.data } : t,
+        ),
       );
       return response.data;
     } catch (err) {
@@ -103,7 +122,7 @@ export const useEntityTypes = () => {
     try {
       await organizationAPI.entityTypes.delete(id);
       // Eliminar del estado local
-      setEntityTypes((prev) => prev.filter((t) => t.id !== id));
+      setEntityTypes((prev) => prev.filter((t) => !sameEntityTypeId(t.id, id)));
     } catch (err) {
       console.error("Error al eliminar tipo de entidad:", err);
       throw err;

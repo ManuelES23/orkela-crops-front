@@ -10,6 +10,7 @@ export const useSuppliers = (autoLoad = true) => {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const sameSupplierId = (a, b) => String(a) === String(b);
 
   // Headers de contexto para logging del backend
   const getContextHeaders = () => ({
@@ -27,7 +28,7 @@ export const useSuppliers = (autoLoad = true) => {
     switch (action) {
       case "created":
         setSuppliers((prev) => {
-          if (prev.find((s) => s.id === data.id)) return prev;
+          if (prev.find((s) => sameSupplierId(s.id, data.id))) return prev;
           return [...prev, data].sort((a, b) =>
             a.businessName.localeCompare(b.businessName),
           );
@@ -36,12 +37,16 @@ export const useSuppliers = (autoLoad = true) => {
 
       case "updated":
         setSuppliers((prev) =>
-          prev.map((s) => (s.id === data.id ? { ...s, ...data } : s)),
+          prev.map((s) =>
+            sameSupplierId(s.id, data.id) ? { ...s, ...data } : s,
+          ),
         );
         break;
 
       case "deleted":
-        setSuppliers((prev) => prev.filter((s) => s.id !== data.id));
+        setSuppliers((prev) =>
+          prev.filter((s) => !sameSupplierId(s.id, data.id)),
+        );
         break;
 
       default:
@@ -127,11 +132,27 @@ export const useSuppliers = (autoLoad = true) => {
 
     // Agregar al estado local (el evento WebSocket también lo hará, pero asegura UI inmediata)
     if (response.data) {
-      setSuppliers((prev) =>
-        [...prev, response.data].sort((a, b) =>
+      setSuppliers((prev) => {
+        const nextSupplier = response.data;
+        const existingIndex = prev.findIndex((s) =>
+          sameSupplierId(s.id, nextSupplier.id),
+        );
+
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = {
+            ...updated[existingIndex],
+            ...nextSupplier,
+          };
+          return updated.sort((a, b) =>
+            a.businessName.localeCompare(b.businessName),
+          );
+        }
+
+        return [...prev, nextSupplier].sort((a, b) =>
           a.businessName.localeCompare(b.businessName),
-        ),
-      );
+        );
+      });
     }
 
     return response.data;
@@ -150,7 +171,9 @@ export const useSuppliers = (autoLoad = true) => {
 
     if (response.data) {
       setSuppliers((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, ...response.data } : s)),
+        prev.map((s) =>
+          sameSupplierId(s.id, id) ? { ...s, ...response.data } : s,
+        ),
       );
     }
 
@@ -167,7 +190,7 @@ export const useSuppliers = (autoLoad = true) => {
       },
     );
 
-    setSuppliers((prev) => prev.filter((s) => s.id !== id));
+    setSuppliers((prev) => prev.filter((s) => !sameSupplierId(s.id, id)));
   }, []);
 
   // ==================== CONTACTOS ====================

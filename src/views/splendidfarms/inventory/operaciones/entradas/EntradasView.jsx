@@ -56,6 +56,12 @@ const MovementFormModal = ({
   });
   const [saving, setSaving] = useState(false);
 
+  const getProductOptionLabel = (product) => {
+    const brandName =
+      product?.brand?.name || product?.brandName || product?.marca || "";
+    return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
+  };
+
   // Obtener solo tipos de movimiento de entrada (memoizado para evitar re-renders infinitos)
   const entryTypes = useMemo(
     () => movementTypes.filter((t) => t.direction === "in"),
@@ -270,6 +276,9 @@ const MovementFormModal = ({
               </h4>
               <div className='grid grid-cols-1 md:grid-cols-6 gap-3'>
                 <div className='md:col-span-2'>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Artículo
+                  </label>
                   <select
                     value={newDetail.productId}
                     onChange={(e) => {
@@ -289,12 +298,15 @@ const MovementFormModal = ({
                       .filter((p) => p.trackInventory)
                       .map((product) => (
                         <option key={product.id} value={product.id}>
-                          {product.code} - {product.name}
+                          {getProductOptionLabel(product)}
                         </option>
                       ))}
                   </select>
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Cantidad
+                  </label>
                   <input
                     type='number'
                     min='0.01'
@@ -311,6 +323,9 @@ const MovementFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Costo unitario
+                  </label>
                   <input
                     type='number'
                     min='0'
@@ -327,6 +342,9 @@ const MovementFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Lote
+                  </label>
                   <input
                     type='text'
                     value={newDetail.lotNumber}
@@ -338,6 +356,9 @@ const MovementFormModal = ({
                   />
                 </div>
                 <div>
+                  <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Acción
+                  </label>
                   <button
                     type='button'
                     onClick={handleAddDetail}
@@ -457,7 +478,7 @@ const MovementFormModal = ({
 export function EntradasView() {
   const {
     movements,
-    accessibleEntities,
+    ownEntities,
     loading,
     fetchMovements,
     fetchAccessibleEntities,
@@ -559,10 +580,23 @@ export function EntradasView() {
     return matchesSearch && matchesStatus && matchesType;
   });
 
-  const getStatusBadge = (status) => {
+  const requiresExternalApproval = (movement) =>
+    Boolean(
+      movement?.metadata?.requiresExternalValidation ??
+      movement?.metadata?.requires_external_validation,
+    );
+
+  const getStatusBadge = (movement) => {
+    const status = movement.status;
     const badges = {
       draft: { color: "gray", icon: FileText, text: "Borrador" },
-      pending: { color: "yellow", icon: Clock, text: "Pendiente" },
+      pending: {
+        color: "yellow",
+        icon: Clock,
+        text: requiresExternalApproval(movement)
+          ? "Pendiente validacion externa"
+          : "Pendiente",
+      },
       approved: { color: "green", icon: CheckCircle, text: "Aprobado" },
       cancelled: { color: "red", icon: XCircle, text: "Cancelado" },
     };
@@ -695,7 +729,7 @@ export function EntradasView() {
                     ${Number(movement.totalValue || 0).toFixed(2)}
                   </td>
                   <td className='px-4 py-3 text-center'>
-                    {getStatusBadge(movement.status)}
+                    {getStatusBadge(movement)}
                   </td>
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
@@ -718,7 +752,8 @@ export function EntradasView() {
                         </>
                       )}
                       {(movement.status === "draft" ||
-                        movement.status === "pending") && (
+                        (movement.status === "pending" &&
+                          !requiresExternalApproval(movement))) && (
                         <button
                           onClick={() => handleApprove(movement)}
                           className='p-1.5 text-green-600 hover:bg-green-50 rounded'
@@ -762,7 +797,7 @@ export function EntradasView() {
         movement={selectedMovement}
         products={products}
         movementTypes={movementTypes}
-        entities={accessibleEntities}
+        entities={ownEntities}
         onSave={handleSave}
       />
     </div>

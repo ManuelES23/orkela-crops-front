@@ -8,6 +8,7 @@ const API_BASE_URL =
 export const useZonasCultivo = (productorId = null) => {
   const [zonas, setZonas] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const sameZonaId = (a, b) => String(a) === String(b);
 
   const getAuthToken = () => localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
@@ -31,21 +32,21 @@ export const useZonasCultivo = (productorId = null) => {
     switch (action) {
       case "created":
         setZonas((prev) => {
-          if (prev.find((z) => z.id === data.id)) return prev;
+          if (prev.find((z) => sameZonaId(z.id, data.id))) return prev;
           return [...prev, data].sort((a, b) =>
-            a.nombre.localeCompare(b.nombre)
+            a.nombre.localeCompare(b.nombre),
           );
         });
         break;
 
       case "updated":
         setZonas((prev) =>
-          prev.map((z) => (z.id === data.id ? { ...z, ...data } : z))
+          prev.map((z) => (sameZonaId(z.id, data.id) ? { ...z, ...data } : z)),
         );
         break;
 
       case "deleted":
-        setZonas((prev) => prev.filter((z) => z.id !== data.id));
+        setZonas((prev) => prev.filter((z) => !sameZonaId(z.id, data.id)));
         break;
 
       default:
@@ -60,7 +61,7 @@ export const useZonasCultivo = (productorId = null) => {
       module: "agricola",
     },
     "zona-cultivo.updated",
-    handleRealtimeEvent
+    handleRealtimeEvent,
   );
 
   useEffect(() => {
@@ -101,7 +102,7 @@ export const useZonasCultivo = (productorId = null) => {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify(zona),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -120,7 +121,7 @@ export const useZonasCultivo = (productorId = null) => {
         method: "PUT",
         headers: getHeaders(),
         body: JSON.stringify(zona),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -138,7 +139,7 @@ export const useZonasCultivo = (productorId = null) => {
       {
         method: "DELETE",
         headers: getHeaders(),
-      }
+      },
     );
 
     if (!response.ok) {
