@@ -63,8 +63,17 @@ const statusConfig = {
 const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
   const { createTipoCarga } = useTiposCargaOA(cultivoId);
   const [nombre, setNombre] = useState("");
+  const [categoriaCaja, setCategoriaCaja] = useState("campo");
   const [pesoEstimadoKg, setPesoEstimadoKg] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setNombre("");
+      setCategoriaCaja("campo");
+      setPesoEstimadoKg("");
+    }
+  }, [isOpen]);
 
   const handleSave = async () => {
     if (!nombre.trim() || !pesoEstimadoKg) return;
@@ -72,11 +81,13 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
     try {
       const result = await createTipoCarga({
         nombre: nombre.trim(),
+        categoriaCaja,
         pesoEstimadoKg: parseFloat(pesoEstimadoKg),
         cultivoId,
       });
       onCreated(result);
       setNombre("");
+      setCategoriaCaja("campo");
       setPesoEstimadoKg("");
       onClose();
     } finally {
@@ -107,6 +118,23 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
             className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500'
             placeholder='Ej: Caja 10 kg'
           />
+        </div>
+        <div>
+          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+            Categoria de caja
+          </label>
+          <div className='relative'>
+            <select
+              value={categoriaCaja}
+              onChange={(e) => setCategoriaCaja(e.target.value)}
+              className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 appearance-none'
+            >
+              <option value='campo'>Campo</option>
+              <option value='empaque'>Empaque</option>
+              <option value='hidrotermico'>Hidrotermico</option>
+            </select>
+            <ChevronDown className='absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+          </div>
         </div>
         <div>
           <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -1298,7 +1326,7 @@ const RecepcionFormModal = ({
 };
 
 /* ──────────── Modal de detalle ──────────── */
-const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
+const RecepcionDetailModal = ({ isOpen, onClose, recepcion, onPrintBoleta }) => {
   if (!isOpen || !recepcion) return null;
   const sc = statusConfig[recepcion.status] || statusConfig.pendiente;
 
@@ -1309,7 +1337,7 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
         animate={{ opacity: 1, scale: 1 }}
         className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col'
       >
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-indigo-50 to-indigo-100 dark:from-gray-800 dark:to-gray-700'>
+        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-indigo-50 to-indigo-100 dark:from-gray-800 dark:to-gray-700 gap-4'>
           <div>
             <h2 className='text-xl font-bold text-gray-800 dark:text-white'>
               Detalle de Recepción
@@ -1318,12 +1346,21 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
               {recepcion.folioRecepcion || "Sin folio"}
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
-          >
-            <X className='w-5 h-5' />
-          </button>
+          <div className='flex items-center gap-2'>
+            <button
+              type='button'
+              onClick={() => onPrintBoleta?.(recepcion)}
+              className='px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium'
+            >
+              Imprimir boleta
+            </button>
+            <button
+              onClick={onClose}
+              className='p-2 hover:bg-white/60 dark:hover:bg-gray-700 rounded-lg transition-colors'
+            >
+              <X className='w-5 h-5' />
+            </button>
+          </div>
         </div>
         <div className='overflow-y-auto flex-1 p-6 space-y-4'>
           <div className='grid grid-cols-2 gap-3 text-sm'>
@@ -1405,6 +1442,25 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
               </span>
               <p className='font-medium text-gray-800 dark:text-white'>
                 {recepcion.tipoCarga?.nombre || "—"}
+              </p>
+            </div>
+            <div>
+              <span className='text-gray-500 dark:text-gray-400'>
+                Clasificación
+              </span>
+              <p className='font-medium text-gray-800 dark:text-white'>
+                {formatClasificacionLabel(recepcion.clasificacion)}
+              </p>
+            </div>
+            <div className='col-span-2'>
+              <span className='text-gray-500 dark:text-gray-400'>
+                Lote de empaque / Producto terminado
+              </span>
+              <p className='font-medium text-gray-800 dark:text-white font-mono'>
+                {recepcion.loteProductoTerminado ||
+                  recepcion.lote_producto_terminado ||
+                  recepcion.lote?.nombre ||
+                  "—"}
               </p>
             </div>
           </div>
@@ -1515,6 +1571,85 @@ const RecepcionDetailModal = ({ isOpen, onClose, recepcion }) => {
   );
 };
 
+const ClasificacionBoletaModal = ({
+  isOpen,
+  onClose,
+  clasificacion,
+  onChange,
+  onConfirm,
+  loading,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className='fixed inset-0 z-70 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700'>
+          <h3 className='text-lg font-bold text-gray-800 dark:text-white'>
+            Clasificación para boleta
+          </h3>
+          <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
+            Selecciona si la recepción es convencional u orgánica.
+          </p>
+        </div>
+
+        <div className='p-5 space-y-3'>
+          <label className='flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'>
+            <input
+              type='radio'
+              name='clasificacion-boleta'
+              value='convencional'
+              checked={clasificacion === 'convencional'}
+              onChange={(e) => onChange(e.target.value)}
+              className='text-indigo-600 focus:ring-indigo-500'
+            />
+            <span className='font-medium text-gray-800 dark:text-white'>
+              Convencional
+            </span>
+          </label>
+
+          <label className='flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'>
+            <input
+              type='radio'
+              name='clasificacion-boleta'
+              value='organico'
+              checked={clasificacion === 'organico'}
+              onChange={(e) => onChange(e.target.value)}
+              className='text-indigo-600 focus:ring-indigo-500'
+            />
+            <span className='font-medium text-gray-800 dark:text-white'>
+              Orgánico
+            </span>
+          </label>
+        </div>
+
+        <div className='p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/40 flex justify-end gap-2'>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={loading}
+            className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-sm font-medium disabled:opacity-50'
+          >
+            Cancelar
+          </button>
+          <button
+            type='button'
+            onClick={onConfirm}
+            disabled={loading || !clasificacion}
+            className='px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50'
+          >
+            {loading ? 'Guardando...' : 'Guardar e imprimir'}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
 /* ──────────── Helpers ──────────── */
 const MESES = [
   "Ene",
@@ -1558,6 +1693,294 @@ const fmtNum = (n, dec = 2) =>
     maximumFractionDigits: dec,
   });
 
+const formatPrintableDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(`${String(value).split("T")[0]}T12:00:00`);
+  return date.toLocaleDateString("es-MX", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const formatClasificacionLabel = (value) => {
+  if (value === "organico") return "Orgánico";
+  if (value === "convencional") return "Convencional";
+  return "—";
+};
+
+const printRecepcionBoleta = (recepcion) => {
+  if (!recepcion) return;
+
+  const fecha = formatPrintableDate(recepcion.fechaRecepcion);
+  const folio = recepcion.folioRecepcion || "Sin folio";
+  const loteEmpaque =
+    recepcion.loteProductoTerminado ||
+    recepcion.lote_producto_terminado ||
+    recepcion.lote?.nombre ||
+    "—";
+  const productoTerminado =
+    recepcion.loteProductoTerminado || recepcion.lote_producto_terminado || "";
+  const clasificacion = recepcion.clasificacion || "";
+
+  const html = `
+    <!doctype html>
+    <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Boleta ${escapeHtml(folio)}</title>
+        <style>
+          @page { size: A4; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111827;
+            background: #ffffff;
+          }
+          .sheet {
+            width: 100%;
+            border: 2px solid #0f172a;
+            border-radius: 18px;
+            padding: 20px;
+          }
+          .topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 18px;
+          }
+          .brand {
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #6b7280;
+            font-weight: 700;
+          }
+          .date {
+            font-size: 34px;
+            line-height: 1.05;
+            font-weight: 800;
+            text-transform: capitalize;
+            color: #0f172a;
+            margin: 6px 0 0;
+          }
+          .folioBox {
+            text-align: right;
+            background: linear-gradient(135deg, #eef2ff, #dbeafe);
+            border: 1px solid #bfdbfe;
+            border-radius: 18px;
+            padding: 14px 16px;
+            min-width: 280px;
+          }
+          .folioLabel {
+            font-size: 13px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #1d4ed8;
+            font-weight: 700;
+          }
+          .folioValue {
+            font-size: 52px;
+            line-height: 0.95;
+            font-weight: 900;
+            color: #111827;
+            margin-top: 4px;
+            letter-spacing: 0.04em;
+            font-family: "Courier New", Courier, monospace;
+          }
+          .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+          }
+          .card {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: #f9fafb;
+          }
+          .label {
+            display: block;
+            font-size: 11px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #6b7280;
+            font-weight: 700;
+            margin-bottom: 4px;
+          }
+          .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            word-break: break-word;
+          }
+          .value.mono { font-family: "Courier New", Courier, monospace; }
+          .full {
+            grid-column: 1 / -1;
+          }
+          .footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: flex-end;
+            border-top: 1px dashed #d1d5db;
+            padding-top: 14px;
+          }
+          .note {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.4;
+          }
+          .badge {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #111827;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+          }
+          @media print {
+            body { background: #fff; }
+            .sheet { border-radius: 0; border-color: #000; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="sheet">
+          <div class="topline">
+            <div>
+              <div class="brand">Recepción de Empaque</div>
+              <div class="date">${escapeHtml(fecha)}</div>
+            </div>
+            <div class="folioBox">
+              <div class="folioLabel">Folio de recepción</div>
+              <div class="folioValue">${escapeHtml(folio)}</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card full">
+              <span class="label">Lote de empaque / Producto terminado</span>
+              <div class="value">${escapeHtml(loteEmpaque)}</div>
+            </div>
+            <div class="card">
+              <span class="label">Planta</span>
+              <div class="value">${escapeHtml(recepcion.entity?.name || "—")}</div>
+            </div>
+            <div class="card">
+              <span class="label">Productor</span>
+              <div class="value">${escapeHtml(
+                recepcion.productor
+                  ? `${recepcion.productor.nombre || ""} ${recepcion.productor.apellido || ""}`.trim()
+                  : "—",
+              )}</div>
+            </div>
+            <div class="card">
+              <span class="label">Lote</span>
+              <div class="value">${escapeHtml(recepcion.lote?.nombre || "—")}</div>
+            </div>
+            <div class="card">
+              <span class="label">Variedad</span>
+              <div class="value">${escapeHtml(
+                recepcion.etapa?.variedad?.nombre ||
+                  recepcion.salidaCampo?.variedad?.nombre ||
+                  recepcion.variedad?.nombre ||
+                  "—",
+              )}</div>
+            </div>
+            <div class="card">
+              <span class="label">Tipo de carga</span>
+              <div class="value">${escapeHtml(recepcion.tipoCarga?.nombre || "—")}</div>
+            </div>
+            <div class="card">
+              <span class="label">Clasificación</span>
+              <div class="value">${escapeHtml(formatClasificacionLabel(clasificacion))}</div>
+            </div>
+            <div class="card">
+              <span class="label">Cantidad</span>
+              <div class="value mono">${escapeHtml(recepcion.cantidadRecibida || "—")}</div>
+            </div>
+            <div class="card">
+              <span class="label">Peso recibido</span>
+              <div class="value mono">${escapeHtml(
+                `${parseFloat(recepcion.pesoRecibidoKg || 0).toLocaleString("es-MX", {
+                  minimumFractionDigits: 2,
+                })} kg`,
+              )}</div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div class="note">
+              ${productoTerminado ? `Producto terminado: <strong>${escapeHtml(productoTerminado)}</strong><br />` : ""}
+              Vehículo: ${escapeHtml(recepcion.vehiculo || "—")}<br />
+              Chofer: ${escapeHtml(recepcion.chofer || "—")}
+            </div>
+            <div class="badge">Boleta de recepción</div>
+          </div>
+        </div>
+        <script>
+          window.onload = function () {
+            window.focus();
+            window.print();
+          };
+        </script>
+      </body>
+    </html>
+  `;
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.style.opacity = "0";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.srcdoc = html;
+
+  const cleanup = () => {
+    setTimeout(() => {
+      iframe.remove();
+    }, 1000);
+  };
+
+  iframe.onload = () => {
+    const frameWindow = iframe.contentWindow;
+    if (!frameWindow) {
+      cleanup();
+      return;
+    }
+
+    const triggerPrint = () => {
+      frameWindow.focus();
+      frameWindow.print();
+      cleanup();
+    };
+
+    setTimeout(triggerPrint, 250);
+  };
+
+  document.body.appendChild(iframe);
+};
+
 /* ──────────── Vista principal ──────────── */
 export function RecepcionesEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
@@ -1589,6 +2012,10 @@ export function RecepcionesEmpaqueView() {
   const [filterVariedad, setFilterVariedad] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [collapsedDays, setCollapsedDays] = useState({});
+  const [boletaModalOpen, setBoletaModalOpen] = useState(false);
+  const [boletaRecepcion, setBoletaRecepcion] = useState(null);
+  const [boletaClasificacion, setBoletaClasificacion] = useState("convencional");
+  const [boletaSaving, setBoletaSaving] = useState(false);
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1624,6 +2051,53 @@ export function RecepcionesEmpaqueView() {
       alert.error(err?.message || "Error al guardar recepción");
     }
     setModalOpen(false);
+  };
+
+  const handlePrintBoletaRequest = (recepcion) => {
+    if (!recepcion) return;
+    const hasClasificacion =
+      recepcion.clasificacion === "convencional" ||
+      recepcion.clasificacion === "organico";
+
+    if (hasClasificacion) {
+      printRecepcionBoleta(recepcion);
+      return;
+    }
+
+    setBoletaRecepcion(recepcion);
+    setBoletaClasificacion("convencional");
+    setBoletaModalOpen(true);
+  };
+
+  const handleConfirmClasificacionBoleta = async () => {
+    if (!boletaRecepcion?.id) return;
+
+    setBoletaSaving(true);
+    try {
+      await updateRecepcion(boletaRecepcion.id, {
+        clasificacion: boletaClasificacion,
+      });
+
+      const merged = {
+        ...boletaRecepcion,
+        clasificacion: boletaClasificacion,
+      };
+
+      setSelected((prev) =>
+        prev?.id === merged.id
+          ? { ...prev, clasificacion: boletaClasificacion }
+          : prev,
+      );
+
+      setBoletaModalOpen(false);
+      setBoletaRecepcion(null);
+      alert.success("Clasificación guardada");
+      printRecepcionBoleta(merged);
+    } catch (err) {
+      alert.error(err?.message || "No se pudo guardar la clasificación");
+    } finally {
+      setBoletaSaving(false);
+    }
   };
 
   const handleExportExcel = () => {
@@ -2260,6 +2734,20 @@ export function RecepcionesEmpaqueView() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         recepcion={selected}
+        onPrintBoleta={handlePrintBoletaRequest}
+      />
+
+      <ClasificacionBoletaModal
+        isOpen={boletaModalOpen}
+        onClose={() => {
+          if (boletaSaving) return;
+          setBoletaModalOpen(false);
+          setBoletaRecepcion(null);
+        }}
+        clasificacion={boletaClasificacion}
+        onChange={setBoletaClasificacion}
+        onConfirm={handleConfirmClasificacionBoleta}
+        loading={boletaSaving}
       />
     </div>
   );

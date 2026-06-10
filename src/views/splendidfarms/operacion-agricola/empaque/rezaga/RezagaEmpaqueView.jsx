@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -17,8 +17,13 @@ import {
   Pencil,
   X,
   Download,
+  Printer,
+  Scale,
+  Save,
+  QrCode,
 } from "lucide-react";
 import { useRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { useTiposCargaOA } from "../../../../../hooks/splendidfarms/operacion-agricola/shared/useTiposCargaOA";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -30,6 +35,7 @@ import {
   LoadingScreen,
 } from "../../../../../components/sistema";
 import { exportRowsToExcel } from "../../../../../utils/excelExport";
+import { QRCodeSVG } from "qrcode.react";
 
 const tipoRezagaConfig = {
   produccion: {
@@ -750,18 +756,197 @@ const PendienteRow = ({ proceso, tipoConfig, TcIcon, onSave, saving }) => {
   );
 };
 
+const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
+  const printRef = useRef(null);
+
+  const folioRezaga = getRezagaFolioDisplay(rezaga);
+  const folioProceso = getProcesoFolioDisplay(rezaga?.proceso || {});
+  const variedad = getProcesoVariedad(rezaga?.proceso || {});
+  const tipoCarga = rezaga?.tipoCarga?.nombre || "—";
+  const totalCajas = Number(rezaga?.totalCajas || rezaga?.total_cajas || 0);
+  const pesoBascula = Number(
+    rezaga?.pesoBasculaKg || rezaga?.peso_bascula_kg || rezaga?.cantidadKg || 0,
+  );
+  const fecha = String(rezaga?.fecha || "").split("T")[0] || getTodayLocalISO();
+  const qrValue = folioRezaga || String(rezaga?.id || "tarima");
+
+  const handlePrint = () => {
+    const printContent = printRef.current;
+    if (!printContent) return;
+
+    const w = window.open("", "_blank", "width=1200,height=900");
+    if (!w) return;
+
+    const esc = (value) =>
+      String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+
+    w.document.write(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Boleta ${esc(folioRezaga)}</title>
+<style>
+  @page { size: 4in 3in; margin: 0.12in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .label { width: 3.76in; height: 2.76in; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.2in; gap: 0.08in; }
+  .left { display:flex; flex-direction:column; min-width:0; }
+  .title { font-size: 14pt; font-weight: 900; margin: 0; }
+  .sub { font-size: 9pt; margin-top: 0.02in; }
+  .grid { margin-top: 0.08in; display:grid; grid-template-columns: 1fr 1fr; gap: 0.04in 0.08in; }
+  .k { font-size: 7pt; color:#555; text-transform:uppercase; font-weight:700; letter-spacing:0.03em; }
+  .v { font-size: 9pt; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .footer { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; border-top: 1px dashed #333; padding-top:0.05in; }
+  .big { font-size: 17pt; font-weight: 900; line-height:1; }
+  .right { border: 1.5px solid #111; border-radius: 8px; display:flex; align-items:center; justify-content:center; padding: 0.04in; }
+  .right svg { width: 1.03in !important; height: 1.03in !important; }
+</style></head><body>
+<div class="label">
+  <div class="left">
+    <p class="title">${esc(folioRezaga)}</p>
+    <p class="sub">Folio proceso: ${esc(folioProceso)}</p>
+
+    <div class="grid">
+      <div><div class="k">Fecha</div><div class="v">${esc(fecha)}</div></div>
+      <div><div class="k">Tipo Carga</div><div class="v">${esc(tipoCarga)}</div></div>
+      <div><div class="k">Variedad</div><div class="v">${esc(variedad || "—")}</div></div>
+      <div><div class="k">Modo</div><div class="v">Tarima</div></div>
+    </div>
+
+    <div class="footer">
+      <div>
+        <div class="k">Cajas</div>
+        <div class="big">${esc(totalCajas || 0)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="k">Peso báscula</div>
+        <div class="big" style="font-size:14pt;">${esc(pesoBascula.toFixed(2))} kg</div>
+      </div>
+    </div>
+  </div>
+  <div class="right">${printContent.querySelector(".qr-container")?.innerHTML || ""}</div>
+</div>
+</body></html>`);
+
+    w.document.close();
+    w.focus();
+    setTimeout(() => {
+      w.print();
+      w.close();
+    }, 300);
+  };
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden'
+      >
+        <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
+          <h3 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
+            <QrCode className='w-5 h-5 text-amber-600' />
+            Boleta Tarima
+          </h3>
+          <button
+            onClick={onClose}
+            className='p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg'
+          >
+            <X className='w-5 h-5' />
+          </button>
+        </div>
+
+        <div className='p-5' ref={printRef}>
+          <div className='grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 border-2 border-gray-900 dark:border-gray-100 rounded-xl p-4'>
+            <div>
+              <p className='text-3xl font-black font-mono tracking-wide text-gray-900 dark:text-white'>
+                {folioRezaga}
+              </p>
+              <p className='text-sm mt-1 text-gray-600 dark:text-gray-400'>
+                Folio proceso: {folioProceso}
+              </p>
+
+              <div className='mt-4 grid grid-cols-2 gap-3 text-sm'>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Fecha</p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>{fecha}</p>
+                </div>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Tipo de carga</p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>{tipoCarga}</p>
+                </div>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Variedad</p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>{variedad || "—"}</p>
+                </div>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Modo</p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>Tarima</p>
+                </div>
+              </div>
+
+              <div className='mt-4 pt-3 border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between'>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Cajas</p>
+                  <p className='text-4xl font-black text-gray-900 dark:text-white leading-none'>
+                    {totalCajas || 0}
+                  </p>
+                </div>
+                <div className='text-right'>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Peso báscula</p>
+                  <p className='text-2xl font-black text-gray-900 dark:text-white leading-none'>
+                    {pesoBascula.toFixed(2)} kg
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className='flex items-center justify-center border border-gray-800 dark:border-gray-300 rounded-lg p-3'>
+              <div className='qr-container'>
+                <QRCodeSVG value={qrValue} size={220} level='M' includeMargin={false} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className='flex gap-3 p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+          <button
+            onClick={onClose}
+            className='flex-1 px-4 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium'
+          >
+            Cerrar
+          </button>
+          <button
+            onClick={handlePrint}
+            className='flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors font-medium'
+          >
+            <Printer className='w-4 h-4' />
+            Imprimir boleta
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
 // ---------- Main View ----------
 export function RezagaEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
   const {
+    rezagas,
     procesosDelDia,
     pendientes,
+    foliosProcesando,
     loadingProcesos,
     loadingPendientes,
+    loadingFoliosProcesando,
     fetchRezagas,
     fetchProcesosDelDia,
     fetchPendientes,
+    fetchFoliosProcesando,
     createRezaga,
     updateRezaga,
     deleteRezaga,
@@ -777,6 +962,30 @@ export function RezagaEmpaqueView() {
   const [collapsedRegDays, setCollapsedRegDays] = useState({});
   const [pendientesLocal, setPendientesLocal] = useState([]);
   const [editingRezaga, setEditingRezaga] = useState(null);
+  const [printingTarima, setPrintingTarima] = useState(null);
+  const [tarimaForm, setTarimaForm] = useState({
+    procesoId: "",
+    tipoCargaId: "",
+    totalCajas: "",
+    pesoBasculaKg: "",
+    observaciones: "",
+  });
+
+  const selectedTarimaProceso = useMemo(
+    () =>
+      foliosProcesando.find(
+        (p) => String(p.id) === String(tarimaForm.procesoId),
+      ) || null,
+    [foliosProcesando, tarimaForm.procesoId],
+  );
+
+  const cultivoIdTarima =
+    selectedTarimaProceso?.etapa?.variedad?.cultivo?.id ||
+    selectedTarimaProceso?.recepcion?.variedad?.cultivo?.id ||
+    null;
+
+  const { tiposCarga, loading: loadingTiposCarga, fetchTiposCarga } =
+    useTiposCargaOA(cultivoIdTarima);
 
   const canEditRezaga = submodule?.id
     ? hasSubmodulePermission(submodule.id, "edit") ||
@@ -800,6 +1009,18 @@ export function RezagaEmpaqueView() {
       fetchPendientes();
     }
   }, [temporadaActiva?.id, empaqueActivo?.id, fetchPendientes]);
+
+  useEffect(() => {
+    if (temporadaActiva?.id) {
+      fetchFoliosProcesando();
+    }
+  }, [temporadaActiva?.id, empaqueActivo?.id, fetchFoliosProcesando]);
+
+  useEffect(() => {
+    if (activeTab === "tarimas") {
+      fetchTiposCarga(cultivoIdTarima || null);
+    }
+  }, [activeTab, cultivoIdTarima, fetchTiposCarga]);
 
   useEffect(() => {
     setPendientesLocal(pendientes);
@@ -892,6 +1113,73 @@ export function RezagaEmpaqueView() {
     [createRezaga, fetchProcesosDelDia, fechaSeleccionada, fetchRezagas, alert],
   );
 
+  const handleAddTarimaRezaga = useCallback(async () => {
+    if (!selectedTarimaProceso) {
+      alert.error("Selecciona un folio en proceso");
+      return;
+    }
+    if (!tarimaForm.tipoCargaId) {
+      alert.error("Selecciona el tipo de carga");
+      return;
+    }
+    if (!tarimaForm.totalCajas || parseInt(tarimaForm.totalCajas, 10) <= 0) {
+      alert.error("Captura una cantidad de cajas válida");
+      return;
+    }
+    if (
+      !tarimaForm.pesoBasculaKg ||
+      parseFloat(tarimaForm.pesoBasculaKg) <= 0
+    ) {
+      alert.error("Captura el peso báscula de la tarima");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await createRezaga({
+        procesoId: selectedTarimaProceso.id,
+        entityId: selectedTarimaProceso.entityId || empaqueActivo?.id,
+        tipoRezaga: "produccion",
+        subtipoRezaga: "producto",
+        fecha: getTodayLocalISO(),
+        modoRegistro: "tarima",
+        tipoCargaId: parseInt(tarimaForm.tipoCargaId, 10),
+        totalCajas: parseInt(tarimaForm.totalCajas, 10),
+        pesoBasculaKg: parseFloat(tarimaForm.pesoBasculaKg),
+        cantidadKg: parseFloat(tarimaForm.pesoBasculaKg),
+        observaciones: tarimaForm.observaciones || null,
+      });
+
+      alert.success("Tarima de rezaga registrada");
+      setTarimaForm((prev) => ({
+        ...prev,
+        totalCajas: "",
+        pesoBasculaKg: "",
+        observaciones: "",
+      }));
+      fetchRezagas();
+      fetchProcesosDelDia(fechaSeleccionada || null);
+      fetchFoliosProcesando();
+      if (result?.data) {
+        setPrintingTarima(result.data);
+      }
+    } catch {
+      alert.error("Error al registrar tarima de rezaga");
+    } finally {
+      setSaving(false);
+    }
+  }, [
+    selectedTarimaProceso,
+    tarimaForm,
+    createRezaga,
+    empaqueActivo?.id,
+    alert,
+    fetchRezagas,
+    fetchProcesosDelDia,
+    fechaSeleccionada,
+    fetchFoliosProcesando,
+  ]);
+
   const filteredProcesos = procesosDelDia.filter((p) => {
     if (!search) return true;
     const term = search.toLowerCase();
@@ -977,6 +1265,21 @@ export function RezagaEmpaqueView() {
       return { dateKey, procesos, totalKg, rezagaCount };
     })
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+
+  const tarimasRegistradas = useMemo(
+    () =>
+      (rezagas || [])
+        .filter(
+          (r) => String(r?.modoRegistro || r?.modo_registro || "") === "tarima",
+        )
+        .sort((a, b) => {
+          const fa = String(a?.fecha || "");
+          const fb = String(b?.fecha || "");
+          if (fa !== fb) return fb.localeCompare(fa);
+          return Number(b?.id || 0) - Number(a?.id || 0);
+        }),
+    [rezagas],
+  );
 
   const handleExportExcel = () => {
     const rows = filteredProcesos.flatMap((proceso) => {
@@ -1130,7 +1433,7 @@ export function RezagaEmpaqueView() {
       </Card>
 
       {/* Tabs */}
-      <div className='flex gap-1 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl max-w-md'>
+      <div className='flex gap-1 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl max-w-2xl'>
         <button
           onClick={() => setActiveTab("pendientes")}
           className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
@@ -1157,6 +1460,17 @@ export function RezagaEmpaqueView() {
         >
           <Trash className='w-4 h-4' />
           Registradas
+        </button>
+        <button
+          onClick={() => setActiveTab("tarimas")}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "tarimas"
+              ? "bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-300 shadow-sm"
+              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          }`}
+        >
+          <Scale className='w-4 h-4' />
+          Tarimas
         </button>
       </div>
 
@@ -1260,6 +1574,212 @@ export function RezagaEmpaqueView() {
             </p>
           </Card>
         )}
+
+      {activeTab === "tarimas" && (
+        <div className='space-y-4'>
+          <Card className='p-4 sm:p-5'>
+            <h3 className='text-base font-semibold text-gray-900 dark:text-white mb-4'>
+              Captura por tarima
+            </h3>
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3'>
+              <div className='lg:col-span-2'>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Folio en proceso
+                </label>
+                <select
+                  value={tarimaForm.procesoId}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      procesoId: e.target.value,
+                      tipoCargaId: "",
+                    }))
+                  }
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-amber-500 text-sm'
+                >
+                  <option value=''>Selecciona folio</option>
+                  {foliosProcesando.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {getProcesoFolioDisplay(p)}
+                    </option>
+                  ))}
+                </select>
+                {loadingFoliosProcesando && (
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                    Cargando folios en proceso...
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Tipo carga
+                </label>
+                <select
+                  value={tarimaForm.tipoCargaId}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      tipoCargaId: e.target.value,
+                    }))
+                  }
+                  disabled={!selectedTarimaProceso}
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white disabled:opacity-60 focus:ring-2 focus:ring-amber-500 text-sm'
+                >
+                  <option value=''>Selecciona tipo</option>
+                  {tiposCarga.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </select>
+                {loadingTiposCarga && (
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                    Cargando tipos de carga...
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Cajas
+                </label>
+                <input
+                  type='number'
+                  min='1'
+                  value={tarimaForm.totalCajas}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      totalCajas: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-amber-500 text-sm'
+                />
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Peso báscula (kg)
+                </label>
+                <input
+                  type='number'
+                  min='0.01'
+                  step='0.01'
+                  value={tarimaForm.pesoBasculaKg}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      pesoBasculaKg: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-amber-500 text-sm'
+                />
+              </div>
+            </div>
+
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-3 mt-3'>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Variedad (desde folio)
+                </label>
+                <input
+                  type='text'
+                  readOnly
+                  value={selectedTarimaProceso ? getProcesoVariedad(selectedTarimaProceso) : ""}
+                  className='w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30 text-gray-700 dark:text-gray-200 text-sm'
+                />
+              </div>
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Observaciones
+                </label>
+                <input
+                  type='text'
+                  value={tarimaForm.observaciones}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      observaciones: e.target.value,
+                    }))
+                  }
+                  placeholder='Opcional'
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-amber-500 text-sm'
+                />
+              </div>
+            </div>
+
+            <div className='flex justify-end mt-4'>
+              <button
+                onClick={handleAddTarimaRezaga}
+                disabled={saving}
+                className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium disabled:opacity-50'
+              >
+                <Save className='w-4 h-4' />
+                {saving ? "Guardando..." : "Registrar tarima"}
+              </button>
+            </div>
+          </Card>
+
+          <Card className='p-4 sm:p-5'>
+            <h3 className='text-base font-semibold text-gray-900 dark:text-white mb-4'>
+              Boletas de tarimas registradas
+            </h3>
+            {tarimasRegistradas.length === 0 ? (
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                No hay tarimas registradas.
+              </p>
+            ) : (
+              <div className='overflow-x-auto'>
+                <table className='w-full text-sm'>
+                  <thead>
+                    <tr className='text-left text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50'>
+                      <th className='px-3 py-2'>Folio</th>
+                      <th className='px-3 py-2'>Variedad</th>
+                      <th className='px-3 py-2'>Tipo carga</th>
+                      <th className='px-3 py-2 text-right'>Cajas</th>
+                      <th className='px-3 py-2 text-right'>Peso (kg)</th>
+                      <th className='px-3 py-2 text-right'>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                    {tarimasRegistradas.map((r) => (
+                      <tr key={r.id}>
+                        <td className='px-3 py-2 text-gray-800 dark:text-gray-200'>
+                          {getProcesoFolioDisplay(r.proceso || {})}
+                        </td>
+                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                          {getProcesoVariedad(r.proceso || {})}
+                        </td>
+                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                          {r.tipoCarga?.nombre || r.tipo_carga?.nombre || "—"}
+                        </td>
+                        <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                          {Number(r.totalCajas || r.total_cajas || 0)}
+                        </td>
+                        <td className='px-3 py-2 text-right text-gray-700 dark:text-gray-300'>
+                          {Number(
+                            r.pesoBasculaKg || r.peso_bascula_kg || 0,
+                          ).toFixed(2)}
+                        </td>
+                        <td className='px-3 py-2 text-right'>
+                          <button
+                            onClick={() => setPrintingTarima(r)}
+                            className='inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium'
+                          >
+                            <Printer className='w-3.5 h-3.5' />
+                            Imprimir
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
 
       {/* Procesos list */}
       {activeTab === "registradas" && loadingProcesos ? (
@@ -1365,6 +1885,13 @@ export function RezagaEmpaqueView() {
           onSave={handleEditRezaga}
           onClose={() => setEditingRezaga(null)}
           saving={saving}
+        />
+      )}
+
+      {printingTarima && (
+        <RezagaTarimaBoletaModal
+          rezaga={printingTarima}
+          onClose={() => setPrintingTarima(null)}
         />
       )}
     </div>

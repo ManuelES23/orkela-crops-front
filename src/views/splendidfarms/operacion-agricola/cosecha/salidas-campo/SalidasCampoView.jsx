@@ -196,6 +196,7 @@ const statusConfig = {
 /* ───── Mini-modal para crear tipo de carga rápido ───── */
 const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
   const [nombre, setNombre] = useState("");
+  const [categoriaCaja, setCategoriaCaja] = useState("campo");
   const [pesoEstimadoKg, setPesoEstimadoKg] = useState("");
   const [saving, setSaving] = useState(false);
   const { createTipoCarga } = useTiposCarga(cultivoId);
@@ -203,6 +204,7 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
   useEffect(() => {
     if (isOpen) {
       setNombre("");
+      setCategoriaCaja("campo");
       setPesoEstimadoKg("");
     }
   }, [isOpen]);
@@ -213,6 +215,7 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
     try {
       const result = await createTipoCarga({
         nombre,
+        categoriaCaja,
         pesoEstimadoKg,
         cultivoId,
         isActive: true,
@@ -229,7 +232,7 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
   if (!isOpen) return null;
 
   return (
-    <div className='fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
+    <div className='fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -260,6 +263,24 @@ const QuickTipoCargaModal = ({ isOpen, onClose, cultivoId, onCreated }) => {
               autoFocus
               placeholder='Ej: Bin, Caja...'
             />
+          </div>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Categoria de caja <span className='text-red-500'>*</span>
+            </label>
+            <div className='relative'>
+              <select
+                value={categoriaCaja}
+                onChange={(e) => setCategoriaCaja(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm appearance-none'
+                required
+              >
+                <option value='campo'>Campo</option>
+                <option value='empaque'>Empaque</option>
+                <option value='hidrotermico'>Hidrotermico</option>
+              </select>
+              <ChevronDown className='absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+            </div>
           </div>
           <div>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -1717,20 +1738,20 @@ export function SalidasCampoView() {
                     {/* Info rows */}
                     <div className='space-y-1.5 text-xs'>
                       <div className='flex items-center gap-2 text-gray-600 dark:text-gray-300'>
-                        <Calendar className='w-3.5 h-3.5 text-gray-400 flex-shrink-0' />
+                        <Calendar className='w-3.5 h-3.5 text-gray-400 shrink-0' />
                         <span>{formatFechaCorta(sal.fecha)}</span>
                         <span className='font-medium ml-auto'>
                           {formatHora(sal.horaSalida)}
                         </span>
                       </div>
                       <div className='flex items-center gap-2 text-gray-600 dark:text-gray-300'>
-                        <MapPin className='w-3.5 h-3.5 text-gray-400 flex-shrink-0' />
+                        <MapPin className='w-3.5 h-3.5 text-gray-400 shrink-0' />
                         <span className='truncate'>
                           {sal.destinoEntity?.name || "Sin destino"}
                         </span>
                       </div>
                       <div className='flex items-center gap-2 text-gray-600 dark:text-gray-300'>
-                        <Truck className='w-3.5 h-3.5 text-gray-400 flex-shrink-0' />
+                        <Truck className='w-3.5 h-3.5 text-gray-400 shrink-0' />
                         <span className='truncate'>
                           {sal.vehiculo || "Sin vehículo"}
                         </span>

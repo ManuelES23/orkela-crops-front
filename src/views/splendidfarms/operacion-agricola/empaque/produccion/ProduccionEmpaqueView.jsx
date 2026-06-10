@@ -624,6 +624,7 @@ const ProduccionFormModal = ({
     etiqueta: "",
     calibre: "",
     categoria: "",
+    isOrganico: false,
     status: "empacado",
     isCola: false,
     observaciones: "",
@@ -696,6 +697,8 @@ const ProduccionFormModal = ({
         etiqueta: produccion.etiqueta || "",
         calibre: produccion.calibre || "",
         categoria: produccion.categoria || "",
+        isOrganico:
+          String(produccion.clasificacion || "").toLowerCase() === "organico",
         status: produccion.status || "empacado",
         isCola: produccion.isCola ?? false,
         observaciones: hasTechnicalMixtureObservaciones
@@ -740,6 +743,7 @@ const ProduccionFormModal = ({
         etiqueta: "",
         calibre: "",
         categoria: "",
+        isOrganico: false,
         status: "empacado",
         isCola: false,
         observaciones: "",
@@ -1215,8 +1219,10 @@ const ProduccionFormModal = ({
         // Completar cola: enviar datos del wizard al endpoint completarCola
         const submitData = withEditFallbacks({
           ...formData,
+          clasificacion: formData.isOrganico ? "organico" : "convencional",
           marcarCompleto,
         });
+        delete submitData.isOrganico;
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
@@ -1225,8 +1231,10 @@ const ProduccionFormModal = ({
         // Continuar cola existente: agregar entrada al pallet cola
         const submitData = withEditFallbacks({
           ...formData,
+          clasificacion: formData.isOrganico ? "organico" : "convencional",
           marcarCompleto,
         });
+        delete submitData.isOrganico;
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
@@ -1235,8 +1243,10 @@ const ProduccionFormModal = ({
         const composedPallet = `${palletPrefix}-${palletNumber.padStart(4, "0")}`;
         const submitData = withEditFallbacks({
           ...formData,
+          clasificacion: formData.isOrganico ? "organico" : "convencional",
           numeroPallet: composedPallet,
         });
+        delete submitData.isOrganico;
         if (!submitData.pesoNetoKg && pesoEstimado) {
           submitData.pesoNetoKg = pesoEstimado;
         }
@@ -2087,6 +2097,31 @@ const ProduccionFormModal = ({
                 </div>
 
                 {/* Cola toggle */}
+                <div className='flex items-center gap-3 p-3 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20'>
+                  <label className='relative inline-flex items-center cursor-pointer'>
+                    <input
+                      type='checkbox'
+                      checked={formData.isOrganico}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          isOrganico: e.target.checked,
+                        })
+                      }
+                      className='sr-only peer'
+                    />
+                    <div className="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                  </label>
+                  <div>
+                    <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                      Orgánico
+                    </p>
+                    <p className='text-xs text-gray-400'>
+                      Marcado: orgánico. Sin marcar: convencional.
+                    </p>
+                  </div>
+                </div>
+
                 {!continuandoCola && !isCompletandoCola && (
                   <div className='flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50'>
                     <label className='relative inline-flex items-center cursor-pointer'>
@@ -2240,7 +2275,7 @@ const ProduccionFormModal = ({
   );
 };
 
-// 58mm thermal printer QR label
+// 4x3in pallet QR label
 const PalletQRPrintModal = ({ pallet, onClose }) => {
   const printRef = useRef(null);
 
@@ -2254,40 +2289,91 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const plu = getProduccionPlu(pallet);
   const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
   const lotePT = getProduccionLoteProductoTerminado(pallet) || "";
+  const calibre = pallet.calibre || "";
+  const tipoEmpaque = pallet.tipoEmpaque || pallet.tipo_empaque || "";
+  const categoria = pallet.categoria || "";
+  const clasificacionRaw = String(pallet.clasificacion || "").toLowerCase();
+  const clasificacion =
+    clasificacionRaw === "organico"
+      ? "ORGÁNICO"
+      : clasificacionRaw === "convencional"
+        ? "CONVENCIONAL"
+        : "";
+  const pesoNeto = Number(pallet.pesoNetoKg || pallet.peso_neto_kg || 0);
+  const fechaProduccion = String(
+    pallet.fechaProduccion || pallet.fecha_produccion || "",
+  )
+    .split("T")[0]
+    .trim();
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
     const printContent = printRef.current;
     if (!printContent) return;
-    const printWindow = window.open("", "_blank", "width=250,height=250");
+    const printWindow = window.open("", "_blank", "width=1200,height=900");
     if (!printWindow) return;
+
+    const esc = (value) =>
+      String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+
     printWindow.document.write(`<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Pallet ${pallet.numeroPallet}</title>
 <style>
-  @page { size: 58mm 58mm; margin: 1.5mm; }
+  @page { size: 4in 3in; margin: 0.12in; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { width: 55mm; height: 55mm; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; overflow: hidden; }
-  .label { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 55mm; height: 55mm; padding: 1mm; }
-  .pallet-num { font-size: 12pt; font-weight: bold; text-align: center; letter-spacing: 0.5px; margin-bottom: 0.5mm; }
-  .qr { margin: 1mm 0; }
-  .qr svg { width: 28mm !important; height: 28mm !important; }
-  .info { width: 100%; border-top: 1px dashed #000; padding-top: 1mm; margin-top: 0.5mm; font-size: 7pt; }
-  .row { display: flex; justify-content: space-between; line-height: 1.3; }
-  .row-label { font-weight: bold; }
-  .row-value { text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cajas { font-size: 11pt; font-weight: bold; text-align: center; margin-top: 0.5mm; border: 1px solid #000; padding: 0.5mm 2mm; }
+  body { width: 3.76in; height: 2.76in; font-family: Arial, Helvetica, sans-serif; color: #111; overflow: hidden; }
+  .label { width: 100%; height: 100%; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.18in; gap: 0.08in; }
+  .left { display: flex; flex-direction: column; min-width: 0; }
+  .right { display: flex; align-items: center; justify-content: center; border: 1.5px solid #111; border-radius: 8px; padding: 0.04in; }
+  .right svg { width: 1.02in !important; height: 1.02in !important; }
+  .title { font-size: 13pt; font-weight: 900; letter-spacing: 0.02em; line-height: 1; }
+  .badge-row { margin-top: 0.04in; display: flex; gap: 0.05in; align-items: center; }
+  .badge { border: 1.5px solid #111; border-radius: 999px; padding: 0.03in 0.07in; font-size: 9pt; font-weight: 800; line-height: 1; }
+  .badge-soft { border: 1px solid #555; border-radius: 999px; padding: 0.03in 0.07in; font-size: 8pt; font-weight: 700; line-height: 1; }
+  .grid { margin-top: 0.06in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.04in 0.08in; }
+  .row { min-width: 0; }
+  .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
+  .v { display: block; font-size: 9pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; border-top: 1px dashed #333; padding-top: 0.05in; }
+  .big { font-size: 18pt; font-weight: 900; line-height: 1; }
+  .small { font-size: 8pt; font-weight: 700; }
 </style></head><body>
 <div class="label">
-  <div class="pallet-num">${pallet.numeroPallet || "—"}</div>
-  <div class="qr">${printContent.querySelector(".qr-container").innerHTML}</div>
-  <div class="info">
-    ${variedad ? `<div class="row"><span class="row-label">Var:</span><span class="row-value">${variedad}</span></div>` : ""}
-    ${etiqueta ? `<div class="row"><span class="row-label">Etiq:</span><span class="row-value">${etiqueta}</span></div>` : ""}
-    ${plu ? `<div class="row"><span class="row-label">PLU:</span><span class="row-value">${plu}</span></div>` : ""}
-    ${folio ? `<div class="row"><span class="row-label">Folio:</span><span class="row-value">${folio}</span></div>` : ""}
-    ${lotePT ? `<div class="row"><span class="row-label">Lote PT:</span><span class="row-value">${lotePT}</span></div>` : ""}
+  <div class="left">
+    <div class="title">${esc(pallet.numeroPallet || "—")}</div>
+    <div class="badge-row">
+      ${clasificacion ? `<span class="badge">${esc(clasificacion)}</span>` : ""}
+      ${plu ? `<span class="badge-soft">PLU ${esc(plu)}</span>` : ""}
+    </div>
+
+    <div class="grid">
+      ${folio ? `<div class="row"><span class="k">Folio</span><span class="v">${esc(folio)}</span></div>` : ""}
+      ${fechaProduccion ? `<div class="row"><span class="k">Fecha</span><span class="v">${esc(fechaProduccion)}</span></div>` : ""}
+      ${variedad ? `<div class="row"><span class="k">Variedad</span><span class="v">${esc(variedad)}</span></div>` : ""}
+      ${calibre ? `<div class="row"><span class="k">Calibre</span><span class="v">${esc(calibre)}</span></div>` : ""}
+      ${tipoEmpaque ? `<div class="row"><span class="k">Tipo Empaque</span><span class="v">${esc(tipoEmpaque)}</span></div>` : ""}
+      ${etiqueta ? `<div class="row"><span class="k">Etiqueta</span><span class="v">${esc(etiqueta)}</span></div>` : ""}
+      ${lotePT ? `<div class="row"><span class="k">Lote PT</span><span class="v">${esc(lotePT)}</span></div>` : ""}
+      ${categoria ? `<div class="row"><span class="k">Categoría</span><span class="v">${esc(categoria)}</span></div>` : ""}
+    </div>
+
+    <div class="footer">
+      <div>
+        <div class="small">CAJAS</div>
+        <div class="big">${esc(pallet.totalCajas || 0)}</div>
+      </div>
+      ${pesoNeto > 0 ? `<div style="text-align:right"><div class="small">PESO NETO</div><div class="big" style="font-size:14pt">${esc(pesoNeto.toFixed(2))} kg</div></div>` : ""}
+    </div>
   </div>
-  <div class="cajas">${pallet.totalCajas || 0} cajas</div>
+
+  <div class="right">
+    ${printContent.querySelector(".qr-container").innerHTML}
+  </div>
 </div>
 </body></html>`);
     printWindow.document.close();
@@ -2303,12 +2389,12 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden'
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden'
       >
         <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
           <h3 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
             <QrCode className='w-5 h-5 text-cyan-600' />
-            Etiqueta Pallet
+            Etiqueta Pallet 4x3
           </h3>
           <button
             onClick={onClose}
@@ -2319,59 +2405,140 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
         </div>
 
         {/* Preview */}
-        <div className='p-6 flex flex-col items-center' ref={printRef}>
-          <p className='text-xl font-bold font-mono tracking-wider mb-3'>
-            {pallet.numeroPallet || "—"}
-          </p>
-          <div className='qr-container'>
-            <QRCodeSVG
-              value={qrValue}
-              size={140}
-              level='M'
-              includeMargin={false}
-            />
-          </div>
-          <div className='w-full mt-4 space-y-1.5 text-sm border-t border-dashed border-gray-300 dark:border-gray-600 pt-3'>
-            {variedad && (
-              <div className='flex justify-between'>
-                <span className='font-medium text-gray-600 dark:text-gray-400'>
-                  Variedad:
-                </span>
-                <span className='text-gray-900 dark:text-white'>
-                  {variedad}
-                </span>
+        <div className='p-6' ref={printRef}>
+          <div className='grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 border-2 border-gray-900 dark:border-gray-100 rounded-xl p-4'>
+            <div className='min-w-0'>
+              <p className='text-3xl font-black font-mono tracking-wide text-gray-900 dark:text-white'>
+                {pallet.numeroPallet || "—"}
+              </p>
+              <div className='mt-2 flex flex-wrap gap-2'>
+                {clasificacion && (
+                  <span className='px-3 py-1 rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-300 text-xs font-bold'>
+                    {clasificacion}
+                  </span>
+                )}
+                {plu && (
+                  <span className='px-3 py-1 rounded-full border border-gray-500 text-gray-700 dark:text-gray-200 text-xs font-bold'>
+                    PLU {plu}
+                  </span>
+                )}
               </div>
-            )}
-            {etiqueta && (
-              <div className='flex justify-between'>
-                <span className='font-medium text-gray-600 dark:text-gray-400'>
-                  Etiqueta:
-                </span>
-                <span className='text-gray-900 dark:text-white'>
-                  {etiqueta}
-                </span>
+
+              <div className='mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm'>
+                {folio && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Folio
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {folio}
+                    </p>
+                  </div>
+                )}
+                {fechaProduccion && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Fecha
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white'>
+                      {fechaProduccion}
+                    </p>
+                  </div>
+                )}
+                {variedad && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Variedad
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {variedad}
+                    </p>
+                  </div>
+                )}
+                {calibre && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Calibre
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {calibre}
+                    </p>
+                  </div>
+                )}
+                {tipoEmpaque && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Tipo Empaque
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {tipoEmpaque}
+                    </p>
+                  </div>
+                )}
+                {etiqueta && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Etiqueta
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {etiqueta}
+                    </p>
+                  </div>
+                )}
+                {lotePT && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Lote PT
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {lotePT}
+                    </p>
+                  </div>
+                )}
+                {categoria && (
+                  <div>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Categoría
+                    </p>
+                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
+                      {categoria}
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-            {folio && (
-              <div className='flex justify-between'>
-                <span className='font-medium text-gray-600 dark:text-gray-400'>
-                  Folio:
-                </span>
-                <span className='text-gray-900 dark:text-white'>{folio}</span>
+
+              <div className='mt-4 pt-3 border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between'>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Cajas
+                  </p>
+                  <p className='text-4xl font-black text-gray-900 dark:text-white leading-none'>
+                    {pallet.totalCajas || 0}
+                  </p>
+                </div>
+                {pesoNeto > 0 && (
+                  <div className='text-right'>
+                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                      Peso Neto
+                    </p>
+                    <p className='text-2xl font-black text-gray-900 dark:text-white leading-none'>
+                      {pesoNeto.toFixed(2)} kg
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-            {lotePT && (
-              <div className='flex justify-between'>
-                <span className='font-medium text-gray-600 dark:text-gray-400'>
-                  Lote PT:
-                </span>
-                <span className='text-gray-900 dark:text-white'>{lotePT}</span>
+            </div>
+
+            <div className='flex items-center justify-center border border-gray-800 dark:border-gray-300 rounded-lg p-3'>
+              <div className='qr-container'>
+                <QRCodeSVG
+                  value={qrValue}
+                  size={220}
+                  level='M'
+                  includeMargin={false}
+                />
               </div>
-            )}
-          </div>
-          <div className='mt-3 text-3xl font-bold text-center border border-gray-800 dark:border-gray-200 rounded px-4 py-1'>
-            {pallet.totalCajas || 0}{" "}
-            <span className='text-sm font-normal'>cajas</span>
+            </div>
           </div>
         </div>
 

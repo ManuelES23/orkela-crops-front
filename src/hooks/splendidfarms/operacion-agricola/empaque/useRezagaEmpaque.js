@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
+const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
 
 const contextHeaders = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -14,9 +15,12 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
   const [rezagas, setRezagas] = useState([]);
   const [procesosDelDia, setProcesosDelDia] = useState([]);
   const [pendientes, setPendientes] = useState([]);
+  const [foliosProcesando, setFoliosProcesando] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingProcesos, setLoadingProcesos] = useState(false);
   const [loadingPendientes, setLoadingPendientes] = useState(false);
+  const [loadingFoliosProcesando, setLoadingFoliosProcesando] =
+    useState(false);
 
   const fetchRezagas = useCallback(async () => {
     if (!temporadaId) return;
@@ -85,6 +89,24 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     }
   }, [temporadaId, entityId]);
 
+  const fetchFoliosProcesando = useCallback(async () => {
+    if (!temporadaId) return;
+    setLoadingFoliosProcesando(true);
+    try {
+      const params = new URLSearchParams({ temporada_id: temporadaId });
+      if (entityId) params.append("entity_id", entityId);
+      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
+        headers: contextHeaders,
+      });
+      setFoliosProcesando(data.data || []);
+    } catch (err) {
+      console.error("Error cargando folios en procesando:", err);
+      setFoliosProcesando([]);
+    } finally {
+      setLoadingFoliosProcesando(false);
+    }
+  }, [temporadaId, entityId]);
+
   const createRezaga = useCallback(
     async (formData) => {
       const data = await fetchAPI(API_BASE, {
@@ -121,12 +143,15 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     rezagas,
     procesosDelDia,
     pendientes,
+    foliosProcesando,
     loading,
     loadingProcesos,
     loadingPendientes,
+    loadingFoliosProcesando,
     fetchRezagas,
     fetchProcesosDelDia,
     fetchPendientes,
+    fetchFoliosProcesando,
     createRezaga,
     updateRezaga,
     deleteRezaga,
