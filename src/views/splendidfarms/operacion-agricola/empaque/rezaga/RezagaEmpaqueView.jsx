@@ -413,6 +413,151 @@ const EditRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
   );
 };
 
+const EditTarimaModal = ({ tarima, onSave, onClose, saving }) => {
+  const [fecha, setFecha] = useState(
+    tarima?.fecha ? String(tarima.fecha).split("T")[0] : getTodayLocalISO(),
+  );
+  const [tipoRezaga, setTipoRezaga] = useState(
+    tarima?.tipoRezaga || tarima?.tipo_rezaga || "produccion",
+  );
+  const [totalCajas, setTotalCajas] = useState(
+    String(tarima?.totalCajas || tarima?.total_cajas || 0),
+  );
+  const [pesoBasculaKg, setPesoBasculaKg] = useState(
+    String(tarima?.pesoBasculaKg || tarima?.peso_bascula_kg || 0),
+  );
+  const [observaciones, setObservaciones] = useState(
+    tarima?.observaciones || "",
+  );
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const cajas = parseInt(totalCajas, 10);
+    const peso = parseFloat(pesoBasculaKg);
+    if (!fecha || !Number.isFinite(cajas) || cajas <= 0) return;
+    if (!Number.isFinite(peso) || peso <= 0) return;
+
+    onSave(tarima.id, {
+      fecha,
+      tipoRezaga,
+      totalCajas: cajas,
+      pesoBasculaKg: peso,
+      cantidadKg: peso,
+      observaciones: observaciones || null,
+    });
+  };
+
+  return (
+    <div className='fixed inset-0 z-50 flex items-center justify-center p-4'>
+      <div
+        className='absolute inset-0 bg-black/50'
+        onClick={onClose}
+        aria-hidden='true'
+      />
+      <div className='relative bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-md'>
+        <div className='flex items-center justify-between mb-4'>
+          <h3 className='font-semibold text-gray-900 dark:text-white text-lg'>
+            Editar tarima
+          </h3>
+          <button
+            onClick={onClose}
+            className='p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg'
+            aria-label='Cerrar'
+          >
+            <X className='w-5 h-5 text-gray-500' />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className='space-y-4'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Fecha
+              </label>
+              <input
+                type='date'
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Origen
+              </label>
+              <select
+                value={tipoRezaga}
+                onChange={(e) => setTipoRezaga(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+              >
+                <option value='produccion'>Producción</option>
+                <option value='lavado'>Lavado</option>
+              </select>
+            </div>
+          </div>
+
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Cajas
+              </label>
+              <input
+                type='number'
+                min='1'
+                value={totalCajas}
+                onChange={(e) => setTotalCajas(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+              />
+            </div>
+            <div>
+              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                Peso báscula (kg)
+              </label>
+              <input
+                type='number'
+                min='0.01'
+                step='0.01'
+                value={pesoBasculaKg}
+                onChange={(e) => setPesoBasculaKg(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Observaciones
+            </label>
+            <input
+              type='text'
+              value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)}
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+            />
+          </div>
+
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <button
+              type='button'
+              onClick={onClose}
+              className='px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors'
+            >
+              Cancelar
+            </button>
+            <button
+              type='submit'
+              disabled={saving}
+              className='px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-lg disabled:opacity-50 transition-colors'
+            >
+              {saving ? "Guardando..." : "Guardar"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 // ---------- Proceso card with its rezagas ----------
 const ProcesoRezagaCard = ({
   proceso,
@@ -762,6 +907,10 @@ const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
   const folioRezaga = getRezagaFolioDisplay(rezaga);
   const folioProceso = getProcesoFolioDisplay(rezaga?.proceso || {});
   const variedad = getProcesoVariedad(rezaga?.proceso || {});
+  const tipoRezaga = rezaga?.tipoRezaga || rezaga?.tipo_rezaga || "produccion";
+  const origenLabel =
+    tipoRezagaConfig[tipoRezaga]?.label ||
+    String(tipoRezaga || "").replaceAll("_", " ");
   const tipoCarga = rezaga?.tipoCarga?.nombre || "—";
   const totalCajas = Number(rezaga?.totalCajas || rezaga?.total_cajas || 0);
   const pesoBascula = Number(
@@ -811,6 +960,7 @@ const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
     <div class="grid">
       <div><div class="k">Fecha</div><div class="v">${esc(fecha)}</div></div>
       <div><div class="k">Tipo Carga</div><div class="v">${esc(tipoCarga)}</div></div>
+      <div><div class="k">Origen</div><div class="v">${esc(origenLabel)}</div></div>
       <div><div class="k">Variedad</div><div class="v">${esc(variedad || "—")}</div></div>
       <div><div class="k">Modo</div><div class="v">Tarima</div></div>
     </div>
@@ -883,6 +1033,14 @@ const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
                   </p>
                   <p className='font-semibold text-gray-900 dark:text-white'>
                     {tipoCarga}
+                  </p>
+                </div>
+                <div>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Origen
+                  </p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>
+                    {origenLabel}
                   </p>
                 </div>
                 <div>
@@ -987,9 +1145,11 @@ export function RezagaEmpaqueView() {
   const [collapsedRegDays, setCollapsedRegDays] = useState({});
   const [pendientesLocal, setPendientesLocal] = useState([]);
   const [editingRezaga, setEditingRezaga] = useState(null);
+  const [editingTarima, setEditingTarima] = useState(null);
   const [printingTarima, setPrintingTarima] = useState(null);
   const [tarimaForm, setTarimaForm] = useState({
     procesoId: "",
+    tipoRezaga: "produccion",
     tipoCargaId: "",
     totalCajas: "",
     pesoBasculaKg: "",
@@ -1112,6 +1272,54 @@ export function RezagaEmpaqueView() {
     [updateRezaga, fetchProcesosDelDia, fetchRezagas, fechaSeleccionada, alert],
   );
 
+  const handleEditTarima = useCallback(
+    async (id, data) => {
+      setSaving(true);
+      try {
+        await updateRezaga(id, data);
+        alert.success("Tarima actualizada");
+        setEditingTarima(null);
+        fetchRezagas();
+        fetchProcesosDelDia(fechaSeleccionada || null);
+        fetchFoliosProcesando();
+      } catch {
+        alert.error("Error al actualizar tarima");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [
+      updateRezaga,
+      alert,
+      fetchRezagas,
+      fetchProcesosDelDia,
+      fechaSeleccionada,
+      fetchFoliosProcesando,
+    ],
+  );
+
+  const handleDeleteTarima = useCallback(
+    (tarima) => {
+      const folio = getRezagaFolioDisplay(tarima);
+      confirmDelete(`Tarima ${folio}`, async () => {
+        await deleteRezaga(tarima.id);
+        alert.success("Tarima eliminada");
+        fetchRezagas();
+        fetchProcesosDelDia(fechaSeleccionada || null);
+        fetchFoliosProcesando();
+      });
+    },
+    [
+      confirmDelete,
+      deleteRezaga,
+      alert,
+      fetchRezagas,
+      fetchProcesosDelDia,
+      fechaSeleccionada,
+      fetchFoliosProcesando,
+    ],
+  );
+
   const handleAddPendienteRezaga = useCallback(
     async (data) => {
       setSaving(true);
@@ -1167,7 +1375,7 @@ export function RezagaEmpaqueView() {
       const result = await createRezaga({
         procesoId: selectedTarimaProceso.id,
         entityId: selectedTarimaProceso.entityId || empaqueActivo?.id,
-        tipoRezaga: "produccion",
+        tipoRezaga: tarimaForm.tipoRezaga,
         subtipoRezaga: "producto",
         fecha: getTodayLocalISO(),
         modoRegistro: "tarima",
@@ -1641,6 +1849,25 @@ export function RezagaEmpaqueView() {
 
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                  Origen de rezaga
+                </label>
+                <select
+                  value={tarimaForm.tipoRezaga}
+                  onChange={(e) =>
+                    setTarimaForm((prev) => ({
+                      ...prev,
+                      tipoRezaga: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-amber-500 text-sm'
+                >
+                  <option value='produccion'>Producción</option>
+                  <option value='lavado'>Lavado</option>
+                </select>
+              </div>
+
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
                   Tipo carga
                 </label>
                 <select
@@ -1767,6 +1994,7 @@ export function RezagaEmpaqueView() {
                   <thead>
                     <tr className='text-left text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50'>
                       <th className='px-3 py-2'>Folio</th>
+                      <th className='px-3 py-2'>Origen</th>
                       <th className='px-3 py-2'>Variedad</th>
                       <th className='px-3 py-2'>Tipo carga</th>
                       <th className='px-3 py-2 text-right'>Cajas</th>
@@ -1779,6 +2007,13 @@ export function RezagaEmpaqueView() {
                       <tr key={r.id}>
                         <td className='px-3 py-2 text-gray-800 dark:text-gray-200'>
                           {getProcesoFolioDisplay(r.proceso || {})}
+                        </td>
+                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                          {tipoRezagaConfig[r.tipoRezaga || r.tipo_rezaga]
+                            ?.label ||
+                            String(
+                              r.tipoRezaga || r.tipo_rezaga || "—",
+                            ).replaceAll("_", " ")}
                         </td>
                         <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
                           {getProcesoVariedad(r.proceso || {})}
@@ -1795,13 +2030,36 @@ export function RezagaEmpaqueView() {
                           ).toFixed(2)}
                         </td>
                         <td className='px-3 py-2 text-right'>
-                          <button
-                            onClick={() => setPrintingTarima(r)}
-                            className='inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium'
-                          >
-                            <Printer className='w-3.5 h-3.5' />
-                            Imprimir
-                          </button>
+                          <div className='inline-flex items-center gap-1'>
+                            {canEditRezaga && (
+                              <button
+                                onClick={() => setEditingTarima(r)}
+                                className='inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-medium'
+                                title='Editar tarima'
+                              >
+                                <Pencil className='w-3.5 h-3.5' />
+                                Editar
+                              </button>
+                            )}
+                            {canEditRezaga && (
+                              <button
+                                onClick={() => handleDeleteTarima(r)}
+                                className='inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium'
+                                title='Eliminar tarima'
+                              >
+                                <Trash2 className='w-3.5 h-3.5' />
+                                Eliminar
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setPrintingTarima(r)}
+                              className='inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium'
+                              title='Imprimir boleta'
+                            >
+                              <Printer className='w-3.5 h-3.5' />
+                              Imprimir
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1916,6 +2174,15 @@ export function RezagaEmpaqueView() {
           rezaga={editingRezaga}
           onSave={handleEditRezaga}
           onClose={() => setEditingRezaga(null)}
+          saving={saving}
+        />
+      )}
+
+      {editingTarima && (
+        <EditTarimaModal
+          tarima={editingTarima}
+          onSave={handleEditTarima}
+          onClose={() => setEditingTarima(null)}
           saving={saving}
         />
       )}

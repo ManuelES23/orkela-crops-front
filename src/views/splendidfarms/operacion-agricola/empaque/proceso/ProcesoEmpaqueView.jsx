@@ -188,7 +188,13 @@ const getUnitLabel = (mode) => {
 };
 
 /* ───── Modal Cerrar Proceso ───── */
-const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
+const CerrarProcesoModal = ({
+  isOpen,
+  onClose,
+  proceso,
+  onCerrar,
+  usaHidrotermico,
+}) => {
   const [cuartoFrio, setCuartoFrio] = useState("");
   const [fresco, setFresco] = useState("");
   const [incluirRezaga, setIncluirRezaga] = useState(false);
@@ -196,6 +202,42 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
   const [rezagaKg, setRezagaKg] = useState("");
   const [rezagaObservaciones, setRezagaObservaciones] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const rezagasTarima = useMemo(
+    () =>
+      (proceso?.rezagas || []).filter(
+        (r) => String(r?.modoRegistro || r?.modo_registro || "") === "tarima",
+      ),
+    [proceso],
+  );
+
+  const totalTarimaProduccionKg = useMemo(
+    () =>
+      rezagasTarima.reduce((sum, r) => {
+        const tipo = r?.tipoRezaga || r?.tipo_rezaga;
+        if (tipo !== "produccion") return sum;
+        return (
+          sum + (parseFloat(r?.cantidadHistoricaKg ?? r?.cantidadKg ?? 0) || 0)
+        );
+      }, 0),
+    [rezagasTarima],
+  );
+
+  const totalTarimaLavadoKg = useMemo(
+    () =>
+      rezagasTarima.reduce((sum, r) => {
+        const tipo = r?.tipoRezaga || r?.tipo_rezaga;
+        if (tipo !== "lavado") return sum;
+        return (
+          sum + (parseFloat(r?.cantidadHistoricaKg ?? r?.cantidadKg ?? 0) || 0)
+        );
+      }, 0),
+    [rezagasTarima],
+  );
+
+  const tieneControlTarimas = !usaHidrotermico && rezagasTarima.length > 0;
+  const requerirRezagaManual = !usaHidrotermico && !tieneControlTarimas;
+  const usarRezagaManual = requerirRezagaManual || incluirRezaga;
 
   const total = (parseInt(cuartoFrio) || 0) + (parseInt(fresco) || 0);
   const disponible = proceso?.cantidadDisponible || 0;
@@ -205,7 +247,7 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
     ? total === 0
     : total > 0 &&
       total <= disponible &&
-      (!incluirRezaga || (rezagaKg && parseFloat(rezagaKg) > 0));
+      (!usarRezagaManual || (rezagaKg && parseFloat(rezagaKg) > 0));
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -213,7 +255,13 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
     setSaving(true);
     try {
       let rezagaData = null;
-      if (incluirRezaga && rezagaKg && parseFloat(rezagaKg) > 0) {
+      if (tieneControlTarimas) {
+        rezagaData = {
+          usarRezagasTarima: true,
+          rezagaTarimaProduccionKg: totalTarimaProduccionKg,
+          rezagaTarimaLavadoKg: totalTarimaLavadoKg,
+        };
+      } else if (usarRezagaManual && rezagaKg && parseFloat(rezagaKg) > 0) {
         rezagaData = {
           rezagaKg: parseFloat(rezagaKg),
           subtipoRezaga,
@@ -341,35 +389,66 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
             )}
           </div>
 
-          {/* Toggle rezaga de producción */}
-          <label
-            className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-              isZeroDisponible
-                ? "opacity-60 cursor-not-allowed border-gray-200 dark:border-gray-600"
-                : "cursor-pointer border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50"
-            }`}
-          >
-            <input
-              type='checkbox'
-              checked={incluirRezaga}
-              disabled={isZeroDisponible}
-              onChange={(e) => setIncluirRezaga(e.target.checked)}
-              className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
-            />
-            <div>
-              <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                Registrar rezaga de producción
-              </span>
-              <p className='text-xs text-gray-500 dark:text-gray-400'>
-                {isZeroDisponible
-                  ? "No disponible: este folio no tiene unidades pendientes"
-                  : "Si no la registras ahora, quedará pendiente en rezaga"}
+          {!tieneControlTarimas && (
+            <label
+              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                isZeroDisponible
+                  ? "opacity-60 cursor-not-allowed border-gray-200 dark:border-gray-600"
+                  : "cursor-pointer border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+              }`}
+            >
+              <input
+                type='checkbox'
+                checked={requerirRezagaManual ? true : incluirRezaga}
+                disabled={isZeroDisponible || requerirRezagaManual}
+                onChange={(e) => setIncluirRezaga(e.target.checked)}
+                className='w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500'
+              />
+              <div>
+                <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  Registrar rezaga de producción
+                </span>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  {isZeroDisponible
+                    ? "No disponible: este folio no tiene unidades pendientes"
+                    : requerirRezagaManual
+                      ? "En empaques sin hidrotérmico, la rezaga de producción es obligatoria al cerrar"
+                      : "Si no la registras ahora, quedará pendiente en rezaga"}
+                </p>
+              </div>
+            </label>
+          )}
+
+          {tieneControlTarimas && (
+            <div className='p-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-sm'>
+              <p className='font-semibold text-emerald-800 dark:text-emerald-300'>
+                Control por tarimas detectado en este folio
               </p>
+              <p className='text-emerald-700 dark:text-emerald-200 mt-1'>
+                Al cerrar, se tomarán automáticamente las rezagas ya capturadas
+                por tarima.
+              </p>
+              <div className='mt-2 flex flex-wrap gap-2'>
+                <span className='px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 text-xs font-medium'>
+                  Producción:{" "}
+                  {totalTarimaProduccionKg.toLocaleString("es-MX", {
+                    minimumFractionDigits: 1,
+                  })}{" "}
+                  kg
+                </span>
+                <span className='px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-medium'>
+                  Lavado:{" "}
+                  {totalTarimaLavadoKg.toLocaleString("es-MX", {
+                    minimumFractionDigits: 1,
+                  })}{" "}
+                  kg
+                </span>
+              </div>
             </div>
-          </label>
+          )}
 
           <AnimatePresence>
-            {incluirRezaga && (
+            {usarRezagaManual && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
@@ -457,6 +536,13 @@ const CerrarProcesoModal = ({ isOpen, onClose, proceso, onCerrar }) => {
 export function ProcesoEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
+  const usaHidrotermico =
+    empaqueActivo?.usaHidrotermico === true ||
+    empaqueActivo?.usa_hidrotermico === true ||
+    empaqueActivo?.usaHidrotermico === 1 ||
+    empaqueActivo?.usa_hidrotermico === 1 ||
+    empaqueActivo?.usaHidrotermico === "1" ||
+    empaqueActivo?.usa_hidrotermico === "1";
   const {
     piso,
     procesos,
@@ -1769,6 +1855,7 @@ export function ProcesoEmpaqueView() {
         onClose={() => setCerrarModal({ open: false, proceso: null })}
         proceso={cerrarModal.proceso}
         onCerrar={handleCerrar}
+        usaHidrotermico={usaHidrotermico}
       />
     </div>
   );
