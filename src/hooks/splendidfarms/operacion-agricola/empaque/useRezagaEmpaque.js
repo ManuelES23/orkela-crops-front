@@ -19,8 +19,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
   const [loading, setLoading] = useState(false);
   const [loadingProcesos, setLoadingProcesos] = useState(false);
   const [loadingPendientes, setLoadingPendientes] = useState(false);
-  const [loadingFoliosProcesando, setLoadingFoliosProcesando] =
-    useState(false);
+  const [loadingFoliosProcesando, setLoadingFoliosProcesando] = useState(false);
 
   const fetchRezagas = useCallback(async () => {
     if (!temporadaId) return;

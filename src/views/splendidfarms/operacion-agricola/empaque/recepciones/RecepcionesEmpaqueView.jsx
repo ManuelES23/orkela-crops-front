@@ -1326,7 +1326,12 @@ const RecepcionFormModal = ({
 };
 
 /* ──────────── Modal de detalle ──────────── */
-const RecepcionDetailModal = ({ isOpen, onClose, recepcion, onPrintBoleta }) => {
+const RecepcionDetailModal = ({
+  isOpen,
+  onClose,
+  recepcion,
+  onPrintBoleta,
+}) => {
   if (!isOpen || !recepcion) return null;
   const sc = statusConfig[recepcion.status] || statusConfig.pendiente;
 
@@ -1603,7 +1608,7 @@ const ClasificacionBoletaModal = ({
               type='radio'
               name='clasificacion-boleta'
               value='convencional'
-              checked={clasificacion === 'convencional'}
+              checked={clasificacion === "convencional"}
               onChange={(e) => onChange(e.target.value)}
               className='text-indigo-600 focus:ring-indigo-500'
             />
@@ -1617,7 +1622,7 @@ const ClasificacionBoletaModal = ({
               type='radio'
               name='clasificacion-boleta'
               value='organico'
-              checked={clasificacion === 'organico'}
+              checked={clasificacion === "organico"}
               onChange={(e) => onChange(e.target.value)}
               className='text-indigo-600 focus:ring-indigo-500'
             />
@@ -1642,7 +1647,7 @@ const ClasificacionBoletaModal = ({
             disabled={loading || !clasificacion}
             className='px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50'
           >
-            {loading ? 'Guardando...' : 'Guardar e imprimir'}
+            {loading ? "Guardando..." : "Guardar e imprimir"}
           </button>
         </div>
       </motion.div>
@@ -1919,9 +1924,12 @@ const printRecepcionBoleta = (recepcion) => {
             <div class="card">
               <span class="label">Peso recibido</span>
               <div class="value mono">${escapeHtml(
-                `${parseFloat(recepcion.pesoRecibidoKg || 0).toLocaleString("es-MX", {
-                  minimumFractionDigits: 2,
-                })} kg`,
+                `${parseFloat(recepcion.pesoRecibidoKg || 0).toLocaleString(
+                  "es-MX",
+                  {
+                    minimumFractionDigits: 2,
+                  },
+                )} kg`,
               )}</div>
             </div>
           </div>
@@ -2014,7 +2022,8 @@ export function RecepcionesEmpaqueView() {
   const [collapsedDays, setCollapsedDays] = useState({});
   const [boletaModalOpen, setBoletaModalOpen] = useState(false);
   const [boletaRecepcion, setBoletaRecepcion] = useState(null);
-  const [boletaClasificacion, setBoletaClasificacion] = useState("convencional");
+  const [boletaClasificacion, setBoletaClasificacion] =
+    useState("convencional");
   const [boletaSaving, setBoletaSaving] = useState(false);
 
   const toggleDay = (key) =>

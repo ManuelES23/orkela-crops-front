@@ -870,32 +870,52 @@ const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
 
               <div className='mt-4 grid grid-cols-2 gap-3 text-sm'>
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Fecha</p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>{fecha}</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Fecha
+                  </p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>
+                    {fecha}
+                  </p>
                 </div>
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Tipo de carga</p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>{tipoCarga}</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Tipo de carga
+                  </p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>
+                    {tipoCarga}
+                  </p>
                 </div>
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Variedad</p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>{variedad || "—"}</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Variedad
+                  </p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>
+                    {variedad || "—"}
+                  </p>
                 </div>
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Modo</p>
-                  <p className='font-semibold text-gray-900 dark:text-white'>Tarima</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Modo
+                  </p>
+                  <p className='font-semibold text-gray-900 dark:text-white'>
+                    Tarima
+                  </p>
                 </div>
               </div>
 
               <div className='mt-4 pt-3 border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between'>
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Cajas</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Cajas
+                  </p>
                   <p className='text-4xl font-black text-gray-900 dark:text-white leading-none'>
                     {totalCajas || 0}
                   </p>
                 </div>
                 <div className='text-right'>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>Peso báscula</p>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Peso báscula
+                  </p>
                   <p className='text-2xl font-black text-gray-900 dark:text-white leading-none'>
                     {pesoBascula.toFixed(2)} kg
                   </p>
@@ -905,7 +925,12 @@ const RezagaTarimaBoletaModal = ({ rezaga, onClose }) => {
 
             <div className='flex items-center justify-center border border-gray-800 dark:border-gray-300 rounded-lg p-3'>
               <div className='qr-container'>
-                <QRCodeSVG value={qrValue} size={220} level='M' includeMargin={false} />
+                <QRCodeSVG
+                  value={qrValue}
+                  size={220}
+                  level='M'
+                  includeMargin={false}
+                />
               </div>
             </div>
           </div>
@@ -984,8 +1009,11 @@ export function RezagaEmpaqueView() {
     selectedTarimaProceso?.recepcion?.variedad?.cultivo?.id ||
     null;
 
-  const { tiposCarga, loading: loadingTiposCarga, fetchTiposCarga } =
-    useTiposCargaOA(cultivoIdTarima);
+  const {
+    tiposCarga,
+    loading: loadingTiposCarga,
+    fetchTiposCarga,
+  } = useTiposCargaOA(cultivoIdTarima);
 
   const canEditRezaga = submodule?.id
     ? hasSubmodulePermission(submodule.id, "edit") ||
@@ -1686,7 +1714,11 @@ export function RezagaEmpaqueView() {
                 <input
                   type='text'
                   readOnly
-                  value={selectedTarimaProceso ? getProcesoVariedad(selectedTarimaProceso) : ""}
+                  value={
+                    selectedTarimaProceso
+                      ? getProcesoVariedad(selectedTarimaProceso)
+                      : ""
+                  }
                   className='w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30 text-gray-700 dark:text-gray-200 text-sm'
                 />
               </div>
