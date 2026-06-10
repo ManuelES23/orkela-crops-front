@@ -23,15 +23,22 @@ export const useBalanceMasasEmpaque = (temporadaId, entityId) => {
 
   const fetchBalance = useCallback(
     async (filters = {}) => {
-      if (!temporadaId) {
+      if (!temporadaId || !entityId) {
         setRows([]);
         setSummary(null);
+        setOptions({
+          productores: [],
+          lotes: [],
+          zonasCultivo: [],
+          variedades: [],
+        });
         return null;
       }
 
-      const params = new URLSearchParams({ temporada_id: String(temporadaId) });
-      // Este reporte es transversal de trazabilidad y no debe quedar vacío
-      // por la planta activa del contexto si no tiene movimientos.
+      const params = new URLSearchParams({
+        temporada_id: String(temporadaId),
+        entity_id: String(entityId),
+      });
 
       Object.entries(filters).forEach(([key, value]) => {
         if (value === null || value === undefined || value === "") return;
