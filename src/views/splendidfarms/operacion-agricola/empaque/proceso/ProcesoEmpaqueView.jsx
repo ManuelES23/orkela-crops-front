@@ -46,8 +46,12 @@ const getVariedad = (item) =>
 const getLoteEmpaque = (item) =>
   item?.loteProductoTerminado ||
   item?.lote_producto_terminado ||
+  item?.loteEmpaque ||
+  item?.lote_empaque ||
   item?.recepcion?.loteProductoTerminado ||
   item?.recepcion?.lote_producto_terminado ||
+  item?.proceso?.recepcion?.loteProductoTerminado ||
+  item?.proceso?.recepcion?.lote_producto_terminado ||
   "—";
 
 const getPesoUnitarioKg = (tipoCarga) => {
@@ -81,6 +85,22 @@ const getPesoCalculadoKg = (item) => {
   const cantidad = parseFloat(
     item?.cantidadDisponible ?? item?.cantidadEntrada ?? 0,
   );
+
+  // En flujo sin lavado, priorizar peso báscula real de recepción para evitar
+  // usar cajas como kg por inferencia de nombre/tipo de carga.
+  const pesoBascula = getPesoRecibidoReferenciaKg(item);
+  const cantidadRecibida = toFiniteNumber(getCantidadRecibidaReferencia(item));
+
+  if (
+    Number.isFinite(cantidad) &&
+    cantidad > 0 &&
+    pesoBascula > 0 &&
+    cantidadRecibida > 0
+  ) {
+    const pesoUnitarioBascula = pesoBascula / cantidadRecibida;
+    return cantidad * pesoUnitarioBascula;
+  }
+
   const pesoUnitarioKg = getPesoUnitarioKg(getTipoCargaReferencia(item));
 
   if (
@@ -176,9 +196,36 @@ const normalizeUnitMode = (value) => {
 };
 
 const getItemUnitMode = (item) => {
+  const modoKilos =
+    item?.modoKilos === true ||
+    item?.modo_kilos === true ||
+    item?.modoKilos === 1 ||
+    item?.modo_kilos === 1 ||
+    item?.modoKilos === "1" ||
+    item?.modo_kilos === "1";
+
+  if (modoKilos) return "kg";
+
+  const categoria = String(
+    item?.tipoCarga?.categoriaCaja ||
+      item?.tipoCarga?.categoria_caja ||
+      item?.recepcion?.tipoCarga?.categoriaCaja ||
+      item?.recepcion?.tipoCarga?.categoria_caja ||
+      "",
+  ).toLowerCase();
+
+  if (categoria.includes("hidro")) return "kg";
+  if (categoria.includes("bin")) return "bin";
+
   const tipoCargaNombre =
-    item?.tipoCarga?.nombre || item?.recepcion?.tipoCarga?.nombre;
-  return normalizeUnitMode(tipoCargaNombre);
+    item?.tipoCarga?.nombre || item?.recepcion?.tipoCarga?.nombre || "";
+  const text = String(tipoCargaNombre)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (text.includes("bin")) return "bin";
+  return "caja";
 };
 
 const getUnitLabel = (mode) => {
@@ -850,12 +897,6 @@ export function ProcesoEmpaqueView() {
         Cantidad
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-        Recibido ({unitLabel})
-      </th>
-      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
-        {showKgEquivalence ? "Eq. kg" : "Referencia"}
-      </th>
-      <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
         Peso
       </th>
       <th className='px-4 py-3 font-medium text-gray-600 dark:text-gray-300 text-right'>
@@ -980,33 +1021,6 @@ export function ProcesoEmpaqueView() {
                           <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
                             {r.cantidadDisponible}
                           </td>
-                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {(() => {
-                              const cantidadRecibidaRef =
-                                getCantidadRecibidaReferencia(r);
-
-                              return cantidadRecibidaRef ||
-                                cantidadRecibidaRef === 0
-                                ? parseFloat(
-                                    cantidadRecibidaRef,
-                                  ).toLocaleString("es-MX")
-                                : "—";
-                            })()}
-                          </td>
-                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {(() => {
-                              if (!showKgEquivalence) return "—";
-                              const cajasEquivalentesKg =
-                                getCajasEquivalentesKg(r);
-
-                              return cajasEquivalentesKg !== null
-                                ? cajasEquivalentesKg.toLocaleString("es-MX", {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })
-                                : "—";
-                            })()}
-                          </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
                             {getPesoCalculadoKg(r) !== null ? (
                               <span
@@ -1117,33 +1131,6 @@ export function ProcesoEmpaqueView() {
                           </td>
                           <td className='px-4 py-3 text-right font-bold text-gray-900 dark:text-white'>
                             {p.cantidadDisponible}
-                          </td>
-                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {(() => {
-                              const cantidadRecibidaRef =
-                                getCantidadRecibidaReferencia(p);
-
-                              return cantidadRecibidaRef ||
-                                cantidadRecibidaRef === 0
-                                ? parseFloat(
-                                    cantidadRecibidaRef,
-                                  ).toLocaleString("es-MX")
-                                : "—";
-                            })()}
-                          </td>
-                          <td className='px-4 py-3 text-right text-gray-700 dark:text-gray-300'>
-                            {(() => {
-                              if (!showKgEquivalence) return "—";
-                              const cajasEquivalentesKg =
-                                getCajasEquivalentesKg(p);
-
-                              return cajasEquivalentesKg !== null
-                                ? cajasEquivalentesKg.toLocaleString("es-MX", {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })
-                                : "—";
-                            })()}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
                             {getPesoCalculadoKg(p) !== null ? (
