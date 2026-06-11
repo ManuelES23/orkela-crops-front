@@ -565,7 +565,9 @@ export const CierreEmpaquePDF = ({
       : 0;
 
   const rezagaPctResumen =
-    baseGeneralRezagaKg > 0 ? rezagaGeneralPct : rezagaProduccionPctDelProcesado;
+    baseGeneralRezagaKg > 0
+      ? rezagaGeneralPct
+      : rezagaProduccionPctDelProcesado;
 
   const totalRezagaLavadoRowsKg = (rezagaLavadoRows || []).reduce(
     (s, r) => s + (r.kg || 0),
@@ -682,21 +684,17 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Rezaga generada'
                 value={fmtKg(totalRezagaIndicadorKg)}
-                sub={
-                  `Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`
-                }
+                sub={`Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`}
                 color={COLORS.rose}
               />
               <Kpi
                 label='% Rezaga'
                 value={
-                  (baseGeneralRezagaKg > 0 || totalProcesadoKg > 0)
+                  baseGeneralRezagaKg > 0 || totalProcesadoKg > 0
                     ? `${rezagaPctResumen.toFixed(1)}%`
                     : "—"
                 }
-                sub={
-                  `Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
-                }
+                sub={`Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`}
                 color={COLORS.amber}
               />
               <Kpi

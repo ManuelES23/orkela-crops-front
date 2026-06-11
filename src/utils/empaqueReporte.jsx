@@ -1160,11 +1160,12 @@ export const generateCierreEmpaqueReport = async ({
       pesoDisponibleKg: toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg),
     }));
 
-  const pisoData = Array.isArray(pisoSnapshotData) && pisoSnapshotData.length > 0
-    ? pisoSnapshotData
-    : tieneHidrotermico
-      ? pisoDesdeLavado
-      : lavadoPendientes;
+  const pisoData =
+    Array.isArray(pisoSnapshotData) && pisoSnapshotData.length > 0
+      ? pisoSnapshotData
+      : tieneHidrotermico
+        ? pisoDesdeLavado
+        : lavadoPendientes;
 
   const pisoListoProduccion = (pisoData || []).filter(
     (item) => item?.source === "lavado" || item?.source === "lavado_remainder",
