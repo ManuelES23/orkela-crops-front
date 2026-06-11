@@ -81,10 +81,26 @@ const getCajasEquivalentesKg = (item) => {
   return pesoDisponibleKg / pesoUnitarioKg;
 };
 
-const getPesoCalculadoKg = (item) => {
+const getPesoCalculadoKg = (item, preferirPesoLavado = false) => {
   const cantidad = parseFloat(
     item?.cantidadDisponible ?? item?.cantidadEntrada ?? 0,
   );
+
+  const pesoBasculaDisponible = parseFloat(
+    item?.pesoBasculaDisponibleKg ?? item?.peso_bascula_disponible_kg ?? 0,
+  );
+  const pesoDisponibleKg = parseFloat(
+    item?.pesoDisponibleKg ?? item?.peso_disponible_kg ?? 0,
+  );
+  const pesoEntradaKg = parseFloat(
+    item?.pesoEntradaKg ?? item?.peso_entrada_kg ?? 0,
+  );
+
+  if (preferirPesoLavado) {
+    if (pesoBasculaDisponible > 0) return pesoBasculaDisponible;
+    if (pesoDisponibleKg > 0) return pesoDisponibleKg;
+    if (pesoEntradaKg > 0) return pesoEntradaKg;
+  }
 
   // En flujo sin lavado, priorizar peso báscula real de recepción para evitar
   // usar cajas como kg por inferencia de nombre/tipo de carga.
@@ -112,12 +128,12 @@ const getPesoCalculadoKg = (item) => {
     return cantidad * pesoUnitarioKg;
   }
 
-  const pesoDisponibleKg = parseFloat(
-    item?.pesoDisponibleKg ?? item?.pesoEntradaKg ?? 0,
-  );
-
   if (Number.isFinite(pesoDisponibleKg) && pesoDisponibleKg > 0) {
     return pesoDisponibleKg;
+  }
+
+  if (Number.isFinite(pesoEntradaKg) && pesoEntradaKg > 0) {
+    return pesoEntradaKg;
   }
 
   return null;
@@ -1022,7 +1038,7 @@ export function ProcesoEmpaqueView() {
                             {r.cantidadDisponible}
                           </td>
                           <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400'>
-                            {getPesoCalculadoKg(r) !== null ? (
+                            {getPesoCalculadoKg(r, usaHidrotermico) !== null ? (
                               <span
                                 className={
                                   r.modoKilos
@@ -1030,7 +1046,7 @@ export function ProcesoEmpaqueView() {
                                     : undefined
                                 }
                               >
-                                {getPesoCalculadoKg(r).toLocaleString("es-MX", {
+                                {getPesoCalculadoKg(r, usaHidrotermico).toLocaleString("es-MX", {
                                   minimumFractionDigits: 1,
                                   maximumFractionDigits: 1,
                                 })}{" "}

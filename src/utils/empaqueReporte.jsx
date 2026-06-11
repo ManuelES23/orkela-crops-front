@@ -766,6 +766,22 @@ export const generateCierreEmpaqueReport = async ({
     return cantEntrada * pesoEst;
   };
 
+  const lavadoKgIngresado = (p) => {
+    const snapshot = p?.lavadoSnapshot ?? p?.lavado_snapshot ?? null;
+    const snapshotKg = toNum(
+      snapshot?.pesoEntradaKg ?? snapshot?.peso_entrada_kg,
+    );
+    if (snapshotKg > 0) return snapshotKg;
+
+    const pesoEntrada = toNum(p?.pesoEntradaKg ?? p?.peso_entrada_kg);
+    if (pesoEntrada > 0) return pesoEntrada;
+
+    const pesoDisponible = toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg);
+    if (pesoDisponible > 0) return pesoDisponible;
+
+    return procesoKgEntrada(p);
+  };
+
   // Kilos realmente consumidos por folios de Proceso (submódulo Proceso).
   const getProcesoConsumidoKg = (p) => {
     const consumido =
@@ -928,11 +944,6 @@ export const generateCierreEmpaqueReport = async ({
     (a, v) => a + toNum(v.totalPesoKg),
     0,
   );
-
-  // Rezaga acumulada en piso/almacén: usar el remanente real (status pendiente).
-  const rezagaAlmacenPendienteKg = (rezagasHistData || [])
-    .filter((r) => normalizeText(r?.status) === "pendiente")
-    .reduce((a, r) => a + getRezagaKg(r), 0);
 
   const totalMuestreos = calidadRango.length;
   const totalMuestras = calidadRango.reduce(
@@ -1235,14 +1246,26 @@ export const generateCierreEmpaqueReport = async ({
   };
 
   const pisoPesoCalculadoKg = (item) => {
-    const cantidad = toNum(item?.cantidadDisponible ?? item?.cantidadEntrada);
+    const pesoReal = toNum(
+      item?.pesoBasculaDisponibleKg ??
+        item?.peso_bascula_disponible_kg ??
+        item?.pesoDisponibleKg ??
+        item?.peso_disponible_kg ??
+        item?.pesoEntradaKg ??
+        item?.peso_entrada_kg,
+    );
+    if (pesoReal > 0) return pesoReal;
+
+    const cantidad = toNum(
+      item?.cantidadDisponible ??
+        item?.cantidad_disponible ??
+        item?.cantidadEntrada ??
+        item?.cantidad_entrada,
+    );
     const pesoUnitario = toNum(
       item?.tipoCarga?.pesoEstimadoKg ?? item?.tipoCarga?.peso_estimado_kg,
     );
-    const porTipo =
-      cantidad > 0 && pesoUnitario > 0 ? cantidad * pesoUnitario : 0;
-    if (porTipo > 0) return porTipo;
-    return toNum(item?.pesoDisponibleKg ?? item?.pesoEntradaKg);
+    return cantidad > 0 && pesoUnitario > 0 ? cantidad * pesoUnitario : 0;
   };
 
   // Buckets visibles: lavando y hidrotermico se excluyen — se muestra lo ya lavado, en reposo y listo
@@ -1517,7 +1540,7 @@ export const generateCierreEmpaqueReport = async ({
       lote: getLoteName(p),
       loteEmpaque: getLoteEmpaque(p),
       cantidad: toInt(p?.cantidadEntrada),
-      kg: procesoKgEntrada(p),
+      kg: lavadoKgIngresado(p),
     }));
 
   const totalLavadoHistoricoKg = lavadoHistoricoDetalle.reduce(
@@ -1653,6 +1676,17 @@ export const generateCierreEmpaqueReport = async ({
     (sum, r) => sum + (r.folios || 0),
     0,
   );
+
+  // Rezaga acumulada en piso/almacén: usar el saldo pendiente actual de rezaga.
+  // Para pendientes, priorizar cantidadKg (saldo vivo) y usar histórica solo como fallback.
+  const rezagaAlmacenPendienteKg = (rezagasHistData || [])
+    .filter((r) => normalizeText(r?.status) === "pendiente")
+    .reduce(
+      (a, r) =>
+        a +
+        toNum(r?.cantidadKg ?? r?.cantidad_kg ?? r?.cantidadHistoricaKg ?? r?.cantidad_historica_kg),
+      0,
+    );
 
   // Producción agrupada por presentación, marca, calibre, variedad, productor, lote
   const buildProduccionDetalle = (items, includeAllDates = false) =>
@@ -2136,6 +2170,7 @@ export const generateCierreEmpaqueReport = async ({
     pipelineReposoListo,
     totalLavadoKg,
     totalLavadoHistoricoKg,
+    totalLavadoIngresadoKg: totalLavadoHistoricoKg,
     pendientesLavado: lavadoPendientes.length,
     pendientesLavadoKg,
     pendientesLavadoCajas: pendientesLavadoInfo.cajas,

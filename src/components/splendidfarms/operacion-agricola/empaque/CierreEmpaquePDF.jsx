@@ -473,6 +473,7 @@ export const CierreEmpaquePDF = ({
     pipelineReposoListo,
     totalLavadoKg,
     totalLavadoHistoricoKg,
+    totalLavadoIngresadoKg,
     pendientesLavado,
     pendientesLavadoKg,
     pendientesLavadoCajas,
@@ -658,8 +659,8 @@ export const CierreEmpaquePDF = ({
               />
               {showLavadoPipeline ? (
                 <Kpi
-                  label='Total lavado'
-                  value={fmtKg(totalLavadoHistoricoKg)}
+                  label='Kilos metidos a lavar'
+                  value={fmtKg(totalLavadoIngresadoKg ?? totalLavadoHistoricoKg)}
                   color={COLORS.amber}
                 />
               ) : null}
