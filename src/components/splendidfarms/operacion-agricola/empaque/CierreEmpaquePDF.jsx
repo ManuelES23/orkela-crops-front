@@ -1475,7 +1475,10 @@ export const CierreEmpaquePDF = ({
                   lote: m.lote || "—",
                   muestra: fmtNum(m.muestra || 0),
                   cumple: fmtNum(m.cumple || 0),
-                  noCumple: fmtNum(m.noCumple || 0),
+                  noCumple:
+                    m.noCumplePct === null || m.noCumplePct === undefined
+                      ? "—"
+                      : `${Number(m.noCumplePct).toFixed(1)}%`,
                   porcentaje:
                     m.porcentaje === null || m.porcentaje === undefined
                       ? "—"
@@ -1495,10 +1498,21 @@ export const CierreEmpaquePDF = ({
                     ),
                   ),
                   noCumple: fmtNum(
-                    (calidadMuestras || []).reduce(
-                      (s, r) => s + (Number(r.noCumple) || 0),
-                      0,
-                    ),
+                    (() => {
+                      const muestras = calidadMuestras || [];
+                      const totalMuestra = muestras.reduce(
+                        (s, r) => s + (Number(r.muestra) || 0),
+                        0,
+                      );
+                      const totalNoCumple = muestras.reduce(
+                        (s, r) => s + (Number(r.noCumple) || 0),
+                        0,
+                      );
+                      return totalMuestra > 0
+                        ? (totalNoCumple / totalMuestra) * 100
+                        : 0;
+                    })(),
+                    1,
                   ),
                 }}
                 emptyMessage='Sin muestras de calidad en el rango'

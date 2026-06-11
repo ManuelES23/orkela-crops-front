@@ -2141,6 +2141,16 @@ export const generateCierreEmpaqueReport = async ({
           ? fmtProductor(m.recepcion.productor)
           : "—",
         variedad:
+          m?.variedad_nombre ||
+          m?.variedadNombre ||
+          m?.variedad_nombre ||
+          m?.variedad?.nombre ||
+          m?.variedadNombre ||
+          m?.variedad_nombre ||
+          m?.recepcion?.variedad_nombre ||
+          m?.recepcion?.variedad?.nombre ||
+          m?.recepcion?.variedadNombre ||
+          m?.recepcion?.variedad_nombre ||
           m?.recepcion?.etapa?.variedad?.nombre ||
           m?.recepcion?.salidaCampo?.variedad?.nombre ||
           "—",
@@ -2153,6 +2163,15 @@ export const generateCierreEmpaqueReport = async ({
           m.porcentajeCumple !== null && m.porcentajeCumple !== undefined
             ? toNum(m.porcentajeCumple)
             : null,
+        noCumplePct:
+          m?.porcentaje_no_cumple !== null &&
+          m?.porcentaje_no_cumple !== undefined
+            ? toNum(m.porcentaje_no_cumple)
+            : m.porcentajeCumple !== null && m.porcentajeCumple !== undefined
+              ? Math.max(0, 100 - toNum(m.porcentajeCumple))
+              : toInt(m.muestra) > 0
+                ? (toInt(m.noCumple) / toInt(m.muestra)) * 100
+                : null,
       })),
     )
     .sort((a, b) => compareDateDesc(a, b) || a.folio.localeCompare(b.folio));

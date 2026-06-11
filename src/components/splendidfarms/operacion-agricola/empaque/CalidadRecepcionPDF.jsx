@@ -287,7 +287,7 @@ const CalidadRecepcionPDF = ({ calidad }) => {
               CUMPLE
             </Text>
             <Text style={[s.headCell, { width: colWidth, color: C.red }]}>
-              NO CUMPLE
+              % NO CUMPLE
             </Text>
           </View>
 
@@ -298,12 +298,30 @@ const CalidadRecepcionPDF = ({ calidad }) => {
               ? `${r.productor.nombre} ${r.productor.apellido || ""}`.trim()
               : "-";
             const variedad =
+              m.variedad_nombre ||
+              m.variedadNombre ||
+              m.variedad_nombre ||
+              m.variedad?.nombre ||
+              r.variedad_nombre ||
+              r.variedad?.nombre ||
+              r.variedadNombre ||
+              r.variedad_nombre ||
               r.etapa?.variedad?.nombre ||
               r.salidaCampo?.variedad?.nombre ||
               "-";
             const plagaById = new Map(
               (m.plagas || []).map((pp) => [pp.plagaId || pp.plaga?.id, pp]),
             );
+            const noCumplePct =
+              m.porcentaje_no_cumple !== null &&
+              m.porcentaje_no_cumple !== undefined
+                ? Number(m.porcentaje_no_cumple)
+                : m.porcentajeCumple !== null &&
+                    m.porcentajeCumple !== undefined
+                  ? Math.max(0, 100 - Number(m.porcentajeCumple))
+                  : Number(m.muestra) > 0
+                    ? (Number(m.noCumple || 0) / Number(m.muestra)) * 100
+                    : 0;
 
             return (
               <View key={m.id} style={s.row} wrap={false}>
@@ -340,7 +358,7 @@ const CalidadRecepcionPDF = ({ calidad }) => {
                   {fmt(m.porcentajeCumple)}%
                 </Text>
                 <Text style={[s.cell, s.cellNoCumple, { width: colWidth }]}>
-                  {fmt(m.noCumple, 0)}
+                  {fmt(noCumplePct)}%
                 </Text>
               </View>
             );
