@@ -20,6 +20,7 @@ import {
   Package,
   TrendingUp,
   ClipboardCheck,
+  Printer,
 } from "lucide-react";
 import { useRecepcionesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useEntidadesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/cosecha/useEntidadesEmpaque";
@@ -1655,6 +1656,90 @@ const ClasificacionBoletaModal = ({
   );
 };
 
+const ClasificacionBoletaMasivaModal = ({
+  isOpen,
+  onClose,
+  clasificacion,
+  onChange,
+  onConfirm,
+  loading,
+  pendientes,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className='fixed inset-0 z-70 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm'>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden'
+      >
+        <div className='p-5 border-b border-gray-200 dark:border-gray-700'>
+          <h3 className='text-lg font-bold text-gray-800 dark:text-white'>
+            Clasificación masiva para boletas
+          </h3>
+          <p className='text-sm text-gray-500 dark:text-gray-400 mt-1'>
+            Hay {pendientes} recepción(es) seleccionadas sin clasificación.
+          </p>
+          <p className='text-sm text-gray-500 dark:text-gray-400'>
+            Elige una clasificación para aplicar a todas y continuar con la
+            impresión.
+          </p>
+        </div>
+
+        <div className='p-5 space-y-3'>
+          <label className='flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'>
+            <input
+              type='radio'
+              name='clasificacion-boleta-masiva'
+              value='convencional'
+              checked={clasificacion === "convencional"}
+              onChange={(e) => onChange(e.target.value)}
+              className='text-indigo-600 focus:ring-indigo-500'
+            />
+            <span className='font-medium text-gray-800 dark:text-white'>
+              Convencional
+            </span>
+          </label>
+
+          <label className='flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40'>
+            <input
+              type='radio'
+              name='clasificacion-boleta-masiva'
+              value='organico'
+              checked={clasificacion === "organico"}
+              onChange={(e) => onChange(e.target.value)}
+              className='text-indigo-600 focus:ring-indigo-500'
+            />
+            <span className='font-medium text-gray-800 dark:text-white'>
+              Orgánico
+            </span>
+          </label>
+        </div>
+
+        <div className='p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/40 flex justify-end gap-2'>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={loading}
+            className='px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-sm font-medium disabled:opacity-50'
+          >
+            Cancelar
+          </button>
+          <button
+            type='button'
+            onClick={onConfirm}
+            disabled={loading || !clasificacion}
+            className='px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50'
+          >
+            {loading ? "Guardando..." : "Guardar e imprimir"}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
 /* ──────────── Helpers ──────────── */
 const MESES = [
   "Ene",
@@ -1989,6 +2074,294 @@ const printRecepcionBoleta = (recepcion) => {
   document.body.appendChild(iframe);
 };
 
+const printRecepcionesBoletasMasivo = (recepciones) => {
+  if (!Array.isArray(recepciones) || recepciones.length === 0) return;
+
+  const buildSheet = (recepcion) => {
+    const fecha = formatPrintableDate(recepcion.fechaRecepcion);
+    const folio = recepcion.folioRecepcion || "Sin folio";
+    const loteEmpaque =
+      recepcion.loteProductoTerminado ||
+      recepcion.lote_producto_terminado ||
+      recepcion.lote?.nombre ||
+      "—";
+    const productoTerminado =
+      recepcion.loteProductoTerminado ||
+      recepcion.lote_producto_terminado ||
+      "";
+    const clasificacion = recepcion.clasificacion || "";
+
+    return `
+      <div class="sheet">
+        <div class="topline">
+          <div>
+            <div class="brand">Recepción de Empaque</div>
+            <div class="date">${escapeHtml(fecha)}</div>
+          </div>
+          <div class="folioBox">
+            <div class="folioLabel">Folio de recepción</div>
+            <div class="folioValue">${escapeHtml(folio)}</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card full">
+            <span class="label">Lote de empaque / Producto terminado</span>
+            <div class="value">${escapeHtml(loteEmpaque)}</div>
+          </div>
+          <div class="card">
+            <span class="label">Planta</span>
+            <div class="value">${escapeHtml(recepcion.entity?.name || "—")}</div>
+          </div>
+          <div class="card">
+            <span class="label">Productor</span>
+            <div class="value">${escapeHtml(
+              recepcion.productor
+                ? `${recepcion.productor.nombre || ""} ${recepcion.productor.apellido || ""}`.trim()
+                : "—",
+            )}</div>
+          </div>
+          <div class="card">
+            <span class="label">Lote</span>
+            <div class="value">${escapeHtml(recepcion.lote?.nombre || "—")}</div>
+          </div>
+          <div class="card">
+            <span class="label">Variedad</span>
+            <div class="value">${escapeHtml(
+              recepcion.etapa?.variedad?.nombre ||
+                recepcion.salidaCampo?.variedad?.nombre ||
+                recepcion.variedad?.nombre ||
+                "—",
+            )}</div>
+          </div>
+          <div class="card">
+            <span class="label">Tipo de carga</span>
+            <div class="value">${escapeHtml(recepcion.tipoCarga?.nombre || "—")}</div>
+          </div>
+          <div class="card">
+            <span class="label">Clasificación</span>
+            <div class="value">${escapeHtml(formatClasificacionLabel(clasificacion))}</div>
+          </div>
+          <div class="card">
+            <span class="label">Cantidad</span>
+            <div class="value mono">${escapeHtml(recepcion.cantidadRecibida || "—")}</div>
+          </div>
+          <div class="card">
+            <span class="label">Peso recibido</span>
+            <div class="value mono">${escapeHtml(
+              `${parseFloat(recepcion.pesoRecibidoKg || 0).toLocaleString(
+                "es-MX",
+                {
+                  minimumFractionDigits: 2,
+                },
+              )} kg`,
+            )}</div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="note">
+            ${productoTerminado ? `Producto terminado: <strong>${escapeHtml(productoTerminado)}</strong><br />` : ""}
+            Vehículo: ${escapeHtml(recepcion.vehiculo || "—")}<br />
+            Chofer: ${escapeHtml(recepcion.chofer || "—")}
+          </div>
+          <div class="badge">Boleta de recepción</div>
+        </div>
+      </div>
+    `;
+  };
+
+  const pages = [];
+  for (let i = 0; i < recepciones.length; i += 2) {
+    const chunk = recepciones.slice(i, i + 2);
+    pages.push(`
+      <section class="batch-page">
+        ${chunk.map((r) => buildSheet(r)).join("")}
+      </section>
+    `);
+  }
+
+  const html = `
+    <!doctype html>
+    <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Boletas de Recepción</title>
+        <style>
+          @page { size: letter; margin: 6mm; }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111827;
+            background: #ffffff;
+          }
+          .batch-page {
+            display: grid;
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+            gap: 6mm;
+            min-height: calc(11in - 12mm);
+          }
+          .batch-page + .batch-page { page-break-before: always; }
+          .sheet {
+            width: 100%;
+            border: 2px solid #0f172a;
+            border-radius: 18px;
+            padding: 16px;
+            height: calc((11in - 12mm - 6mm) / 2);
+            overflow: hidden;
+            page-break-inside: avoid;
+          }
+          .topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+          }
+          .brand {
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #6b7280;
+            font-weight: 700;
+          }
+          .date {
+            font-size: 28px;
+            line-height: 1.05;
+            font-weight: 800;
+            text-transform: capitalize;
+            color: #0f172a;
+            margin: 6px 0 0;
+          }
+          .folioBox {
+            text-align: right;
+            background: linear-gradient(135deg, #eef2ff, #dbeafe);
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 10px 12px;
+            min-width: 220px;
+          }
+          .folioLabel {
+            font-size: 13px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #1d4ed8;
+            font-weight: 700;
+          }
+          .folioValue {
+            font-size: 40px;
+            line-height: 0.95;
+            font-weight: 900;
+            color: #111827;
+            margin-top: 4px;
+            letter-spacing: 0.04em;
+            font-family: "Courier New", Courier, monospace;
+          }
+          .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+          }
+          .card {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 8px 10px;
+            background: #f9fafb;
+          }
+          .label {
+            display: block;
+            font-size: 11px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #6b7280;
+            font-weight: 700;
+            margin-bottom: 4px;
+          }
+          .value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111827;
+            word-break: break-word;
+          }
+          .value.mono { font-family: "Courier New", Courier, monospace; }
+          .full {
+            grid-column: 1 / -1;
+          }
+          .footer {
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: flex-end;
+            border-top: 1px dashed #d1d5db;
+            padding-top: 8px;
+          }
+          .note {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.4;
+          }
+          .badge {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #111827;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+          }
+          @media print {
+            body { background: #fff; }
+            .sheet { border-radius: 0; border-color: #000; }
+          }
+        </style>
+      </head>
+      <body>
+        ${pages.join("")}
+      </body>
+    </html>
+  `;
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.style.opacity = "0";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.srcdoc = html;
+
+  const cleanup = () => {
+    setTimeout(() => {
+      iframe.remove();
+    }, 1000);
+  };
+
+  iframe.onload = () => {
+    const frameWindow = iframe.contentWindow;
+    if (!frameWindow) {
+      cleanup();
+      return;
+    }
+
+    const triggerPrint = () => {
+      frameWindow.focus();
+      frameWindow.print();
+      cleanup();
+    };
+
+    setTimeout(triggerPrint, 250);
+  };
+
+  document.body.appendChild(iframe);
+};
+
 /* ──────────── Vista principal ──────────── */
 export function RecepcionesEmpaqueView() {
   const { temporadaActiva } = useTemporadaOA();
@@ -2025,6 +2398,15 @@ export function RecepcionesEmpaqueView() {
   const [boletaClasificacion, setBoletaClasificacion] =
     useState("convencional");
   const [boletaSaving, setBoletaSaving] = useState(false);
+  const [boletaMasivaModalOpen, setBoletaMasivaModalOpen] = useState(false);
+  const [boletaMasivaClasificacion, setBoletaMasivaClasificacion] =
+    useState("convencional");
+  const [boletaMasivaSaving, setBoletaMasivaSaving] = useState(false);
+  const [
+    recepcionesPendientesClasificacion,
+    setRecepcionesPendientesClasificacion,
+  ] = useState([]);
+  const [selectedRecepcionIds, setSelectedRecepcionIds] = useState([]);
 
   const toggleDay = (key) =>
     setCollapsedDays((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -2107,6 +2489,35 @@ export function RecepcionesEmpaqueView() {
     } finally {
       setBoletaSaving(false);
     }
+  };
+
+  const toggleRecepcionSelection = (id) => {
+    setSelectedRecepcionIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleDaySelection = (items) => {
+    const ids = items.map((r) => r.id);
+    setSelectedRecepcionIds((prev) => {
+      const allSelected = ids.every((id) => prev.includes(id));
+      if (allSelected) return prev.filter((id) => !ids.includes(id));
+      const set = new Set(prev);
+      ids.forEach((id) => set.add(id));
+      return Array.from(set);
+    });
+  };
+
+  const toggleAllFilteredSelection = () => {
+    const ids = filtered.map((r) => r.id);
+    setSelectedRecepcionIds((prev) => {
+      const allSelected =
+        ids.length > 0 && ids.every((id) => prev.includes(id));
+      if (allSelected) return prev.filter((id) => !ids.includes(id));
+      const set = new Set(prev);
+      ids.forEach((id) => set.add(id));
+      return Array.from(set);
+    });
   };
 
   const handleExportExcel = () => {
@@ -2274,6 +2685,75 @@ export function RecepcionesEmpaqueView() {
     return Object.entries(groups).sort(([a], [b]) => b.localeCompare(a));
   }, [filtered]);
 
+  const selectedRecepciones = useMemo(
+    () => filtered.filter((r) => selectedRecepcionIds.includes(r.id)),
+    [filtered, selectedRecepcionIds],
+  );
+
+  useEffect(() => {
+    const validIds = new Set(filtered.map((r) => r.id));
+    setSelectedRecepcionIds((prev) => prev.filter((id) => validIds.has(id)));
+  }, [filtered]);
+
+  const handlePrintMasivo = () => {
+    if (!selectedRecepciones.length) {
+      alert.warning("Selecciona al menos una recepción para imprimir boletas");
+      return;
+    }
+
+    const missingClasificacion = selectedRecepciones.filter(
+      (r) =>
+        r.clasificacion !== "convencional" && r.clasificacion !== "organico",
+    );
+
+    if (missingClasificacion.length > 0) {
+      setRecepcionesPendientesClasificacion(missingClasificacion);
+      setBoletaMasivaClasificacion("convencional");
+      setBoletaMasivaModalOpen(true);
+      return;
+    }
+
+    printRecepcionesBoletasMasivo(selectedRecepciones);
+  };
+
+  const handleConfirmClasificacionMasiva = async () => {
+    if (!recepcionesPendientesClasificacion.length) return;
+
+    setBoletaMasivaSaving(true);
+    try {
+      for (const recepcion of recepcionesPendientesClasificacion) {
+        await updateRecepcion(recepcion.id, {
+          clasificacion: boletaMasivaClasificacion,
+        });
+      }
+
+      const selectedToPrint = selectedRecepciones.map((recepcion) => {
+        const needsUpdate = recepcionesPendientesClasificacion.some(
+          (item) => item.id === recepcion.id,
+        );
+        return needsUpdate
+          ? { ...recepcion, clasificacion: boletaMasivaClasificacion }
+          : recepcion;
+      });
+
+      setSelected((prev) =>
+        prev &&
+        recepcionesPendientesClasificacion.some((item) => item.id === prev.id)
+          ? { ...prev, clasificacion: boletaMasivaClasificacion }
+          : prev,
+      );
+
+      setBoletaMasivaModalOpen(false);
+      setRecepcionesPendientesClasificacion([]);
+      alert.success("Clasificación masiva guardada");
+      printRecepcionesBoletasMasivo(selectedToPrint);
+    } catch (err) {
+      alert.error(err?.message || "No se pudo guardar la clasificación masiva");
+    } finally {
+      setBoletaMasivaSaving(false);
+    }
+  };
+
   if (!temporadaActiva) {
     return (
       <div className='container mx-auto px-4 md:px-6 py-6'>
@@ -2314,6 +2794,25 @@ export function RecepcionesEmpaqueView() {
           </div>
         </div>
         <div className='flex items-center gap-2'>
+          <button
+            onClick={toggleAllFilteredSelection}
+            disabled={filtered.length === 0}
+            className='flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <ClipboardCheck className='w-4 h-4' />
+            {filtered.length > 0 &&
+            filtered.every((r) => selectedRecepcionIds.includes(r.id))
+              ? "Quitar selección"
+              : "Seleccionar visibles"}
+          </button>
+          <button
+            onClick={handlePrintMasivo}
+            disabled={selectedRecepciones.length === 0}
+            className='flex items-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Printer className='w-4 h-4' />
+            Imprimir boletas (2/carta)
+          </button>
           <button
             onClick={handleExportExcel}
             disabled={filtered.length === 0}
@@ -2558,6 +3057,18 @@ export function RecepcionesEmpaqueView() {
                     <span className='text-xs bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full'>
                       {items.length} recepción{items.length !== 1 ? "es" : ""}
                     </span>
+                    <button
+                      type='button'
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleDaySelection(items);
+                      }}
+                      className='text-xs px-2 py-1 rounded-md border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30'
+                    >
+                      {items.every((r) => selectedRecepcionIds.includes(r.id))
+                        ? "Quitar día"
+                        : "Seleccionar día"}
+                    </button>
                   </div>
                   <div className='flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400'>
                     <span>{fmtNum(dayCantidad, 0)} uds</span>
@@ -2580,6 +3091,9 @@ export function RecepcionesEmpaqueView() {
                         <table className='w-full text-sm'>
                           <thead className='bg-gray-50/50 dark:bg-gray-700/30'>
                             <tr>
+                              <th className='px-3 py-2 text-center font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                Sel.
+                              </th>
                               <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                 Folio
                               </th>
@@ -2631,6 +3145,19 @@ export function RecepcionesEmpaqueView() {
                                   key={r.id}
                                   className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
                                 >
+                                  <td className='px-3 py-2.5 text-center'>
+                                    <input
+                                      type='checkbox'
+                                      checked={selectedRecepcionIds.includes(
+                                        r.id,
+                                      )}
+                                      onChange={() =>
+                                        toggleRecepcionSelection(r.id)
+                                      }
+                                      className='h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500'
+                                      aria-label={`Seleccionar recepción ${r.folioRecepcion || r.id}`}
+                                    />
+                                  </td>
                                   <td className='px-3 py-2.5 font-mono text-xs font-medium text-indigo-600 dark:text-indigo-400'>
                                     {r.folioRecepcion}
                                   </td>
@@ -2757,6 +3284,20 @@ export function RecepcionesEmpaqueView() {
         onChange={setBoletaClasificacion}
         onConfirm={handleConfirmClasificacionBoleta}
         loading={boletaSaving}
+      />
+
+      <ClasificacionBoletaMasivaModal
+        isOpen={boletaMasivaModalOpen}
+        onClose={() => {
+          if (boletaMasivaSaving) return;
+          setBoletaMasivaModalOpen(false);
+          setRecepcionesPendientesClasificacion([]);
+        }}
+        clasificacion={boletaMasivaClasificacion}
+        onChange={setBoletaMasivaClasificacion}
+        onConfirm={handleConfirmClasificacionMasiva}
+        loading={boletaMasivaSaving}
+        pendientes={recepcionesPendientesClasificacion.length}
       />
     </div>
   );
