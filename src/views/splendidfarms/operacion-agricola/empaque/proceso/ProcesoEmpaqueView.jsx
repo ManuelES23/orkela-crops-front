@@ -1046,7 +1046,10 @@ export function ProcesoEmpaqueView() {
                                     : undefined
                                 }
                               >
-                                {getPesoCalculadoKg(r, usaHidrotermico).toLocaleString("es-MX", {
+                                {getPesoCalculadoKg(
+                                  r,
+                                  usaHidrotermico,
+                                ).toLocaleString("es-MX", {
                                   minimumFractionDigits: 1,
                                   maximumFractionDigits: 1,
                                 })}{" "}

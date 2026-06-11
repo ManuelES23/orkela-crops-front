@@ -1684,7 +1684,12 @@ export const generateCierreEmpaqueReport = async ({
     .reduce(
       (a, r) =>
         a +
-        toNum(r?.cantidadKg ?? r?.cantidad_kg ?? r?.cantidadHistoricaKg ?? r?.cantidad_historica_kg),
+        toNum(
+          r?.cantidadKg ??
+            r?.cantidad_kg ??
+            r?.cantidadHistoricaKg ??
+            r?.cantidad_historica_kg,
+        ),
       0,
     );
 

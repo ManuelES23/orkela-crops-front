@@ -660,7 +660,9 @@ export const CierreEmpaquePDF = ({
               {showLavadoPipeline ? (
                 <Kpi
                   label='Kilos metidos a lavar'
-                  value={fmtKg(totalLavadoIngresadoKg ?? totalLavadoHistoricoKg)}
+                  value={fmtKg(
+                    totalLavadoIngresadoKg ?? totalLavadoHistoricoKg,
+                  )}
                   color={COLORS.amber}
                 />
               ) : null}
