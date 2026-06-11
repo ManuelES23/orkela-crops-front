@@ -487,6 +487,8 @@ export const CierreEmpaquePDF = ({
     totalProcesadoCajas,
     totalProdPallets,
     totalProdCajas,
+    totalProdColas,
+    totalProdCajasIndicador,
     totalProdKg,
     produccionRows,
     cuartoFrioRows,
@@ -503,7 +505,8 @@ export const CierreEmpaquePDF = ({
     totalRezagaIndicadorKg,
     totalVentaRezagaKg,
     rezagaAlmacenPendienteKg,
-    rezagaRows,
+    rezagaLavadoRows,
+    rezagaProduccionRows,
     ventaRezagaRows,
     salidasRezagaDetalle,
     isCultivoElote: isCultivoEloteData,
@@ -539,11 +542,16 @@ export const CierreEmpaquePDF = ({
 
   // % por proceso:
   // - Rezaga de lavado sobre kg lavados del dia.
+  //   Si el empaque no maneja lavado/hidrotermico, usar kg procesados como base.
   // - Rezaga de produccion sobre kg procesados del dia.
   // % general sobre la suma de ambas bases.
+  const baseRezagaLavadoKg = showLavadoPipeline
+    ? totalLavadoFoliosKg
+    : totalProcesadoKg;
+
   const rezagaLavadoPctDelLavado =
-    totalLavadoFoliosKg > 0
-      ? (totalRezagaLavadoKg / totalLavadoFoliosKg) * 100
+    baseRezagaLavadoKg > 0
+      ? (totalRezagaLavadoKg / baseRezagaLavadoKg) * 100
       : 0;
   const rezagaProduccionPctDelProcesado =
     totalProcesadoKg > 0
@@ -556,9 +564,17 @@ export const CierreEmpaquePDF = ({
       ? (totalRezagaIndicadorKg / baseGeneralRezagaKg) * 100
       : 0;
 
-  const rezagaPctBaseKg = showLavadoPipeline
-    ? totalLavadoFoliosKg
-    : totalProcesadoKg;
+  const rezagaPctResumen =
+    baseGeneralRezagaKg > 0 ? rezagaGeneralPct : rezagaProduccionPctDelProcesado;
+
+  const totalRezagaLavadoRowsKg = (rezagaLavadoRows || []).reduce(
+    (s, r) => s + (r.kg || 0),
+    0,
+  );
+  const totalRezagaProduccionRowsKg = (rezagaProduccionRows || []).reduce(
+    (s, r) => s + (r.kg || 0),
+    0,
+  );
 
   return (
     <Document>
@@ -654,7 +670,7 @@ export const CierreEmpaquePDF = ({
               <Kpi
                 label='Pallets producidos'
                 value={fmtNum(totalProdPallets)}
-                sub={`${fmtNum(totalProdCajas)} cajas · ${fmtKg(totalProdKg)}`}
+                sub={`${fmtNum(totalProdCajasIndicador)} cajas · ${fmtKg(totalProdKg)}${totalProdColas > 0 ? ` (incluye ${fmtNum(totalProdColas)} colas)` : ""}`}
                 color={COLORS.purple}
               />
               <Kpi
@@ -667,25 +683,19 @@ export const CierreEmpaquePDF = ({
                 label='Rezaga generada'
                 value={fmtKg(totalRezagaIndicadorKg)}
                 sub={
-                  showLavadoPipeline
-                    ? `Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`
-                    : `Producción: ${fmtKg(totalRezagaProduccionKg)}`
+                  `Lavado: ${fmtKg(totalRezagaLavadoKg)} · Producción: ${fmtKg(totalRezagaProduccionKg)}`
                 }
                 color={COLORS.rose}
               />
               <Kpi
                 label='% Rezaga'
                 value={
-                  (showLavadoPipeline
-                    ? baseGeneralRezagaKg
-                    : totalProcesadoKg) > 0
-                    ? `${(showLavadoPipeline ? rezagaGeneralPct : rezagaProduccionPctDelProcesado).toFixed(1)}%`
+                  (baseGeneralRezagaKg > 0 || totalProcesadoKg > 0)
+                    ? `${rezagaPctResumen.toFixed(1)}%`
                     : "—"
                 }
                 sub={
-                  showLavadoPipeline
-                    ? `Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
-                    : `Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
+                  `Lavado: ${rezagaLavadoPctDelLavado.toFixed(1)}% · Producción: ${rezagaProduccionPctDelProcesado.toFixed(1)}%`
                 }
                 color={COLORS.amber}
               />
@@ -1213,13 +1223,11 @@ export const CierreEmpaquePDF = ({
             <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },
-                { header: "Origen", flex: 1.1, key: "etapa" },
-                { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
                 { header: "Productor", flex: 1.4, key: "productor" },
                 { header: "Variedad", flex: 0.9, key: "variedad" },
                 { header: "Lote", flex: 0.9, key: "lote" },
                 { header: "Lote Emp.", flex: 1.0, key: "loteEmpaque" },
-                { header: "Fol.", flex: 0.6, key: "folios", align: "right" },
+                { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
                 {
                   header: "Cantidad",
                   flex: 0.8,
@@ -1235,14 +1243,12 @@ export const CierreEmpaquePDF = ({
               ]}
               rows={pisoRows.slice(0, 120).map((r) => ({
                 fecha: r.fecha || "—",
-                etapa: r.etapa,
-                tipoCarga: r.tipoCarga,
                 productor: r.productor,
                 variedad: r.variedad,
                 lote: r.lote,
                 loteEmpaque: r.loteEmpaque,
-                folios: fmtNum(r.folios),
-                cantidad: `${fmtNum(r.cantidad)} ${r.unidad || "cajas"}`,
+                tipoCarga: r.tipoCarga,
+                cantidad: fmtNum(r.cantidad),
                 kg: fmtKg(r.kg),
               }))}
               totals={{
@@ -1499,8 +1505,8 @@ export const CierreEmpaquePDF = ({
             </Section>
           ) : null}
 
-          {/* Rezaga agrupada (sin folio, sin importes) */}
-          <Section title='Rezaga generada' color={COLORS.rose}>
+          {/* Rezaga de lavado */}
+          <Section title='Rezaga de lavado' color={COLORS.rose}>
             <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },
@@ -1512,13 +1518,13 @@ export const CierreEmpaquePDF = ({
                 { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
                 { header: "Kilos", flex: 1, key: "kg", align: "right" },
                 {
-                  header: showLavadoPipeline ? "% Lavado" : "% Producción",
+                  header: "% Lavado",
                   flex: 0.8,
                   key: "pct",
                   align: "right",
                 },
               ]}
-              rows={rezagaRows.slice(0, 80).map((r) => ({
+              rows={(rezagaLavadoRows || []).slice(0, 80).map((r) => ({
                 fecha: r.fecha || "—",
                 productor: r.productor,
                 variedad: r.variedad,
@@ -1528,18 +1534,62 @@ export const CierreEmpaquePDF = ({
                 tipoCarga: r.tipoCarga,
                 kg: fmtKg(r.kg),
                 pct:
-                  rezagaPctBaseKg > 0
-                    ? `${((r.kg / rezagaPctBaseKg) * 100).toFixed(1)}%`
+                  baseRezagaLavadoKg > 0
+                    ? `${((r.kg / baseRezagaLavadoKg) * 100).toFixed(1)}%`
                     : "—",
               }))}
               totals={{
-                kg: fmtKg(rezagaRows.reduce((s, r) => s + (r.kg || 0), 0)),
+                kg: fmtKg(totalRezagaLavadoRowsKg),
                 pct:
-                  rezagaPctBaseKg > 0
-                    ? `${((rezagaRows.reduce((s, r) => s + (r.kg || 0), 0) / rezagaPctBaseKg) * 100).toFixed(1)}%`
+                  baseRezagaLavadoKg > 0
+                    ? `${((totalRezagaLavadoRowsKg / baseRezagaLavadoKg) * 100).toFixed(1)}%`
                     : "—",
               }}
-              emptyMessage='Sin rezaga en el rango'
+              emptyMessage='Sin rezaga de lavado en el rango'
+            />
+          </Section>
+
+          {/* Rezaga de producción */}
+          <Section title='Rezaga de producción' color={COLORS.rose}>
+            <Table
+              columns={[
+                { header: "Fecha", flex: 0.9, key: "fecha" },
+                { header: "Productor", flex: 1.6, key: "productor" },
+                { header: "Variedad", flex: 1.1, key: "variedad" },
+                { header: "Lote", flex: 1, key: "lote" },
+                { header: "Lote Emp.", flex: 1.1, key: "loteEmpaque" },
+                { header: "Subtipo", flex: 1, key: "subtipo" },
+                { header: "T. Carga", flex: 1.2, key: "tipoCarga" },
+                { header: "Kilos", flex: 1, key: "kg", align: "right" },
+                {
+                  header: "% Producción",
+                  flex: 0.8,
+                  key: "pct",
+                  align: "right",
+                },
+              ]}
+              rows={(rezagaProduccionRows || []).slice(0, 80).map((r) => ({
+                fecha: r.fecha || "—",
+                productor: r.productor,
+                variedad: r.variedad,
+                lote: r.lote,
+                loteEmpaque: r.loteEmpaque,
+                subtipo: r.subtipo,
+                tipoCarga: r.tipoCarga,
+                kg: fmtKg(r.kg),
+                pct:
+                  totalProcesadoKg > 0
+                    ? `${((r.kg / totalProcesadoKg) * 100).toFixed(1)}%`
+                    : "—",
+              }))}
+              totals={{
+                kg: fmtKg(totalRezagaProduccionRowsKg),
+                pct:
+                  totalProcesadoKg > 0
+                    ? `${((totalRezagaProduccionRowsKg / totalProcesadoKg) * 100).toFixed(1)}%`
+                    : "—",
+              }}
+              emptyMessage='Sin rezaga de producción en el rango'
             />
           </Section>
 
