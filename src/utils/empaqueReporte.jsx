@@ -1698,7 +1698,11 @@ export const generateCierreEmpaqueReport = async ({
               "T",
             )[0] || "—",
           presentacion,
-          marca,
+          marca:
+            d?.marca ||
+            d?.recipe?.outputProduct?.brand?.name ||
+            d?.recipe?.output_product?.brand?.name ||
+            marca,
           calibre,
           variedad,
           productor: getProductorName(d.proceso || d),
