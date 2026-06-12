@@ -1720,10 +1720,7 @@ export const generateCierreEmpaqueReport = async ({
         "—";
       const marca = p.marca || p?.recipe?.outputProduct?.brand?.name || "—";
       const calibre = p.calibre || "—";
-      const variedad =
-        p?.variedad?.nombre ||
-        p?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-        "—";
+      const variedad = getVariedad(p);
       const enCuartoFrio =
         isTrueLike(p.enCuartoFrio) ||
         isTrueLike(p.en_cuarto_frio) ||
@@ -1767,7 +1764,7 @@ export const generateCierreEmpaqueReport = async ({
             d?.recipe?.output_product?.brand?.name ||
             marca,
           calibre,
-          variedad,
+          variedad: getVariedad(d?.proceso || d) || variedad,
           productor: getProductorName(d.proceso || d),
           lote: getLoteName(d.proceso || d),
           loteEmpaque: getLoteEmpaque(d.proceso || d),
