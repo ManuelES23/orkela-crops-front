@@ -1254,8 +1254,7 @@ export const CierreEmpaquePDF = ({
               }))}
               totals={{
                 folios: fmtNum(totalPisoPendienteFolios),
-                cantidad:
-                  pisoCantidadResumen || fmtNum(totalPisoPendienteCajas),
+                cantidad: fmtNum(totalPisoPendienteCajas),
                 kg: fmtKg(totalPisoPendienteKg),
               }}
               emptyMessage='Sin pendientes en piso para el siguiente día'

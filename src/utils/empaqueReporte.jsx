@@ -319,12 +319,16 @@ export const generateCierreEmpaqueReport = async ({
     const msg = String(err?.message || "").toLowerCase();
     return msg.includes("unauthenticated") || msg.includes("sesion expirada");
   };
+  const isForbiddenError = (err) => {
+    const msg = String(err?.message || "").toLowerCase();
+    return msg.includes("forbidden") || msg.includes("no autorizado");
+  };
 
   const safe = async (fn, fallback = null) => {
     try {
       return await fn();
     } catch (err) {
-      if (isUnauthError(err)) {
+      if (isUnauthError(err) || isForbiddenError(err)) {
         unauthenticatedCount += 1;
       }
       return fallback;
@@ -430,8 +434,14 @@ export const generateCierreEmpaqueReport = async ({
       : Promise.resolve(null),
   ]);
 
-  // Si múltiples endpoints protegidos devolvieron 401, tratamos como sesión vencida.
-  if (unauthenticatedCount >= 3) {
+  // Solo tratamos como sesión vencida cuando casi todas las fuentes críticas fallan.
+  const fuentesCriticasVacias =
+    (!recepcionesDataAll || recepcionesDataAll.length === 0) &&
+    (!procesosDataAll || procesosDataAll.length === 0) &&
+    (!produccionesDataAll || produccionesDataAll.length === 0) &&
+    (!embarquesDataAll || embarquesDataAll.length === 0);
+
+  if (unauthenticatedCount >= 3 && fuentesCriticasVacias) {
     throw new Error(
       "Sesión expirada. Cierra sesión y vuelve a entrar para generar el reporte.",
     );
