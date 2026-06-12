@@ -1268,8 +1268,13 @@ export const CierreEmpaquePDF = ({
                 { header: "Fecha", flex: 0.9, key: "fecha" },
                 {
                   header: "Presentación (caja)",
-                  flex: 1.5,
+                  flex: 1.3,
                   key: "presentacion",
+                },
+                {
+                  header: "Presentación (pallet)",
+                  flex: 1.3,
+                  key: "presentacionPallet",
                 },
                 { header: "Marca", flex: 1.0, key: "marca" },
                 { header: "Calibre", flex: 0.6, key: "calibre" },
@@ -1289,6 +1294,7 @@ export const CierreEmpaquePDF = ({
               rows={produccionRows.slice(0, 100).map((p) => ({
                 fecha: p.fecha || "—",
                 presentacion: p.presentacion,
+                presentacionPallet: p.presentacionPallet || "—",
                 marca: p.marca,
                 calibre: p.calibre,
                 variedad: p.variedad,
@@ -1321,8 +1327,13 @@ export const CierreEmpaquePDF = ({
                 { header: "Fecha", flex: 0.9, key: "fecha" },
                 {
                   header: "Presentación (caja)",
-                  flex: 1.5,
+                  flex: 1.3,
                   key: "presentacion",
+                },
+                {
+                  header: "Presentación (pallet)",
+                  flex: 1.3,
+                  key: "presentacionPallet",
                 },
                 { header: "Marca", flex: 1.0, key: "marca" },
                 { header: "Calibre", flex: 0.6, key: "calibre" },
@@ -1342,6 +1353,7 @@ export const CierreEmpaquePDF = ({
               rows={cuartoFrioRows.slice(0, 100).map((p) => ({
                 fecha: p.fecha || "—",
                 presentacion: p.presentacion,
+                presentacionPallet: p.presentacionPallet || "—",
                 marca: p.marca,
                 calibre: p.calibre,
                 variedad: p.variedad,

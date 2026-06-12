@@ -1711,6 +1711,13 @@ export const generateCierreEmpaqueReport = async ({
         p?.recipe?.outputProduct?.name ||
         p.tipoEmpaque ||
         "—";
+      const presentacionPallet =
+        p?.recipe?.name ||
+        p?.recipe?.nombre ||
+        p?.receta?.nombre ||
+        p?.recipeName ||
+        p?.recipe_name ||
+        "—";
       const marca = p.marca || p?.recipe?.outputProduct?.brand?.name || "—";
       const calibre = p.calibre || "—";
       const variedad =
@@ -1747,6 +1754,13 @@ export const generateCierreEmpaqueReport = async ({
               "T",
             )[0] || "—",
           presentacion,
+          presentacionPallet:
+            d?.recipe?.name ||
+            d?.recipe?.nombre ||
+            d?.receta?.nombre ||
+            d?.recipeName ||
+            d?.recipe_name ||
+            presentacionPallet,
           marca:
             d?.marca ||
             d?.recipe?.outputProduct?.brand?.name ||
@@ -1777,6 +1791,7 @@ export const generateCierreEmpaqueReport = async ({
       const row = {
         fecha: (p.fechaProduccion || p.fecha || "").split("T")[0] || "—",
         presentacion,
+        presentacionPallet,
         marca,
         calibre,
         variedad,
@@ -1797,11 +1812,12 @@ export const generateCierreEmpaqueReport = async ({
     groupBy(
       rows,
       (r) =>
-        `${r.fecha}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}__${r.loteEmpaque}`,
+        `${r.fecha}__${r.presentacion}__${r.presentacionPallet}__${r.marca}__${r.calibre}__${r.variedad}__${r.productor}__${r.lote}__${r.loteEmpaque}`,
       {
         init: (r) => ({
           fecha: r.fecha || "—",
           presentacion: r.presentacion,
+          presentacionPallet: r.presentacionPallet || "—",
           marca: r.marca,
           calibre: r.calibre,
           variedad: r.variedad,
