@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
+  ArrowLeftRight,
   Camera,
   Keyboard,
 } from "lucide-react";
@@ -480,6 +481,8 @@ const TruckCroquis = ({
   pallets,
   onClickSpace,
   onRemovePallet,
+  swapSourcePalletId,
+  onSwapSelection,
 }) => {
   const cols = Math.ceil(espacios / 2);
   // Numbering goes column by column: top row = 1,3,5... bottom row = 2,4,6...
@@ -517,12 +520,21 @@ const TruckCroquis = ({
               Croquis de Carga
             </h4>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
-              {assigned} de {espacios} posiciones asignadas · Clic en posicion
-              vacia para asignar pallet
+              {swapSourcePalletId
+                ? "Toca otro pallet para intercambiar posiciones"
+                : `${assigned} de ${espacios} posiciones asignadas · Toca un pallet para intercambiar o una posición vacía para asignar`}
             </p>
           </div>
         </div>
         <div className='flex items-center gap-4'>
+          {swapSourcePalletId && (
+            <div className='flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700'>
+              <ArrowLeftRight className='w-4 h-4 text-amber-600 dark:text-amber-400' />
+              <span className='text-xs font-semibold text-amber-700 dark:text-amber-300'>
+                Modo intercambio
+              </span>
+            </div>
+          )}
           <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
             <div className='w-5 h-5 border-2 border-dashed border-gray-300 dark:border-gray-500 rounded-md' />
             <span>Disponible</span>
@@ -531,6 +543,12 @@ const TruckCroquis = ({
             <div className='w-5 h-5 bg-blue-100 dark:bg-blue-900/40 border-2 border-blue-400 dark:border-blue-500 rounded-md' />
             <span>Asignado</span>
           </div>
+          {swapSourcePalletId && (
+            <div className='flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
+              <div className='w-5 h-5 bg-amber-100 dark:bg-amber-900/40 border-2 border-amber-500 dark:border-amber-400 rounded-md' />
+              <span>Origen</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -584,15 +602,23 @@ const TruckCroquis = ({
                         key={pos}
                         whileHover={!pallet ? { scale: 1.02 } : {}}
                         whileTap={!pallet ? { scale: 0.97 } : {}}
-                        onClick={() => !pallet && onClickSpace?.(pos)}
-                        className={`group relative flex flex-col items-center justify-center min-w-[130px] w-[130px] h-[110px] border-r border-gray-200 dark:border-gray-700 last:border-r-0 transition-all duration-200 ${
+                        onClick={() => {
+                          if (!pallet) {
+                            onClickSpace?.(pos);
+                          } else if (onSwapSelection) {
+                            onSwapSelection(pallet.id);
+                          }
+                        }}
+                        className={`group relative flex flex-col items-center justify-center min-w-[130px] w-[130px] h-[110px] border-r border-gray-200 dark:border-gray-700 last:border-r-0 transition-all duration-200 cursor-pointer ${
                           pallet
-                            ? "bg-linear-to-br from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/20 ring-inset ring-1 ring-blue-200 dark:ring-blue-800"
-                            : "hover:bg-blue-50/60 dark:hover:bg-blue-900/20 cursor-pointer"
+                            ? swapSourcePalletId === pallet.id
+                              ? "bg-linear-to-br from-amber-50 to-amber-50 dark:from-amber-900/40 dark:to-amber-900/30 ring-inset ring-2 ring-amber-500 dark:ring-amber-400"
+                              : "bg-linear-to-br from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/20 ring-inset ring-1 ring-blue-200 dark:ring-blue-800 hover:ring-2 hover:ring-emerald-400"
+                            : "hover:bg-blue-50/60 dark:hover:bg-blue-900/20"
                         }`}
                         title={
                           pallet
-                            ? `Pallet ${pallet.numeroPallet} — ${getVariedad(pallet)}`
+                            ? `Pallet ${pallet.numeroPallet} — ${getVariedad(pallet)}${swapSourcePalletId === pallet.id ? " (origen del intercambio)" : ""}`
                             : `Clic para asignar posicion ${pos}`
                         }
                       >
@@ -833,6 +859,7 @@ const PreEmbarqueScannerModal = ({
   hookRef,
   onCreated,
   alert,
+  confirmAction,
 }) => {
   const [qrInput, setQrInput] = useState("");
   const [preEmbarque, setPreEmbarque] = useState(null);
@@ -856,6 +883,7 @@ const PreEmbarqueScannerModal = ({
   const [creating, setCreating] = useState(false);
   const [activeId, setActiveId] = useState(preEmbarqueId);
   const [expandedPalletId, setExpandedPalletId] = useState(null);
+  const [swapSourcePalletId, setSwapSourcePalletId] = useState(null);
 
   const isSetupPhase = !activeId;
 
@@ -880,6 +908,7 @@ const PreEmbarqueScannerModal = ({
       setSetupForm({ espaciosCaja: 22, observaciones: "" });
       setCreating(false);
       setExpandedPalletId(null);
+      setSwapSourcePalletId(null);
     }
     if (!isOpen) {
       setPreEmbarque(null);
@@ -888,6 +917,7 @@ const PreEmbarqueScannerModal = ({
       setCameraMode(false);
       setCameraReady(false);
       setExpandedPalletId(null);
+      setSwapSourcePalletId(null);
     }
   }, [isOpen, preEmbarqueId]);
 
@@ -999,6 +1029,51 @@ const PreEmbarqueScannerModal = ({
       ]);
     } catch (err) {
       alert?.error?.(err.message || "Error al remover pallet");
+    }
+  };
+
+  const handleSwapSelection = async (produccionId) => {
+    if (!activeId) return;
+
+    if (!swapSourcePalletId) {
+      setSwapSourcePalletId(produccionId);
+      const pallet = pallets.find((p) => p.id === produccionId);
+      alert?.success?.(
+        `Selecciona otro pallet para intercambiar la posición de ${pallet?.numeroPallet || "el pallet"}`,
+      );
+      return;
+    }
+
+    if (swapSourcePalletId === produccionId) {
+      setSwapSourcePalletId(null);
+      alert?.success?.("Selección de intercambio cancelada");
+      return;
+    }
+
+    const source = pallets.find((p) => p.id === swapSourcePalletId);
+    const target = pallets.find((p) => p.id === produccionId);
+    const confirmed = confirmAction
+      ? await confirmAction({
+          title: "Intercambiar posiciones",
+          message: `¿Intercambiar la posición de ${source?.numeroPallet || "un pallet"} con ${target?.numeroPallet || "otro pallet"}?`,
+          confirmText: "Sí, intercambiar",
+          cancelText: "Cancelar",
+        })
+      : true;
+
+    if (!confirmed) return;
+
+    try {
+      await hookRef.current.swapPalletPositions(
+        activeId,
+        swapSourcePalletId,
+        produccionId,
+      );
+      setSwapSourcePalletId(null);
+      await loadData();
+      alert?.success?.("Posiciones de pallets intercambiadas");
+    } catch (err) {
+      alert?.error?.(err.message || "Error al intercambiar posiciones");
     }
   };
 
@@ -1480,6 +1555,8 @@ const PreEmbarqueScannerModal = ({
                   pallets={pallets}
                   onClickSpace={null}
                   onRemovePallet={handleRemove}
+                  swapSourcePalletId={swapSourcePalletId}
+                  onSwapSelection={handleSwapSelection}
                 />
               </div>
 
@@ -1698,6 +1775,27 @@ const PreEmbarqueScannerModal = ({
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Entrada
                                                 </th>
+                                                <button
+                                                  type='button'
+                                                  onClick={() =>
+                                                    handleSwapSelection(prodId)
+                                                  }
+                                                  className={`p-0.5 rounded transition-colors ${swapSourcePalletId === prodId ? "text-amber-600 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/30" : "text-emerald-500 hover:text-emerald-700"}`}
+                                                  title={
+                                                    swapSourcePalletId ===
+                                                    prodId
+                                                      ? "Cancelar intercambio"
+                                                      : "Intercambiar posición"
+                                                  }
+                                                  aria-label={
+                                                    swapSourcePalletId ===
+                                                    prodId
+                                                      ? "Cancelar intercambio"
+                                                      : "Intercambiar posición"
+                                                  }
+                                                >
+                                                  <ArrowLeftRight className='w-3.5 h-3.5' />
+                                                </button>
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Folio recepcion
                                                 </th>
@@ -4947,6 +5045,61 @@ const EmbarquesEmpaqueView = () => {
                                                                     ),
                                                                   ]
                                                                 : [];
+                                                            const variedadesSubs =
+                                                              prodDetalles &&
+                                                              prodDetalles.length >
+                                                                0
+                                                                ? [
+                                                                    ...new Set(
+                                                                      prodDetalles
+                                                                        .map(
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
+                                                                            getVariedad(
+                                                                              sub,
+                                                                            ) ||
+                                                                            "",
+                                                                        )
+                                                                        .map(
+                                                                          (
+                                                                            value,
+                                                                          ) =>
+                                                                            String(
+                                                                              value,
+                                                                            ).trim(),
+                                                                        )
+                                                                        .filter(
+                                                                          Boolean,
+                                                                        ),
+                                                                    ),
+                                                                  ]
+                                                                : [];
+                                                            const variedadDirecta =
+                                                              String(
+                                                                d?.variedad
+                                                                  ?.nombre ||
+                                                                  d?.variedad ||
+                                                                  getVariedad(
+                                                                    d?.produccion,
+                                                                  ) ||
+                                                                  getVariedad(
+                                                                    d,
+                                                                  ) ||
+                                                                  "",
+                                                              ).trim();
+                                                            const variedadDetalle =
+                                                              variedadesSubs.length ===
+                                                              1
+                                                                ? variedadesSubs[0]
+                                                                : variedadesSubs.length >
+                                                                    1
+                                                                  ? `${variedadesSubs.length} variedades`
+                                                                  : variedadDirecta ||
+                                                                    "—";
+                                                            const variedadEsMixta =
+                                                              variedadesSubs.length >
+                                                              1;
                                                             const productorDetalle =
                                                               productoresUnicos.length >
                                                               1
@@ -5319,8 +5472,20 @@ const EmbarquesEmpaqueView = () => {
                                                                     }
                                                                   </td>
                                                                   <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
-                                                                    {d.variedad ||
-                                                                      "—"}
+                                                                    {variedadEsMixta ? (
+                                                                      <span
+                                                                        className='px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-xs font-medium'
+                                                                        title={variedadesSubs.join(
+                                                                          ", ",
+                                                                        )}
+                                                                      >
+                                                                        {
+                                                                          variedadDetalle
+                                                                        }
+                                                                      </span>
+                                                                    ) : (
+                                                                      variedadDetalle
+                                                                    )}
                                                                   </td>
                                                                   <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
                                                                     {d.presentacion ||
@@ -5777,6 +5942,7 @@ const EmbarquesEmpaqueView = () => {
             hookRef={hookRef}
             onCreated={fetchPreEmbarques}
             alert={alert}
+            confirmAction={confirmAction}
           />
         )}
       </AnimatePresence>

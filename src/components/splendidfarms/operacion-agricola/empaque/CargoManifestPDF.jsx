@@ -370,16 +370,17 @@ const s = StyleSheet.create({
 /* ── Column widths ── */
 const W = {
   pos: "4%",
-  pallet: "10%",
-  pkgs: "6%",
-  item: "9%",
+  pallet: "9%",
+  pkgs: "5%",
+  item: "8%",
   lote: "7%",
-  brand: "10%",
-  label: "11%",
-  pres: "10%",
-  size: "8%",
-  prodDate: "8%",
-  shipDate: "8%",
+  brand: "9%",
+  label: "10%",
+  pres: "8%",
+  presPallet: "10%",
+  size: "7%",
+  prodDate: "7%",
+  shipDate: "7%",
   weight: "9%",
 };
 
@@ -429,6 +430,10 @@ const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
 
   return plu?.product?.brand?.name || plu?.product?.brand?.code || "";
 };
+
+const getRecipeName = (recipe, fallback = "—") =>
+  String(recipe?.name || recipe?.nombre || recipe?.code || "").trim() ||
+  fallback;
 
 const getProducerName = (proceso, fallback = "—") => {
   const p = proceso?.productor;
@@ -516,6 +521,9 @@ const groupByPosicion = (detalles) => {
           calibre: sub.calibre || det.calibre,
           marca: sub.marca || det.marca,
           presentacion: sub.presentacion || det.presentacion,
+          presentationPallet: getRecipeName(
+            sub?.recipe || det?.produccion?.recipe,
+          ),
           etiqueta: subEtiqueta,
           variedad: subVariedad,
           productor: subProductor,
@@ -559,6 +567,9 @@ const groupByPosicion = (detalles) => {
         productor: det.productor || "—",
         lote: loteEmpaque,
         loteEmpaque,
+        presentationPallet: getRecipeName(
+          det?.produccion?.recipe || firstProdDetalle?.recipe,
+        ),
         etiqueta: etiquetaPadre,
         loteProductoTerminado:
           getFinishedLot(det) ||
@@ -639,7 +650,6 @@ const buildSummary = (detalles) => {
   return {
     variedad: byKey("variedad"),
     calibre: byKey("calibre"),
-    productor: byKey("productor"),
     lote: byKey("loteEmpaque"),
   };
 };
@@ -897,6 +907,9 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               <Text style={[s.th, { width: W.brand }]}>BRAND</Text>
               <Text style={[s.th, { width: W.label }]}>LABEL</Text>
               <Text style={[s.th, { width: W.pres }]}>PRESENTATION</Text>
+              <Text style={[s.th, { width: W.presPallet }]}>
+                PRESENTATION PALLET
+              </Text>
               <Text style={[s.th, { width: W.size }]}>SIZE</Text>
               <Text style={[s.th, { width: W.prodDate }]}>PROD DATE</Text>
               <Text style={[s.th, { width: W.shipDate }]}>SHIP DATE</Text>
@@ -944,6 +957,9 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                       <Text style={[s.td, { width: W.pres }]}>
                         {d.presentacion || d.tipoEmpaque || "—"}
                       </Text>
+                      <Text style={[s.td, s.tdLeft, { width: W.presPallet }]}>
+                        {d.presentationPallet || "—"}
+                      </Text>
                       <Text style={[s.td, { width: W.size }]}>
                         {d.calibre ? `CAL ${d.calibre}` : "—"}
                       </Text>
@@ -980,6 +996,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                     <Text style={[s.tdSub, { width: W.brand }]}> </Text>
                     <Text style={[s.tdSub, { width: W.label }]}> </Text>
                     <Text style={[s.tdSub, { width: W.pres }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.presPallet }]}> </Text>
                     <Text style={[s.tdSub, { width: W.size }]}> </Text>
                     <Text style={[s.tdSub, { width: W.prodDate }]}> </Text>
                     <Text style={[s.tdSub, { width: W.shipDate }]}> </Text>
@@ -1006,6 +1023,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               <Text style={[s.tdGrand, { width: W.brand }]}> </Text>
               <Text style={[s.tdGrand, { width: W.label }]}> </Text>
               <Text style={[s.tdGrand, { width: W.pres }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.presPallet }]}> </Text>
               <Text style={[s.tdGrand, { width: W.size }]}> </Text>
               <Text style={[s.tdGrand, { width: W.prodDate }]}> </Text>
               <Text style={[s.tdGrand, { width: W.shipDate }]}> </Text>
@@ -1024,7 +1042,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 <Text style={s.sectionTitleText}>Summary / Resumen</Text>
               </View>
               <Text style={s.sectionSubtitle}>
-                Concentrado de cajas por variedad, calibre, productor y lote.
+                Concentrado de cajas por variedad, calibre y lote.
               </Text>
 
               <View style={s.summaryGrid}>
@@ -1092,37 +1110,6 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               </View>
 
               <View style={s.summaryGrid}>
-                {/* By Productor */}
-                <View style={s.summaryCol}>
-                  <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>PRODUCTOR</Text>
-                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
-                      CAJAS
-                    </Text>
-                  </View>
-                  {summary.productor.map((r, i) => (
-                    <View key={i} style={{ flexDirection: "row" }}>
-                      <Text style={[s.sumTd, { width: "60%" }]}>
-                        {r.nombre}
-                      </Text>
-                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
-                        {fmt(r.cajas)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={s.sumFoot}>
-                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
-                    <Text
-                      style={[
-                        s.sumFootText,
-                        { width: "40%", textAlign: "right" },
-                      ]}
-                    >
-                      {fmt(summary.productor.reduce((a, b) => a + b.cajas, 0))}
-                    </Text>
-                  </View>
-                </View>
-
                 {/* By Lote */}
                 <View style={s.summaryCol}>
                   <View style={s.sumHeader}>

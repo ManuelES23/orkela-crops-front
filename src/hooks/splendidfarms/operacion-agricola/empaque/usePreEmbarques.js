@@ -77,6 +77,21 @@ export const usePreEmbarques = (temporadaId, entityId) => {
     return data;
   }, []);
 
+  const swapPalletPositions = useCallback(
+    async (preEmbarqueId, produccionId1, produccionId2) => {
+      const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/swap-pallets`, {
+        method: "POST",
+        body: JSON.stringify({
+          produccion_id_1: produccionId1,
+          produccion_id_2: produccionId2,
+        }),
+        headers: contextHeaders,
+      });
+      return data;
+    },
+    [],
+  );
+
   const convertirDatos = useCallback(async (preEmbarqueId) => {
     const data = await fetchAPI(
       `${API_BASE}/${preEmbarqueId}/convertir-datos`,
@@ -112,6 +127,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
     fetchPreEmbarque,
     scanPallet,
     removePallet,
+    swapPalletPositions,
     convertirDatos,
     completarPreEmbarque,
     deletePreEmbarque,
