@@ -242,13 +242,13 @@ const getProduccionEtiqueta = (p) =>
   "";
 
 const getProduccionReceta = (p) =>
-  p?.recipe?.name ||
-  p?.recipe?.code ||
   (Array.isArray(p?.detalles)
     ? p.detalles
         .map((d) => d?.recipe?.name || d?.recipe?.code || "")
         .find(Boolean)
     : "") ||
+  p?.recipe?.name ||
+  p?.recipe?.code ||
   "";
 
 const getProduccionPlu = (p) =>
@@ -2417,6 +2417,22 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       .split("T")[0]
       .trim()
   ).trim();
+  const folioCajasMap = detalles.reduce((acc, d, idx) => {
+    const folioKey = String(
+      d?.proceso?.folioProceso || d?.folioProduccion || `REG-${idx + 1}`,
+    ).trim();
+    if (!folioKey) return acc;
+    const cajas =
+      parseInt(d?.totalCajas ?? d?.total_cajas ?? d?.cajas ?? 0, 10) || 0;
+    acc.set(folioKey, (acc.get(folioKey) || 0) + cajas);
+    return acc;
+  }, new Map());
+  const folioCajasDetalle = Array.from(folioCajasMap.entries())
+    .slice(0, 2)
+    .map(([folioItem, cajasItem]) => ({
+      folio: folioItem,
+      cajas: cajasItem,
+    }));
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
@@ -2449,6 +2465,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   .badge-soft { border: 1px solid #555; border-radius: 999px; padding: 0.03in 0.07in; font-size: 8pt; font-weight: 700; line-height: 1; }
   .grid { margin-top: 0.06in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.04in 0.08in; }
   .row { min-width: 0; }
+  .mix { margin-top: 0.05in; border-top: 1px dashed #333; padding-top: 0.04in; }
+  .mixk { display:block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.02in; }
+  .mixv { font-size: 8pt; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
   .v { display: block; font-size: 9pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; border-top: 1px dashed #333; padding-top: 0.05in; }
@@ -2473,6 +2492,20 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       ${lotePT ? `<div class="row"><span class="k">Lote PT</span><span class="v">${esc(lotePT)}</span></div>` : ""}
       ${categoria ? `<div class="row"><span class="k">Categoría</span><span class="v">${esc(categoria)}</span></div>` : ""}
     </div>
+
+    ${
+      folioCajasDetalle.length > 0
+        ? `<div class="mix">
+      <span class="mixk">Detalle por folio</span>
+      ${folioCajasDetalle
+        .map(
+          (item) =>
+            `<div class="mixv">${esc(item.folio)}: ${esc(item.cajas.toLocaleString("es-MX"))} cajas</div>`,
+        )
+        .join("")}
+    </div>`
+        : ""
+    }
 
     <div class="footer">
       <div>
@@ -2618,6 +2651,24 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                   </div>
                 )}
               </div>
+
+              {folioCajasDetalle.length > 0 && (
+                <div className='mt-3 pt-2 border-t border-dashed border-gray-300 dark:border-gray-600'>
+                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    Detalle por folio
+                  </p>
+                  <div className='mt-1 space-y-0.5'>
+                    {folioCajasDetalle.map((item) => (
+                      <p
+                        key={`${item.folio}-${item.cajas}`}
+                        className='text-sm font-semibold text-gray-900 dark:text-white truncate'
+                      >
+                        {item.folio}: {item.cajas.toLocaleString("es-MX")} cajas
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className='mt-4 pt-3 border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between'>
                 <div>

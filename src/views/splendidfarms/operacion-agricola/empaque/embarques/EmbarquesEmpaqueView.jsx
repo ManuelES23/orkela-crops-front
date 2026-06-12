@@ -423,6 +423,12 @@ const buildPalletDetailRows = (p) => {
               d?.proceso?.lote?.numeroLote ||
               d?.proceso?.lote?.numero_lote ||
               "-",
+            calibre:
+              d?.calibre ||
+              d?.proceso?.calibre ||
+              d?.produccion?.calibre ||
+              p?.calibre ||
+              "-",
             fechaProduccion:
               formatDateMx(resolveSubProductionDateRaw(d)) || "-",
             totalCajas: Number(d?.totalCajas || d?.total_cajas || 0),
@@ -451,6 +457,7 @@ const buildPalletDetailRows = (p) => {
         "-",
       productor: getProductor(p) || "-",
       lote: getLote(p) || "-",
+      calibre: p?.calibre || p?.proceso?.calibre || "-",
       fechaProduccion:
         formatDateMx(
           p?.fechaProduccion ||
@@ -1542,6 +1549,13 @@ const PreEmbarqueScannerModal = ({
                                   .filter((value) => value && value !== "-"),
                               ),
                             ];
+                            const calibresUnicos = [
+                              ...new Set(
+                                detailRows
+                                  .map((row) => row.calibre)
+                                  .filter((value) => value && value !== "-"),
+                              ),
+                            ];
                             const foliosRecepcionUnicos = [
                               ...new Set(
                                 detailRows
@@ -1622,6 +1636,20 @@ const PreEmbarqueScannerModal = ({
                                         : `${fechasUnicas.length} fechas`
                                       : "-"}
                                   </td>
+                                  <td
+                                    className='px-3 py-1.5 text-gray-600 dark:text-gray-400 hidden xl:table-cell max-w-40 truncate'
+                                    title={
+                                      calibresUnicos.length > 0
+                                        ? calibresUnicos.join(", ")
+                                        : "-"
+                                    }
+                                  >
+                                    {calibresUnicos.length > 0
+                                      ? calibresUnicos.length === 1
+                                        ? calibresUnicos[0]
+                                        : `${calibresUnicos.length} calibres`
+                                      : "-"}
+                                  </td>
                                   <td className='px-3 py-1.5 text-right font-medium text-gray-700 dark:text-gray-300'>
                                     {p.totalCajas || "—"}
                                   </td>
@@ -1658,7 +1686,7 @@ const PreEmbarqueScannerModal = ({
                                 </tr>
                                 {isExpanded && (
                                   <tr className='bg-gray-50/70 dark:bg-gray-700/20'>
-                                    <td colSpan={9} className='px-3 py-2.5'>
+                                    <td colSpan={10} className='px-3 py-2.5'>
                                       <div className='rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
                                         <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700 text-[11px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide'>
                                           Detalle del pallet {p.numeroPallet}
@@ -1678,6 +1706,9 @@ const PreEmbarqueScannerModal = ({
                                                 </th>
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Lote
+                                                </th>
+                                                <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
+                                                  Calibre
                                                 </th>
                                                 <th className='px-3 py-1.5 text-left font-semibold text-gray-500 dark:text-gray-400'>
                                                   Fecha produccion
@@ -1707,6 +1738,9 @@ const PreEmbarqueScannerModal = ({
                                                   </td>
                                                   <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
                                                     {row.lote || "-"}
+                                                  </td>
+                                                  <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
+                                                    {row.calibre || "-"}
                                                   </td>
                                                   <td className='px-3 py-1.5 text-gray-600 dark:text-gray-400'>
                                                     {row.fechaProduccion || "-"}
