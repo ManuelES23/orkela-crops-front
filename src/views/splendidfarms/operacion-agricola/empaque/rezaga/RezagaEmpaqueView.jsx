@@ -313,7 +313,13 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
 };
 
 // ---------- Modal editar rezaga (fecha + kilos) ----------
-const EditRezagaModal = ({ rezaga, onSave, onClose, saving, procesosDisponibles = [] }) => {
+const EditRezagaModal = ({
+  rezaga,
+  onSave,
+  onClose,
+  saving,
+  procesosDisponibles = [],
+}) => {
   const [fecha, setFecha] = useState(
     rezaga?.fecha ? String(rezaga.fecha).split("T")[0] : "",
   );
