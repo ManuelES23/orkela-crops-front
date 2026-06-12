@@ -313,19 +313,36 @@ const RezagaInlineForm = ({ proceso, onSave, saving }) => {
 };
 
 // ---------- Modal editar rezaga (fecha + kilos) ----------
-const EditRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
+const EditRezagaModal = ({ rezaga, onSave, onClose, saving, procesosDisponibles = [] }) => {
   const [fecha, setFecha] = useState(
     rezaga?.fecha ? String(rezaga.fecha).split("T")[0] : "",
   );
   const [cantidadKg, setCantidadKg] = useState(
     rezaga?.cantidadKg ? String(rezaga.cantidadKg) : "",
   );
+  const [procesoId, setProcesoId] = useState(String(rezaga?.procesoId || ""));
+
+  const getProcesoVariedad = (p) =>
+    p?.etapa?.variedad?.nombre ||
+    p?.recepcion?.variedad?.nombre ||
+    p?.recepcion?.salidaCampo?.variedad?.nombre ||
+    "";
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const kg = parseFloat(cantidadKg);
     if (!fecha || !Number.isFinite(kg) || kg <= 0) return;
-    onSave(rezaga.id, { fecha, cantidadKg: kg });
+    const payload = { fecha, cantidadKg: kg };
+    if (procesoId) {
+      payload.procesoId = parseInt(procesoId, 10);
+    }
+    onSave(rezaga.id, payload);
   };
+
+  const procesoActual = procesosDisponibles.find(
+    (p) => String(p.id) === procesoId,
+  );
+
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center p-4'>
       <div
@@ -347,12 +364,48 @@ const EditRezagaModal = ({ rezaga, onSave, onClose, saving }) => {
           </button>
         </div>
         <p className='text-xs text-gray-500 dark:text-gray-400 mb-4'>
-          Folio:{" "}
+          Folio rezaga:{" "}
           <span className='font-mono font-medium text-amber-600 dark:text-amber-400'>
             {rezaga.folioRezaga || "—"}
           </span>
         </p>
         <form onSubmit={handleSubmit} className='space-y-4'>
+          {/* Selector de folio de proceso (si hay disponibles) */}
+          {procesosDisponibles.length > 0 && (
+            <div>
+              <label
+                htmlFor='edit-proceso-rezaga'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'
+              >
+                Folio de recepción / proceso
+              </label>
+              <select
+                id='edit-proceso-rezaga'
+                value={procesoId}
+                onChange={(e) => setProcesoId(e.target.value)}
+                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-amber-500 text-sm'
+              >
+                <option value=''>— Sin cambio —</option>
+                {procesosDisponibles.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.folioProceso}
+                    {p.productor
+                      ? ` · ${p.productor.nombre} ${p.productor.apellido || ""}`.trimEnd()
+                      : ""}
+                    {getProcesoVariedad(p) ? ` · ${getProcesoVariedad(p)}` : ""}
+                  </option>
+                ))}
+              </select>
+              {procesoActual && (
+                <p className='mt-1 text-xs text-green-600 dark:text-green-400'>
+                  Seleccionado: {procesoActual.folioProceso}
+                  {getProcesoVariedad(procesoActual) &&
+                    ` · ${getProcesoVariedad(procesoActual)}`}
+                </p>
+              )}
+            </div>
+          )}
+
           <div>
             <label
               htmlFor='edit-cantidad-kg-rezaga'
@@ -2543,6 +2596,7 @@ export function RezagaEmpaqueView() {
           onSave={handleEditRezaga}
           onClose={() => setEditingRezaga(null)}
           saving={saving}
+          procesosDisponibles={procesosDelDia || []}
         />
       )}
 

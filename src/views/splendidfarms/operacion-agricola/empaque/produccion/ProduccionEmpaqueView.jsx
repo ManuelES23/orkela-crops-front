@@ -839,21 +839,23 @@ const ProduccionFormModal = ({
     const proceso = procesosEnProceso.find(
       (p) => String(p.id) === String(procesoId),
     );
+    // Al editar, solo cambiar procesoId e entityId; preservar receta, caja, marca, calibre, etc.
+    // Al crear, resetear todos esos campos para empezar desde cero
     const updates = {
       procesoId,
       entityId: proceso?.entityId || "",
-      recipeId: "",
-      tipoEmpaque: "",
-      marca: "",
-      presentacion: "",
-      etiqueta: "",
-      calibre: "",
     };
     if (!isEditing) {
+      updates.recipeId = "";
+      updates.tipoEmpaque = "";
+      updates.marca = "";
+      updates.presentacion = "";
+      updates.etiqueta = "";
+      updates.calibre = "";
       updates.loteProductoTerminado = generateLotePT(proceso);
+      setRecipeDetail(null);
+      setSelectedGroups({});
     }
-    setRecipeDetail(null);
-    setSelectedGroups({});
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
@@ -1820,6 +1822,52 @@ const ProduccionFormModal = ({
                       </div>
                     );
                   })()}
+
+                {/* Selector de folio de recepción (solo al editar) */}
+                {isEditing && procesosEnProceso.length > 0 && (
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                      Folio de recepción / proceso
+                    </label>
+                    <select
+                      value={formData.procesoId || ""}
+                      onChange={(e) => handleProcesoChange(e.target.value)}
+                      className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 text-sm'
+                    >
+                      {procesosEnProceso.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.folioProceso}
+                          {p.productor
+                            ? ` · ${p.productor.nombre} ${p.productor.apellido || ""}`.trimEnd()
+                            : ""}
+                          {getProcesoVariedad(p)
+                            ? ` · ${getProcesoVariedad(p)}`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                    {formData.procesoId &&
+                      (() => {
+                        const proc = procesosEnProceso.find(
+                          (p) => String(p.id) === String(formData.procesoId),
+                        );
+                        if (!proc) return null;
+                        return (
+                          <p className='mt-1 text-xs text-blue-600 dark:text-blue-400'>
+                            Proceso seleccionado:{" "}
+                            <span className='font-mono font-semibold'>
+                              {proc.folioProceso}
+                            </span>
+                            {getProcesoVariedad(proc) && (
+                              <span className='ml-1 text-green-600 dark:text-green-400'>
+                                · {getProcesoVariedad(proc)}
+                              </span>
+                            )}
+                          </p>
+                        );
+                      })()}
+                  </div>
+                )}
 
                 {/* Resumen de selecciones */}
                 {!isEditing && (formData.procesoId || formData.recipeId) && (
