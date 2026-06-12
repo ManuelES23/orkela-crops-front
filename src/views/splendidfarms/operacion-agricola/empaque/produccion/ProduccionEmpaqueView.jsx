@@ -241,6 +241,16 @@ const getProduccionEtiqueta = (p) =>
     : "") ||
   "";
 
+const getProduccionReceta = (p) =>
+  p?.recipe?.name ||
+  p?.recipe?.code ||
+  (Array.isArray(p?.detalles)
+    ? p.detalles
+        .map((d) => d?.recipe?.name || d?.recipe?.code || "")
+        .find(Boolean)
+    : "") ||
+  "";
+
 const getProduccionPlu = (p) =>
   getRecipePluByCalibre(p?.recipe, p?.calibre) ||
   (Array.isArray(p?.detalles)
@@ -2327,19 +2337,65 @@ const ProduccionFormModal = ({
 const PalletQRPrintModal = ({ pallet, onClose }) => {
   const printRef = useRef(null);
 
+  const detalles = Array.isArray(pallet?.detalles) ? pallet.detalles : [];
+
+  const compactFromDetalles = (values = []) => {
+    const unique = Array.from(
+      new Set(
+        values
+          .map((v) => String(v || "").trim())
+          .filter(Boolean),
+      ),
+    );
+    if (unique.length === 0) return "";
+    if (unique.length === 1) return unique[0];
+    return `${unique[0]} +${unique.length - 1}`;
+  };
+
+  const variedadFromDetalles = compactFromDetalles(
+    detalles.map((d) => getProduccionVariedad(d) || ""),
+  );
+  const etiquetaFromDetalles = compactFromDetalles(
+    detalles.map((d) => getProduccionEtiqueta(d) || ""),
+  );
+  const pluFromDetalles = compactFromDetalles(
+    detalles.map((d) => getProduccionPlu(d) || ""),
+  );
+  const folioFromDetalles = compactFromDetalles(
+    detalles.map((d) => d?.proceso?.folioProceso || ""),
+  );
+  const lotePTFromDetalles = compactFromDetalles(
+    detalles.map((d) => getProduccionLoteProductoTerminado(d) || ""),
+  );
+  const calibreFromDetalles = compactFromDetalles(
+    detalles.map((d) => d?.calibre || ""),
+  );
+  const tipoEmpaqueFromDetalles = compactFromDetalles(
+    detalles.map((d) => d?.tipoEmpaque || d?.tipo_empaque || d?.presentacion || ""),
+  );
+  const categoriaFromDetalles = compactFromDetalles(
+    detalles.map((d) => d?.categoria || ""),
+  );
+  const fechaFromDetalles = compactFromDetalles(
+    detalles.map((d) => String(d?.fechaProduccion || d?.fecha_produccion || d?.createdAt || "").split("T")[0]),
+  );
+
   const variedad =
+    variedadFromDetalles ||
     pallet.variedad?.nombre ||
     pallet.proceso?.etapa?.variedad?.nombre ||
     pallet.proceso?.recepcion?.variedad?.nombre ||
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
-  const etiqueta = getProduccionEtiqueta(pallet);
-  const plu = getProduccionPlu(pallet);
-  const folio = pallet.proceso?.folioProceso || pallet.folioProduccion || "";
-  const lotePT = getProduccionLoteProductoTerminado(pallet) || "";
-  const calibre = pallet.calibre || "";
-  const tipoEmpaque = pallet.tipoEmpaque || pallet.tipo_empaque || "";
-  const categoria = pallet.categoria || "";
+  const etiqueta = etiquetaFromDetalles || getProduccionEtiqueta(pallet);
+  const plu = pluFromDetalles || getProduccionPlu(pallet);
+  const folio =
+    folioFromDetalles || pallet.proceso?.folioProceso || pallet.folioProduccion || "";
+  const lotePT = lotePTFromDetalles || getProduccionLoteProductoTerminado(pallet) || "";
+  const calibre = calibreFromDetalles || pallet.calibre || "";
+  const tipoEmpaque =
+    tipoEmpaqueFromDetalles || pallet.tipoEmpaque || pallet.tipo_empaque || "";
+  const categoria = categoriaFromDetalles || pallet.categoria || "";
   const clasificacionRaw = String(pallet.clasificacion || "").toLowerCase();
   const clasificacion =
     clasificacionRaw === "organico"
@@ -2348,11 +2404,12 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
         ? "CONVENCIONAL"
         : "";
   const pesoNeto = Number(pallet.pesoNetoKg || pallet.peso_neto_kg || 0);
-  const fechaProduccion = String(
-    pallet.fechaProduccion || pallet.fecha_produccion || "",
-  )
-    .split("T")[0]
-    .trim();
+  const fechaProduccion = (
+    fechaFromDetalles ||
+    String(pallet.fechaProduccion || pallet.fecha_produccion || "")
+      .split("T")[0]
+      .trim()
+  ).trim();
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
 
   const handlePrint = () => {
@@ -4364,6 +4421,9 @@ export function ProduccionEmpaqueView() {
                                     Presentación
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
+                                    Receta
+                                  </th>
+                                  <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
                                     Calibre
                                   </th>
                                   <th className='px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400 text-xs'>
@@ -4525,6 +4585,9 @@ export function ProduccionEmpaqueView() {
                                             marca}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                                          {getProduccionReceta(p) || "—"}
+                                        </td>
+                                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                                           {calibre}
                                         </td>
                                         <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
@@ -4657,7 +4720,7 @@ export function ProduccionEmpaqueView() {
                                       {hasDetalles && isExpanded && (
                                         <tr>
                                           <td
-                                            colSpan={16}
+                                            colSpan={17}
                                             className='px-8 py-2 bg-blue-50/50 dark:bg-blue-900/10'
                                           >
                                             <div className='space-y-1'>
@@ -4918,6 +4981,9 @@ export function ProduccionEmpaqueView() {
                         Empaque
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
+                        Receta
+                      </th>
+                      <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
                         Lote de Producto Terminado
                       </th>
                       <th className='px-3 py-3 font-medium text-gray-600 dark:text-gray-300'>
@@ -5060,6 +5126,9 @@ export function ProduccionEmpaqueView() {
                               {marca || "—"}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                              {getProduccionReceta(p) || "—"}
+                            </td>
+                            <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                               {loteProductoTerminado}
                             </td>
                             <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
@@ -5160,7 +5229,7 @@ export function ProduccionEmpaqueView() {
                           {hasCFDetalles && isCFExpanded && (
                             <tr>
                               <td
-                                colSpan={14}
+                                colSpan={16}
                                 className='px-8 py-3 bg-cyan-50/50 dark:bg-cyan-900/10 border-b border-cyan-100 dark:border-cyan-800'
                               >
                                 <div className='space-y-2'>
