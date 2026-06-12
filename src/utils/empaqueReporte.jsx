@@ -733,9 +733,14 @@ export const generateCierreEmpaqueReport = async ({
     return lote.nombre || (lote.numeroLote ? `Lote ${lote.numeroLote}` : "—");
   };
   const getVariedadValue = (obj) =>
+    obj?.variedadNombre ||
+    obj?.variedad_nombre ||
     obj?.variedad?.nombre ||
     obj?.proceso?.variedad?.nombre ||
     obj?.proceso?.recepcion?.variedad?.nombre ||
+    obj?.recepcion?.variedad?.nombre ||
+    obj?.recepcion?.variedadNombre ||
+    obj?.recepcion?.variedad_nombre ||
     obj?.produccion?.variedad?.nombre ||
     obj?.produccion?.proceso?.variedad?.nombre ||
     obj?.produccion?.proceso?.recepcion?.variedad?.nombre ||
