@@ -2341,11 +2341,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
 
   const compactFromDetalles = (values = []) => {
     const unique = Array.from(
-      new Set(
-        values
-          .map((v) => String(v || "").trim())
-          .filter(Boolean),
-      ),
+      new Set(values.map((v) => String(v || "").trim()).filter(Boolean)),
     );
     if (unique.length === 0) return "";
     if (unique.length === 1) return unique[0];
@@ -2371,13 +2367,20 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     detalles.map((d) => d?.calibre || ""),
   );
   const tipoEmpaqueFromDetalles = compactFromDetalles(
-    detalles.map((d) => d?.tipoEmpaque || d?.tipo_empaque || d?.presentacion || ""),
+    detalles.map(
+      (d) => d?.tipoEmpaque || d?.tipo_empaque || d?.presentacion || "",
+    ),
   );
   const categoriaFromDetalles = compactFromDetalles(
     detalles.map((d) => d?.categoria || ""),
   );
   const fechaFromDetalles = compactFromDetalles(
-    detalles.map((d) => String(d?.fechaProduccion || d?.fecha_produccion || d?.createdAt || "").split("T")[0]),
+    detalles.map(
+      (d) =>
+        String(
+          d?.fechaProduccion || d?.fecha_produccion || d?.createdAt || "",
+        ).split("T")[0],
+    ),
   );
 
   const variedad =
@@ -2390,8 +2393,12 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const etiqueta = etiquetaFromDetalles || getProduccionEtiqueta(pallet);
   const plu = pluFromDetalles || getProduccionPlu(pallet);
   const folio =
-    folioFromDetalles || pallet.proceso?.folioProceso || pallet.folioProduccion || "";
-  const lotePT = lotePTFromDetalles || getProduccionLoteProductoTerminado(pallet) || "";
+    folioFromDetalles ||
+    pallet.proceso?.folioProceso ||
+    pallet.folioProduccion ||
+    "";
+  const lotePT =
+    lotePTFromDetalles || getProduccionLoteProductoTerminado(pallet) || "";
   const calibre = calibreFromDetalles || pallet.calibre || "";
   const tipoEmpaque =
     tipoEmpaqueFromDetalles || pallet.tipoEmpaque || pallet.tipo_empaque || "";
