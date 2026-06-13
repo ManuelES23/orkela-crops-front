@@ -2106,41 +2106,41 @@ const EmbarqueFormModal = ({
   const [pickerPos, setPickerPos] = useState(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setModo(null);
-      setStep(0);
-      setFormData({ ...INITIAL_FORM });
-      setSelectedIds(new Set());
-      setPosiciones(new Map());
-      onLoadPallets?.();
-      onLoadConsignatarios?.();
+    if (!isOpen) return;
+    setModo(null);
+    setStep(0);
+    setFormData({ ...INITIAL_FORM });
+    setSelectedIds(new Set());
+    setPosiciones(new Map());
+    onLoadPallets?.();
+    onLoadConsignatarios?.();
 
-      // Pre-load data from pre-embarque if available
-      if (initialPreEmbarqueData) {
-        const {
-          pallets: prePallets,
+    // Pre-load data from pre-embarque if available
+    if (initialPreEmbarqueData) {
+      const {
+        pallets: prePallets,
+        espaciosCaja,
+        observaciones,
+      } = initialPreEmbarqueData;
+      if (prePallets?.length) {
+        const ids = new Set(prePallets.map((p) => p.id));
+        setSelectedIds(ids);
+        const posMap = new Map();
+        prePallets.forEach((p) => {
+          if (p.posicionCarga != null) posMap.set(p.id, p.posicionCarga);
+        });
+        setPosiciones(posMap);
+      }
+      if (espaciosCaja) {
+        setFormData((prev) => ({
+          ...prev,
           espaciosCaja,
-          observaciones,
-        } = initialPreEmbarqueData;
-        if (prePallets?.length) {
-          const ids = new Set(prePallets.map((p) => p.id));
-          setSelectedIds(ids);
-          const posMap = new Map();
-          prePallets.forEach((p) => {
-            if (p.posicionCarga) posMap.set(p.id, p.posicionCarga);
-          });
-          setPosiciones(posMap);
-        }
-        if (espaciosCaja) {
-          setFormData((prev) => ({
-            ...prev,
-            espaciosCaja,
-            observaciones: observaciones || prev.observaciones,
-          }));
-        }
+          observaciones: observaciones || prev.observaciones,
+        }));
       }
     }
-  }, [isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialPreEmbarqueData]);
 
   const handleField = (field, value) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -2208,6 +2208,14 @@ const EmbarqueFormModal = ({
       setPosiciones(new Map());
     } else {
       setSelectedIds(new Set(pallets.map((p) => p.id)));
+      // Restaurar posiciones del pre-embarque al re-seleccionar todo
+      if (initialPreEmbarqueData?.pallets?.length) {
+        const posMap = new Map();
+        initialPreEmbarqueData.pallets.forEach((p) => {
+          if (p.posicionCarga != null) posMap.set(p.id, p.posicionCarga);
+        });
+        setPosiciones(posMap);
+      }
     }
   };
 
@@ -2250,9 +2258,31 @@ const EmbarqueFormModal = ({
     if (selectedIds.size === 0) return;
     setSaving(true);
     try {
+      // Construir mapa de posiciones definitivo:
+      // 1. Base: posiciones del pre-embarque (fuente más confiable, directa de la prop)
+      // 2. Override: cambios del usuario en el croquis (estado posiciones)
+      // Esto garantiza que las posiciones se envíen aunque el estado de React
+      // haya tenido problemas de timing durante la inicialización.
+      const definitivePosiciones = new Map();
+
+      // Paso 1 - posiciones originales del pre-embarque
+      if (initialPreEmbarqueData?.pallets?.length) {
+        initialPreEmbarqueData.pallets.forEach((p) => {
+          if (p.posicionCarga != null) {
+            definitivePosiciones.set(p.id, p.posicionCarga);
+          }
+        });
+      }
+
+      // Paso 2 - overrides manuales del usuario (croquis)
+      // Map.forEach(value, key) — valor=posición, clave=palletId
+      posiciones.forEach((pos, palletId) => {
+        if (pos != null) definitivePosiciones.set(palletId, pos);
+      });
+
       const palletsArr = [...selectedIds].map((id) => ({
         id,
-        posicionCarga: posiciones.get(id) || null,
+        posicionCarga: definitivePosiciones.get(id) ?? null,
       }));
       await onSave({
         ...formData,
@@ -4213,9 +4243,19 @@ const EmbarquesEmpaqueView = () => {
         // Continue without logo
       }
 
+      // Ordenar detalles por posición de carga antes de generar el PDF
+      const embarqueParaPDF = {
+        ...embarque,
+        detalles: [...(embarque.detalles || [])].sort((a, b) => {
+          const posA = a.posicionCarga ?? a.posicion_carga ?? Infinity;
+          const posB = b.posicionCarga ?? b.posicion_carga ?? Infinity;
+          return posA - posB;
+        }),
+      };
+
       const blob = await pdf(
         <CargoManifestPDF
-          embarque={embarque}
+          embarque={embarqueParaPDF}
           empresaLogoUrl={empresaLogoUrl}
           sentinelLogoUrl={sentinelLogoUrl}
         />,

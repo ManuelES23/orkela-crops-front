@@ -232,6 +232,15 @@ const getProduccionMarca = (p) =>
   ) ||
   "";
 
+// Variante para tablas/resúmenes: no infiere marca desde detalles del pallet padre.
+const getProduccionMarcaSinDetalles = (p) =>
+  (!isGenericMarcaValue(p?.marca) ? p?.marca : "") ||
+  getMarcaValueFromEntry(getRecipePluEntryByCalibre(p?.recipe, p?.calibre)) ||
+  getUniqueRecipeMarca(p?.recipe) ||
+  p?.recipe?.marca ||
+  p?.marca ||
+  "";
+
 const getProduccionEtiqueta = (p) =>
   getRecipeEtiquetaByCalibre(p?.recipe, p?.calibre) ||
   (Array.isArray(p?.detalles)
@@ -2351,9 +2360,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const variedadFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionVariedad(d) || ""),
   );
-  const marcaFromDetalles = compactFromDetalles(
-    detalles.map((d) => getProduccionMarca(d) || ""),
-  );
   const pluFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionPlu(d) || ""),
   );
@@ -2390,7 +2396,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     pallet.proceso?.recepcion?.variedad?.nombre ||
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
-  const marca = marcaFromDetalles || getProduccionMarca(pallet);
+  const marca = getProduccionMarcaSinDetalles(pallet) || "";
   const plu = pluFromDetalles || getProduccionPlu(pallet);
   const folio =
     folioFromDetalles ||
@@ -2831,6 +2837,7 @@ export function ProduccionEmpaqueView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
+  const [cfSearch, setCfSearch] = useState("");
   const [produccionFilters, setProduccionFilters] = useState({
     productor: "",
     lote: "",
@@ -3192,7 +3199,7 @@ export function ProduccionEmpaqueView() {
 
   const produccionRowsFiltered = useMemo(() => {
     return produccionRowsBase.filter(({ dateKey, row }) => {
-      const term = search.toLowerCase().trim();
+      const term = normalizeText(search);
       const productor = getRowProductor(row);
       const lote = getRowLoteEmpaque(row);
       const variedad = getRowVariedad(row);
@@ -3200,6 +3207,12 @@ export function ProduccionEmpaqueView() {
       const folio = row?.proceso?.folioProceso || row?.folioProduccion || "";
       const pallet = row?.numeroPallet || "";
       const etiqueta = row?.etiqueta || "";
+      const receta = getProduccionReceta(row) || "";
+      const calibre = row?.calibre || "";
+      const marca = getProduccionMarcaSinDetalles(row) || row?.marca || "";
+      const plu = getProduccionPlu(row) || "";
+      const loteProductoTerminado =
+        getProduccionLoteProductoTerminado(row) || "";
 
       if (
         term &&
@@ -3209,13 +3222,14 @@ export function ProduccionEmpaqueView() {
           pallet,
           presentacion,
           etiqueta,
+          receta,
+          calibre,
+          marca,
+          plu,
+          loteProductoTerminado,
           lote,
           variedad,
-        ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(term),
-        )
+        ].some((value) => normalizeText(value).includes(term))
       ) {
         return false;
       }
@@ -3383,27 +3397,99 @@ export function ProduccionEmpaqueView() {
     return producciones.filter((p) => p.status !== "embarcado");
   }, [producciones]);
 
+  const isEnCuartoFrio = useCallback((value) => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+    const normalized = String(value || "")
+      .trim()
+      .toLowerCase();
+    return (
+      normalized === "1" ||
+      normalized === "true" ||
+      normalized === "si" ||
+      normalized === "sí"
+    );
+  }, []);
+
   const cuartoFrioFiltered = cuartoFrio.filter((p) => {
+    const inColdRoom = isEnCuartoFrio(p.enCuartoFrio ?? p.en_cuarto_frio);
+
     // Filtro por estado cuarto frío
-    if (cfFilter === "in" && !p.enCuartoFrio) return false;
-    if (cfFilter === "out" && p.enCuartoFrio) return false;
+    if (cfFilter === "in" && !inColdRoom) return false;
+    if (cfFilter === "out" && inColdRoom) return false;
 
     // Filtro por tipo (pallet/cola)
     if (colaFilter === "pallets" && p.isCola) return false;
     if (colaFilter === "colas" && !p.isCola) return false;
 
-    const term = search.toLowerCase();
+    const term = String(cfSearch || "")
+      .trim()
+      .toLowerCase();
     if (!term) return true;
     const folio = p.proceso?.folioProceso || p.folioProduccion || "";
     const productor = p.proceso?.productor
       ? `${p.proceso.productor.nombre} ${p.proceso.productor.apellido || ""}`
       : "";
+    const variedad = getProduccionVariedad(p) || "";
+    const receta = getProduccionReceta(p) || "";
+    const calibre =
+      p.calibre || p.detalles?.find((d) => d?.calibre)?.calibre || "";
+    const presentacion = p.presentacion || p.tipoEmpaque || "";
+    const marca = getProduccionMarcaSinDetalles(p) || p.marca || "";
     return (
       folio.toLowerCase().includes(term) ||
       productor.toLowerCase().includes(term) ||
-      p.numeroPallet?.toLowerCase().includes(term)
+      String(p.numeroPallet || "")
+        .toLowerCase()
+        .includes(term) ||
+      variedad.toLowerCase().includes(term) ||
+      receta.toLowerCase().includes(term) ||
+      calibre.toLowerCase().includes(term) ||
+      presentacion.toLowerCase().includes(term) ||
+      marca.toLowerCase().includes(term)
     );
   });
+
+  const cuartoFrioCompletosPorCalibreReceta = useMemo(() => {
+    const grouped = new Map();
+
+    cuartoFrioFiltered.forEach((p) => {
+      if (p.isCola) return;
+
+      const calibre =
+        String(
+          p.calibre || p.detalles?.find((d) => d?.calibre)?.calibre || "—",
+        ).trim() || "—";
+      const receta = String(getProduccionReceta(p) || "—").trim() || "—";
+      const variedad = String(getProduccionVariedad(p) || "—").trim() || "—";
+      const marca =
+        String(getProduccionMarcaSinDetalles(p) || p.marca || "—").trim() ||
+        "—";
+      const cajas = parseInt(p.totalCajas, 10) || 0;
+      const key = `${calibre}__${receta}__${variedad}__${marca}`;
+      const current = grouped.get(key) || {
+        calibre,
+        receta,
+        variedad,
+        marca,
+        pallets: 0,
+        cajas: 0,
+      };
+      current.pallets += 1;
+      current.cajas += cajas;
+      grouped.set(key, current);
+    });
+
+    return Array.from(grouped.values()).sort(
+      (a, b) =>
+        b.pallets - a.pallets ||
+        b.cajas - a.cajas ||
+        a.calibre.localeCompare(b.calibre) ||
+        a.receta.localeCompare(b.receta) ||
+        a.variedad.localeCompare(b.variedad) ||
+        a.marca.localeCompare(b.marca),
+    );
+  }, [cuartoFrioFiltered]);
 
   const cuartoFrioCajas = cuartoFrio.reduce(
     (a, p) => a + (parseInt(p.totalCajas) || 0),
@@ -3415,12 +3501,19 @@ export function ProduccionEmpaqueView() {
     [cuartoFrio],
   );
   const cuartoFrioEnFrio = useMemo(
-    () => countUniquePallets(cuartoFrio, (p) => !!p.enCuartoFrio),
-    [cuartoFrio],
+    () =>
+      countUniquePallets(cuartoFrio, (p) =>
+        isEnCuartoFrio(p.enCuartoFrio ?? p.en_cuarto_frio),
+      ),
+    [cuartoFrio, isEnCuartoFrio],
   );
   const cuartoFrioFuera = useMemo(
-    () => countUniquePallets(cuartoFrio, (p) => !p.enCuartoFrio),
-    [cuartoFrio],
+    () =>
+      countUniquePallets(
+        cuartoFrio,
+        (p) => !isEnCuartoFrio(p.enCuartoFrio ?? p.en_cuarto_frio),
+      ),
+    [cuartoFrio, isEnCuartoFrio],
   );
   const cuartoFrioColas = useMemo(
     () => countUniquePallets(cuartoFrio, (p) => p.isCola),
@@ -4350,9 +4443,9 @@ export function ProduccionEmpaqueView() {
             <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
             <input
               type='text'
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder='Buscar por folio, productor, pallet...'
+              value={cfSearch}
+              onChange={(e) => setCfSearch(e.target.value)}
+              placeholder='Buscar por folio, productor, pallet, receta, calibre, presentación o marca...'
               className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500'
             />
           </div>
@@ -4550,7 +4643,7 @@ export function ProduccionEmpaqueView() {
 
                                   const marca = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "marcas")
-                                    : getProduccionMarca(p) || "—";
+                                    : getProduccionMarcaSinDetalles(p) || "—";
 
                                   const etiqueta = isMixto
                                     ? formatMixtoInfo(mixtoInfo, "etiquetas")
@@ -4918,6 +5011,57 @@ export function ProduccionEmpaqueView() {
             </Card>
           </div>
 
+          <Card className='p-4'>
+            <div className='flex items-center justify-between gap-2 mb-3'>
+              <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-200'>
+                Pallets completos por calibre y presentación pallet (receta)
+              </h3>
+              <span className='text-xs text-gray-500 dark:text-gray-400'>
+                {cuartoFrioCompletosPorCalibreReceta.reduce(
+                  (acc, item) => acc + item.pallets,
+                  0,
+                )}{" "}
+                pallets completos
+              </span>
+            </div>
+
+            {cuartoFrioCompletosPorCalibreReceta.length === 0 ? (
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                No hay pallets completos con los filtros actuales.
+              </p>
+            ) : (
+              <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2'>
+                {cuartoFrioCompletosPorCalibreReceta.map((item) => (
+                  <div
+                    key={`${item.calibre}__${item.receta}__${item.variedad}__${item.marca}`}
+                    className='rounded-lg border border-cyan-200 dark:border-cyan-800 bg-cyan-50/70 dark:bg-cyan-900/20 px-3 py-2'
+                  >
+                    <p className='text-xs text-gray-500 dark:text-gray-400'>
+                      Calibre:{" "}
+                      <span className='font-semibold'>{item.calibre}</span>
+                    </p>
+                    <p
+                      className='text-sm font-medium text-gray-900 dark:text-white truncate'
+                      title={item.receta}
+                    >
+                      {item.receta}
+                    </p>
+                    <p className='text-xs text-gray-600 dark:text-gray-300 truncate'>
+                      Variedad: {item.variedad}
+                    </p>
+                    <p className='text-xs text-gray-600 dark:text-gray-300 truncate'>
+                      Marca: {item.marca}
+                    </p>
+                    <p className='text-xs text-cyan-700 dark:text-cyan-300 font-semibold mt-0.5'>
+                      {item.pallets.toLocaleString("es-MX")} pallets ·{" "}
+                      {item.cajas.toLocaleString("es-MX")} cajas
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
           {/* Toolbar */}
           <Card className='p-3'>
             <div className='flex flex-wrap items-center gap-3'>
@@ -5002,7 +5146,7 @@ export function ProduccionEmpaqueView() {
             <Card className='p-12 text-center'>
               <Snowflake className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
               <p className='text-gray-500 dark:text-gray-400'>
-                {search
+                {cfSearch
                   ? "Sin resultados en cuarto frío"
                   : "No hay pallets en cuarto frío"}
               </p>
@@ -5352,11 +5496,7 @@ export function ProduccionEmpaqueView() {
                                         p.tipoEmpaque ||
                                         "—";
                                       const dMarca =
-                                        getProduccionMarca(d) ||
-                                        d.marca ||
-                                        d.recipe?.marca ||
-                                        getProduccionMarca(p) ||
-                                        "—";
+                                        getProduccionMarcaSinDetalles(p) || "—";
                                       const dCalibre =
                                         d.calibre || p.calibre || "—";
                                       return (

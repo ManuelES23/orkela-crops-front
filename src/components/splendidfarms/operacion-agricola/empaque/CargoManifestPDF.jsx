@@ -479,8 +479,15 @@ const getFinishedLotFromRecepcion = (proceso) =>
 
 const groupByPosicion = (detalles) => {
   const groups = {};
-  (detalles || []).forEach((det, idx) => {
-    const pos = det.posicionCarga ?? det.posicion_carga ?? idx + 1;
+  // Pre-calcular el máximo posición asignada para el fallback
+  const maxAssigned = (detalles || []).reduce((max, det) => {
+    const p = det.posicionCarga ?? det.posicion_carga ?? 0;
+    return Math.max(max, Number(p) || 0);
+  }, 0);
+  let fallbackCounter = maxAssigned;
+  (detalles || []).forEach((det) => {
+    const assigned = det.posicionCarga ?? det.posicion_carga;
+    const pos = assigned != null ? assigned : ++fallbackCounter;
     if (!groups[pos]) groups[pos] = [];
     // If pallet is cola with multiple sub-entries, expand them
     const prodDetalles = det.produccion?.detalles;
