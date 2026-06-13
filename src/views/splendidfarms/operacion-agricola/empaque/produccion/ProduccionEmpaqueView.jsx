@@ -2351,8 +2351,8 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   const variedadFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionVariedad(d) || ""),
   );
-  const etiquetaFromDetalles = compactFromDetalles(
-    detalles.map((d) => getProduccionEtiqueta(d) || ""),
+  const marcaFromDetalles = compactFromDetalles(
+    detalles.map((d) => getProduccionMarca(d) || ""),
   );
   const pluFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionPlu(d) || ""),
@@ -2390,7 +2390,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     pallet.proceso?.recepcion?.variedad?.nombre ||
     pallet.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
     "";
-  const etiqueta = etiquetaFromDetalles || getProduccionEtiqueta(pallet);
+  const marca = marcaFromDetalles || getProduccionMarca(pallet);
   const plu = pluFromDetalles || getProduccionPlu(pallet);
   const folio =
     folioFromDetalles ||
@@ -2488,7 +2488,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       ${variedad ? `<div class="row"><span class="k">Variedad</span><span class="v">${esc(variedad)}</span></div>` : ""}
       ${calibre ? `<div class="row"><span class="k">Calibre</span><span class="v">${esc(calibre)}</span></div>` : ""}
       ${tipoEmpaque ? `<div class="row"><span class="k">Tipo Empaque</span><span class="v">${esc(tipoEmpaque)}</span></div>` : ""}
-      ${etiqueta ? `<div class="row"><span class="k">Etiqueta</span><span class="v">${esc(etiqueta)}</span></div>` : ""}
+      ${marca ? `<div class="row"><span class="k">Marca</span><span class="v">${esc(marca)}</span></div>` : ""}
       ${lotePT ? `<div class="row"><span class="k">Lote PT</span><span class="v">${esc(lotePT)}</span></div>` : ""}
       ${categoria ? `<div class="row"><span class="k">Categoría</span><span class="v">${esc(categoria)}</span></div>` : ""}
     </div>
@@ -2620,13 +2620,13 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                     </p>
                   </div>
                 )}
-                {etiqueta && (
+                {marca && (
                   <div>
                     <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Etiqueta
+                      Marca
                     </p>
                     <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {etiqueta}
+                      {marca}
                     </p>
                   </div>
                 )}
