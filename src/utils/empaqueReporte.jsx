@@ -1936,6 +1936,13 @@ export const generateCierreEmpaqueReport = async ({
         prod?.recipe?.outputProduct?.name ||
         prod.tipoEmpaque ||
         "—";
+      const presentacionPallet =
+        prod?.recipe?.name ||
+        prod?.recipe?.nombre ||
+        prod?.receta?.nombre ||
+        prod?.recipeName ||
+        prod?.recipe_name ||
+        "—";
       const marca =
         prod.marca || prod?.recipe?.outputProduct?.brand?.name || "—";
 
@@ -1947,6 +1954,13 @@ export const generateCierreEmpaqueReport = async ({
             fecha: baseFecha,
             manifiesto: e.manifiesto || "—",
             presentacion: sub.presentacion || presentacion,
+            presentacionPallet:
+              sub?.recipe?.name ||
+              sub?.recipe?.nombre ||
+              sub?.receta?.nombre ||
+              sub?.recipeName ||
+              sub?.recipe_name ||
+              presentacionPallet,
             marca: sub.marca || marca,
             calibre: sub.calibre || prod.calibre || "—",
             variedad: resolveEmbarqueVariedad({
@@ -1974,6 +1988,7 @@ export const generateCierreEmpaqueReport = async ({
           fecha: baseFecha,
           manifiesto: e.manifiesto || "—",
           presentacion,
+          presentacionPallet,
           marca,
           calibre: prod.calibre || "—",
           variedad: resolveEmbarqueVariedad({ detalle: d, produccion: prod }),
@@ -1986,12 +2001,13 @@ export const generateCierreEmpaqueReport = async ({
   const embarquesRows = groupBy(
     embarquesDetalle,
     (r) =>
-      `${r.fecha}__${r.manifiesto}__${r.presentacion}__${r.marca}__${r.calibre}__${r.variedad}`,
+      `${r.fecha}__${r.manifiesto}__${r.presentacion}__${r.presentacionPallet}__${r.marca}__${r.calibre}__${r.variedad}`,
     {
       init: (r) => ({
         fecha: r.fecha || "—",
         manifiesto: r.manifiesto,
         presentacion: r.presentacion,
+        presentacionPallet: r.presentacionPallet || "—",
         marca: r.marca,
         calibre: r.calibre,
         variedad: r.variedad,

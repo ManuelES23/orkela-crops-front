@@ -1387,8 +1387,13 @@ export const CierreEmpaquePDF = ({
                 { header: "Manifiesto", flex: 1.2, key: "manifiesto" },
                 {
                   header: "Presentación (caja)",
-                  flex: 1.6,
+                  flex: 1.3,
                   key: "presentacion",
+                },
+                {
+                  header: "Presentación (pallet)",
+                  flex: 1.3,
+                  key: "presentacionPallet",
                 },
                 { header: "Marca", flex: 1.1, key: "marca" },
                 { header: "Calibre", flex: 0.7, key: "calibre" },
@@ -1405,6 +1410,7 @@ export const CierreEmpaquePDF = ({
                 fecha: e.fecha || "—",
                 manifiesto: e.manifiesto,
                 presentacion: e.presentacion,
+                presentacionPallet: e.presentacionPallet || "—",
                 marca: e.marca,
                 calibre: e.calibre,
                 variedad: e.variedad,
