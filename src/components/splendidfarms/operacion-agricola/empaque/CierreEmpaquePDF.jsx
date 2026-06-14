@@ -285,6 +285,48 @@ const styles = StyleSheet.create({
     fontWeight: 600,
     marginLeft: "auto",
   },
+  cfIndicatorGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  cfIndicatorCard: {
+    width: "32%",
+    borderWidth: 1,
+    borderColor: COLORS.blueSoft,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.blue,
+    borderRadius: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 7,
+    backgroundColor: "#f8fbff",
+  },
+  cfIndicatorTop: {
+    fontSize: 7,
+    color: COLORS.muted,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+    fontWeight: 600,
+  },
+  cfIndicatorMain: {
+    fontSize: 9,
+    color: COLORS.text,
+    fontWeight: 700,
+    marginTop: 2,
+  },
+  cfIndicatorMeta: {
+    fontSize: 7.5,
+    color: COLORS.muted,
+    marginTop: 1,
+  },
+  cfIndicatorTotals: {
+    fontSize: 8,
+    color: COLORS.blue,
+    fontWeight: 700,
+    marginTop: 2,
+  },
 
   // Footer
   footer: {
@@ -539,6 +581,40 @@ export const CierreEmpaquePDF = ({
   const totalLavadoFoliosKg = lavadoHistoricoRows.reduce(
     (s, r) => s + (r.kg || 0),
     0,
+  );
+
+  const cuartoFrioResumenPresentacionPallet = Object.values(
+    (cuartoFrioRows || []).reduce((acc, row) => {
+      const pallets = Number(row?.pallets || 0);
+      if (pallets <= 0) return acc;
+
+      const presentacionPallet = row?.presentacionPallet || "—";
+      const calibre = row?.calibre || "—";
+      const variedad = row?.variedad || "—";
+      const marca = row?.marca || "—";
+      const key = `${presentacionPallet}__${calibre}__${variedad}__${marca}`;
+
+      if (!acc[key]) {
+        acc[key] = {
+          presentacionPallet,
+          calibre,
+          variedad,
+          marca,
+          pallets: 0,
+          cajas: 0,
+        };
+      }
+
+      acc[key].pallets += pallets;
+      acc[key].cajas += Number(row?.cajas || 0);
+
+      return acc;
+    }, {}),
+  ).sort(
+    (a, b) =>
+      b.pallets - a.pallets ||
+      b.cajas - a.cajas ||
+      String(a.presentacionPallet).localeCompare(String(b.presentacionPallet)),
   );
 
   // % por proceso:
@@ -1322,6 +1398,32 @@ export const CierreEmpaquePDF = ({
 
           {/* Cuarto Frío agrupado (mismo que producción, filtrado) */}
           <Section title='Cuarto Frío' color={COLORS.blue}>
+            {cuartoFrioResumenPresentacionPallet.length === 0 ? (
+              <Text style={styles.tEmpty}>Sin resumen de pallets en cuarto frío</Text>
+            ) : (
+              <View style={styles.cfIndicatorGrid}>
+                {cuartoFrioResumenPresentacionPallet.slice(0, 30).map((r, idx) => (
+                  <View
+                    key={`${r.presentacionPallet}__${r.calibre}__${r.variedad}__${r.marca}__${idx}`}
+                    style={styles.cfIndicatorCard}
+                  >
+                    <Text style={styles.cfIndicatorTop}>Presentación pallet</Text>
+                    <Text style={styles.cfIndicatorMain}>
+                      {r.presentacionPallet || "—"}
+                    </Text>
+                    <Text style={styles.cfIndicatorMeta}>Calibre: {r.calibre || "—"}</Text>
+                    <Text style={styles.cfIndicatorMeta}>Variedad: {r.variedad || "—"}</Text>
+                    <Text style={styles.cfIndicatorMeta}>Marca: {r.marca || "—"}</Text>
+                    <Text style={styles.cfIndicatorTotals}>
+                      {fmtNum(r.pallets)} pallets · {fmtNum(r.cajas)} cajas
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            <Text style={styles.sectionSubtitle}>Detalle cuarto frío</Text>
+
             <Table
               columns={[
                 { header: "Fecha", flex: 0.9, key: "fecha" },

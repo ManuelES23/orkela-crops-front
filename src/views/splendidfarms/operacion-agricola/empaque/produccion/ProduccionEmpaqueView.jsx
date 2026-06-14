@@ -73,7 +73,21 @@ const getTodayLocalISO = () => {
 
 const toIsoDay = (value) => {
   if (!value) return "";
-  return String(value).split("T")[0];
+  const raw = String(value).trim();
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return raw;
+  }
+
+  const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) {
+    return raw.split("T")[0];
+  }
+
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Mexico_City",
+  }).format(date);
 };
 
 // La fecha base del pallet no debe moverse al completar cola en otro día.
@@ -3450,26 +3464,29 @@ export function ProduccionEmpaqueView() {
     );
   });
 
-  const cuartoFrioCompletosPorCalibreReceta = useMemo(() => {
+  const cuartoFrioCompletosPorPresentacionPallet = useMemo(() => {
     const grouped = new Map();
 
     cuartoFrioFiltered.forEach((p) => {
       if (p.isCola) return;
+      const inColdRoom = isEnCuartoFrio(p.enCuartoFrio ?? p.en_cuarto_frio);
+      if (!inColdRoom) return;
 
       const calibre =
         String(
           p.calibre || p.detalles?.find((d) => d?.calibre)?.calibre || "—",
         ).trim() || "—";
-      const receta = String(getProduccionReceta(p) || "—").trim() || "—";
+      const presentacionPallet =
+        String(getProduccionReceta(p) || "—").trim() || "—";
       const variedad = String(getProduccionVariedad(p) || "—").trim() || "—";
       const marca =
         String(getProduccionMarcaSinDetalles(p) || p.marca || "—").trim() ||
         "—";
       const cajas = parseInt(p.totalCajas, 10) || 0;
-      const key = `${calibre}__${receta}__${variedad}__${marca}`;
+      const key = `${calibre}__${presentacionPallet}__${variedad}__${marca}`;
       const current = grouped.get(key) || {
         calibre,
-        receta,
+        presentacionPallet,
         variedad,
         marca,
         pallets: 0,
@@ -3485,11 +3502,11 @@ export function ProduccionEmpaqueView() {
         b.pallets - a.pallets ||
         b.cajas - a.cajas ||
         a.calibre.localeCompare(b.calibre) ||
-        a.receta.localeCompare(b.receta) ||
+        a.presentacionPallet.localeCompare(b.presentacionPallet) ||
         a.variedad.localeCompare(b.variedad) ||
         a.marca.localeCompare(b.marca),
     );
-  }, [cuartoFrioFiltered]);
+  }, [cuartoFrioFiltered, isEnCuartoFrio]);
 
   const cuartoFrioCajas = cuartoFrio.reduce(
     (a, p) => a + (parseInt(p.totalCajas) || 0),
@@ -5014,26 +5031,26 @@ export function ProduccionEmpaqueView() {
           <Card className='p-4'>
             <div className='flex items-center justify-between gap-2 mb-3'>
               <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-200'>
-                Pallets completos por calibre y presentación pallet (receta)
+                Resumen por presentación pallet
               </h3>
               <span className='text-xs text-gray-500 dark:text-gray-400'>
-                {cuartoFrioCompletosPorCalibreReceta.reduce(
+                {cuartoFrioCompletosPorPresentacionPallet.reduce(
                   (acc, item) => acc + item.pallets,
                   0,
                 )}{" "}
-                pallets completos
+                pallets en cuarto frío
               </span>
             </div>
 
-            {cuartoFrioCompletosPorCalibreReceta.length === 0 ? (
+            {cuartoFrioCompletosPorPresentacionPallet.length === 0 ? (
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                No hay pallets completos con los filtros actuales.
+                No hay pallets en cuarto frío con los filtros actuales.
               </p>
             ) : (
               <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2'>
-                {cuartoFrioCompletosPorCalibreReceta.map((item) => (
+                {cuartoFrioCompletosPorPresentacionPallet.map((item) => (
                   <div
-                    key={`${item.calibre}__${item.receta}__${item.variedad}__${item.marca}`}
+                    key={`${item.calibre}__${item.presentacionPallet}__${item.variedad}__${item.marca}`}
                     className='rounded-lg border border-cyan-200 dark:border-cyan-800 bg-cyan-50/70 dark:bg-cyan-900/20 px-3 py-2'
                   >
                     <p className='text-xs text-gray-500 dark:text-gray-400'>
@@ -5042,9 +5059,9 @@ export function ProduccionEmpaqueView() {
                     </p>
                     <p
                       className='text-sm font-medium text-gray-900 dark:text-white truncate'
-                      title={item.receta}
+                      title={item.presentacionPallet}
                     >
-                      {item.receta}
+                      {item.presentacionPallet}
                     </p>
                     <p className='text-xs text-gray-600 dark:text-gray-300 truncate'>
                       Variedad: {item.variedad}
