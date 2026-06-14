@@ -194,6 +194,7 @@ const SalidaFormModal = ({
   const [detalles, setDetalles] = useState([]);
   const [groupKgDraft, setGroupKgDraft] = useState({});
   const [saving, setSaving] = useState(false);
+  const formId = "salida-rezaga-form";
 
   useEffect(() => {
     if (salida) {
@@ -499,8 +500,15 @@ const SalidaFormModal = ({
     if (!isEditing && detalles.length === 0) return;
     if (!isEditing && excede) return;
 
+    if (isVenta && !String(form.comprador || "").trim()) return;
+    if (isVenta && !(Number(form.precioKg) >= 0)) return;
+
     const payload = {
       ...form,
+      autorizadoPor: String(form.autorizadoPor || "").trim() || "NA",
+      solicitadoPor: String(form.solicitadoPor || "").trim() || "NA",
+      chofer: String(form.chofer || "").trim() || "NA",
+      placa: String(form.placa || "").trim() || "NA",
       totalPesoKg: isEditing ? form.totalPesoKg : totalKg,
       detalles: isEditing
         ? undefined
@@ -550,7 +558,12 @@ const SalidaFormModal = ({
           </button>
         </div>
 
-        <form onSubmit={submit} className='p-6 space-y-5 overflow-y-auto'>
+        <form
+          id={formId}
+          onSubmit={submit}
+          noValidate
+          className='p-6 space-y-5 overflow-y-auto'
+        >
           <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
             <div>
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -933,7 +946,8 @@ const SalidaFormModal = ({
             Cancelar
           </button>
           <button
-            onClick={submit}
+            type='submit'
+            form={formId}
             disabled={saving || excede}
             className='px-6 py-2.5 bg-linear-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-rose-600/20'
           >
