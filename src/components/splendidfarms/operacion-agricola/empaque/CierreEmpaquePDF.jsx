@@ -1399,26 +1399,38 @@ export const CierreEmpaquePDF = ({
           {/* Cuarto Frío agrupado (mismo que producción, filtrado) */}
           <Section title='Cuarto Frío' color={COLORS.blue}>
             {cuartoFrioResumenPresentacionPallet.length === 0 ? (
-              <Text style={styles.tEmpty}>Sin resumen de pallets en cuarto frío</Text>
+              <Text style={styles.tEmpty}>
+                Sin resumen de pallets en cuarto frío
+              </Text>
             ) : (
               <View style={styles.cfIndicatorGrid}>
-                {cuartoFrioResumenPresentacionPallet.slice(0, 30).map((r, idx) => (
-                  <View
-                    key={`${r.presentacionPallet}__${r.calibre}__${r.variedad}__${r.marca}__${idx}`}
-                    style={styles.cfIndicatorCard}
-                  >
-                    <Text style={styles.cfIndicatorTop}>Presentación pallet</Text>
-                    <Text style={styles.cfIndicatorMain}>
-                      {r.presentacionPallet || "—"}
-                    </Text>
-                    <Text style={styles.cfIndicatorMeta}>Calibre: {r.calibre || "—"}</Text>
-                    <Text style={styles.cfIndicatorMeta}>Variedad: {r.variedad || "—"}</Text>
-                    <Text style={styles.cfIndicatorMeta}>Marca: {r.marca || "—"}</Text>
-                    <Text style={styles.cfIndicatorTotals}>
-                      {fmtNum(r.pallets)} pallets · {fmtNum(r.cajas)} cajas
-                    </Text>
-                  </View>
-                ))}
+                {cuartoFrioResumenPresentacionPallet
+                  .slice(0, 30)
+                  .map((r, idx) => (
+                    <View
+                      key={`${r.presentacionPallet}__${r.calibre}__${r.variedad}__${r.marca}__${idx}`}
+                      style={styles.cfIndicatorCard}
+                    >
+                      <Text style={styles.cfIndicatorTop}>
+                        Presentación pallet
+                      </Text>
+                      <Text style={styles.cfIndicatorMain}>
+                        {r.presentacionPallet || "—"}
+                      </Text>
+                      <Text style={styles.cfIndicatorMeta}>
+                        Calibre: {r.calibre || "—"}
+                      </Text>
+                      <Text style={styles.cfIndicatorMeta}>
+                        Variedad: {r.variedad || "—"}
+                      </Text>
+                      <Text style={styles.cfIndicatorMeta}>
+                        Marca: {r.marca || "—"}
+                      </Text>
+                      <Text style={styles.cfIndicatorTotals}>
+                        {fmtNum(r.pallets)} pallets · {fmtNum(r.cajas)} cajas
+                      </Text>
+                    </View>
+                  ))}
               </View>
             )}
 
