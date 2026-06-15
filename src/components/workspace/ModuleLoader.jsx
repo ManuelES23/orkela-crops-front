@@ -433,6 +433,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.DashboardEmpaqueView }),
     ),
   ),
+  "splendidfarms/operacion-agricola/empaque/dashboard-daniella": lazy(() =>
+    import(
+      "../../views/splendidfarms/operacion-agricola/empaque/dashboard-daniella"
+    ).then((module) => ({ default: module.DashboardDaniellaView })),
+  ),
   "splendidfarms/operacion-agricola/empaque/reportes": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/empaque/reportes").then(
       (module) => ({ default: module.ReportesEmpaqueView }),

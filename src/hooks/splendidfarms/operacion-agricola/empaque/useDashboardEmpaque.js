@@ -24,11 +24,29 @@ const todayISO = () => {
 const toNum = (v) => parseFloat(v || 0) || 0;
 const toInt = (v) => parseInt(v || 0) || 0;
 
+const hasHydrotermicEnabled = (empaque) =>
+  empaque?.usaHidrotermico === true ||
+  empaque?.usa_hidrotermico === true ||
+  empaque?.usaHidrotermico === 1 ||
+  empaque?.usa_hidrotermico === 1 ||
+  empaque?.usaHidrotermico === "1" ||
+  empaque?.usa_hidrotermico === "1";
+
+const isLavadoAccessError = (err) => {
+  const message = String(err?.message || "").toLowerCase();
+  return (
+    message.includes("modulo lavado requiere entity_id") ||
+    message.includes("módulo lavado requiere entity_id") ||
+    message.includes("hidrot") ||
+    message.includes("acceso denegado")
+  );
+};
+
 /**
  * Hook agregador para el dashboard de Empaque.
  * Consulta los endpoints existentes de cada submódulo y construye métricas.
  */
-export const useDashboardEmpaque = (temporadaId, entityId) => {
+export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
   const [data, setData] = useState({
     recepciones: [],
     procesos: [],
@@ -51,6 +69,7 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: String(temporadaId) });
       if (entityId) params.append("entity_id", String(entityId));
       const q = params.toString();
+      const canQueryLavado = Boolean(entityId) && hasHydrotermicEnabled(empaque);
 
       const list = async (path) => {
         const r = await fetchAPI(`${path}?${q}`, { headers: contextHeaders });
@@ -65,8 +84,6 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
         rezagas,
         ventasRezaga,
         calidad,
-        lavadoPipelineRes,
-        lavadoPendientes,
       ] = await Promise.all([
         list(`${BASE}/recepciones`),
         list(`${BASE}/proceso`),
@@ -75,9 +92,24 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
         list(`${BASE}/rezaga`),
         list(`${BASE}/salida-rezaga`),
         list(`${BASE}/calidad`),
-        fetchAPI(`${BASE}/lavado/pipeline?${q}`, { headers: contextHeaders }),
-        list(`${BASE}/lavado/pendientes`),
       ]);
+
+      let lavadoPipeline = {};
+      let lavadoPendientes = [];
+
+      if (canQueryLavado) {
+        try {
+          const lavadoPipelineRes = await fetchAPI(`${BASE}/lavado/pipeline?${q}`, {
+            headers: contextHeaders,
+          });
+          lavadoPipeline = lavadoPipelineRes?.data || {};
+          lavadoPendientes = await list(`${BASE}/lavado/pendientes`);
+        } catch (lavadoErr) {
+          if (!isLavadoAccessError(lavadoErr)) {
+            throw lavadoErr;
+          }
+        }
+      }
 
       setData({
         recepciones,
@@ -87,7 +119,7 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
         rezagas,
         ventasRezaga,
         calidad,
-        lavadoPipeline: lavadoPipelineRes?.data || {},
+        lavadoPipeline,
         lavadoPendientes,
       });
     } catch (err) {
@@ -96,7 +128,7 @@ export const useDashboardEmpaque = (temporadaId, entityId) => {
     } finally {
       setLoading(false);
     }
-  }, [temporadaId, entityId]);
+  }, [temporadaId, entityId, empaque]);
 
   useEffect(() => {
     fetchAll();

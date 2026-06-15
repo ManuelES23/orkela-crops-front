@@ -506,6 +506,7 @@ function DashboardEmpaqueInner() {
   const { metrics, raw, loading, error, refresh } = useDashboardEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
+    empaqueActivo,
   );
 
   const productionSnapshot = useMemo(() => {
