@@ -90,7 +90,9 @@ export function DashboardDaniellaView() {
     (raw.recepciones || []).forEach((item) => {
       if (!isTargetProducerRecord(item)) return;
 
-      const day = toIsoDayMX(item.fechaRecepcion || item.fecha || item.createdAt);
+      const day = toIsoDayMX(
+        item.fechaRecepcion || item.fecha || item.createdAt,
+      );
       if (!day) return;
       if (day > todayMX) return;
 
@@ -152,7 +154,10 @@ export function DashboardDaniellaView() {
       if (!isTargetProducerRecord(item)) return;
 
       const day = toIsoDayMX(
-        item.fechaProduccion || item.fecha_produccion || item.fecha || item.createdAt,
+        item.fechaProduccion ||
+          item.fecha_produccion ||
+          item.fecha ||
+          item.createdAt,
       );
       if (!day) return;
       if (day > todayMX) return;
@@ -287,8 +292,8 @@ export function DashboardDaniellaView() {
                   Reporte general agrícola Daniela
                 </h1>
                 <p className='text-sm text-gray-600 dark:text-gray-300'>
-                  Productor: Daniella · Planta: {empaqueActivo?.name || "Todas"}
-                  {" "}· Temporada: {temporadaActiva?.nombre || "Sin temporada"}
+                  Productor: Daniella · Planta: {empaqueActivo?.name || "Todas"}{" "}
+                  · Temporada: {temporadaActiva?.nombre || "Sin temporada"}
                 </p>
               </div>
             </div>
@@ -417,8 +422,10 @@ export function DashboardDaniellaView() {
 
         <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
           <p>
-            Mostrando {sortedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} a{" "}
-            {Math.min(currentPage * pageSize, sortedRows.length)} de {sortedRows.length} registros
+            Mostrando{" "}
+            {sortedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} a{" "}
+            {Math.min(currentPage * pageSize, sortedRows.length)} de{" "}
+            {sortedRows.length} registros
           </p>
           <div className='flex items-center gap-2'>
             <Button

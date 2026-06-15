@@ -69,7 +69,8 @@ export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
       const params = new URLSearchParams({ temporada_id: String(temporadaId) });
       if (entityId) params.append("entity_id", String(entityId));
       const q = params.toString();
-      const canQueryLavado = Boolean(entityId) && hasHydrotermicEnabled(empaque);
+      const canQueryLavado =
+        Boolean(entityId) && hasHydrotermicEnabled(empaque);
 
       const list = async (path) => {
         const r = await fetchAPI(`${path}?${q}`, { headers: contextHeaders });
@@ -99,9 +100,12 @@ export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
 
       if (canQueryLavado) {
         try {
-          const lavadoPipelineRes = await fetchAPI(`${BASE}/lavado/pipeline?${q}`, {
-            headers: contextHeaders,
-          });
+          const lavadoPipelineRes = await fetchAPI(
+            `${BASE}/lavado/pipeline?${q}`,
+            {
+              headers: contextHeaders,
+            },
+          );
           lavadoPipeline = lavadoPipelineRes?.data || {};
           lavadoPendientes = await list(`${BASE}/lavado/pendientes`);
         } catch (lavadoErr) {
