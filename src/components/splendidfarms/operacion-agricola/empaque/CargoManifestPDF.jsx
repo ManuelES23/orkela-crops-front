@@ -473,7 +473,27 @@ const getFinishedLot = (det) =>
   det?.loteProductoTerminado || det?.lote_producto_terminado || null;
 
 const getFinishedLotLikeProduccion = (item) =>
-  item?.loteProductoTerminado || item?.lote_producto_terminado || null;
+  item?.loteProductoTerminado ||
+  item?.lote_producto_terminado ||
+  item?.proceso?.loteProductoTerminado ||
+  item?.proceso?.lote_producto_terminado ||
+  item?.proceso?.recepcion?.loteProductoTerminado ||
+  item?.proceso?.recepcion?.lote_producto_terminado ||
+  null;
+
+const getVariedadLikeProduccion = (item, fallback = null) =>
+  item?.variedad?.nombre ||
+  item?.proceso?.etapa?.variedad?.nombre ||
+  item?.proceso?.recepcion?.variedad?.nombre ||
+  item?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  item?.produccion?.variedad?.nombre ||
+  item?.produccion?.proceso?.etapa?.variedad?.nombre ||
+  item?.produccion?.proceso?.recepcion?.variedad?.nombre ||
+  item?.produccion?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  item?.produccion?.detalles?.[0]?.proceso?.etapa?.variedad?.nombre ||
+  item?.produccion?.detalles?.[0]?.proceso?.recepcion?.variedad?.nombre ||
+  item?.produccion?.detalles?.[0]?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  fallback;
 
 const groupByPosicion = (detalles) => {
   const groups = {};
@@ -503,8 +523,7 @@ const groupByPosicion = (detalles) => {
           "—";
         const subLoteTerminado =
           getFinishedLotLikeProduccion(sub) || getFinishedLot(det) || "—";
-        const subVariedad =
-          subProceso?.etapa?.variedad?.nombre || det.variedad || "—";
+        const subVariedad = getVariedadLikeProduccion(sub, det.variedad) || "—";
         const subEtiqueta =
           getRecipeEtiquetaByCalibre(sub?.recipe, sub?.calibre) ||
           getRecipeEtiquetaByCalibre(
@@ -555,6 +574,7 @@ const groupByPosicion = (detalles) => {
           : null;
       const loteEmpaque =
         getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
+      const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
       const etiquetaPadre =
         String(
           det?.etiqueta ||
@@ -572,6 +592,7 @@ const groupByPosicion = (detalles) => {
         productor: det.productor || "—",
         lote: loteEmpaque,
         loteEmpaque,
+        variedad: variedadPadre,
         presentationPallet: getRecipeName(
           det?.produccion?.recipe || firstProdDetalle?.recipe,
         ),
@@ -607,6 +628,10 @@ const buildSummary = (detalles) => {
           sub?.lote ||
           getLoteEmpaqueForDetalle(det, sub) ||
           "—";
+        const subVariedad = getVariedadLikeProduccion(sub, det.variedad) || "—";
+        const subPresentationPallet = getRecipeName(
+          sub?.recipe || det?.produccion?.recipe,
+        );
         expanded.push({
           ...det,
           cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
@@ -614,6 +639,8 @@ const buildSummary = (detalles) => {
           productor: getProducerName(subProceso, det.productor || "—"),
           lote: subLoteEmpaque,
           loteEmpaque: subLoteEmpaque,
+          variedad: subVariedad,
+          presentationPallet: subPresentationPallet,
           loteProductoTerminado:
             getFinishedLotLikeProduccion(sub) || getFinishedLot(det) || "—",
         });
@@ -625,11 +652,17 @@ const buildSummary = (detalles) => {
           : null;
       const loteEmpaque =
         getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
+      const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
+      const presentationPalletPadre = getRecipeName(
+        det?.produccion?.recipe || firstProdDetalle?.recipe,
+      );
       expanded.push({
         ...det,
         productor: det.productor || "—",
         lote: loteEmpaque,
         loteEmpaque,
+        variedad: variedadPadre,
+        presentationPallet: presentationPalletPadre,
         loteProductoTerminado:
           getFinishedLot(det) ||
           getFinishedLotLikeProduccion(det?.produccion?.detalles?.[0]) ||
@@ -649,6 +682,7 @@ const buildSummary = (detalles) => {
   return {
     variedad: byKey("variedad"),
     calibre: byKey("calibre"),
+    presentationPallet: byKey("presentationPallet"),
     lote: byKey("loteProductoTerminado"),
   };
 };
@@ -951,7 +985,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                         {d.marca || "—"}
                       </Text>
                       <Text style={[s.td, s.tdLeft, { width: W.label }]}>
-                        {d.etiqueta || "—"}
+                        {d.marca || "—"}
                       </Text>
                       <Text style={[s.td, { width: W.pres }]}>
                         {d.presentacion || d.tipoEmpaque || "—"}
@@ -1041,7 +1075,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 <Text style={s.sectionTitleText}>Summary / Resumen</Text>
               </View>
               <Text style={s.sectionSubtitle}>
-                Concentrado de cajas por variedad, calibre y lote.
+                Concentrado de cajas por variedad, calibre, presentation pallet y lote.
               </Text>
 
               <View style={s.summaryGrid}>
@@ -1136,6 +1170,41 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                       ]}
                     >
                       {fmt(summary.lote.reduce((a, b) => a + b.cajas, 0))}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={s.summaryGrid}>
+                {/* By Presentation Pallet */}
+                <View style={s.summaryCol}>
+                  <View style={s.sumHeader}>
+                    <Text style={[s.sumTh, { width: "60%" }]}>PRESENTATION PALLET</Text>
+                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
+                      CAJAS
+                    </Text>
+                  </View>
+                  {summary.presentationPallet.map((r, i) => (
+                    <View key={i} style={{ flexDirection: "row" }}>
+                      <Text style={[s.sumTd, { width: "60%" }]}>
+                        {r.nombre}
+                      </Text>
+                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
+                        {fmt(r.cajas)}
+                      </Text>
+                    </View>
+                  ))}
+                  <View style={s.sumFoot}>
+                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
+                    <Text
+                      style={[
+                        s.sumFootText,
+                        { width: "40%", textAlign: "right" },
+                      ]}
+                    >
+                      {fmt(
+                        summary.presentationPallet.reduce((a, b) => a + b.cajas, 0),
+                      )}
                     </Text>
                   </View>
                 </View>
