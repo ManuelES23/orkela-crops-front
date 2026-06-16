@@ -492,7 +492,8 @@ const getVariedadLikeProduccion = (item, fallback = null) =>
   item?.produccion?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
   item?.produccion?.detalles?.[0]?.proceso?.etapa?.variedad?.nombre ||
   item?.produccion?.detalles?.[0]?.proceso?.recepcion?.variedad?.nombre ||
-  item?.produccion?.detalles?.[0]?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  item?.produccion?.detalles?.[0]?.proceso?.recepcion?.salidaCampo?.variedad
+    ?.nombre ||
   fallback;
 
 const groupByPosicion = (detalles) => {
@@ -1075,7 +1076,8 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 <Text style={s.sectionTitleText}>Summary / Resumen</Text>
               </View>
               <Text style={s.sectionSubtitle}>
-                Concentrado de cajas por variedad, calibre, presentation pallet y lote.
+                Concentrado de cajas por variedad, calibre, presentation pallet
+                y lote.
               </Text>
 
               <View style={s.summaryGrid}>
@@ -1179,7 +1181,9 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 {/* By Presentation Pallet */}
                 <View style={s.summaryCol}>
                   <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>PRESENTATION PALLET</Text>
+                    <Text style={[s.sumTh, { width: "60%" }]}>
+                      PRESENTATION PALLET
+                    </Text>
                     <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
                       CAJAS
                     </Text>
@@ -1203,7 +1207,10 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                       ]}
                     >
                       {fmt(
-                        summary.presentationPallet.reduce((a, b) => a + b.cajas, 0),
+                        summary.presentationPallet.reduce(
+                          (a, b) => a + b.cajas,
+                          0,
+                        ),
                       )}
                     </Text>
                   </View>
