@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { LayoutDashboard, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, LayoutDashboard, Search } from "lucide-react";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useDashboardEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
@@ -69,6 +69,50 @@ const getConsumidoCantidad = (item) =>
   toNum(item?.cantidadCuartoFrio ?? item?.cantidad_cuarto_frio) +
   toNum(item?.cantidadFresco ?? item?.cantidad_fresco);
 
+const getLoteLabel = (item) =>
+  item?.loteOrigen ||
+  item?.lote_origen ||
+  item?.recepcion?.loteOrigen ||
+  item?.recepcion?.lote_origen ||
+  item?.proceso?.recepcion?.loteOrigen ||
+  item?.proceso?.recepcion?.lote_origen ||
+  item?.lote?.nombre ||
+  item?.lote?.numeroLote ||
+  item?.lote?.numero_lote ||
+  item?.recepcion?.lote?.nombre ||
+  item?.recepcion?.lote?.numeroLote ||
+  item?.recepcion?.lote?.numero_lote ||
+  item?.loteNombre ||
+  item?.lote_producto_terminado ||
+  item?.loteProductoTerminado ||
+  "";
+
+const getVariedadLabel = (item) =>
+  item?.etapa?.variedad?.nombre ||
+  item?.etapa?.variedadNombre ||
+  item?.etapa?.variedad_nombre ||
+  item?.variedad?.nombre ||
+  item?.variedadNombre ||
+  item?.variedad_nombre ||
+  item?.nombreVariedad ||
+  item?.nombre_variedad ||
+  item?.recepcion?.etapa?.variedad?.nombre ||
+  item?.recepcion?.variedad?.nombre ||
+  item?.recepcion?.variedadNombre ||
+  item?.recepcion?.variedad_nombre ||
+  item?.salidaCampo?.variedad?.nombre ||
+  item?.salidaCampo?.variedadNombre ||
+  item?.salidaCampo?.variedad_nombre ||
+  item?.proceso?.etapa?.variedad?.nombre ||
+  item?.proceso?.recepcion?.variedad?.nombre ||
+  item?.proceso?.recepcion?.etapa?.variedad?.nombre ||
+  item?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
+  item?.proceso?.recepcion?.salidaCampo?.variedadNombre ||
+  item?.proceso?.recepcion?.salidaCampo?.variedad_nombre ||
+  item?.proceso?.recepcion?.etapa?.variedad?.nombre ||
+  item?.proceso?.variedad?.nombre ||
+  "";
+
 export function DashboardDaniellaView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
@@ -82,6 +126,8 @@ export function DashboardDaniellaView() {
   const [pageSize, setPageSize] = useState(25);
   const [page, setPage] = useState(1);
   const [sortAsc, setSortAsc] = useState(true);
+  const [collapsedRecepcionesDays, setCollapsedRecepcionesDays] = useState({});
+  const [collapsedProcesoDays, setCollapsedProcesoDays] = useState({});
 
   const dailyRows = useMemo(() => {
     const map = {};
@@ -107,13 +153,7 @@ export function DashboardDaniellaView() {
         };
       }
 
-      const loteNombre =
-        item?.lote?.nombre ||
-        item?.lote?.numeroLote ||
-        item?.loteNombre ||
-        item?.lote_producto_terminado ||
-        item?.loteProductoTerminado;
-
+      const loteNombre = getLoteLabel(item);
       if (loteNombre) map[day].lotes.add(String(loteNombre));
 
       map[day].cajasRecibidas += toNum(
@@ -240,6 +280,205 @@ export function DashboardDaniellaView() {
       );
     });
   }, [dailyRows, search]);
+
+  const recepcionesByDay = useMemo(() => {
+    const todayMX = toIsoDayMX(new Date().toISOString());
+    const map = {};
+
+    (raw.recepciones || []).forEach((item) => {
+      if (!isTargetProducerRecord(item)) return;
+      const day = toIsoDayMX(
+        item.fechaRecepcion || item.fecha || item.createdAt,
+      );
+      if (!day || day > todayMX) return;
+
+      if (!map[day]) {
+        map[day] = {
+          fecha: day,
+          lotes: {},
+        };
+      }
+
+      const lote = getLoteLabel(item) || "Sin lote";
+      const variedad = getVariedadLabel(item);
+
+      if (!map[day].lotes[lote]) {
+        map[day].lotes[lote] = {
+          lote,
+          variedades: new Set(),
+          totalCajasRecibidas: 0,
+        };
+      }
+
+      if (variedad) map[day].lotes[lote].variedades.add(String(variedad));
+
+      map[day].lotes[lote].totalCajasRecibidas += toNum(
+        item.cantidadRecibida || item.cantidad_recibida,
+      );
+    });
+
+    const term = search.trim().toLowerCase();
+    return Object.values(map)
+      .map((row) => ({
+        fecha: row.fecha,
+        rows: Object.values(row.lotes)
+          .map((loteRow) => ({
+            lote: loteRow.lote,
+            variedad: loteRow.variedades.size
+              ? Array.from(loteRow.variedades).join(", ")
+              : "Sin variedad",
+            totalCajasRecibidas: loteRow.totalCajasRecibidas,
+          }))
+          .filter((loteRow) => {
+            if (!term) return true;
+            return (
+              row.fecha.toLowerCase().includes(term) ||
+              loteRow.lote.toLowerCase().includes(term) ||
+              loteRow.variedad.toLowerCase().includes(term)
+            );
+          })
+          .sort((a, b) => a.lote.localeCompare(b.lote)),
+      }))
+      .filter((row) => row.rows.length > 0)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [raw.recepciones, search]);
+
+  const procesoByDay = useMemo(() => {
+    const todayMX = toIsoDayMX(new Date().toISOString());
+    const map = {};
+
+    (raw.procesos || []).forEach((item) => {
+      if (!isTargetProducerRecord(item)) return;
+
+      const consumido = getConsumidoCantidad(item);
+      const isConsumido =
+        item?.status === "procesado" ||
+        (item?.status === "en_proceso" && consumido > 0);
+      if (!isConsumido) return;
+
+      const day = toIsoDayMX(
+        item.fechaProceso || item.fecha_proceso || item.fecha || item.createdAt,
+      );
+      if (!day || day > todayMX) return;
+
+      if (!map[day]) {
+        map[day] = {
+          fecha: day,
+          variedades: {},
+        };
+      }
+
+      const variedad = String(getVariedadLabel(item) || "").trim();
+      if (!variedad) return;
+
+      if (!map[day].variedades[variedad]) {
+        map[day].variedades[variedad] = {
+          variedad,
+          totalCajasProcesadas: 0,
+          totalCajasEmpacadas: 0,
+          totalCajasRezagadas: 0,
+        };
+      }
+
+      map[day].variedades[variedad].totalCajasProcesadas += consumido;
+    });
+
+    (raw.producciones || []).forEach((item) => {
+      if (!isTargetProducerRecord(item)) return;
+
+      const day = toIsoDayMX(
+        item.fechaProduccion ||
+          item.fecha_produccion ||
+          item.fecha ||
+          item.createdAt,
+      );
+      if (!day || day > todayMX) return;
+
+      if (!map[day]) {
+        map[day] = {
+          fecha: day,
+          variedades: {},
+        };
+      }
+
+      const variedad = String(getVariedadLabel(item) || "").trim();
+      if (!variedad) return;
+
+      if (!map[day].variedades[variedad]) {
+        map[day].variedades[variedad] = {
+          variedad,
+          totalCajasProcesadas: 0,
+          totalCajasEmpacadas: 0,
+          totalCajasRezagadas: 0,
+        };
+      }
+
+      map[day].variedades[variedad].totalCajasEmpacadas += toNum(
+        item.totalCajas || item.total_cajas,
+      );
+    });
+
+    (raw.rezagas || []).forEach((item) => {
+      if (!isTargetProducerRecord(item)) return;
+
+      const day = toIsoDayMX(
+        item?.proceso?.fechaProceso ||
+          item?.proceso?.fecha_proceso ||
+          item?.fecha ||
+          item?.createdAt,
+      );
+      if (!day || day > todayMX) return;
+
+      if (!map[day]) {
+        map[day] = {
+          fecha: day,
+          variedades: {},
+        };
+      }
+
+      const variedad = String(getVariedadLabel(item) || "").trim();
+      if (!variedad) return;
+
+      if (!map[day].variedades[variedad]) {
+        map[day].variedades[variedad] = {
+          variedad,
+          totalCajasProcesadas: 0,
+          totalCajasEmpacadas: 0,
+          totalCajasRezagadas: 0,
+        };
+      }
+
+      map[day].variedades[variedad].totalCajasRezagadas += toNum(
+        item.totalCajas ||
+          item.total_cajas ||
+          item.cantidadCajas ||
+          item.cantidad_cajas,
+      );
+    });
+
+    const term = search.trim().toLowerCase();
+    return Object.values(map)
+      .map((row) => ({
+        fecha: row.fecha,
+        rows: Object.values(row.variedades)
+          .map((variedadRow) => ({
+            variedad: variedadRow.variedad,
+            totalCajasProcesadas: variedadRow.totalCajasProcesadas,
+            totalCajasEmpacadas: variedadRow.totalCajasEmpacadas,
+            totalCajasRezagadas: variedadRow.totalCajasRezagadas,
+          }))
+          .filter((variedadRow) => {
+            if (!term) return true;
+            return (
+              row.fecha.toLowerCase().includes(term) ||
+              variedadRow.variedad.toLowerCase().includes(term)
+            );
+          })
+          .sort((a, b) => a.variedad.localeCompare(b.variedad)),
+      }))
+      .filter((row) => row.rows.length > 0)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [raw.procesos, raw.producciones, raw.rezagas, search]);
 
   const sortedRows = useMemo(() => {
     const copy = [...filteredRows];
@@ -455,6 +694,208 @@ export function DashboardDaniellaView() {
             Error al cargar datos: {error}
           </p>
         ) : null}
+      </Card>
+
+      <Card className='p-4 md:p-5 space-y-4'>
+        <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+          Recepciones
+        </h2>
+        <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+          <table className='min-w-full text-sm'>
+            <thead className='bg-gray-50 dark:bg-gray-700/50'>
+              <tr>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Fecha
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Lote
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Variedad
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Total cajas recibidas
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {recepcionesByDay.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className='px-4 py-8 text-center text-gray-500 dark:text-gray-400'
+                  >
+                    No hay recepciones para mostrar.
+                  </td>
+                </tr>
+              ) : (
+                recepcionesByDay.map((dayGroup) => {
+                  const collapsed = collapsedRecepcionesDays[dayGroup.fecha];
+                  const totalDay = dayGroup.rows.reduce(
+                    (sum, row) => sum + toNum(row.totalCajasRecibidas),
+                    0,
+                  );
+
+                  return (
+                    <Fragment key={`rec-day-${dayGroup.fecha}`}>
+                      <tr className='border-t border-gray-200 dark:border-gray-700 bg-blue-50/70 dark:bg-blue-900/20'>
+                        <td colSpan={4} className='px-4 py-2'>
+                          <button
+                            type='button'
+                            onClick={() =>
+                              setCollapsedRecepcionesDays((prev) => ({
+                                ...prev,
+                                [dayGroup.fecha]: !prev[dayGroup.fecha],
+                              }))
+                            }
+                            className='w-full flex items-center justify-between text-left'
+                          >
+                            <span className='flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200'>
+                              {collapsed ? (
+                                <ChevronRight className='w-4 h-4' />
+                              ) : (
+                                <ChevronDown className='w-4 h-4' />
+                              )}
+                              {dayGroup.fecha}
+                            </span>
+                            <span className='text-xs text-blue-700 dark:text-blue-300'>
+                              {dayGroup.rows.length} lotes · {formatInt(totalDay)} cajas
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+
+                      {!collapsed &&
+                        dayGroup.rows.map((row, index) => (
+                          <tr
+                            key={`rec-row-${dayGroup.fecha}-${index}`}
+                            className='border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                          >
+                            <td className='px-4 py-3 font-medium text-gray-900 dark:text-gray-100'>
+                              {dayGroup.fecha}
+                            </td>
+                            <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                              {row.lote}
+                            </td>
+                            <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                              {row.variedad}
+                            </td>
+                            <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                              {formatInt(row.totalCajasRecibidas)}
+                            </td>
+                          </tr>
+                        ))}
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card className='p-4 md:p-5 space-y-4'>
+        <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+          Proceso
+        </h2>
+        <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+          <table className='min-w-full text-sm'>
+            <thead className='bg-gray-50 dark:bg-gray-700/50'>
+              <tr>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Fecha
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Variedad
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Total cajas procesadas
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Cajas empacadas
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Rezaga cajas
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {procesoByDay.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className='px-4 py-8 text-center text-gray-500 dark:text-gray-400'
+                  >
+                    No hay procesos para mostrar.
+                  </td>
+                </tr>
+              ) : (
+                procesoByDay.map((dayGroup) => {
+                  const collapsed = collapsedProcesoDays[dayGroup.fecha];
+                  const totalDay = dayGroup.rows.reduce(
+                    (sum, row) => sum + toNum(row.totalCajasProcesadas),
+                    0,
+                  );
+
+                  return (
+                    <Fragment key={`pro-day-${dayGroup.fecha}`}>
+                      <tr className='border-t border-gray-200 dark:border-gray-700 bg-emerald-50/70 dark:bg-emerald-900/20'>
+                        <td colSpan={5} className='px-4 py-2'>
+                          <button
+                            type='button'
+                            onClick={() =>
+                              setCollapsedProcesoDays((prev) => ({
+                                ...prev,
+                                [dayGroup.fecha]: !prev[dayGroup.fecha],
+                              }))
+                            }
+                            className='w-full flex items-center justify-between text-left'
+                          >
+                            <span className='flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200'>
+                              {collapsed ? (
+                                <ChevronRight className='w-4 h-4' />
+                              ) : (
+                                <ChevronDown className='w-4 h-4' />
+                              )}
+                              {dayGroup.fecha}
+                            </span>
+                            <span className='text-xs text-emerald-700 dark:text-emerald-300'>
+                              {dayGroup.rows.length} variedades · {formatInt(totalDay)} cajas
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+
+                      {!collapsed &&
+                        dayGroup.rows.map((row, index) => (
+                          <tr
+                            key={`pro-row-${dayGroup.fecha}-${index}`}
+                            className='border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                          >
+                            <td className='px-4 py-3 font-medium text-gray-900 dark:text-gray-100'>
+                              {dayGroup.fecha}
+                            </td>
+                            <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                              {row.variedad}
+                            </td>
+                            <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                              {formatInt(row.totalCajasProcesadas)}
+                            </td>
+                            <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                              {formatInt(row.totalCajasEmpacadas)}
+                            </td>
+                            <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                              {formatInt(row.totalCajasRezagadas)}
+                            </td>
+                          </tr>
+                        ))}
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </motion.div>
   );

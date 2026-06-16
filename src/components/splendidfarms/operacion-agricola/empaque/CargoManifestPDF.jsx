@@ -472,10 +472,8 @@ const getLoteEmpaqueForDetalle = (det, firstProdDetalle = null) =>
 const getFinishedLot = (det) =>
   det?.loteProductoTerminado || det?.lote_producto_terminado || null;
 
-const getFinishedLotFromRecepcion = (proceso) =>
-  proceso?.recepcion?.loteProductoTerminado ||
-  proceso?.recepcion?.lote_producto_terminado ||
-  null;
+const getFinishedLotLikeProduccion = (item) =>
+  item?.loteProductoTerminado || item?.lote_producto_terminado || null;
 
 const groupByPosicion = (detalles) => {
   const groups = {};
@@ -504,7 +502,7 @@ const groupByPosicion = (detalles) => {
           getLoteEmpaqueForDetalle(det, sub) ||
           "—";
         const subLoteTerminado =
-          getFinishedLotFromRecepcion(subProceso) || getFinishedLot(det) || "—";
+          getFinishedLotLikeProduccion(sub) || getFinishedLot(det) || "—";
         const subVariedad =
           subProceso?.etapa?.variedad?.nombre || det.variedad || "—";
         const subEtiqueta =
@@ -580,9 +578,7 @@ const groupByPosicion = (detalles) => {
         etiqueta: etiquetaPadre,
         loteProductoTerminado:
           getFinishedLot(det) ||
-          getFinishedLotFromRecepcion(
-            det?.produccion?.detalles?.[0]?.proceso,
-          ) ||
+          getFinishedLotLikeProduccion(det?.produccion?.detalles?.[0]) ||
           "—",
         fechaProduccion:
           det.fechaProduccion ||
@@ -619,7 +615,7 @@ const buildSummary = (detalles) => {
           lote: subLoteEmpaque,
           loteEmpaque: subLoteEmpaque,
           loteProductoTerminado:
-            getFinishedLotFromRecepcion(subProceso) ||
+            getFinishedLotLikeProduccion(sub) ||
             getFinishedLot(det) ||
             "—",
         });
@@ -638,9 +634,7 @@ const buildSummary = (detalles) => {
         loteEmpaque,
         loteProductoTerminado:
           getFinishedLot(det) ||
-          getFinishedLotFromRecepcion(
-            det?.produccion?.detalles?.[0]?.proceso,
-          ) ||
+          getFinishedLotLikeProduccion(det?.produccion?.detalles?.[0]) ||
           "—",
       });
     }
@@ -657,7 +651,7 @@ const buildSummary = (detalles) => {
   return {
     variedad: byKey("variedad"),
     calibre: byKey("calibre"),
-    lote: byKey("loteEmpaque"),
+    lote: byKey("loteProductoTerminado"),
   };
 };
 
@@ -910,7 +904,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               <Text style={[s.th, { width: W.pallet }]}>PALLETS</Text>
               <Text style={[s.th, { width: W.pkgs }]}>PKGS</Text>
               <Text style={[s.th, { width: W.item }]}>ITEM</Text>
-              <Text style={[s.th, { width: W.lote }]}>LOTE</Text>
+              <Text style={[s.th, { width: W.lote }]}>LOTE PT</Text>
               <Text style={[s.th, { width: W.brand }]}>BRAND</Text>
               <Text style={[s.th, { width: W.label }]}>LABEL</Text>
               <Text style={[s.th, { width: W.pres }]}>PRESENTATION</Text>
@@ -953,7 +947,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                         {d.variedad || "—"}
                       </Text>
                       <Text style={[s.td, { width: W.lote }]}>
-                        {d.loteEmpaque || d.lote || "—"}
+                        {d.loteProductoTerminado || "—"}
                       </Text>
                       <Text style={[s.td, s.tdLeft, { width: W.brand }]}>
                         {d.marca || "—"}
@@ -1120,7 +1114,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 {/* By Lote */}
                 <View style={s.summaryCol}>
                   <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>LOTE</Text>
+                    <Text style={[s.sumTh, { width: "60%" }]}>LOTE PT</Text>
                     <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
                       CAJAS
                     </Text>

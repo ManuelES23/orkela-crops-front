@@ -332,6 +332,16 @@ const getLoteEmpaqueLikeProduccion = (item) =>
   item?.recepcion?.lote_producto_terminado ||
   "";
 
+const getLoteProductoTerminadoLikeProduccion = (item, sourceLotesByColaId = null) => {
+  const loteDirecto = item?.loteProductoTerminado || item?.lote_producto_terminado;
+  if (loteDirecto) return String(loteDirecto).trim();
+
+  const sourceId = extractMixSourceColaId(item?.observaciones);
+  if (!sourceLotesByColaId || !sourceId) return "";
+
+  return String(sourceLotesByColaId.get(sourceId) || "").trim();
+};
+
 const extractMixtureStructure = (observaciones) => {
   if (!observaciones || typeof observaciones !== "string") return null;
   if (!observaciones.includes('"type":"mixture"')) return null;
@@ -5008,16 +5018,6 @@ const EmbarquesEmpaqueView = () => {
                                                                       lote,
                                                                   ),
                                                               );
-                                                            const lotesOrigenUnicos =
-                                                              [
-                                                                ...new Set(
-                                                                  Array.from(
-                                                                    lotesBySourceColaId.values(),
-                                                                  ).filter(
-                                                                    Boolean,
-                                                                  ),
-                                                                ),
-                                                              ];
                                                             const firstProdDetalle =
                                                               Array.isArray(
                                                                 prodDetalles,
@@ -5265,32 +5265,11 @@ const EmbarquesEmpaqueView = () => {
                                                                     ...new Set(
                                                                       prodDetalles
                                                                         .map(
-                                                                          (
-                                                                            sub,
-                                                                          ) => {
-                                                                            const loteDirecto =
-                                                                              sub?.loteProductoTerminado ||
-                                                                              sub?.lote_producto_terminado ||
-                                                                              "";
-                                                                            if (
-                                                                              loteDirecto
-                                                                            ) {
-                                                                              return String(
-                                                                                loteDirecto,
-                                                                              ).trim();
-                                                                            }
-
-                                                                            const sourceId =
-                                                                              extractMixSourceColaId(
-                                                                                sub?.observaciones,
-                                                                              );
-                                                                            return String(
-                                                                              lotesBySourceColaId.get(
-                                                                                sourceId,
-                                                                              ) ||
-                                                                                "",
-                                                                            ).trim();
-                                                                          },
+                                                                          (sub) =>
+                                                                            getLoteProductoTerminadoLikeProduccion(
+                                                                              sub,
+                                                                              lotesBySourceColaId,
+                                                                            ),
                                                                         )
                                                                         .filter(
                                                                           Boolean,
@@ -5306,9 +5285,6 @@ const EmbarquesEmpaqueView = () => {
                                                                 : lotesProductoTerminadoSubs.length ===
                                                                     1
                                                                   ? lotesProductoTerminadoSubs[0]
-                                                                  : lotesOrigenUnicos.length ===
-                                                                      1
-                                                                    ? lotesOrigenUnicos[0]
                                                                     : "—";
                                                             const lotesEmpaqueSubs =
                                                               prodDetalles &&
