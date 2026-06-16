@@ -332,8 +332,12 @@ const getLoteEmpaqueLikeProduccion = (item) =>
   item?.recepcion?.lote_producto_terminado ||
   "";
 
-const getLoteProductoTerminadoLikeProduccion = (item, sourceLotesByColaId = null) => {
-  const loteDirecto = item?.loteProductoTerminado || item?.lote_producto_terminado;
+const getLoteProductoTerminadoLikeProduccion = (
+  item,
+  sourceLotesByColaId = null,
+) => {
+  const loteDirecto =
+    item?.loteProductoTerminado || item?.lote_producto_terminado;
   if (loteDirecto) return String(loteDirecto).trim();
 
   const sourceId = extractMixSourceColaId(item?.observaciones);
@@ -5265,7 +5269,9 @@ const EmbarquesEmpaqueView = () => {
                                                                     ...new Set(
                                                                       prodDetalles
                                                                         .map(
-                                                                          (sub) =>
+                                                                          (
+                                                                            sub,
+                                                                          ) =>
                                                                             getLoteProductoTerminadoLikeProduccion(
                                                                               sub,
                                                                               lotesBySourceColaId,
@@ -5285,7 +5291,7 @@ const EmbarquesEmpaqueView = () => {
                                                                 : lotesProductoTerminadoSubs.length ===
                                                                     1
                                                                   ? lotesProductoTerminadoSubs[0]
-                                                                    : "—";
+                                                                  : "—";
                                                             const lotesEmpaqueSubs =
                                                               prodDetalles &&
                                                               prodDetalles.length >

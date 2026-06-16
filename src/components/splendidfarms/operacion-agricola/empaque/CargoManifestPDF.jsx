@@ -615,9 +615,7 @@ const buildSummary = (detalles) => {
           lote: subLoteEmpaque,
           loteEmpaque: subLoteEmpaque,
           loteProductoTerminado:
-            getFinishedLotLikeProduccion(sub) ||
-            getFinishedLot(det) ||
-            "—",
+            getFinishedLotLikeProduccion(sub) || getFinishedLot(det) || "—",
         });
       });
     } else {
