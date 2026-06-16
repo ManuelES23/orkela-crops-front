@@ -3301,7 +3301,7 @@ const EmbarquesEmpaqueView = () => {
     consignatarios,
     fetchList: fetchConsignatarios,
     createConsignatario,
-  } = useConsignatarios();
+  } = useConsignatarios(enterprise?.id);
 
   const preEmbarquesHook = usePreEmbarques(temporadaId, entityId);
   const {

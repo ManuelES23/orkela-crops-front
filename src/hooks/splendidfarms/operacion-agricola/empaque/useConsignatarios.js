@@ -35,7 +35,7 @@ export const useConsignatarios = (enterpriseId) => {
     async (formData) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
-        body: JSON.stringify({ ...formData, enterpriseId }),
+        body: JSON.stringify({ ...formData, enterprise_id: enterpriseId }),
         headers: { ...contextHeaders, "Content-Type": "application/json" },
       });
       await fetchList();
