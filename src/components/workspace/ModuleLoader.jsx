@@ -114,6 +114,13 @@ const REGISTERED_MODULES = {
     ),
   ),
 
+  // Submódulos - Splendid Farms / Administration / Reportes
+  "splendidfarms/administration/reportes/embarques": lazy(() =>
+    import("../../views/splendidfarms/administration/reportes/embarques").then(
+      (module) => ({ default: module.ReporteEmbarquesView }),
+    ),
+  ),
+
   // Submódulos - Splendid Farms / Administration / Personal
   "splendidfarms/administration/personal/empleados": lazy(() =>
     import("../../views/splendidfarms/administration/personal").then(
