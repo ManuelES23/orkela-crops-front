@@ -1,12 +1,20 @@
 import { Fragment, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, ChevronRight, LayoutDashboard, Search } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  LayoutDashboard,
+  Search,
+} from "lucide-react";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
+import { useAlert } from "../../../../../contexts/AlertContext";
 import { useDashboardEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { Button, Card, LoadingScreen } from "../../../../../components/sistema";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
-const PAGE_SIZES = [10, 25, 50, 100];
+const PAGE_SIZES = [25, 50, 100];
 const PRODUCER_TARGET_REGEX = /daniell?a/i;
 
 const toNum = (value) => Number(value || 0) || 0;
@@ -30,6 +38,8 @@ const formatInt = (value) =>
   });
 
 const formatPercent = (value) => `${toNum(value).toFixed(2)} %`;
+
+const todayLocalISO = () => new Date().toISOString().split("T")[0];
 
 const normalizeText = (value) =>
   String(value || "")
@@ -113,9 +123,94 @@ const getVariedadLabel = (item) =>
   item?.proceso?.variedad?.nombre ||
   "";
 
+const getLoteProductoTerminadoLabel = (item) =>
+  item?.loteProductoTerminado ||
+  item?.lote_producto_terminado ||
+  item?.proceso?.recepcion?.loteProductoTerminado ||
+  item?.proceso?.recepcion?.lote_producto_terminado ||
+  "";
+
+const getCalibreLabel = (item) =>
+  item?.calibre ||
+  item?.detalles?.find((d) => d?.calibre)?.calibre ||
+  item?.proceso?.calibre ||
+  "";
+
+const getEtiquetaMarcaLabel = (item) => item?.marca || item?.etiqueta || "";
+
+const getPresentationPalletLabel = (item) =>
+  item?.recipe?.name ||
+  item?.recipe?.nombre ||
+  item?.produccion?.recipe?.name ||
+  item?.produccion?.recipe?.nombre ||
+  item?.produccion?.detalles?.[0]?.recipe?.name ||
+  item?.produccion?.detalles?.[0]?.recipe?.nombre ||
+  item?.presentationPallet ||
+  item?.presentacionPallet ||
+  item?.presentacion_pallet ||
+  item?.presentacion ||
+  item?.tipoEmpaque ||
+  item?.tipo_empaque ||
+  item?.produccion?.presentationPallet ||
+  item?.produccion?.presentacionPallet ||
+  item?.produccion?.presentacion_pallet ||
+  item?.produccion?.presentacion ||
+  "";
+
+const getConsigneDistribuidora = (embarque) =>
+  embarque?.consigneNombre ||
+  embarque?.consigne_nombre ||
+  embarque?.consigne?.nombre ||
+  embarque?.consignatario?.nombre ||
+  "";
+
+const getConsigneRazonSocial = (embarque) =>
+  embarque?.consigneRazonSocial ||
+  embarque?.consigne_razon_social ||
+  embarque?.consigne?.razonSocial ||
+  embarque?.consigne?.razon_social ||
+  embarque?.consignatario?.razonSocial ||
+  embarque?.consignatario?.razon_social ||
+  embarque?.empresaRazonSocial ||
+  embarque?.empresa_razon_social ||
+  "";
+
+const getDistribuidoraNombreCompleto = (embarque) =>
+  String(
+    getConsigneDistribuidora(embarque) ||
+      getConsigneRazonSocial(embarque) ||
+      "",
+  ).trim();
+
+const simplifyDistribuidoraName = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const normalized = normalizeText(raw);
+
+  if (normalized.includes("splendid")) {
+    return "SPLENDID";
+  }
+
+  const firstWord = raw.split(/\s+/).find(Boolean) || raw;
+  return firstWord.toUpperCase();
+};
+
+const getProducerNameFromProceso = (proceso) => {
+  const p = proceso?.productor;
+  if (!p) return "";
+  return (
+    p?.nombreCompleto ||
+    p?.fullName ||
+    [p?.nombre, p?.apellido].filter(Boolean).join(" ") ||
+    p?.name ||
+    ""
+  );
+};
+
 export function DashboardDaniellaView() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
+  const alert = useAlert();
   const { raw, loading, error } = useDashboardEmpaque(
     temporadaActiva?.id,
     empaqueActivo?.id,
@@ -123,8 +218,16 @@ export function DashboardDaniellaView() {
   );
 
   const [search, setSearch] = useState("");
-  const [pageSize, setPageSize] = useState(25);
-  const [page, setPage] = useState(1);
+  const [resumenPageSize, setResumenPageSize] = useState(25);
+  const [resumenPage, setResumenPage] = useState(1);
+  const [recepcionesPageSize, setRecepcionesPageSize] = useState(25);
+  const [recepcionesPage, setRecepcionesPage] = useState(1);
+  const [procesoPageSize, setProcesoPageSize] = useState(25);
+  const [procesoPage, setProcesoPage] = useState(1);
+  const [produccionPageSize, setProduccionPageSize] = useState(25);
+  const [produccionPage, setProduccionPage] = useState(1);
+  const [embarquesPageSize, setEmbarquesPageSize] = useState(25);
+  const [embarquesPage, setEmbarquesPage] = useState(1);
   const [sortAsc, setSortAsc] = useState(true);
   const [collapsedRecepcionesDays, setCollapsedRecepcionesDays] = useState({});
   const [collapsedProcesoDays, setCollapsedProcesoDays] = useState({});
@@ -480,6 +583,428 @@ export function DashboardDaniellaView() {
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
   }, [raw.procesos, raw.producciones, raw.rezagas, search]);
 
+  const produccionRows = useMemo(() => {
+    const todayMX = toIsoDayMX(new Date().toISOString());
+    const term = search.trim().toLowerCase();
+
+    return (raw.producciones || [])
+      .filter((item) => isTargetProducerRecord(item))
+      .map((item, index) => {
+        const fecha = toIsoDayMX(
+          item.fechaProduccion ||
+            item.fecha_produccion ||
+            item.fecha ||
+            item.createdAt,
+        );
+
+        const cajas = toNum(item.totalCajas || item.total_cajas);
+        const totalPeso = toNum(
+          item.pesoNetoKg ||
+            item.peso_neto_kg ||
+            item.pesoBasculaKg ||
+            item.peso_bascula_kg,
+        );
+        const pesoCaja =
+          cajas > 0 ? totalPeso / cajas : toNum(item.pesoCaja || item.peso_caja);
+
+        return {
+          id: item.id || `${fecha || "sin-fecha"}-${index}`,
+          fecha,
+          loteProductoTerminado: getLoteProductoTerminadoLabel(item),
+          variedad: getVariedadLabel(item),
+          calibre: getCalibreLabel(item),
+          pesoCaja,
+          cajas,
+          etiquetaMarca: getEtiquetaMarcaLabel(item),
+          totalPeso,
+        };
+      })
+      .filter((row) => {
+        if (!row.fecha || row.fecha > todayMX) return false;
+        if (!term) return true;
+
+        return (
+          row.fecha.toLowerCase().includes(term) ||
+          String(row.loteProductoTerminado || "")
+            .toLowerCase()
+            .includes(term) ||
+          String(row.variedad || "").toLowerCase().includes(term) ||
+          String(row.calibre || "").toLowerCase().includes(term) ||
+          String(row.etiquetaMarca || "").toLowerCase().includes(term)
+        );
+      })
+      .sort((a, b) => {
+        const cmp = b.fecha.localeCompare(a.fecha);
+        if (cmp !== 0) return cmp;
+        return String(a.loteProductoTerminado || "").localeCompare(
+          String(b.loteProductoTerminado || ""),
+        );
+      });
+  }, [raw.producciones, search]);
+
+  const embarquesRows = useMemo(() => {
+    const todayMX = toIsoDayMX(new Date().toISOString());
+    const term = search.trim().toLowerCase();
+
+    const baseRows = (raw.embarques || []).flatMap((embarque, embarqueIndex) => {
+      const detalles = Array.isArray(embarque?.detalles) ? embarque.detalles : [];
+      const fecha = toIsoDayMX(
+        embarque?.fechaEmbarque ||
+          embarque?.fecha_embarque ||
+          embarque?.fecha ||
+          embarque?.createdAt,
+      );
+
+      const distribuidoraCompleta = getDistribuidoraNombreCompleto(embarque);
+      const distribuidora = simplifyDistribuidoraName(distribuidoraCompleta);
+      const razonSocial = distribuidoraCompleta;
+      const destino = embarque?.destino || "";
+      const cargasManifiesto =
+        String(embarque?.manifiesto || "").trim() ||
+        String(embarque?.folioEmbarque || embarque?.folio_embarque || "").trim();
+      const headerTotalCajas = toNum(embarque?.totalCajas || embarque?.total_cajas);
+
+      if (detalles.length === 0) {
+        const producerNames = getProducerCandidates(embarque);
+        const includeEmbarque =
+          isTargetProducerRecord(embarque) ||
+          producerNames.some((name) => isTargetProducerName(name));
+
+        if (!includeEmbarque) return [];
+
+        return [
+          {
+            id: `emb-${embarque?.id || embarqueIndex}-0`,
+            fecha,
+            distribuidora,
+            razonSocial,
+            variedad: getVariedadLabel(embarque),
+            presentacionPallet: "",
+            tamano: "americano",
+            destino,
+            cajas: headerTotalCajas,
+            cargasManifiesto,
+            producerNames,
+          },
+        ];
+      }
+
+      const detailRows = detalles.flatMap((detalle, detalleIndex) => {
+        const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+          ? detalle.produccion.detalles
+          : [];
+        const hasSubDetalles = subDetalles.length > 0;
+        const detalleTotalCajas = toNum(
+          detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas,
+        );
+
+        if (!hasSubDetalles) {
+          const producerNames = [
+            ...getProducerCandidates(detalle),
+            getProducerNameFromProceso(detalle?.proceso),
+            getProducerNameFromProceso(detalle?.produccion?.proceso),
+          ].filter(Boolean);
+
+          return [
+            {
+              id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}`,
+              fecha,
+              distribuidora,
+              razonSocial,
+              variedad: getVariedadLabel(detalle),
+              presentacionPallet: getPresentationPalletLabel(detalle),
+              tamano: "americano",
+              destino,
+              cajas: toNum(detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas),
+              cargasManifiesto,
+              producerNames,
+            },
+          ];
+        }
+
+        const subRows = subDetalles.map((subDetalle, subIndex) => {
+          const producerNames = [
+            ...getProducerCandidates(subDetalle),
+            ...getProducerCandidates(detalle),
+            getProducerNameFromProceso(subDetalle?.proceso),
+            getProducerNameFromProceso(detalle?.proceso),
+            getProducerNameFromProceso(detalle?.produccion?.proceso),
+          ].filter(Boolean);
+
+          return {
+            id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-${subDetalle?.id || subIndex}`,
+            fecha,
+            distribuidora,
+            razonSocial,
+            variedad: getVariedadLabel(subDetalle) || getVariedadLabel(detalle),
+            presentacionPallet:
+              getPresentationPalletLabel(subDetalle) ||
+              getPresentationPalletLabel(detalle),
+            tamano: "americano",
+            destino,
+            cajas: toNum(
+              subDetalle?.totalCajas || subDetalle?.total_cajas || subDetalle?.cajas,
+            ),
+            cargasManifiesto,
+            producerNames,
+          };
+        });
+
+        const subTotalCajas = subRows.reduce((sum, row) => sum + toNum(row.cajas), 0);
+        const faltanteCajas = Math.max(0, detalleTotalCajas - subTotalCajas);
+
+        if (faltanteCajas <= 0) return subRows;
+
+        const producerNamesAjuste = [
+          ...getProducerCandidates(detalle),
+          getProducerNameFromProceso(detalle?.proceso),
+          getProducerNameFromProceso(detalle?.produccion?.proceso),
+        ].filter(Boolean);
+
+        return [
+          ...subRows,
+          {
+            id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-adj`,
+            fecha,
+            distribuidora,
+            razonSocial,
+            variedad: getVariedadLabel(detalle),
+            presentacionPallet: getPresentationPalletLabel(detalle),
+            tamano: "americano",
+            destino,
+            cajas: faltanteCajas,
+            cargasManifiesto,
+            producerNames: producerNamesAjuste,
+          },
+        ];
+      });
+
+      const includeEmbarque =
+        isTargetProducerRecord(embarque) ||
+        detailRows.some((row) =>
+          row.producerNames.some((name) => isTargetProducerName(name)),
+        );
+
+      if (!includeEmbarque) return [];
+
+      const detailTotal = detailRows.reduce((sum, row) => sum + toNum(row.cajas), 0);
+      const faltanteHeader = Math.max(0, headerTotalCajas - detailTotal);
+      if (faltanteHeader <= 0) return detailRows;
+
+      // Evita crear filas "huérfanas" sin variedad: el ajuste se suma
+      // al primer renglón ya resuelto para conservar contexto de variedad.
+      const adjustedRows = [...detailRows];
+      if (adjustedRows.length > 0) {
+        adjustedRows[0] = {
+          ...adjustedRows[0],
+          cajas: toNum(adjustedRows[0].cajas) + faltanteHeader,
+        };
+        return adjustedRows;
+      }
+
+      return [
+        {
+          id: `emb-${embarque?.id || embarqueIndex}-header-adj`,
+          fecha,
+          distribuidora,
+          razonSocial,
+          variedad: getVariedadLabel(embarque),
+          presentacionPallet: "",
+          tamano: "americano",
+          destino,
+          cajas: faltanteHeader,
+          cargasManifiesto,
+          producerNames: getProducerCandidates(embarque),
+        },
+      ];
+    });
+
+    const withoutFuture = baseRows.filter((row) => row.fecha && row.fecha <= todayMX);
+
+    const varietyCandidatesByBucket = withoutFuture.reduce((acc, row) => {
+      const manifest = String(row.cargasManifiesto || "").trim();
+      const presentacionPallet = String(row.presentacionPallet || "").trim();
+      const distribuidora = String(row.distribuidora || "").trim();
+      const fecha = String(row.fecha || "").trim();
+      const razonSocial = String(row.razonSocial || "").trim();
+      const variedad = String(row.variedad || "").trim();
+
+      const bucketKey = [
+        manifest,
+        presentacionPallet,
+        distribuidora,
+        fecha,
+        razonSocial,
+      ].join("__");
+
+      if (!acc.has(bucketKey)) acc.set(bucketKey, new Set());
+      if (variedad) acc.get(bucketKey).add(variedad);
+      return acc;
+    }, new Map());
+
+    const rowsWithInferredVariedad = withoutFuture.map((row) => {
+      const variedad = String(row.variedad || "").trim();
+      if (variedad) return row;
+
+      const bucketKey = [
+        String(row.cargasManifiesto || "").trim(),
+        String(row.presentacionPallet || "").trim(),
+        String(row.distribuidora || "").trim(),
+        String(row.fecha || "").trim(),
+        String(row.razonSocial || "").trim(),
+      ].join("__");
+
+      const candidates = varietyCandidatesByBucket.get(bucketKey);
+      if (!candidates || candidates.size !== 1) return row;
+
+      return {
+        ...row,
+        variedad: Array.from(candidates)[0],
+      };
+    });
+
+    const varietyCandidatesByManifestContext = rowsWithInferredVariedad.reduce(
+      (acc, row) => {
+        const manifest = String(row.cargasManifiesto || "").trim();
+        const distribuidora = String(row.distribuidora || "").trim();
+        const fecha = String(row.fecha || "").trim();
+        const razonSocial = String(row.razonSocial || "").trim();
+        const variedad = String(row.variedad || "").trim();
+
+        const key = [manifest, distribuidora, fecha, razonSocial].join("__");
+        if (!acc.has(key)) acc.set(key, new Set());
+        if (variedad) acc.get(key).add(variedad);
+        return acc;
+      },
+      new Map(),
+    );
+
+    const varietyCandidatesByManifestOnly = rowsWithInferredVariedad.reduce(
+      (acc, row) => {
+        const manifest = String(row.cargasManifiesto || "").trim();
+        const variedad = String(row.variedad || "").trim();
+        if (!acc.has(manifest)) acc.set(manifest, new Set());
+        if (variedad) acc.get(manifest).add(variedad);
+        return acc;
+      },
+      new Map(),
+    );
+
+    const rowsWithManifestVariedadFallback = rowsWithInferredVariedad.map(
+      (row) => {
+        const variedad = String(row.variedad || "").trim();
+        if (variedad) return row;
+
+        const manifest = String(row.cargasManifiesto || "").trim();
+        const distribuidora = String(row.distribuidora || "").trim();
+        const fecha = String(row.fecha || "").trim();
+        const razonSocial = String(row.razonSocial || "").trim();
+
+        const contextualKey = [manifest, distribuidora, fecha, razonSocial].join(
+          "__",
+        );
+
+        const contextual = varietyCandidatesByManifestContext.get(contextualKey);
+        if (contextual && contextual.size === 1) {
+          return {
+            ...row,
+            variedad: Array.from(contextual)[0],
+          };
+        }
+
+        const byManifest = varietyCandidatesByManifestOnly.get(manifest);
+        if (byManifest && byManifest.size === 1) {
+          return {
+            ...row,
+            variedad: Array.from(byManifest)[0],
+          };
+        }
+
+        return row;
+      },
+    );
+
+    const groupedMap = rowsWithManifestVariedadFallback.reduce((acc, row) => {
+      const manifest = String(row.cargasManifiesto || "").trim();
+      const presentacionPallet = String(row.presentacionPallet || "").trim();
+      const variedad = String(row.variedad || "").trim();
+      const distribuidora = String(row.distribuidora || "").trim();
+      const fecha = String(row.fecha || "").trim();
+      const razonSocial = String(row.razonSocial || "").trim();
+
+      const key = [
+        manifest,
+        presentacionPallet,
+        variedad,
+        distribuidora,
+        fecha,
+        razonSocial,
+      ].join("__");
+
+      if (!acc.has(key)) {
+        acc.set(key, {
+          id: `embg-${acc.size + 1}`,
+          fecha,
+          distribuidora,
+          razonSocial,
+          variedad,
+          presentacionPallet,
+          tamano: "americano",
+          destinoSet: new Set(),
+          cajas: 0,
+          cargasManifiesto: manifest,
+        });
+      }
+
+      const current = acc.get(key);
+      if (row.destino) current.destinoSet.add(String(row.destino).trim());
+      current.cajas += toNum(row.cajas);
+      return acc;
+    }, new Map());
+
+    const groupedRows = Array.from(groupedMap.values()).map((row) => ({
+      ...row,
+      destino: row.destinoSet.size ? Array.from(row.destinoSet).join(" / ") : "",
+    }));
+
+    const manifestoCounts = groupedRows.reduce((acc, row) => {
+      const key = String(row.cargasManifiesto || "").trim();
+      if (!key) return acc;
+      acc.set(key, (acc.get(key) || 0) + 1);
+      return acc;
+    }, new Map());
+
+    const groupedRowsWithCarga = groupedRows.map((row) => {
+      const key = String(row.cargasManifiesto || "").trim();
+      const isSameLoad = key && (manifestoCounts.get(key) || 0) > 1;
+      return {
+        ...row,
+        carga: isSameLoad ? 1 : 0,
+      };
+    });
+
+    return groupedRowsWithCarga
+      .filter((row) => {
+        if (!term) return true;
+        return (
+          row.fecha.toLowerCase().includes(term) ||
+          String(row.distribuidora || "").toLowerCase().includes(term) ||
+          String(row.razonSocial || "").toLowerCase().includes(term) ||
+          String(row.variedad || "").toLowerCase().includes(term) ||
+          String(row.presentacionPallet || "").toLowerCase().includes(term) ||
+          String(row.destino || "").toLowerCase().includes(term) ||
+          String(row.cargasManifiesto || "").toLowerCase().includes(term)
+        );
+      })
+      .sort((a, b) => {
+        const cmp = b.fecha.localeCompare(a.fecha);
+        if (cmp !== 0) return cmp;
+        return String(a.cargasManifiesto || "").localeCompare(
+          String(b.cargasManifiesto || ""),
+        );
+      });
+  }, [raw.embarques, search]);
+
   const sortedRows = useMemo(() => {
     const copy = [...filteredRows];
     copy.sort((a, b) => {
@@ -489,13 +1014,245 @@ export function DashboardDaniellaView() {
     return copy;
   }, [filteredRows, sortAsc]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
+  const resumenTotalPages = Math.max(
+    1,
+    Math.ceil(sortedRows.length / resumenPageSize),
+  );
+  const resumenCurrentPage = Math.min(resumenPage, resumenTotalPages);
 
   const paginatedRows = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return sortedRows.slice(start, start + pageSize);
-  }, [currentPage, pageSize, sortedRows]);
+    const start = (resumenCurrentPage - 1) * resumenPageSize;
+    return sortedRows.slice(start, start + resumenPageSize);
+  }, [resumenCurrentPage, resumenPageSize, sortedRows]);
+
+  const recepcionesFlatRows = useMemo(
+    () =>
+      recepcionesByDay.flatMap((dayGroup) =>
+        dayGroup.rows.map((row) => ({
+          fecha: dayGroup.fecha,
+          lote: row.lote,
+          variedad: row.variedad,
+          totalCajasRecibidas: row.totalCajasRecibidas,
+        })),
+      ),
+    [recepcionesByDay],
+  );
+
+  const recepcionesTotalPages = Math.max(
+    1,
+    Math.ceil(recepcionesFlatRows.length / recepcionesPageSize),
+  );
+  const recepcionesCurrentPage = Math.min(recepcionesPage, recepcionesTotalPages);
+
+  const paginatedRecepcionesByDay = useMemo(() => {
+    const start = (recepcionesCurrentPage - 1) * recepcionesPageSize;
+    const pageRows = recepcionesFlatRows.slice(start, start + recepcionesPageSize);
+
+    const grouped = pageRows.reduce((acc, row) => {
+      if (!acc[row.fecha]) acc[row.fecha] = [];
+      acc[row.fecha].push({
+        lote: row.lote,
+        variedad: row.variedad,
+        totalCajasRecibidas: row.totalCajasRecibidas,
+      });
+      return acc;
+    }, {});
+
+    return Object.entries(grouped)
+      .map(([fecha, rows]) => ({ fecha, rows }))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [recepcionesCurrentPage, recepcionesPageSize, recepcionesFlatRows]);
+
+  const procesoFlatRows = useMemo(
+    () =>
+      procesoByDay.flatMap((dayGroup) =>
+        dayGroup.rows.map((row) => ({
+          fecha: dayGroup.fecha,
+          variedad: row.variedad,
+          totalCajasProcesadas: row.totalCajasProcesadas,
+          totalCajasEmpacadas: row.totalCajasEmpacadas,
+          totalCajasRezagadas: row.totalCajasRezagadas,
+        })),
+      ),
+    [procesoByDay],
+  );
+
+  const procesoTotalPages = Math.max(
+    1,
+    Math.ceil(procesoFlatRows.length / procesoPageSize),
+  );
+  const procesoCurrentPage = Math.min(procesoPage, procesoTotalPages);
+
+  const paginatedProcesoByDay = useMemo(() => {
+    const start = (procesoCurrentPage - 1) * procesoPageSize;
+    const pageRows = procesoFlatRows.slice(start, start + procesoPageSize);
+
+    const grouped = pageRows.reduce((acc, row) => {
+      if (!acc[row.fecha]) acc[row.fecha] = [];
+      acc[row.fecha].push({
+        variedad: row.variedad,
+        totalCajasProcesadas: row.totalCajasProcesadas,
+        totalCajasEmpacadas: row.totalCajasEmpacadas,
+        totalCajasRezagadas: row.totalCajasRezagadas,
+      });
+      return acc;
+    }, {});
+
+    return Object.entries(grouped)
+      .map(([fecha, rows]) => ({ fecha, rows }))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }, [procesoCurrentPage, procesoPageSize, procesoFlatRows]);
+
+  const produccionTotalPages = Math.max(
+    1,
+    Math.ceil(produccionRows.length / produccionPageSize),
+  );
+  const produccionCurrentPage = Math.min(produccionPage, produccionTotalPages);
+
+  const paginatedProduccionRows = useMemo(() => {
+    const start = (produccionCurrentPage - 1) * produccionPageSize;
+    return produccionRows.slice(start, start + produccionPageSize);
+  }, [produccionCurrentPage, produccionPageSize, produccionRows]);
+
+  const embarquesTotalPages = Math.max(
+    1,
+    Math.ceil(embarquesRows.length / embarquesPageSize),
+  );
+  const embarquesCurrentPage = Math.min(embarquesPage, embarquesTotalPages);
+
+  const paginatedEmbarquesRows = useMemo(() => {
+    const start = (embarquesCurrentPage - 1) * embarquesPageSize;
+    return embarquesRows.slice(start, start + embarquesPageSize);
+  }, [embarquesCurrentPage, embarquesPageSize, embarquesRows]);
+
+  const resumenRowsForExport = useMemo(
+    () =>
+      sortedRows.map((row) => ({
+        Fecha: row.fechaRecepcion,
+        Lote: row.lote,
+        "Cajas recibidas": toNum(row.cajasRecibidas),
+        "Cajas procesadas": toNum(row.cajasProcesadas),
+        "Cajas empacadas": toNum(row.cajasEmpacadas),
+        "Cajas rezagadas": toNum(row.cajasRezagadas),
+        "Porcentaje rezaga": Number(toNum(row.porcentajeRezaga).toFixed(2)),
+        "Acumulado cajas empacadas": toNum(row.acumuladoCajasEmpacadas),
+      })),
+    [sortedRows],
+  );
+
+  const recepcionesRowsForExport = useMemo(
+    () =>
+      recepcionesByDay.flatMap((dayGroup) =>
+        dayGroup.rows.map((row) => ({
+          Fecha: dayGroup.fecha,
+          Lote: row.lote,
+          Variedad: row.variedad,
+          "Total cajas recibidas": toNum(row.totalCajasRecibidas),
+        })),
+      ),
+    [recepcionesByDay],
+  );
+
+  const procesoRowsForExport = useMemo(
+    () =>
+      procesoByDay.flatMap((dayGroup) =>
+        dayGroup.rows.map((row) => ({
+          Fecha: dayGroup.fecha,
+          Variedad: row.variedad,
+          "Total cajas procesadas": toNum(row.totalCajasProcesadas),
+          "Cajas empacadas": toNum(row.totalCajasEmpacadas),
+          "Rezaga cajas": toNum(row.totalCajasRezagadas),
+        })),
+      ),
+    [procesoByDay],
+  );
+
+  const produccionRowsForExport = useMemo(
+    () =>
+      produccionRows.map((row) => ({
+        Fecha: row.fecha,
+        "Lote producto terminado": row.loteProductoTerminado || "Sin lote",
+        Variedad: row.variedad || "Sin variedad",
+        Calibre: row.calibre || "—",
+        "Peso caja": Number(toNum(row.pesoCaja).toFixed(2)),
+        Cajas: toNum(row.cajas),
+        "Etiqueta (marca)": row.etiquetaMarca || "Sin etiqueta",
+        "Total peso": Number(toNum(row.totalPeso).toFixed(2)),
+      })),
+    [produccionRows],
+  );
+
+  const embarquesRowsForExport = useMemo(
+    () =>
+      embarquesRows.map((row) => ({
+        Fecha: row.fecha,
+        Distribuidora: row.distribuidora || "—",
+        "Razon social consigne": row.razonSocial || "—",
+        Variedad: row.variedad || "Sin variedad",
+        "Presentacion pallet": row.presentacionPallet || "—",
+        Tamano: row.tamano || "americano",
+        Destino: row.destino || "—",
+        Cajas: toNum(row.cajas),
+        "Cargas (manifiesto)": row.cargasManifiesto || "—",
+        Carga: toNum(row.carga),
+      })),
+    [embarquesRows],
+  );
+
+  const exportResumen = () => {
+    const ok = exportRowsToExcel({
+      rows: resumenRowsForExport,
+      fileName: `dashboard_daniella_resumen_${todayLocalISO()}.xlsx`,
+      sheetName: "Resumen diario",
+      alert,
+      emptyMessage: "No hay datos del resumen para exportar.",
+    });
+    if (ok) alert.success("Resumen diario exportado a Excel");
+  };
+
+  const exportRecepciones = () => {
+    const ok = exportRowsToExcel({
+      rows: recepcionesRowsForExport,
+      fileName: `dashboard_daniella_recepciones_${todayLocalISO()}.xlsx`,
+      sheetName: "Recepciones",
+      alert,
+      emptyMessage: "No hay recepciones para exportar.",
+    });
+    if (ok) alert.success("Recepciones exportadas a Excel");
+  };
+
+  const exportProceso = () => {
+    const ok = exportRowsToExcel({
+      rows: procesoRowsForExport,
+      fileName: `dashboard_daniella_proceso_${todayLocalISO()}.xlsx`,
+      sheetName: "Proceso",
+      alert,
+      emptyMessage: "No hay procesos para exportar.",
+    });
+    if (ok) alert.success("Proceso exportado a Excel");
+  };
+
+  const exportProduccion = () => {
+    const ok = exportRowsToExcel({
+      rows: produccionRowsForExport,
+      fileName: `dashboard_daniella_produccion_${todayLocalISO()}.xlsx`,
+      sheetName: "Produccion",
+      alert,
+      emptyMessage: "No hay producción para exportar.",
+    });
+    if (ok) alert.success("Producción exportada a Excel");
+  };
+
+  const exportEmbarques = () => {
+    const ok = exportRowsToExcel({
+      rows: embarquesRowsForExport,
+      fileName: `dashboard_daniella_embarques_${todayLocalISO()}.xlsx`,
+      sheetName: "Embarques",
+      alert,
+      emptyMessage: "No hay embarques para exportar.",
+    });
+    if (ok) alert.success("Embarques exportados a Excel");
+  };
 
   if (!temporadaActiva) {
     return (
@@ -545,10 +1302,10 @@ export function DashboardDaniellaView() {
           <div className='flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300'>
             <span>Mostrar</span>
             <select
-              value={pageSize}
+              value={resumenPageSize}
               onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
+                setResumenPageSize(Number(e.target.value));
+                setResumenPage(1);
               }}
               className='rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 focus:ring-2 focus:ring-blue-500 text-sm'
             >
@@ -569,13 +1326,21 @@ export function DashboardDaniellaView() {
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
-                  setPage(1);
+                  setResumenPage(1);
+                  setRecepcionesPage(1);
+                  setProcesoPage(1);
+                  setProduccionPage(1);
+                  setEmbarquesPage(1);
                 }}
                 className='pl-8 pr-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 w-64 max-w-[70vw]'
                 placeholder='Fecha o lote'
               />
             </div>
           </label>
+
+          <Button size='sm' variant='outline' onClick={exportResumen}>
+            <Download className='w-4 h-4 mr-2' /> Exportar Excel
+          </Button>
         </div>
 
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
@@ -662,27 +1427,31 @@ export function DashboardDaniellaView() {
         <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
           <p>
             Mostrando{" "}
-            {sortedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} a{" "}
-            {Math.min(currentPage * pageSize, sortedRows.length)} de{" "}
+            {sortedRows.length === 0
+              ? 0
+              : (resumenCurrentPage - 1) * resumenPageSize + 1} a{" "}
+            {Math.min(resumenCurrentPage * resumenPageSize, sortedRows.length)} de{" "}
             {sortedRows.length} registros
           </p>
           <div className='flex items-center gap-2'>
             <Button
               size='sm'
               variant='outline'
-              disabled={currentPage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={resumenCurrentPage <= 1}
+              onClick={() => setResumenPage((p) => Math.max(1, p - 1))}
             >
               Anterior
             </Button>
             <span className='px-2'>
-              Página {currentPage} / {totalPages}
+              Página {resumenCurrentPage} / {resumenTotalPages}
             </span>
             <Button
               size='sm'
               variant='outline'
-              disabled={currentPage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={resumenCurrentPage >= resumenTotalPages}
+              onClick={() =>
+                setResumenPage((p) => Math.min(resumenTotalPages, p + 1))
+              }
             >
               Siguiente
             </Button>
@@ -697,9 +1466,14 @@ export function DashboardDaniellaView() {
       </Card>
 
       <Card className='p-4 md:p-5 space-y-4'>
-        <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
-          Recepciones
-        </h2>
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+            Recepciones
+          </h2>
+          <Button size='sm' variant='outline' onClick={exportRecepciones}>
+            <Download className='w-4 h-4 mr-2' /> Exportar Excel
+          </Button>
+        </div>
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
@@ -719,7 +1493,7 @@ export function DashboardDaniellaView() {
               </tr>
             </thead>
             <tbody>
-              {recepcionesByDay.length === 0 ? (
+              {paginatedRecepcionesByDay.length === 0 ? (
                 <tr>
                   <td
                     colSpan={4}
@@ -729,7 +1503,7 @@ export function DashboardDaniellaView() {
                   </td>
                 </tr>
               ) : (
-                recepcionesByDay.map((dayGroup) => {
+                paginatedRecepcionesByDay.map((dayGroup) => {
                   const collapsed = collapsedRecepcionesDays[dayGroup.fecha];
                   const totalDay = dayGroup.rows.reduce(
                     (sum, row) => sum + toNum(row.totalCajasRecibidas),
@@ -792,12 +1566,68 @@ export function DashboardDaniellaView() {
             </tbody>
           </table>
         </div>
+
+        <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
+          <div className='flex items-center gap-2'>
+            <span>Mostrar</span>
+            <select
+              value={recepcionesPageSize}
+              onChange={(e) => {
+                setRecepcionesPageSize(Number(e.target.value));
+                setRecepcionesPage(1);
+              }}
+              className='rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 focus:ring-2 focus:ring-blue-500 text-sm'
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={`rec-size-${size}`} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>registros</span>
+          </div>
+
+          <p>
+            Mostrando {recepcionesFlatRows.length === 0 ? 0 : (recepcionesCurrentPage - 1) * recepcionesPageSize + 1} a{" "}
+            {Math.min(recepcionesCurrentPage * recepcionesPageSize, recepcionesFlatRows.length)} de{" "}
+            {recepcionesFlatRows.length} registros
+          </p>
+
+          <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={recepcionesCurrentPage <= 1}
+              onClick={() => setRecepcionesPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            <span className='px-2'>
+              Página {recepcionesCurrentPage} / {recepcionesTotalPages}
+            </span>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={recepcionesCurrentPage >= recepcionesTotalPages}
+              onClick={() =>
+                setRecepcionesPage((p) => Math.min(recepcionesTotalPages, p + 1))
+              }
+            >
+              Siguiente
+            </Button>
+          </div>
+        </div>
       </Card>
 
       <Card className='p-4 md:p-5 space-y-4'>
-        <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
-          Proceso
-        </h2>
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+            Proceso
+          </h2>
+          <Button size='sm' variant='outline' onClick={exportProceso}>
+            <Download className='w-4 h-4 mr-2' /> Exportar Excel
+          </Button>
+        </div>
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
@@ -820,7 +1650,7 @@ export function DashboardDaniellaView() {
               </tr>
             </thead>
             <tbody>
-              {procesoByDay.length === 0 ? (
+              {paginatedProcesoByDay.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
@@ -830,7 +1660,7 @@ export function DashboardDaniellaView() {
                   </td>
                 </tr>
               ) : (
-                procesoByDay.map((dayGroup) => {
+                paginatedProcesoByDay.map((dayGroup) => {
                   const collapsed = collapsedProcesoDays[dayGroup.fecha];
                   const totalDay = dayGroup.rows.reduce(
                     (sum, row) => sum + toNum(row.totalCajasProcesadas),
@@ -895,6 +1725,349 @@ export function DashboardDaniellaView() {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
+          <div className='flex items-center gap-2'>
+            <span>Mostrar</span>
+            <select
+              value={procesoPageSize}
+              onChange={(e) => {
+                setProcesoPageSize(Number(e.target.value));
+                setProcesoPage(1);
+              }}
+              className='rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 focus:ring-2 focus:ring-blue-500 text-sm'
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={`pro-size-${size}`} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>registros</span>
+          </div>
+
+          <p>
+            Mostrando {procesoFlatRows.length === 0 ? 0 : (procesoCurrentPage - 1) * procesoPageSize + 1} a{" "}
+            {Math.min(procesoCurrentPage * procesoPageSize, procesoFlatRows.length)} de {procesoFlatRows.length} registros
+          </p>
+
+          <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={procesoCurrentPage <= 1}
+              onClick={() => setProcesoPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            <span className='px-2'>
+              Página {procesoCurrentPage} / {procesoTotalPages}
+            </span>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={procesoCurrentPage >= procesoTotalPages}
+              onClick={() =>
+                setProcesoPage((p) => Math.min(procesoTotalPages, p + 1))
+              }
+            >
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card className='p-4 md:p-5 space-y-4'>
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+            Producción
+          </h2>
+          <Button size='sm' variant='outline' onClick={exportProduccion}>
+            <Download className='w-4 h-4 mr-2' /> Exportar Excel
+          </Button>
+        </div>
+        <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+          <table className='min-w-full text-sm'>
+            <thead className='bg-gray-50 dark:bg-gray-700/50'>
+              <tr>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Fecha
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Lote producto terminado
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Variedad
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Calibre
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Peso caja
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Cajas
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Etiqueta (marca)
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Total peso
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedProduccionRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className='px-4 py-8 text-center text-gray-500 dark:text-gray-400'
+                  >
+                    No hay registros de producción para mostrar.
+                  </td>
+                </tr>
+              ) : (
+                paginatedProduccionRows.map((row) => (
+                  <tr
+                    key={`prod-row-${row.id}`}
+                    className='border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                  >
+                    <td className='px-4 py-3 font-medium text-gray-900 dark:text-gray-100'>
+                      {row.fecha}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.loteProductoTerminado || "Sin lote"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.variedad || "Sin variedad"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.calibre || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                      {toNum(row.pesoCaja).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </td>
+                    <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                      {formatInt(row.cajas)}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.etiquetaMarca || "Sin etiqueta"}
+                    </td>
+                    <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                      {toNum(row.totalPeso).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
+          <div className='flex items-center gap-2'>
+            <span>Mostrar</span>
+            <select
+              value={produccionPageSize}
+              onChange={(e) => {
+                setProduccionPageSize(Number(e.target.value));
+                setProduccionPage(1);
+              }}
+              className='rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 focus:ring-2 focus:ring-blue-500 text-sm'
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={`prod-size-${size}`} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>registros</span>
+          </div>
+
+          <p>
+            Mostrando {produccionRows.length === 0 ? 0 : (produccionCurrentPage - 1) * produccionPageSize + 1} a{" "}
+            {Math.min(produccionCurrentPage * produccionPageSize, produccionRows.length)} de {produccionRows.length} registros
+          </p>
+
+          <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={produccionCurrentPage <= 1}
+              onClick={() => setProduccionPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            <span className='px-2'>
+              Página {produccionCurrentPage} / {produccionTotalPages}
+            </span>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={produccionCurrentPage >= produccionTotalPages}
+              onClick={() =>
+                setProduccionPage((p) => Math.min(produccionTotalPages, p + 1))
+              }
+            >
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card className='p-4 md:p-5 space-y-4'>
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+            Embarques
+          </h2>
+          <Button size='sm' variant='outline' onClick={exportEmbarques}>
+            <Download className='w-4 h-4 mr-2' /> Exportar Excel
+          </Button>
+        </div>
+
+        <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+          <table className='min-w-full text-sm'>
+            <thead className='bg-gray-50 dark:bg-gray-700/50'>
+              <tr>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Fecha
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Distribuidora
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Razon social consigne
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Variedad
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Presentacion pallet
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Tamano
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Destino
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Cajas
+                </th>
+                <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Cargas (manifiesto)
+                </th>
+                <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                  Carga
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedEmbarquesRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className='px-4 py-8 text-center text-gray-500 dark:text-gray-400'
+                  >
+                    No hay registros de embarques para mostrar.
+                  </td>
+                </tr>
+              ) : (
+                paginatedEmbarquesRows.map((row) => (
+                  <tr
+                    key={`emb-row-${row.id}`}
+                    className='border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                  >
+                    <td className='px-4 py-3 font-medium text-gray-900 dark:text-gray-100'>
+                      {row.fecha}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.distribuidora || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.razonSocial || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.variedad || "Sin variedad"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.presentacionPallet || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.tamano || "americano"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.destino || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                      {formatInt(row.cajas)}
+                    </td>
+                    <td className='px-4 py-3 text-gray-800 dark:text-gray-200'>
+                      {row.cargasManifiesto || "—"}
+                    </td>
+                    <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
+                      {row.carga}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600 dark:text-gray-300'>
+          <div className='flex items-center gap-2'>
+            <span>Mostrar</span>
+            <select
+              value={embarquesPageSize}
+              onChange={(e) => {
+                setEmbarquesPageSize(Number(e.target.value));
+                setEmbarquesPage(1);
+              }}
+              className='rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 focus:ring-2 focus:ring-blue-500 text-sm'
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={`emb-size-${size}`} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>registros</span>
+          </div>
+
+          <p>
+            Mostrando {embarquesRows.length === 0 ? 0 : (embarquesCurrentPage - 1) * embarquesPageSize + 1} a{" "}
+            {Math.min(embarquesCurrentPage * embarquesPageSize, embarquesRows.length)} de {embarquesRows.length} registros
+          </p>
+
+          <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={embarquesCurrentPage <= 1}
+              onClick={() => setEmbarquesPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            <span className='px-2'>
+              Página {embarquesCurrentPage} / {embarquesTotalPages}
+            </span>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={embarquesCurrentPage >= embarquesTotalPages}
+              onClick={() =>
+                setEmbarquesPage((p) => Math.min(embarquesTotalPages, p + 1))
+              }
+            >
+              Siguiente
+            </Button>
+          </div>
         </div>
       </Card>
     </motion.div>
