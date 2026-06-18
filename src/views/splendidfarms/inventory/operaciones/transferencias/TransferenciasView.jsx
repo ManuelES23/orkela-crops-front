@@ -321,7 +321,8 @@ const TransferenciaFormModal = ({
                   <Select
                     value={
                       productOptions.find(
-                        (option) => option.value === String(newDetail.productId),
+                        (option) =>
+                          option.value === String(newDetail.productId),
                       ) || null
                     }
                     onChange={(option) =>

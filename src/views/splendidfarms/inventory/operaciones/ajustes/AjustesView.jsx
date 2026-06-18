@@ -139,7 +139,8 @@ const AjusteFormModal = ({
           quantity,
           productName: product?.name,
           productCode: product?.code,
-          unitCost: newDetail.unitCost === "" ? (product?.costPrice || 0) : unitCost,
+          unitCost:
+            newDetail.unitCost === "" ? product?.costPrice || 0 : unitCost,
         },
       ],
     });
@@ -334,7 +335,8 @@ const AjusteFormModal = ({
                   <Select
                     value={
                       productOptions.find(
-                        (option) => option.value === String(newDetail.productId),
+                        (option) =>
+                          option.value === String(newDetail.productId),
                       ) || null
                     }
                     onChange={(option) => {
