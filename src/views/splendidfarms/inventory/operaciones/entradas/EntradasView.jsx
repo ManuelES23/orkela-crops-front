@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
+import Select from "react-select";
 import {
   Plus,
   Search,
@@ -48,8 +49,8 @@ const MovementFormModal = ({
   });
   const [newDetail, setNewDetail] = useState({
     productId: "",
-    quantity: 1,
-    unitCost: 0,
+    quantity: "",
+    unitCost: "",
     lotNumber: "",
     expiryDate: "",
     notes: "",
@@ -61,6 +62,18 @@ const MovementFormModal = ({
       product?.brand?.name || product?.brandName || product?.marca || "";
     return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
   };
+
+  const productOptions = useMemo(
+    () =>
+      products
+        .filter((p) => p.trackInventory)
+        .map((product) => ({
+          value: String(product.id),
+          label: getProductOptionLabel(product),
+          raw: product,
+        })),
+    [products],
+  );
 
   // Obtener solo tipos de movimiento de entrada (memoizado para evitar re-renders infinitos)
   const entryTypes = useMemo(
@@ -97,7 +110,12 @@ const MovementFormModal = ({
   }, [movement, entryTypes, entities]);
 
   const handleAddDetail = () => {
-    if (!newDetail.productId || newDetail.quantity <= 0) return;
+    const quantity = Number.parseFloat(newDetail.quantity);
+    const unitCostParsed =
+      newDetail.unitCost === "" ? 0 : Number.parseFloat(newDetail.unitCost);
+    const unitCost = Number.isNaN(unitCostParsed) ? 0 : unitCostParsed;
+
+    if (!newDetail.productId || Number.isNaN(quantity) || quantity <= 0) return;
 
     const product = products.find((p) => p.id == newDetail.productId);
     setFormData({
@@ -106,15 +124,17 @@ const MovementFormModal = ({
         ...formData.details,
         {
           ...newDetail,
+          quantity,
+          unitCost,
           productName: product?.name,
-          totalCost: newDetail.quantity * newDetail.unitCost,
+          totalCost: quantity * unitCost,
         },
       ],
     });
     setNewDetail({
       productId: "",
-      quantity: 1,
-      unitCost: 0,
+      quantity: "",
+      unitCost: "",
       lotNumber: "",
       expiryDate: "",
       notes: "",
@@ -279,29 +299,30 @@ const MovementFormModal = ({
                   <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Artículo
                   </label>
-                  <select
-                    value={newDetail.productId}
-                    onChange={(e) => {
-                      const product = products.find(
-                        (p) => p.id == e.target.value,
-                      );
+                  <Select
+                    value={
+                      productOptions.find(
+                        (option) => option.value === String(newDetail.productId),
+                      ) || null
+                    }
+                    onChange={(option) => {
+                      const product = option?.raw;
                       setNewDetail({
                         ...newDetail,
-                        productId: e.target.value,
-                        unitCost: product?.costPrice || 0,
+                        productId: option?.value || "",
+                        unitCost: product?.costPrice ?? "",
                       });
                     }}
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
-                  >
-                    <option value=''>Seleccionar artículo</option>
-                    {products
-                      .filter((p) => p.trackInventory)
-                      .map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {getProductOptionLabel(product)}
-                        </option>
-                      ))}
-                  </select>
+                    options={productOptions}
+                    placeholder='Seleccionar artículo...'
+                    isSearchable
+                    isClearable
+                    className='text-sm'
+                    menuPortalTarget={document.body}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    }}
+                  />
                 </div>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -315,7 +336,7 @@ const MovementFormModal = ({
                     onChange={(e) =>
                       setNewDetail({
                         ...newDetail,
-                        quantity: parseFloat(e.target.value) || 0,
+                        quantity: e.target.value === "" ? "" : e.target.value,
                       })
                     }
                     placeholder='Cantidad'
@@ -334,7 +355,7 @@ const MovementFormModal = ({
                     onChange={(e) =>
                       setNewDetail({
                         ...newDetail,
-                        unitCost: parseFloat(e.target.value) || 0,
+                        unitCost: e.target.value === "" ? "" : e.target.value,
                       })
                     }
                     placeholder='Costo unit.'

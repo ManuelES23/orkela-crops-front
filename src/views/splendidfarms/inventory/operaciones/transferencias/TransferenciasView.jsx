@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
+import Select from "react-select";
 import {
   Plus,
   Search,
@@ -52,7 +53,7 @@ const TransferenciaFormModal = ({
   });
   const [newDetail, setNewDetail] = useState({
     productId: "",
-    quantity: 1,
+    quantity: "",
     lotNumber: "",
   });
   const [saving, setSaving] = useState(false);
@@ -62,6 +63,18 @@ const TransferenciaFormModal = ({
       product?.brand?.name || product?.brandName || product?.marca || "";
     return `${product.code} - ${product.name}${brandName ? ` (${brandName})` : ""}`;
   };
+
+  const productOptions = useMemo(
+    () =>
+      products
+        .filter((p) => p.trackInventory)
+        .map((product) => ({
+          value: String(product.id),
+          label: getProductOptionLabel(product),
+          raw: product,
+        })),
+    [products],
+  );
 
   // Obtener tipos de transferencia (memoizado para evitar re-renders infinitos)
   const transferTypes = useMemo(
@@ -102,7 +115,9 @@ const TransferenciaFormModal = ({
   }, [movement, transferTypes]);
 
   const handleAddDetail = () => {
-    if (!newDetail.productId || newDetail.quantity <= 0) return;
+    const quantity = Number.parseFloat(newDetail.quantity);
+
+    if (!newDetail.productId || Number.isNaN(quantity) || quantity <= 0) return;
 
     const product = products.find((p) => p.id == newDetail.productId);
     setFormData({
@@ -111,6 +126,7 @@ const TransferenciaFormModal = ({
         ...formData.details,
         {
           ...newDetail,
+          quantity,
           productName: product?.name,
           productCode: product?.code,
         },
@@ -118,7 +134,7 @@ const TransferenciaFormModal = ({
     });
     setNewDetail({
       productId: "",
-      quantity: 1,
+      quantity: "",
       lotNumber: "",
     });
   };
@@ -302,22 +318,28 @@ const TransferenciaFormModal = ({
                   <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
                     Artículo
                   </label>
-                  <select
-                    value={newDetail.productId}
-                    onChange={(e) =>
-                      setNewDetail({ ...newDetail, productId: e.target.value })
+                  <Select
+                    value={
+                      productOptions.find(
+                        (option) => option.value === String(newDetail.productId),
+                      ) || null
                     }
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
-                  >
-                    <option value=''>Seleccionar artículo</option>
-                    {products
-                      .filter((p) => p.trackInventory)
-                      .map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {getProductOptionLabel(product)}
-                        </option>
-                      ))}
-                  </select>
+                    onChange={(option) =>
+                      setNewDetail({
+                        ...newDetail,
+                        productId: option?.value || "",
+                      })
+                    }
+                    options={productOptions}
+                    placeholder='Seleccionar artículo...'
+                    isSearchable
+                    isClearable
+                    className='text-sm'
+                    menuPortalTarget={document.body}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    }}
+                  />
                 </div>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1'>
@@ -331,7 +353,7 @@ const TransferenciaFormModal = ({
                     onChange={(e) =>
                       setNewDetail({
                         ...newDetail,
-                        quantity: parseFloat(e.target.value) || 0,
+                        quantity: e.target.value === "" ? "" : e.target.value,
                       })
                     }
                     placeholder='Cantidad'
