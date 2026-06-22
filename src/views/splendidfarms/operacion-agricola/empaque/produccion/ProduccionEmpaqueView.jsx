@@ -2445,22 +2445,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       .split("T")[0]
       .trim()
   ).trim();
-  const folioCajasMap = detalles.reduce((acc, d, idx) => {
-    const folioKey = String(
-      d?.proceso?.folioProceso || d?.folioProduccion || `REG-${idx + 1}`,
-    ).trim();
-    if (!folioKey) return acc;
-    const cajas =
-      parseInt(d?.totalCajas ?? d?.total_cajas ?? d?.cajas ?? 0, 10) || 0;
-    acc.set(folioKey, (acc.get(folioKey) || 0) + cajas);
-    return acc;
-  }, new Map());
-  const folioCajasDetalle = Array.from(folioCajasMap.entries()).map(
-    ([folioItem, cajasItem]) => ({
-      folio: folioItem,
-      cajas: cajasItem,
-    }),
-  );
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
   const isCompactLabel = labelFormat === "4x2";
   const qrSize = isCompactLabel ? 150 : 220;
@@ -2512,29 +2496,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       })
       .join("");
 
-    const detailCompactText = folioCajasDetalle
-      .map(
-        (item) => `${item.folio}: ${item.cajas.toLocaleString("es-MX")} cajas`,
-      )
-      .join(" | ");
-
-    const detailHtml =
-      folioCajasDetalle.length > 0
-        ? `<div class="mix ${isCompactLabel ? "compact-detail" : ""}">
-      <span class="mixk">Detalle por folio</span>
-      ${
-        isCompactLabel
-          ? `<div class="mixv compact-line">${esc(detailCompactText)}</div>`
-          : folioCajasDetalle
-              .map(
-                (item) =>
-                  `<div class="mixv">${esc(item.folio)}: ${esc(item.cajas.toLocaleString("es-MX"))} cajas</div>`,
-              )
-              .join("")
-      }
-    </div>`
-        : "";
-
     const pageHeight = isCompactLabel ? "2in" : "3in";
     const bodyWidth = isCompactLabel ? "3.86in" : "3.76in";
     const bodyHeight = isCompactLabel ? "1.86in" : "2.76in";
@@ -2567,14 +2528,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   .compact-layout .grid { margin-top: 0.03in; grid-template-columns: 1fr; gap: 0.02in; }
   .row { min-width: 0; }
   .row.compact { display: flex; gap: 0.03in; align-items: baseline; }
-  .mix { margin-top: 0.05in; border-top: 1px dashed #333; padding-top: 0.04in; }
-  .mixk { display:block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.02in; }
-  .mixv { font-size: 8pt; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
-  .compact-layout .mix { margin-top: 0.035in; padding-top: 0.03in; }
-  .compact-layout .mixk { font-size: 6pt; margin-bottom: 0.015in; }
-  .compact-layout .mixv { font-size: 6pt; line-height: 1.02; }
-  .compact-layout .mix.compact-detail { margin-top: 0.025in; padding-top: 0.02in; }
-  .compact-layout .mixv.compact-line { font-size: 5.8pt; line-height: 1.02; overflow-wrap: anywhere; }
   .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
   .v { display: block; font-size: 9pt; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
   .k-inline { flex: 0 0 auto; font-size: 6pt; font-weight: 800; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -2599,8 +2552,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     </div>
 
     <div class="grid">${infoHtml}</div>
-
-    ${detailHtml}
 
     <div class="footer">
       <div>
@@ -2757,44 +2708,6 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                   </div>
                 ))}
               </div>
-
-              {folioCajasDetalle.length > 0 && (
-                <div
-                  className={`border-t border-dashed border-gray-300 dark:border-gray-600 ${
-                    isCompactLabel ? "mt-2 pt-1.5" : "mt-3 pt-2"
-                  }`}
-                >
-                  <p
-                    className={`uppercase tracking-wide text-gray-500 dark:text-gray-400 ${
-                      isCompactLabel ? "text-[10px]" : "text-[11px]"
-                    }`}
-                  >
-                    Detalle por folio
-                  </p>
-                  {isCompactLabel ? (
-                    <p className='mt-0.5 text-[11px] leading-tight font-semibold text-gray-900 dark:text-white wrap-break-word'>
-                      {folioCajasDetalle
-                        .map(
-                          (item) =>
-                            `${item.folio}: ${item.cajas.toLocaleString("es-MX")} cajas`,
-                        )
-                        .join(" | ")}
-                    </p>
-                  ) : (
-                    <div className='mt-1 space-y-0.5'>
-                      {folioCajasDetalle.map((item) => (
-                        <p
-                          key={`${item.folio}-${item.cajas}`}
-                          className='text-sm font-semibold text-gray-900 dark:text-white wrap-break-word leading-tight'
-                        >
-                          {item.folio}: {item.cajas.toLocaleString("es-MX")}{" "}
-                          cajas
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
 
               <div
                 className={`border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between ${
