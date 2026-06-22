@@ -2513,7 +2513,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
       .join("");
 
     const detailCompactText = folioCajasDetalle
-      .map((item) => `${item.folio}: ${item.cajas.toLocaleString("es-MX")} cajas`)
+      .map(
+        (item) => `${item.folio}: ${item.cajas.toLocaleString("es-MX")} cajas`,
+      )
       .join(" | ");
 
     const detailHtml =
@@ -2785,7 +2787,8 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                           key={`${item.folio}-${item.cajas}`}
                           className='text-sm font-semibold text-gray-900 dark:text-white wrap-break-word leading-tight'
                         >
-                          {item.folio}: {item.cajas.toLocaleString("es-MX")} cajas
+                          {item.folio}: {item.cajas.toLocaleString("es-MX")}{" "}
+                          cajas
                         </p>
                       ))}
                     </div>
