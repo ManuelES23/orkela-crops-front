@@ -2530,7 +2530,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   @page { size: 4in ${pageHeight}; margin: 0.06in; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { width: ${bodyWidth}; height: ${bodyHeight}; font-family: Arial, Helvetica, sans-serif; color: #111; overflow: hidden; }
-  .label { width: 100%; height: 100%; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.18in; gap: 0.08in; }
+  .label { width: 100%; height: 100%; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.18in; gap: 0.08in; page-break-inside: avoid; break-inside: avoid; }
   .label.compact-layout { padding: 0.05in; grid-template-columns: 1fr 0.95in; gap: 0.05in; border-width: 1.5px; }
   .left { display: flex; flex-direction: column; min-width: 0; }
   .right { display: flex; align-items: center; justify-content: center; border: 1.5px solid #111; border-radius: 8px; padding: 0.04in; }
@@ -2554,7 +2554,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   .mixv { font-size: 8pt; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
   .compact-layout .mix { margin-top: 0.035in; padding-top: 0.03in; }
   .compact-layout .mixk { font-size: 6pt; margin-bottom: 0.015in; }
-  .compact-layout .mixv { font-size: 6.5pt; line-height: 1.05; }
+  .compact-layout .mixv { font-size: 6pt; line-height: 1.02; }
   .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
   .v { display: block; font-size: 9pt; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
   .k-inline { flex: 0 0 auto; font-size: 6pt; font-weight: 800; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -2564,7 +2564,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
   .footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; border-top: 1px dashed #333; padding-top: 0.05in; }
   .big { font-size: 18pt; font-weight: 900; line-height: 1; }
   .small { font-size: 8pt; font-weight: 700; }
-  .compact-layout .footer { padding-top: 0.03in; }
+  .compact-layout .footer { margin-top: 0.03in; padding-top: 0.02in; }
   .compact-layout .big { font-size: 12pt; }
   .compact-layout .small { font-size: 6.5pt; }
   .compact-layout .big.weight { font-size: 10pt; }
