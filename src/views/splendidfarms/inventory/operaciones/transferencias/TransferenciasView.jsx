@@ -11,6 +11,7 @@ import {
   XCircle,
   Clock,
   FileText,
+  FileDown,
   MapPin,
   X,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import {
   useMovementTypes,
 } from "../../../../../hooks/splendidfarms/inventory/operaciones";
 import { useProducts } from "../../../../../hooks/splendidfarms/inventory/catalogos";
+import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
@@ -40,6 +42,7 @@ const TransferenciaFormModal = ({
   ownEntities,
   onSave,
 }) => {
+  const alert = useAlert();
   const [formData, setFormData] = useState({
     movementTypeId: "",
     sourceEntityType: "warehouse",
@@ -149,15 +152,15 @@ const TransferenciaFormModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.details.length === 0) {
-      alert("Debe agregar al menos un artículo");
+      alert.error("Debe agregar al menos un artículo");
       return;
     }
     if (!formData.sourceEntityId || !formData.destinationEntityId) {
-      alert("Debe seleccionar origen y destino");
+      alert.error("Debe seleccionar origen y destino");
       return;
     }
     if (formData.sourceEntityId === formData.destinationEntityId) {
-      alert("El origen y destino deben ser diferentes");
+      alert.error("El origen y destino deben ser diferentes");
       return;
     }
     setSaving(true);
@@ -469,18 +472,21 @@ export function TransferenciasView() {
     accessibleEntities,
     loading,
     fetchMovements,
+    fetchMovement,
     fetchAccessibleEntities,
     createMovement,
     updateMovement,
     deleteMovement,
     approveMovement,
     cancelMovement,
+    downloadMovementPdf,
     ownEntities,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
   const { submodule } = useWorkspace();
-  const { confirmDelete } = useConfirm();
+  const alert = useAlert();
+  const { confirmDelete, confirm } = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState(null);
@@ -489,6 +495,13 @@ export function TransferenciasView() {
     status: "",
   });
   const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [receiveModal, setReceiveModal] = useState({
+    open: false,
+    loading: false,
+    movement: null,
+    detail: null,
+    quantities: {},
+  });
 
   // Obtener tipo de transferencia (memoizado)
   const transferTypes = useMemo(
@@ -536,13 +549,158 @@ export function TransferenciasView() {
   };
 
   const handleApprove = async (movement) => {
-    if (confirm("¿Aprobar esta transferencia? Se actualizará el stock.")) {
+    const confirmed = await confirm({
+      title: "Aprobar transferencia",
+      message: "¿Aprobar esta transferencia? Se actualizará el stock.",
+      confirmText: "Aprobar",
+      cancelText: "Cancelar",
+      type: "warning",
+    });
+
+    if (confirmed) {
       await approveMovement(movement.id);
     }
   };
 
+  const handleOpenReceive = async (movement) => {
+    try {
+      setReceiveModal({
+        open: true,
+        loading: true,
+        movement,
+        detail: null,
+        quantities: {},
+      });
+
+      const detail = await fetchMovement(movement.id);
+      const lines = detail?.details || [];
+      const quantities = lines.reduce((acc, line) => {
+        const requested = Number(
+          line.quantity ?? line.baseQuantity ?? line.base_quantity ?? 0,
+        );
+        acc[line.id] = Number.isFinite(requested) ? String(requested) : "0";
+        return acc;
+      }, {});
+
+      setReceiveModal({
+        open: true,
+        loading: false,
+        movement,
+        detail,
+        quantities,
+      });
+    } catch (error) {
+      setReceiveModal({
+        open: false,
+        loading: false,
+        movement: null,
+        detail: null,
+        quantities: {},
+      });
+      alert.error(
+        error?.message || "No se pudo cargar la transferencia para recepción",
+      );
+    }
+  };
+
+  const handleReceiveQuantityChange = (lineId, value) => {
+    if (value === "") {
+      setReceiveModal((prev) => ({
+        ...prev,
+        quantities: { ...prev.quantities, [lineId]: "" },
+      }));
+      return;
+    }
+
+    const normalized = value.replace(/,/g, ".");
+    if (!/^\d*(\.\d{0,4})?$/.test(normalized)) {
+      return;
+    }
+
+    setReceiveModal((prev) => ({
+      ...prev,
+      quantities: { ...prev.quantities, [lineId]: normalized },
+    }));
+  };
+
+  const closeReceiveModal = () => {
+    setReceiveModal({
+      open: false,
+      loading: false,
+      movement: null,
+      detail: null,
+      quantities: {},
+    });
+  };
+
+  const handleApproveReception = async () => {
+    const lines = receiveModal.detail?.details || [];
+    if (lines.length === 0) {
+      alert.error("Esta transferencia no tiene artículos para recibir");
+      return;
+    }
+
+    const receivedLines = [];
+    let hasPositive = false;
+
+    for (const line of lines) {
+      const requested = Number(
+        line.quantity ?? line.baseQuantity ?? line.base_quantity ?? 0,
+      );
+      const rawValue = receiveModal.quantities[line.id];
+      const received =
+        rawValue === "" || rawValue == null ? 0 : Number(rawValue);
+
+      if (!Number.isFinite(received) || received < 0) {
+        alert.error(
+          `Cantidad inválida para ${line.product?.name || "artículo"}`,
+        );
+        return;
+      }
+
+      if (received > requested) {
+        alert.error(
+          `La cantidad recibida de ${line.product?.name || "artículo"} no puede ser mayor a la enviada`,
+        );
+        return;
+      }
+
+      if (received > 0) {
+        hasPositive = true;
+      }
+
+      receivedLines.push({
+        detailId: line.id,
+        quantity: Number(received.toFixed(4)),
+      });
+    }
+
+    if (!hasPositive) {
+      alert.error("Debes capturar al menos una cantidad recibida mayor a 0");
+      return;
+    }
+
+    try {
+      await approveMovement(receiveModal.movement.id, {
+        receivedQuantities: receivedLines,
+      });
+      closeReceiveModal();
+      fetchMovements({ movementTypeIds: transferTypeIds });
+    } catch (error) {
+      alert.error(error?.message || "No se pudo aprobar la recepción");
+    }
+  };
+
   const handleCancel = async (movement) => {
-    if (confirm("¿Cancelar esta transferencia?")) {
+    const confirmed = await confirm({
+      title: "Cancelar transferencia",
+      message: "¿Cancelar esta transferencia?",
+      confirmText: "Cancelar transferencia",
+      cancelText: "Volver",
+      type: "danger",
+    });
+
+    if (confirmed) {
       await cancelMovement(movement.id);
     }
   };
@@ -555,6 +713,14 @@ export function TransferenciasView() {
     }
     setModalOpen(false);
     fetchMovements({ movementTypeIds: transferTypeIds });
+  };
+
+  const handleDownloadPdf = async (movement) => {
+    try {
+      await downloadMovementPdf(movement.id);
+    } catch (error) {
+      alert.error(error?.message || "No se pudo generar el PDF del movimiento");
+    }
   };
 
   // Filtrar solo transferencias
@@ -720,13 +886,25 @@ export function TransferenciasView() {
                       : "-"}
                   </td>
                   <td className='px-4 py-3 text-center'>
-                    <Badge color='gray'>{movement.details?.length || 0}</Badge>
+                    <Badge color='gray'>
+                      {movement.detailsCount ??
+                        movement.details_count ??
+                        movement.details?.length ??
+                        0}
+                    </Badge>
                   </td>
                   <td className='px-4 py-3 text-center'>
                     {getStatusBadge(movement)}
                   </td>
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
+                      <button
+                        onClick={() => handleDownloadPdf(movement)}
+                        className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
+                        title='Descargar PDF'
+                      >
+                        <FileDown className='w-4 h-4' />
+                      </button>
                       {movement.status === "draft" && (
                         <>
                           <button
@@ -756,6 +934,16 @@ export function TransferenciasView() {
                           <CheckCircle className='w-4 h-4' />
                         </button>
                       )}
+                      {movement.status === "pending" &&
+                        requiresExternalApproval(movement) && (
+                          <button
+                            onClick={() => handleOpenReceive(movement)}
+                            className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
+                            title='Recibir y validar'
+                          >
+                            <CheckCircle className='w-4 h-4' />
+                          </button>
+                        )}
                       {movement.status !== "cancelled" &&
                         movement.status !== "approved" && (
                           <button
@@ -795,6 +983,110 @@ export function TransferenciasView() {
         ownEntities={ownEntities}
         onSave={handleSave}
       />
+
+      {receiveModal.open && (
+        <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col'
+          >
+            <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-cyan-100 dark:from-gray-800 dark:to-gray-700'>
+              <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
+                Recibir Transferencia
+              </h2>
+              <button
+                onClick={closeReceiveModal}
+                className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200'
+              >
+                <X className='w-6 h-6' />
+              </button>
+            </div>
+
+            <div className='overflow-y-auto flex-1 p-6 space-y-4'>
+              <div className='text-sm text-gray-600 dark:text-gray-400'>
+                <span className='font-semibold'>Referencia:</span>{" "}
+                {receiveModal.movement?.movementNumber ||
+                  receiveModal.movement?.referenceNumber ||
+                  `MOV-${receiveModal.movement?.id}`}
+              </div>
+
+              {receiveModal.loading ? (
+                <div className='py-10'>
+                  <LoadingScreen message='Cargando detalle de transferencia...' />
+                </div>
+              ) : (
+                <div className='border rounded-lg overflow-hidden'>
+                  <table className='w-full text-sm'>
+                    <thead className='bg-gray-100 dark:bg-gray-700'>
+                      <tr>
+                        <th className='px-4 py-2 text-left'>Artículo</th>
+                        <th className='px-4 py-2 text-right'>Enviado</th>
+                        <th className='px-4 py-2 text-right'>Recibido</th>
+                        <th className='px-4 py-2 text-center'>Unidad</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(receiveModal.detail?.details || []).map((line) => {
+                        const requested = Number(
+                          line.quantity ??
+                            line.baseQuantity ??
+                            line.base_quantity ??
+                            0,
+                        );
+                        return (
+                          <tr key={line.id} className='border-t'>
+                            <td className='px-4 py-2'>
+                              <div className='font-medium text-gray-900 dark:text-white'>
+                                {line.product?.name || "N/D"}
+                              </div>
+                              <div className='text-xs text-gray-500'>
+                                {line.product?.code || line.product?.sku || ""}
+                              </div>
+                            </td>
+                            <td className='px-4 py-2 text-right font-medium'>
+                              {requested}
+                            </td>
+                            <td className='px-4 py-2 text-right'>
+                              <input
+                                type='text'
+                                inputMode='decimal'
+                                value={receiveModal.quantities[line.id] ?? ""}
+                                onChange={(e) =>
+                                  handleReceiveQuantityChange(
+                                    line.id,
+                                    e.target.value,
+                                  )
+                                }
+                                className='w-28 ml-auto block text-right border border-gray-300 dark:border-gray-600 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
+                                placeholder='0'
+                              />
+                            </td>
+                            <td className='px-4 py-2 text-center'>
+                              {line.unit?.abbreviation ||
+                                line.unit?.name ||
+                                "-"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>
+              <Button variant='secondary' onClick={closeReceiveModal}>
+                Cancelar
+              </Button>
+              <Button onClick={handleApproveReception}>
+                Recibir y Aprobar
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

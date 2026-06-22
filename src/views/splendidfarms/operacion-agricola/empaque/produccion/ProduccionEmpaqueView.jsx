@@ -2356,9 +2356,10 @@ const ProduccionFormModal = ({
   );
 };
 
-// 4x3in pallet QR label
+// 4x3in / 4x2in pallet QR label
 const PalletQRPrintModal = ({ pallet, onClose }) => {
   const printRef = useRef(null);
+  const [labelFormat, setLabelFormat] = useState("4x3");
 
   const detalles = Array.isArray(pallet?.detalles) ? pallet.detalles : [];
 
@@ -2371,16 +2372,23 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     return `${unique[0]} +${unique.length - 1}`;
   };
 
+  const listFromDetalles = (values = []) => {
+    const unique = Array.from(
+      new Set(values.map((v) => String(v || "").trim()).filter(Boolean)),
+    );
+    return unique.join(", ");
+  };
+
   const variedadFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionVariedad(d) || ""),
   );
   const pluFromDetalles = compactFromDetalles(
     detalles.map((d) => getProduccionPlu(d) || ""),
   );
-  const folioFromDetalles = compactFromDetalles(
+  const folioFromDetalles = listFromDetalles(
     detalles.map((d) => d?.proceso?.folioProceso || ""),
   );
-  const lotePTFromDetalles = compactFromDetalles(
+  const lotePTFromDetalles = listFromDetalles(
     detalles.map((d) => getProduccionLoteProductoTerminado(d) || ""),
   );
   const calibreFromDetalles = compactFromDetalles(
@@ -2447,13 +2455,32 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
     acc.set(folioKey, (acc.get(folioKey) || 0) + cajas);
     return acc;
   }, new Map());
-  const folioCajasDetalle = Array.from(folioCajasMap.entries())
-    .slice(0, 2)
-    .map(([folioItem, cajasItem]) => ({
+  const folioCajasDetalle = Array.from(folioCajasMap.entries()).map(
+    ([folioItem, cajasItem]) => ({
       folio: folioItem,
       cajas: cajasItem,
-    }));
+    }),
+  );
   const qrValue = pallet.palletQrId || pallet.numeroPallet || String(pallet.id);
+  const isCompactLabel = labelFormat === "4x2";
+  const qrSize = isCompactLabel ? 150 : 220;
+
+  const infoItems = [
+    folio ? { key: "folio", label: "Folio", value: folio } : null,
+    fechaProduccion
+      ? { key: "fecha", label: "Fecha", value: fechaProduccion }
+      : null,
+    variedad ? { key: "variedad", label: "Variedad", value: variedad } : null,
+    calibre ? { key: "calibre", label: "Calibre", value: calibre } : null,
+    tipoEmpaque
+      ? { key: "tipoEmpaque", label: "Tipo Empaque", value: tipoEmpaque }
+      : null,
+    marca ? { key: "marca", label: "Marca", value: marca } : null,
+    lotePT ? { key: "lotePT", label: "Lote PT", value: lotePT } : null,
+    categoria
+      ? { key: "categoria", label: "Categoría", value: categoria }
+      : null,
+  ].filter(Boolean);
 
   const handlePrint = () => {
     const printContent = printRef.current;
@@ -2469,51 +2496,17 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#39;");
 
-    printWindow.document.write(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Pallet ${pallet.numeroPallet}</title>
-<style>
-  @page { size: 4in 3in; margin: 0.12in; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { width: 3.76in; height: 2.76in; font-family: Arial, Helvetica, sans-serif; color: #111; overflow: hidden; }
-  .label { width: 100%; height: 100%; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.18in; gap: 0.08in; }
-  .left { display: flex; flex-direction: column; min-width: 0; }
-  .right { display: flex; align-items: center; justify-content: center; border: 1.5px solid #111; border-radius: 8px; padding: 0.04in; }
-  .right svg { width: 1.02in !important; height: 1.02in !important; }
-  .title { font-size: 13pt; font-weight: 900; letter-spacing: 0.02em; line-height: 1; }
-  .badge-row { margin-top: 0.04in; display: flex; gap: 0.05in; align-items: center; }
-  .badge { border: 1.5px solid #111; border-radius: 999px; padding: 0.03in 0.07in; font-size: 9pt; font-weight: 800; line-height: 1; }
-  .badge-soft { border: 1px solid #555; border-radius: 999px; padding: 0.03in 0.07in; font-size: 8pt; font-weight: 700; line-height: 1; }
-  .grid { margin-top: 0.06in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.04in 0.08in; }
-  .row { min-width: 0; }
-  .mix { margin-top: 0.05in; border-top: 1px dashed #333; padding-top: 0.04in; }
-  .mixk { display:block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.02in; }
-  .mixv { font-size: 8pt; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
-  .v { display: block; font-size: 9pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; border-top: 1px dashed #333; padding-top: 0.05in; }
-  .big { font-size: 18pt; font-weight: 900; line-height: 1; }
-  .small { font-size: 8pt; font-weight: 700; }
-</style></head><body>
-<div class="label">
-  <div class="left">
-    <div class="title">${esc(pallet.numeroPallet || "—")}</div>
-    <div class="badge-row">
-      ${clasificacion ? `<span class="badge">${esc(clasificacion)}</span>` : ""}
-      ${plu ? `<span class="badge-soft">PLU ${esc(plu)}</span>` : ""}
-    </div>
+    const infoHtml = infoItems
+      .map((item) => {
+        if (isCompactLabel) {
+          return `<div class="row compact"><span class="k-inline">${esc(item.label)}:</span><span class="v-inline">${esc(item.value)}</span></div>`;
+        }
 
-    <div class="grid">
-      ${folio ? `<div class="row"><span class="k">Folio</span><span class="v">${esc(folio)}</span></div>` : ""}
-      ${fechaProduccion ? `<div class="row"><span class="k">Fecha</span><span class="v">${esc(fechaProduccion)}</span></div>` : ""}
-      ${variedad ? `<div class="row"><span class="k">Variedad</span><span class="v">${esc(variedad)}</span></div>` : ""}
-      ${calibre ? `<div class="row"><span class="k">Calibre</span><span class="v">${esc(calibre)}</span></div>` : ""}
-      ${tipoEmpaque ? `<div class="row"><span class="k">Tipo Empaque</span><span class="v">${esc(tipoEmpaque)}</span></div>` : ""}
-      ${marca ? `<div class="row"><span class="k">Marca</span><span class="v">${esc(marca)}</span></div>` : ""}
-      ${lotePT ? `<div class="row"><span class="k">Lote PT</span><span class="v">${esc(lotePT)}</span></div>` : ""}
-      ${categoria ? `<div class="row"><span class="k">Categoría</span><span class="v">${esc(categoria)}</span></div>` : ""}
-    </div>
+        return `<div class="row"><span class="k">${esc(item.label)}</span><span class="v">${esc(item.value)}</span></div>`;
+      })
+      .join("");
 
-    ${
+    const detailHtml =
       folioCajasDetalle.length > 0
         ? `<div class="mix">
       <span class="mixk">Detalle por folio</span>
@@ -2524,15 +2517,76 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
         )
         .join("")}
     </div>`
-        : ""
-    }
+        : "";
+
+    const pageHeight = isCompactLabel ? "2in" : "3in";
+    const bodyWidth = isCompactLabel ? "3.86in" : "3.76in";
+    const bodyHeight = isCompactLabel ? "1.86in" : "2.76in";
+    const title = `Etiqueta Pallet ${labelFormat}`;
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${esc(title)} - ${esc(pallet.numeroPallet)}</title>
+<style>
+  @page { size: 4in ${pageHeight}; margin: 0.06in; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: ${bodyWidth}; height: ${bodyHeight}; font-family: Arial, Helvetica, sans-serif; color: #111; overflow: hidden; }
+  .label { width: 100%; height: 100%; border: 2px solid #111; border-radius: 8px; padding: 0.08in; display: grid; grid-template-columns: 1fr 1.18in; gap: 0.08in; }
+  .label.compact-layout { padding: 0.05in; grid-template-columns: 1fr 0.95in; gap: 0.05in; border-width: 1.5px; }
+  .left { display: flex; flex-direction: column; min-width: 0; }
+  .right { display: flex; align-items: center; justify-content: center; border: 1.5px solid #111; border-radius: 8px; padding: 0.04in; }
+  .right svg { width: 1.02in !important; height: 1.02in !important; }
+  .compact-layout .right { padding: 0.02in; border-width: 1px; }
+  .compact-layout .right svg { width: 0.86in !important; height: 0.86in !important; }
+  .title { font-size: 13pt; font-weight: 900; letter-spacing: 0.02em; line-height: 1; }
+  .compact-layout .title { font-size: 11pt; }
+  .badge-row { margin-top: 0.04in; display: flex; gap: 0.05in; align-items: center; }
+  .badge { border: 1.5px solid #111; border-radius: 999px; padding: 0.03in 0.07in; font-size: 9pt; font-weight: 800; line-height: 1; }
+  .badge-soft { border: 1px solid #555; border-radius: 999px; padding: 0.03in 0.07in; font-size: 8pt; font-weight: 700; line-height: 1; }
+  .compact-layout .badge-row { margin-top: 0.03in; gap: 0.04in; }
+  .compact-layout .badge { font-size: 7pt; padding: 0.02in 0.05in; }
+  .compact-layout .badge-soft { font-size: 6.5pt; padding: 0.02in 0.05in; }
+  .grid { margin-top: 0.06in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.04in 0.08in; }
+  .compact-layout .grid { margin-top: 0.04in; gap: 0.025in 0.05in; }
+  .row { min-width: 0; }
+  .row.compact { display: flex; gap: 0.03in; align-items: baseline; }
+  .mix { margin-top: 0.05in; border-top: 1px dashed #333; padding-top: 0.04in; }
+  .mixk { display:block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.02in; }
+  .mixv { font-size: 8pt; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  .compact-layout .mix { margin-top: 0.035in; padding-top: 0.03in; }
+  .compact-layout .mixk { font-size: 6pt; margin-bottom: 0.015in; }
+  .compact-layout .mixv { font-size: 6.5pt; line-height: 1.05; }
+  .k { display: block; font-size: 7pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
+  .v { display: block; font-size: 9pt; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
+  .k-inline { flex: 0 0 auto; font-size: 6pt; font-weight: 800; color: #444; text-transform: uppercase; letter-spacing: 0.03em; }
+  .v-inline { flex: 1 1 auto; min-width: 0; font-size: 6.9pt; font-weight: 700; line-height: 1.03; overflow-wrap: anywhere; }
+  .compact-layout .k { font-size: 5.8pt; }
+  .compact-layout .v { font-size: 6.9pt; line-height: 1.03; }
+  .footer { margin-top: auto; display: flex; justify-content: space-between; align-items: end; border-top: 1px dashed #333; padding-top: 0.05in; }
+  .big { font-size: 18pt; font-weight: 900; line-height: 1; }
+  .small { font-size: 8pt; font-weight: 700; }
+  .compact-layout .footer { padding-top: 0.03in; }
+  .compact-layout .big { font-size: 12pt; }
+  .compact-layout .small { font-size: 6.5pt; }
+  .compact-layout .big.weight { font-size: 10pt; }
+</style></head><body>
+<div class="label ${isCompactLabel ? "compact-layout" : "standard-layout"}">
+  <div class="left">
+    <div class="title">${esc(pallet.numeroPallet || "—")}</div>
+    <div class="badge-row">
+      ${clasificacion ? `<span class="badge">${esc(clasificacion)}</span>` : ""}
+      ${plu ? `<span class="badge-soft">PLU ${esc(plu)}</span>` : ""}
+    </div>
+
+    <div class="grid">${infoHtml}</div>
+
+    ${detailHtml}
 
     <div class="footer">
       <div>
         <div class="small">CAJAS</div>
         <div class="big">${esc(pallet.totalCajas || 0)}</div>
       </div>
-      ${pesoNeto > 0 ? `<div style="text-align:right"><div class="small">PESO NETO</div><div class="big" style="font-size:14pt">${esc(pesoNeto.toFixed(2))} kg</div></div>` : ""}
+      ${pesoNeto > 0 ? `<div style="text-align:right"><div class="small">PESO NETO</div><div class="big weight">${esc(pesoNeto.toFixed(2))} kg</div></div>` : ""}
     </div>
   </div>
 
@@ -2559,7 +2613,7 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
         <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
           <h3 className='text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2'>
             <QrCode className='w-5 h-5 text-cyan-600' />
-            Etiqueta Pallet 4x3
+            Etiqueta Pallet {labelFormat}
           </h3>
           <button
             onClick={onClose}
@@ -2571,117 +2625,121 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
 
         {/* Preview */}
         <div className='p-6' ref={printRef}>
-          <div className='grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 border-2 border-gray-900 dark:border-gray-100 rounded-xl p-4'>
+          <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+            <div>
+              <p className='text-sm font-semibold text-gray-700 dark:text-gray-200'>
+                Formato de etiqueta
+              </p>
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                Elige 4x3 o 4x2 antes de imprimir.
+              </p>
+            </div>
+            <div className='inline-flex rounded-xl border border-gray-200 bg-gray-100 p-1 dark:border-gray-700 dark:bg-gray-900'>
+              {[
+                { id: "4x3", label: "4 x 3" },
+                { id: "4x2", label: "4 x 2" },
+              ].map((option) => {
+                const active = labelFormat === option.id;
+
+                return (
+                  <button
+                    key={option.id}
+                    type='button'
+                    onClick={() => setLabelFormat(option.id)}
+                    className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                      active
+                        ? "bg-cyan-600 text-white shadow-sm"
+                        : "text-gray-600 hover:bg-white dark:text-gray-300 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className={`grid grid-cols-1 gap-6 rounded-xl border-gray-900 dark:border-gray-100 ${
+              isCompactLabel
+                ? "lg:grid-cols-[1fr_220px] border p-3"
+                : "lg:grid-cols-[1fr_280px] border-2 p-4"
+            }`}
+          >
             <div className='min-w-0'>
-              <p className='text-3xl font-black font-mono tracking-wide text-gray-900 dark:text-white'>
+              <p
+                className={`font-black font-mono tracking-wide text-gray-900 dark:text-white ${
+                  isCompactLabel ? "text-2xl" : "text-3xl"
+                }`}
+              >
                 {pallet.numeroPallet || "—"}
               </p>
-              <div className='mt-2 flex flex-wrap gap-2'>
+              <div className={`flex flex-wrap gap-2 ${isCompactLabel ? "mt-1.5" : "mt-2"}`}>
                 {clasificacion && (
-                  <span className='px-3 py-1 rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-300 text-xs font-bold'>
+                  <span
+                    className={`rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-300 font-bold ${
+                      isCompactLabel ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+                    }`}
+                  >
                     {clasificacion}
                   </span>
                 )}
                 {plu && (
-                  <span className='px-3 py-1 rounded-full border border-gray-500 text-gray-700 dark:text-gray-200 text-xs font-bold'>
+                  <span
+                    className={`rounded-full border border-gray-500 text-gray-700 dark:text-gray-200 font-bold ${
+                      isCompactLabel ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+                    }`}
+                  >
                     PLU {plu}
                   </span>
                 )}
               </div>
 
-              <div className='mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm'>
-                {folio && (
+              <div
+                className={`grid grid-cols-2 text-sm ${
+                  isCompactLabel ? "mt-3 gap-x-3 gap-y-1.5" : "mt-4 gap-x-4 gap-y-2"
+                }`}
+              >
+                {infoItems.map((item) => (
                   <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Folio
+                    <p
+                      className={`uppercase tracking-wide text-gray-500 dark:text-gray-400 ${
+                        isCompactLabel ? "text-[10px]" : "text-[11px]"
+                      }`}
+                    >
+                      {item.label}
                     </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {folio}
+                    <p
+                      className={`font-semibold text-gray-900 dark:text-white wrap-break-word ${
+                        isCompactLabel ? "text-xs leading-tight" : "leading-tight"
+                      }`}
+                    >
+                      {item.value}
                     </p>
                   </div>
-                )}
-                {fechaProduccion && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Fecha
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white'>
-                      {fechaProduccion}
-                    </p>
-                  </div>
-                )}
-                {variedad && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Variedad
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {variedad}
-                    </p>
-                  </div>
-                )}
-                {calibre && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Calibre
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {calibre}
-                    </p>
-                  </div>
-                )}
-                {tipoEmpaque && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Tipo Empaque
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {tipoEmpaque}
-                    </p>
-                  </div>
-                )}
-                {marca && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Marca
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {marca}
-                    </p>
-                  </div>
-                )}
-                {lotePT && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Lote PT
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {lotePT}
-                    </p>
-                  </div>
-                )}
-                {categoria && (
-                  <div>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
-                      Categoría
-                    </p>
-                    <p className='font-semibold text-gray-900 dark:text-white truncate'>
-                      {categoria}
-                    </p>
-                  </div>
-                )}
+                ))}
               </div>
 
               {folioCajasDetalle.length > 0 && (
-                <div className='mt-3 pt-2 border-t border-dashed border-gray-300 dark:border-gray-600'>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                <div
+                  className={`border-t border-dashed border-gray-300 dark:border-gray-600 ${
+                    isCompactLabel ? "mt-2.5 pt-2" : "mt-3 pt-2"
+                  }`}
+                >
+                  <p
+                    className={`uppercase tracking-wide text-gray-500 dark:text-gray-400 ${
+                      isCompactLabel ? "text-[10px]" : "text-[11px]"
+                    }`}
+                  >
                     Detalle por folio
                   </p>
-                  <div className='mt-1 space-y-0.5'>
+                  <div className={`mt-1 ${isCompactLabel ? "space-y-0" : "space-y-0.5"}`}>
                     {folioCajasDetalle.map((item) => (
                       <p
                         key={`${item.folio}-${item.cajas}`}
-                        className='text-sm font-semibold text-gray-900 dark:text-white truncate'
+                        className={`font-semibold text-gray-900 dark:text-white wrap-break-word leading-tight ${
+                          isCompactLabel ? "text-xs" : "text-sm"
+                        }`}
                       >
                         {item.folio}: {item.cajas.toLocaleString("es-MX")} cajas
                       </p>
@@ -2690,21 +2748,41 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                 </div>
               )}
 
-              <div className='mt-4 pt-3 border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between'>
+              <div
+                className={`border-t border-dashed border-gray-300 dark:border-gray-600 flex items-end justify-between ${
+                  isCompactLabel ? "mt-3 pt-2" : "mt-4 pt-3"
+                }`}
+              >
                 <div>
-                  <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                  <p
+                    className={`uppercase tracking-wide text-gray-500 dark:text-gray-400 ${
+                      isCompactLabel ? "text-[10px]" : "text-[11px]"
+                    }`}
+                  >
                     Cajas
                   </p>
-                  <p className='text-4xl font-black text-gray-900 dark:text-white leading-none'>
+                  <p
+                    className={`font-black text-gray-900 dark:text-white leading-none ${
+                      isCompactLabel ? "text-3xl" : "text-4xl"
+                    }`}
+                  >
                     {pallet.totalCajas || 0}
                   </p>
                 </div>
                 {pesoNeto > 0 && (
                   <div className='text-right'>
-                    <p className='text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                    <p
+                      className={`uppercase tracking-wide text-gray-500 dark:text-gray-400 ${
+                        isCompactLabel ? "text-[10px]" : "text-[11px]"
+                      }`}
+                    >
                       Peso Neto
                     </p>
-                    <p className='text-2xl font-black text-gray-900 dark:text-white leading-none'>
+                    <p
+                      className={`font-black text-gray-900 dark:text-white leading-none ${
+                        isCompactLabel ? "text-lg" : "text-2xl"
+                      }`}
+                    >
                       {pesoNeto.toFixed(2)} kg
                     </p>
                   </div>
@@ -2712,11 +2790,15 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
               </div>
             </div>
 
-            <div className='flex items-center justify-center border border-gray-800 dark:border-gray-300 rounded-lg p-3'>
+            <div
+              className={`flex items-center justify-center border border-gray-800 dark:border-gray-300 rounded-lg ${
+                isCompactLabel ? "p-2" : "p-3"
+              }`}
+            >
               <div className='qr-container'>
                 <QRCodeSVG
                   value={qrValue}
-                  size={220}
+                  size={qrSize}
                   level='M'
                   includeMargin={false}
                 />

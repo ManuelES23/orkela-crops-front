@@ -120,7 +120,7 @@ const QuickSupplierModal = ({ isOpen, onClose, onSave }) => {
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-5 h-5' />
           </button>
@@ -317,7 +317,7 @@ const QuickProductModal = ({ isOpen, onClose, onSave }) => {
           </div>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-5 h-5' />
           </button>
@@ -497,6 +497,7 @@ const OrderFormModal = ({
   onCreateSupplier,
   onCreateProduct,
 }) => {
+  const alert = useAlert();
   const [formData, setFormData] = useState({
     supplierId: "",
     orderDate: new Date().toISOString().split("T")[0],
@@ -709,7 +710,7 @@ const OrderFormModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.details.length === 0) {
-      alert("Debe agregar al menos un producto");
+      alert.error("Debe agregar al menos un producto");
       return;
     }
     setSaving(true);
@@ -738,7 +739,7 @@ const OrderFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>

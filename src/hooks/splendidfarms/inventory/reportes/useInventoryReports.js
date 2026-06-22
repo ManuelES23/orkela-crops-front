@@ -23,11 +23,13 @@ export const useInventoryReports = () => {
 
   const {
     enterpriseSlug,
+    getBaseUrl,
     getContextHeaders: makeHeaders,
     getChannelConfig,
   } = useInventoryContext();
 
   const BASE_URL = `/${enterpriseSlug}/inventario/reportes`;
+  const MOVEMENTS_BASE_URL = getBaseUrl("operaciones", "movimientos");
   const getContextHeaders = (submodule = "stock") =>
     makeHeaders("reportes", submodule);
 
@@ -35,6 +37,21 @@ export const useInventoryReports = () => {
     if (Array.isArray(payload)) return payload;
     if (Array.isArray(payload?.data)) return payload.data;
     return [];
+  };
+
+  const buildQueryString = (params = {}, keyMap = {}) => {
+    const searchParams = new URLSearchParams();
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === "") {
+        return;
+      }
+
+      const apiKey = keyMap[key] || key;
+      searchParams.append(apiKey, String(value));
+    });
+
+    return searchParams.toString();
   };
 
   // Handler para eventos en tiempo real (cuando hay nuevos movimientos, actualizar reportes)
@@ -63,16 +80,46 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
+      const queryString = buildQueryString(params, {
+        categoryId: "category_id",
+        entityId: "entity_id",
+        productId: "product_id",
+        stockFilter: "stock_filter",
+      });
       const endpoint = `${BASE_URL}/stock${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("stock"),
       });
 
-      const data = result?.data || result || [];
-      setStockReport(Array.isArray(data) ? data : []);
-      return data;
+      const payload = result?.data || result || {};
+      const rows = normalizeList(payload?.stock ?? payload);
+
+      const normalized = rows.map((row) => {
+        const totalQuantity = Number(row?.totalQuantity ?? row?.quantity ?? 0);
+        const averageCost = Number(
+          row?.averageCost ?? row?.unitCost ?? row?.product?.costPrice ?? 0,
+        );
+        const totalValue = Number(
+          row?.totalValue ?? totalQuantity * averageCost,
+        );
+
+        return {
+          ...row,
+          productId: row?.productId ?? row?.product?.id,
+          totalQuantity,
+          averageCost,
+          totalValue,
+          product: {
+            ...(row?.product || {}),
+            categoryId:
+              row?.product?.categoryId ?? row?.product?.category?.id ?? null,
+          },
+        };
+      });
+
+      setStockReport(normalized);
+      return normalized;
     } catch (err) {
       console.error("Error al cargar reporte de stock:", err);
       setError(err.message);
@@ -89,16 +136,31 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
-      const endpoint = `${BASE_URL}/movimientos${queryString ? `?${queryString}` : ""}`;
+      // El reporte general debe leer desde operaciones para reflejar los movimientos capturados.
+      const queryString = buildQueryString(params, {
+        startDate: "date_from",
+        endDate: "date_to",
+        movementTypeId: "movement_type_id",
+        productId: "product_id",
+        status: "status",
+      });
+      const endpoint = `${MOVEMENTS_BASE_URL}${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("movimientos"),
       });
 
-      const data = result?.data || result || [];
-      setMovementsReport(Array.isArray(data) ? data : []);
-      return data;
+      const payload = result?.data || result || {};
+      const rows = normalizeList(payload);
+
+      const normalized = rows.map((movement) => ({
+        ...movement,
+        referenceDate: movement?.movementDate,
+        movementNumber: movement?.documentNumber,
+      }));
+
+      setMovementsReport(normalized);
+      return normalized;
     } catch (err) {
       console.error("Error al cargar reporte de movimientos:", err);
       setError(err.message);
@@ -115,16 +177,20 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
+      const queryString = buildQueryString(params, {
+        categoryId: "category_id",
+        withStockOnly: "with_stock_only",
+      });
       const endpoint = `${BASE_URL}/valorizado${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("valorizado"),
       });
 
-      const data = result?.data || result || [];
-      setValuedReport(Array.isArray(data) ? data : []);
-      return data;
+      const payload = result?.data || result || {};
+      const rows = normalizeList(payload?.products ?? payload);
+      setValuedReport(rows);
+      return rows;
     } catch (err) {
       console.error("Error al cargar reporte valorizado:", err);
       setError(err.message);
@@ -164,16 +230,29 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
+      const queryString = buildQueryString(params, {
+        dateFrom: "date_from",
+        dateTo: "date_to",
+        entityId: "entity_id",
+      });
       const endpoint = `${BASE_URL}/kardex/${productId}${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("movimientos"),
       });
 
-      const data = result?.data || result || [];
-      setProductKardex(Array.isArray(data) ? data : []);
-      return data;
+      const payload = result?.data || result || {};
+      const entries = normalizeList(payload?.entries ?? payload);
+
+      const normalized = entries.map((entry) => ({
+        ...entry,
+        movementDate: entry?.movement?.movementDate,
+        documentNumber: entry?.movement?.documentNumber,
+        referenceNumber: entry?.movement?.referenceNumber,
+      }));
+
+      setProductKardex(normalized);
+      return normalized;
     } catch (err) {
       console.error("Error al cargar kardex:", err);
       setError(err.message);
@@ -216,16 +295,29 @@ export const useInventoryReports = () => {
       setLoading(true);
       setError(null);
 
-      const queryString = new URLSearchParams(params).toString();
+      const queryString = buildQueryString(params, {
+        dateFrom: "date_from",
+        dateTo: "date_to",
+        entityId: "entity_id",
+      });
       const endpoint = `${BASE_URL}/kardex-productor/${producerId}${queryString ? `?${queryString}` : ""}`;
 
       const result = await fetchAPI(endpoint, {
         headers: getContextHeaders("movimientos"),
       });
 
-      const data = normalizeList(result?.data || result || []);
-      setProducerKardex(data);
-      return data;
+      const payload = result?.data || result || {};
+      const rows = normalizeList(payload);
+
+      const normalized = rows.map((entry) => ({
+        ...entry,
+        movementDate: entry?.movement?.movementDate,
+        documentNumber: entry?.movement?.documentNumber,
+        referenceNumber: entry?.movement?.referenceNumber,
+      }));
+
+      setProducerKardex(normalized);
+      return normalized;
     } catch (err) {
       console.error("Error al cargar kardex por productor:", err);
       setError(err.message);

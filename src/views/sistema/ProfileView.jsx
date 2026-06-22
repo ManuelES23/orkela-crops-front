@@ -193,7 +193,10 @@ const ItemDetailModal = ({ isOpen, onClose, detail, loading }) => {
                   </thead>
                   <tbody className='divide-y divide-gray-100'>
                     {detail.lines.map((line, idx) => (
-                      <tr key={idx} className='hover:bg-gray-50 dark:hover:bg-gray-700'>
+                      <tr
+                        key={idx}
+                        className='hover:bg-gray-50 dark:hover:bg-gray-700'
+                      >
                         <td className='px-3 py-2'>
                           <p className='font-medium text-gray-900 dark:text-white'>
                             {line.product}
@@ -315,6 +318,27 @@ const PendingApprovalsTab = ({
     title: "",
   });
   const [rejectionReason, setRejectionReason] = useState("");
+  const [receptionModal, setReceptionModal] = useState({
+    open: false,
+    type: null,
+    id: null,
+    title: "",
+    detail: null,
+    quantities: {},
+  });
+
+  const buildReceptionQuantities = (detail) => {
+    const lines = detail?.lines || [];
+    return lines.reduce((acc, line) => {
+      const requested = Number(
+        line.quantityRequested ?? line.quantity_requested ?? line.quantity ?? 0,
+      );
+      if (line.id != null) {
+        acc[line.id] = Number.isFinite(requested) ? String(requested) : "0";
+      }
+      return acc;
+    }, {});
+  };
 
   const handleExpand = (processCode) => {
     if (expandedProcess === processCode) {
@@ -334,6 +358,29 @@ const PendingApprovalsTab = ({
   };
 
   const handleApprove = async (type, id, title) => {
+    if (type === "inventory_movement" || type === "inventory_movements") {
+      const detail = await onGetDetail(type, id);
+
+      if (!detail) {
+        alert.error(
+          "No se pudo cargar el detalle de la transferencia. Recarga la página e intenta nuevamente.",
+        );
+        return;
+      }
+
+      if (detail?.canValidateReception ?? detail?.can_validate_reception) {
+        setReceptionModal({
+          open: true,
+          type,
+          id,
+          title,
+          detail,
+          quantities: buildReceptionQuantities(detail),
+        });
+        return;
+      }
+    }
+
     const confirmed = await confirmAction({
       title: "Aprobar solicitud",
       message: `¿Estás seguro de aprobar la solicitud de ${title}?`,
@@ -348,6 +395,107 @@ const PendingApprovalsTab = ({
       } else {
         alert.error(result.message || "Error al aprobar la solicitud");
       }
+    }
+  };
+
+  const handleReceptionQuantityChange = (lineId, value) => {
+    if (value === "") {
+      setReceptionModal((prev) => ({
+        ...prev,
+        quantities: { ...prev.quantities, [lineId]: "" },
+      }));
+      return;
+    }
+
+    const normalized = value.replace(/,/g, ".");
+    if (!/^\d*(\.\d{0,4})?$/.test(normalized)) {
+      return;
+    }
+
+    setReceptionModal((prev) => ({
+      ...prev,
+      quantities: { ...prev.quantities, [lineId]: normalized },
+    }));
+  };
+
+  const handleApproveWithReception = async () => {
+    const lines = receptionModal.detail?.lines || [];
+
+    if (lines.length === 0) {
+      alert.error("No hay líneas para validar recepción");
+      return;
+    }
+
+    const receivedLines = [];
+    let hasPositiveQuantity = false;
+
+    for (const line of lines) {
+      if (line.id == null) {
+        alert.error("No se pudo identificar una línea de la transferencia");
+        return;
+      }
+
+      const requested = Number(
+        line.quantityRequested ?? line.quantity_requested ?? line.quantity ?? 0,
+      );
+      const rawValue = receptionModal.quantities[line.id];
+      const received =
+        rawValue === "" || rawValue == null ? 0 : Number(rawValue);
+
+      if (!Number.isFinite(received) || received < 0) {
+        alert.error(`Cantidad recibida inválida para ${line.product}`);
+        return;
+      }
+
+      if (received > requested) {
+        alert.error(
+          `La cantidad recibida de ${line.product} no puede ser mayor a la enviada`,
+        );
+        return;
+      }
+
+      if (received > 0) {
+        hasPositiveQuantity = true;
+      }
+
+      receivedLines.push({
+        detailId: line.id,
+        quantity: Number(received.toFixed(4)),
+      });
+    }
+
+    if (!hasPositiveQuantity) {
+      alert.error("Debes registrar al menos una cantidad recibida mayor a 0");
+      return;
+    }
+
+    const confirmed = await confirmAction({
+      title: "Aprobar recepción",
+      message: `Se aprobará la transferencia de ${receptionModal.title} con las cantidades recibidas capturadas.`,
+      confirmText: "Sí, aprobar recepción",
+      cancelText: "Cancelar",
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    const result = await onApprove(receptionModal.type, receptionModal.id, {
+      receivedQuantities: receivedLines,
+    });
+
+    if (result.success) {
+      alert.success(result.message || "Transferencia validada y aprobada");
+      setReceptionModal({
+        open: false,
+        type: null,
+        id: null,
+        title: "",
+        detail: null,
+        quantities: {},
+      });
+    } else {
+      alert.error(result.message || "Error al aprobar la recepción");
     }
   };
 
@@ -534,7 +682,8 @@ const PendingApprovalsTab = ({
               {summary.processes.map((process) => {
                 const Icon = TYPE_ICONS[process.code] || ClipboardCheck;
                 const colorClass =
-                  TYPE_COLORS[process.code] || "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400";
+                  TYPE_COLORS[process.code] ||
+                  "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400";
                 const isExpanded = expandedProcess === process.code;
                 const processItems = pendingItems?.processes?.find(
                   (p) => p.code === process.code,
@@ -881,6 +1030,131 @@ const PendingApprovalsTab = ({
                 <XCircle className='w-4 h-4' />
               )}
               Rechazar
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal de recepción para transferencias externas */}
+      <Modal
+        isOpen={receptionModal.open}
+        onClose={() =>
+          setReceptionModal({
+            open: false,
+            type: null,
+            id: null,
+            title: "",
+            detail: null,
+            quantities: {},
+          })
+        }
+        title='Validar recepción de transferencia'
+        size='lg'
+      >
+        <div className='space-y-4'>
+          <p className='text-sm text-gray-600 dark:text-gray-400'>
+            Captura la cantidad recibida por artículo. La aprobación impactará
+            inventario con estos valores.
+          </p>
+
+          <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'>
+            <table className='w-full text-sm'>
+              <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                <tr>
+                  <th className='text-left px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                    Producto
+                  </th>
+                  <th className='text-right px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                    Enviada
+                  </th>
+                  <th className='text-right px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                    Recibida
+                  </th>
+                  <th className='text-center px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
+                    Unidad
+                  </th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+                {(receptionModal.detail?.lines || []).map((line) => {
+                  const requested = Number(
+                    line.quantityRequested ??
+                      line.quantity_requested ??
+                      line.quantity ??
+                      0,
+                  );
+                  return (
+                    <tr
+                      key={line.id}
+                      className='hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                    >
+                      <td className='px-3 py-2'>
+                        <p className='font-medium text-gray-900 dark:text-white'>
+                          {line.product}
+                        </p>
+                        {line.sku && (
+                          <p className='text-xs text-gray-400'>{line.sku}</p>
+                        )}
+                      </td>
+                      <td className='text-right px-3 py-2 font-medium text-gray-700 dark:text-gray-200'>
+                        {requested}
+                      </td>
+                      <td className='px-3 py-2'>
+                        <input
+                          type='text'
+                          inputMode='decimal'
+                          value={receptionModal.quantities[line.id] ?? ""}
+                          onChange={(e) =>
+                            handleReceptionQuantityChange(
+                              line.id,
+                              e.target.value,
+                            )
+                          }
+                          className='w-28 ml-auto block text-right border border-gray-300 dark:border-gray-600 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white'
+                          placeholder='0'
+                        />
+                      </td>
+                      <td className='text-center px-3 py-2 text-gray-500 dark:text-gray-400'>
+                        {line.unit}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className='flex justify-end gap-3'>
+            <button
+              onClick={() =>
+                setReceptionModal({
+                  open: false,
+                  type: null,
+                  id: null,
+                  title: "",
+                  detail: null,
+                  quantities: {},
+                })
+              }
+              className='px-4 py-2 text-sm text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors'
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleApproveWithReception}
+              disabled={
+                actionLoading?.action === "approve" &&
+                actionLoading?.id === receptionModal.id
+              }
+              className='px-4 py-2 text-sm text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-2'
+            >
+              {actionLoading?.action === "approve" &&
+              actionLoading?.id === receptionModal.id ? (
+                <Loader2 className='w-4 h-4 animate-spin' />
+              ) : (
+                <CheckCircle2 className='w-4 h-4' />
+              )}
+              Aprobar recepción
             </button>
           </div>
         </div>
@@ -1571,7 +1845,9 @@ const ProfileView = () => {
                             <p className='text-3xl font-bold text-gray-600 dark:text-gray-400'>
                               {vacationInfo.balance.usedDays || 0}
                             </p>
-                            <p className='text-sm text-gray-700 dark:text-gray-300'>Utilizados</p>
+                            <p className='text-sm text-gray-700 dark:text-gray-300'>
+                              Utilizados
+                            </p>
                           </div>
                         </div>
                       ) : (

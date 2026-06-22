@@ -12,6 +12,7 @@ import {
   Clock,
   Eye,
   FileText,
+  FileDown,
   X,
 } from "lucide-react";
 import {
@@ -19,6 +20,7 @@ import {
   useMovementTypes,
 } from "../../../../../hooks/splendidfarms/inventory/operaciones";
 import { useProducts } from "../../../../../hooks/splendidfarms/inventory/catalogos";
+import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
@@ -39,6 +41,7 @@ const MovementFormModal = ({
   entities,
   onSave,
 }) => {
+  const alert = useAlert();
   const [formData, setFormData] = useState({
     movementTypeId: "",
     destinationEntityId: "",
@@ -151,11 +154,11 @@ const MovementFormModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.destinationEntityId) {
-      alert("Debe seleccionar un almacén destino");
+      alert.error("Debe seleccionar un almacén destino");
       return;
     }
     if (formData.details.length === 0) {
-      alert("Debe agregar al menos un detalle");
+      alert.error("Debe agregar al menos un detalle");
       return;
     }
     setSaving(true);
@@ -509,11 +512,13 @@ export function EntradasView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
+    downloadMovementPdf,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
   const { submodule } = useWorkspace();
-  const { confirmDelete } = useConfirm();
+  const alert = useAlert();
+  const { confirmDelete, confirm } = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState(null);
@@ -565,13 +570,29 @@ export function EntradasView() {
   };
 
   const handleApprove = async (movement) => {
-    if (confirm("¿Aprobar esta entrada? Se actualizará el stock.")) {
+    const confirmed = await confirm({
+      title: "Aprobar entrada",
+      message: "¿Aprobar esta entrada? Se actualizará el stock.",
+      confirmText: "Aprobar",
+      cancelText: "Cancelar",
+      type: "warning",
+    });
+
+    if (confirmed) {
       await approveMovement(movement.id);
     }
   };
 
   const handleCancel = async (movement) => {
-    if (confirm("¿Cancelar esta entrada?")) {
+    const confirmed = await confirm({
+      title: "Cancelar entrada",
+      message: "¿Cancelar esta entrada?",
+      confirmText: "Cancelar entrada",
+      cancelText: "Volver",
+      type: "danger",
+    });
+
+    if (confirmed) {
       await cancelMovement(movement.id);
     }
   };
@@ -580,10 +601,26 @@ export function EntradasView() {
     if (selectedMovement) {
       await updateMovement(selectedMovement.id, data);
     } else {
-      await createMovement(data);
+      const createdMovement = await createMovement(data);
+      const createdMovementId =
+        createdMovement?.data?.id ||
+        createdMovement?.id ||
+        createdMovement?.data?.data?.id;
+
+      if (createdMovementId) {
+        await approveMovement(createdMovementId);
+      }
     }
     setModalOpen(false);
     fetchMovements({ movementTypeIds: entryTypeIds });
+  };
+
+  const handleDownloadPdf = async (movement) => {
+    try {
+      await downloadMovementPdf(movement.id);
+    } catch (error) {
+      alert.error(error?.message || "No se pudo generar el PDF del movimiento");
+    }
   };
 
   // Filtrar solo movimientos de entrada
@@ -755,6 +792,13 @@ export function EntradasView() {
                   </td>
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
+                      <button
+                        onClick={() => handleDownloadPdf(movement)}
+                        className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
+                        title='Descargar PDF'
+                      >
+                        <FileDown className='w-4 h-4' />
+                      </button>
                       {movement.status === "draft" && (
                         <>
                           <button

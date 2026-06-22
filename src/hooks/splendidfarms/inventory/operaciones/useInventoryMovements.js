@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
+import { API_URL, STORAGE_KEYS } from "../../../../config/api.config";
 import { useModuleChannel } from "../../../sistema/useEcho";
 import { useInventoryContext } from "../../../shared/useInventoryContext";
 
@@ -147,10 +148,11 @@ export const useInventoryMovements = () => {
     return data;
   }, []);
 
-  const approveMovement = useCallback(async (id) => {
+  const approveMovement = useCallback(async (id, payload = null) => {
     const data = await fetchAPI(`${BASE_URL}/${id}/approve`, {
       method: "POST",
       headers: getContextHeaders(),
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
     });
 
     if (data.data && !data.broadcasted) {
@@ -180,6 +182,41 @@ export const useInventoryMovements = () => {
     }
 
     return data;
+  }, []);
+
+  const downloadMovementPdf = useCallback(async (id) => {
+    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    const endpoint = `${API_URL}${BASE_URL}/${id}/pdf`;
+
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        Accept: "application/pdf",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...getContextHeaders(),
+      },
+    });
+
+    if (!response.ok) {
+      let errorMessage = "No se pudo generar el PDF";
+      try {
+        const payload = await response.json();
+        errorMessage = payload?.message || payload?.status || errorMessage;
+      } catch {
+        // Ignore JSON parsing errors and fallback to default message.
+      }
+      throw new Error(errorMessage);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `movimiento-${id}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
   }, []);
 
   // Metodos de conveniencia
@@ -251,6 +288,7 @@ export const useInventoryMovements = () => {
     deleteMovement,
     approveMovement,
     cancelMovement,
+    downloadMovementPdf,
     fetchEntries,
     fetchExits,
     fetchTransfers,

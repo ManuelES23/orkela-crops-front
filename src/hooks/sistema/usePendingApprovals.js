@@ -137,14 +137,17 @@ export const usePendingApprovals = (options = {}) => {
 
   // Aprobar un item
   const approveItem = useCallback(
-    async (type, id) => {
+    async (type, id, payload = null) => {
       if (!isAuthenticated) return { success: false };
 
       setActionLoading({ type, id, action: "approve" });
       try {
         const response = await fetchAPI(
           `/pending-approvals/${type}/${id}/approve`,
-          { method: "POST" },
+          {
+            method: "POST",
+            ...(payload ? { body: JSON.stringify(payload) } : {}),
+          },
         );
 
         if (response.success) {

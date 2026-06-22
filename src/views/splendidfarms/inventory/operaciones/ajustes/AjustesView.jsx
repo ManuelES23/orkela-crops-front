@@ -11,6 +11,7 @@ import {
   XCircle,
   Clock,
   FileText,
+  FileDown,
   ArrowDownLeft,
   ArrowUpRight,
   X,
@@ -20,6 +21,7 @@ import {
   useMovementTypes,
 } from "../../../../../hooks/splendidfarms/inventory/operaciones";
 import { useProducts } from "../../../../../hooks/splendidfarms/inventory/catalogos";
+import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
@@ -40,6 +42,7 @@ const AjusteFormModal = ({
   entities,
   onSave,
 }) => {
+  const alert = useAlert();
   const [formData, setFormData] = useState({
     movementTypeId: "",
     entityId: "",
@@ -162,11 +165,11 @@ const AjusteFormModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.entityId) {
-      alert("Debe seleccionar una entidad");
+      alert.error("Debe seleccionar una entidad");
       return;
     }
     if (formData.details.length === 0) {
-      alert("Debe agregar al menos un artículo");
+      alert.error("Debe agregar al menos un artículo");
       return;
     }
     setSaving(true);
@@ -528,11 +531,13 @@ export function AjustesView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
+    downloadMovementPdf,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
   const { submodule } = useWorkspace();
-  const { confirmDelete } = useConfirm();
+  const alert = useAlert();
+  const { confirmDelete, confirm } = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState(null);
@@ -590,13 +595,29 @@ export function AjustesView() {
   };
 
   const handleApprove = async (movement) => {
-    if (confirm("¿Aprobar este ajuste? Se actualizará el stock.")) {
+    const confirmed = await confirm({
+      title: "Aprobar ajuste",
+      message: "¿Aprobar este ajuste? Se actualizará el stock.",
+      confirmText: "Aprobar",
+      cancelText: "Cancelar",
+      type: "warning",
+    });
+
+    if (confirmed) {
       await approveMovement(movement.id);
     }
   };
 
   const handleCancel = async (movement) => {
-    if (confirm("¿Cancelar este ajuste?")) {
+    const confirmed = await confirm({
+      title: "Cancelar ajuste",
+      message: "¿Cancelar este ajuste?",
+      confirmText: "Cancelar ajuste",
+      cancelText: "Volver",
+      type: "danger",
+    });
+
+    if (confirmed) {
       await cancelMovement(movement.id);
     }
   };
@@ -609,6 +630,14 @@ export function AjustesView() {
     }
     setModalOpen(false);
     fetchMovements({ movementTypeIds: adjustmentTypeIds });
+  };
+
+  const handleDownloadPdf = async (movement) => {
+    try {
+      await downloadMovementPdf(movement.id);
+    } catch (error) {
+      alert.error(error?.message || "No se pudo generar el PDF del movimiento");
+    }
   };
 
   // Filtrar ajustes
@@ -780,6 +809,13 @@ export function AjustesView() {
                     </td>
                     <td className='px-4 py-3'>
                       <div className='flex justify-end gap-2'>
+                        <button
+                          onClick={() => handleDownloadPdf(movement)}
+                          className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
+                          title='Descargar PDF'
+                        >
+                          <FileDown className='w-4 h-4' />
+                        </button>
                         {movement.status === "draft" && (
                           <>
                             <button
