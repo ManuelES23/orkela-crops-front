@@ -2674,11 +2674,15 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
               >
                 {pallet.numeroPallet || "—"}
               </p>
-              <div className={`flex flex-wrap gap-2 ${isCompactLabel ? "mt-1.5" : "mt-2"}`}>
+              <div
+                className={`flex flex-wrap gap-2 ${isCompactLabel ? "mt-1.5" : "mt-2"}`}
+              >
                 {clasificacion && (
                   <span
                     className={`rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-300 font-bold ${
-                      isCompactLabel ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+                      isCompactLabel
+                        ? "px-2 py-0.5 text-[11px]"
+                        : "px-3 py-1 text-xs"
                     }`}
                   >
                     {clasificacion}
@@ -2687,7 +2691,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                 {plu && (
                   <span
                     className={`rounded-full border border-gray-500 text-gray-700 dark:text-gray-200 font-bold ${
-                      isCompactLabel ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+                      isCompactLabel
+                        ? "px-2 py-0.5 text-[11px]"
+                        : "px-3 py-1 text-xs"
                     }`}
                   >
                     PLU {plu}
@@ -2697,7 +2703,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
 
               <div
                 className={`grid grid-cols-2 text-sm ${
-                  isCompactLabel ? "mt-3 gap-x-3 gap-y-1.5" : "mt-4 gap-x-4 gap-y-2"
+                  isCompactLabel
+                    ? "mt-3 gap-x-3 gap-y-1.5"
+                    : "mt-4 gap-x-4 gap-y-2"
                 }`}
               >
                 {infoItems.map((item) => (
@@ -2711,7 +2719,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                     </p>
                     <p
                       className={`font-semibold text-gray-900 dark:text-white wrap-break-word ${
-                        isCompactLabel ? "text-xs leading-tight" : "leading-tight"
+                        isCompactLabel
+                          ? "text-xs leading-tight"
+                          : "leading-tight"
                       }`}
                     >
                       {item.value}
@@ -2733,7 +2743,9 @@ const PalletQRPrintModal = ({ pallet, onClose }) => {
                   >
                     Detalle por folio
                   </p>
-                  <div className={`mt-1 ${isCompactLabel ? "space-y-0" : "space-y-0.5"}`}>
+                  <div
+                    className={`mt-1 ${isCompactLabel ? "space-y-0" : "space-y-0.5"}`}
+                  >
                     {folioCajasDetalle.map((item) => (
                       <p
                         key={`${item.folio}-${item.cajas}`}
