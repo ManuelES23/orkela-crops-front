@@ -293,14 +293,6 @@ const getProduccionLoteProductoTerminado = (p) => {
     p?.loteProductoTerminado || p?.lote_producto_terminado || "";
   if (directLotePT) return directLotePT;
 
-  const recepcionLotePT =
-    p?.proceso?.recepcion?.loteProductoTerminado ||
-    p?.proceso?.recepcion?.lote_producto_terminado ||
-    p?.recepcion?.loteProductoTerminado ||
-    p?.recepcion?.lote_producto_terminado ||
-    "";
-  if (recepcionLotePT) return recepcionLotePT;
-
   const structure = extractMixtureStructure(p?.observaciones);
   const sourceLotePT = Array.isArray(structure?.source_colas)
     ? structure.source_colas
@@ -3167,10 +3159,6 @@ export function ProduccionEmpaqueView() {
             d.lote_producto_terminado ||
             p.loteProductoTerminado ||
             p.lote_producto_terminado ||
-            d.proceso?.recepcion?.loteProductoTerminado ||
-            d.proceso?.recepcion?.lote_producto_terminado ||
-            p.proceso?.recepcion?.loteProductoTerminado ||
-            p.proceso?.recepcion?.lote_producto_terminado ||
             "";
 
           pushRow(dateKey, {
@@ -4047,10 +4035,6 @@ export function ProduccionEmpaqueView() {
               d.lote_producto_terminado ||
               p.loteProductoTerminado ||
               p.lote_producto_terminado ||
-              d.proceso?.recepcion?.loteProductoTerminado ||
-              d.proceso?.recepcion?.lote_producto_terminado ||
-              p.proceso?.recepcion?.loteProductoTerminado ||
-              p.proceso?.recepcion?.lote_producto_terminado ||
               "",
             totalCajas: d.totalCajas,
             pesoNetoKg: d.pesoNetoKg,
