@@ -3912,15 +3912,6 @@ export function ProduccionEmpaqueView() {
       }
     }
 
-    if (limitePalletMixto === 0) {
-      // Fallback: usar el mínimo individual
-      const limitesTotales = mixItems
-        .map((item) => Math.min(item.disponible, item.limiteReceta))
-        .filter((limit) => Number.isFinite(limit) && limit > 0);
-      limitePalletMixto =
-        limitesTotales.length > 0 ? Math.min(...limitesTotales) : 0;
-    }
-
     if (limitePalletMixto > 0 && totalCajasTomar > limitePalletMixto) {
       setMixtearError(
         `El pallet mixto excede el límite permitido (${limitePalletMixto} cajas)`,
@@ -5900,17 +5891,9 @@ export function ProduccionEmpaqueView() {
                   }
                 }
 
-                if (limitePalletMixto === 0) {
-                  const limits = mixtearDraft
-                    .map((item) => Math.min(item.disponible, item.limiteReceta))
-                    .filter((limit) => Number.isFinite(limit) && limit > 0);
-                  limitePalletMixto =
-                    limits.length > 0 ? Math.min(...limits) : 0;
-                }
-
                 return limitePalletMixto > 0
                   ? `${limitePalletMixto.toLocaleString()} cajas`
-                  : "Sin límite";
+                  : "Sin límite global (se valida por cola)";
               })()}
             </span>
           </div>
