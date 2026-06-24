@@ -788,11 +788,49 @@ export const generateCierreEmpaqueReport = async ({
     );
     if (snapshotKg > 0) return snapshotKg;
 
+    // Prioridad: báscula de recepción (medición física real en el camión/planta).
+    // pesoEntradaKg en el folio de proceso suele ser un estimado calculado
+    // (cantidadEntrada × pesoEstimado), lo que puede superar al peso báscula real.
+    // Cuando la recepción tiene báscula registrada, se usa proporcional a
+    // cantidadEntrada/cantidadRecibida para coincidir con el reporte de recepciones.
+    const recepcion = p?.recepcion;
+    const recepBascula = toNum(
+      recepcion?.pesoBascula ?? recepcion?.peso_bascula,
+    );
+    if (recepBascula > 0) {
+      const recepCant = toInt(
+        recepcion?.cantidadRecibida ?? recepcion?.cantidad_recibida,
+      );
+      const cantEntrada = toInt(p?.cantidadEntrada ?? p?.cantidad_entrada);
+      if (recepCant > 0 && cantEntrada > 0) {
+        return Math.min((cantEntrada / recepCant) * recepBascula, recepBascula);
+      }
+      return recepBascula;
+    }
+
+    // Sin báscula: usar pesoEntradaKg del folio (puede ser estimado)
     const pesoEntrada = toNum(p?.pesoEntradaKg ?? p?.peso_entrada_kg);
     if (pesoEntrada > 0) return pesoEntrada;
 
     const pesoDisponible = toNum(p?.pesoDisponibleKg ?? p?.peso_disponible_kg);
     if (pesoDisponible > 0) return pesoDisponible;
+
+    // Fallback: peso declarado en recepción (sin báscula), proporcional
+    if (recepcion) {
+      const recepDeclarado = toNum(
+        recepcion?.pesoRecibidoKg ?? recepcion?.peso_recibido_kg,
+      );
+      const recepCant = toInt(
+        recepcion?.cantidadRecibida ?? recepcion?.cantidad_recibida,
+      );
+      const cantEntrada = toInt(p?.cantidadEntrada ?? p?.cantidad_entrada);
+      if (recepDeclarado > 0 && recepCant > 0 && cantEntrada > 0) {
+        return Math.min(
+          (cantEntrada / recepCant) * recepDeclarado,
+          recepDeclarado,
+        );
+      }
+    }
 
     return procesoKgEntrada(p);
   };
@@ -1545,18 +1583,37 @@ export const generateCierreEmpaqueReport = async ({
         b.kg - a.kg,
     );
 
-  const lavadoHistoricoDetalle = (procesosData || [])
-    .filter((p) => inRange(p?.fechaLavado ?? p?.fecha_lavado, from, to))
-    .map((p) => ({
-      fecha: toIsoDay(p?.fechaLavado ?? p?.fecha_lavado) || "—",
-      tipoCarga: getTipoCarga(p),
-      productor: getProductorName(p),
-      variedad: getVariedad(p),
-      lote: getLoteName(p),
-      loteEmpaque: getLoteEmpaque(p),
-      cantidad: toInt(p?.cantidadEntrada),
-      kg: lavadoKgIngresado(p),
-    }));
+  const lavadoHistoricoDetalle = Object.values(
+    (procesosData || [])
+      .filter((p) => inRange(p?.fechaLavado ?? p?.fecha_lavado, from, to))
+      .reduce((acc, p) => {
+        const fecha = toIsoDay(p?.fechaLavado ?? p?.fecha_lavado) || "—";
+        const recepcionId =
+          p?.recepcionId ?? p?.recepcion_id ?? p?.recepcion?.id;
+        const aggregateKey = recepcionId
+          ? `${fecha}__rec__${recepcionId}`
+          : `${fecha}__proc__${p?.id}`;
+
+        if (!acc[aggregateKey]) {
+          const recepcion = p?.recepcion || null;
+          acc[aggregateKey] = {
+            fecha,
+            tipoCarga: getTipoCarga(p),
+            productor: getProductorName(p),
+            variedad: getVariedad(p),
+            lote: getLoteName(p),
+            loteEmpaque: getLoteEmpaque(p),
+            cantidad:
+              toInt(
+                recepcion?.cantidadRecibida ?? recepcion?.cantidad_recibida,
+              ) || toInt(p?.cantidadEntrada ?? p?.cantidad_entrada),
+            kg: recepcion ? getPesoEfectivo(recepcion) : lavadoKgIngresado(p),
+          };
+        }
+
+        return acc;
+      }, {}),
+  );
 
   const totalLavadoHistoricoKg = lavadoHistoricoDetalle.reduce(
     (s, r) => s + r.kg,
