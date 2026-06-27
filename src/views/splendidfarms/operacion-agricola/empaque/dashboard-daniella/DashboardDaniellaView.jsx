@@ -138,24 +138,31 @@ const getCalibreLabel = (item) =>
 
 const getEtiquetaMarcaLabel = (item) => item?.marca || item?.etiqueta || "";
 
+const normalizePresentationLabel = (value) =>
+  String(value || "")
+    .replace(/^\s*PALLET[\s\-_:]*/i, "")
+    .trim();
+
 const getPresentationPalletLabel = (item) =>
-  item?.recipe?.name ||
-  item?.recipe?.nombre ||
-  item?.produccion?.recipe?.name ||
-  item?.produccion?.recipe?.nombre ||
-  item?.produccion?.detalles?.[0]?.recipe?.name ||
-  item?.produccion?.detalles?.[0]?.recipe?.nombre ||
-  item?.presentationPallet ||
-  item?.presentacionPallet ||
-  item?.presentacion_pallet ||
-  item?.presentacion ||
-  item?.tipoEmpaque ||
-  item?.tipo_empaque ||
-  item?.produccion?.presentationPallet ||
-  item?.produccion?.presentacionPallet ||
-  item?.produccion?.presentacion_pallet ||
-  item?.produccion?.presentacion ||
-  "";
+  normalizePresentationLabel(
+    item?.recipe?.name ||
+      item?.recipe?.nombre ||
+      item?.produccion?.recipe?.name ||
+      item?.produccion?.recipe?.nombre ||
+      item?.produccion?.detalles?.[0]?.recipe?.name ||
+      item?.produccion?.detalles?.[0]?.recipe?.nombre ||
+      item?.presentationPallet ||
+      item?.presentacionPallet ||
+      item?.presentacion_pallet ||
+      item?.presentacion ||
+      item?.tipoEmpaque ||
+      item?.tipo_empaque ||
+      item?.produccion?.presentationPallet ||
+      item?.produccion?.presentacionPallet ||
+      item?.produccion?.presentacion_pallet ||
+      item?.produccion?.presentacion ||
+      "",
+  );
 
 const getConsigneDistribuidora = (embarque) =>
   embarque?.consigneNombre ||
@@ -191,6 +198,10 @@ const simplifyDistribuidoraName = (value) => {
     return "SPLENDID";
   }
 
+  if (normalized.includes("robinson")) {
+    return "ROBINSON";
+  }
+
   const firstWord = raw.split(/\s+/).find(Boolean) || raw;
   return firstWord.toUpperCase();
 };
@@ -205,6 +216,28 @@ const getProducerNameFromProceso = (proceso) => {
     p?.name ||
     ""
   );
+};
+
+const appendDestinoByManifest = (destinoValue, manifestValue) => {
+  const destino = String(destinoValue || "").trim();
+  const manifest = String(manifestValue || "")
+    .trim()
+    .toUpperCase();
+
+  let extraDestino = "";
+  if (/\bTX\b/.test(manifest)) {
+    extraDestino = "REYNOSA";
+  } else if (/\bNG\b/.test(manifest)) {
+    extraDestino = "NOGALES";
+  }
+
+  if (!extraDestino) return destino;
+  if (!destino) return extraDestino;
+
+  const destinoUpper = destino.toUpperCase();
+  if (destinoUpper.includes(extraDestino)) return destino;
+
+  return `${destino} ${extraDestino}`.trim();
 };
 
 export function DashboardDaniellaView() {
@@ -995,30 +1028,18 @@ export function DashboardDaniellaView() {
       return acc;
     }, new Map());
 
-    const groupedRows = Array.from(groupedMap.values()).map((row) => ({
-      ...row,
-      destino: row.destinoSet.size
+    const groupedRows = Array.from(groupedMap.values()).map((row) => {
+      const destinoBase = row.destinoSet.size
         ? Array.from(row.destinoSet).join(" / ")
-        : "",
-    }));
+        : "";
 
-    const manifestoCounts = groupedRows.reduce((acc, row) => {
-      const key = String(row.cargasManifiesto || "").trim();
-      if (!key) return acc;
-      acc.set(key, (acc.get(key) || 0) + 1);
-      return acc;
-    }, new Map());
-
-    const groupedRowsWithCarga = groupedRows.map((row) => {
-      const key = String(row.cargasManifiesto || "").trim();
-      const isSameLoad = key && (manifestoCounts.get(key) || 0) > 1;
       return {
         ...row,
-        carga: isSameLoad ? 1 : 0,
+        destino: appendDestinoByManifest(destinoBase, row.cargasManifiesto),
       };
     });
 
-    return groupedRowsWithCarga
+    const sortedFilteredRows = groupedRows
       .filter((row) => {
         if (!term) return true;
         return (
@@ -1050,6 +1071,26 @@ export function DashboardDaniellaView() {
           String(b.cargasManifiesto || ""),
         );
       });
+
+    const seenManifestRows = new Map();
+    return sortedFilteredRows.map((row) => {
+      const key = String(row.cargasManifiesto || "").trim();
+
+      if (!key) {
+        return {
+          ...row,
+          carga: 1,
+        };
+      }
+
+      const seen = seenManifestRows.get(key) || 0;
+      seenManifestRows.set(key, seen + 1);
+
+      return {
+        ...row,
+        carga: seen === 0 ? 1 : 0,
+      };
+    });
   }, [raw.embarques, search]);
 
   const sortedRows = useMemo(() => {
@@ -1397,7 +1438,7 @@ export function DashboardDaniellaView() {
         </div>
 
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-          <table className='min-w-full text-sm'>
+          <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th
@@ -1529,7 +1570,7 @@ export function DashboardDaniellaView() {
           </Button>
         </div>
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-          <table className='min-w-full text-sm'>
+          <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -1693,7 +1734,7 @@ export function DashboardDaniellaView() {
           </Button>
         </div>
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-          <table className='min-w-full text-sm'>
+          <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -1861,7 +1902,7 @@ export function DashboardDaniellaView() {
           </Button>
         </div>
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-          <table className='min-w-full text-sm'>
+          <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -2013,7 +2054,7 @@ export function DashboardDaniellaView() {
         </div>
 
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
-          <table className='min-w-full text-sm'>
+          <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
               <tr>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -2023,16 +2064,16 @@ export function DashboardDaniellaView() {
                   Distribuidora
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
-                  Razon social consigne
+                  Razón social
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                   Variedad
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
-                  Presentacion pallet
+                  Presentación
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
-                  Tamano
+                  Tamaño
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                   Destino
@@ -2041,7 +2082,7 @@ export function DashboardDaniellaView() {
                   Cajas
                 </th>
                 <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
-                  Cargas (manifiesto)
+                  Cargas
                 </th>
                 <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                   Carga
