@@ -206,6 +206,27 @@ const simplifyDistribuidoraName = (value) => {
   return firstWord.toUpperCase();
 };
 
+const toUpperExportText = (value, fallback = "—") => {
+  const text = String(value || "").trim();
+  return (text || fallback).toUpperCase();
+};
+
+const normalizeRazonSocialForExport = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "—";
+
+  const normalized = raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .trim();
+
+  if (normalized === "CHROBINSONCOMPANY") {
+    return "CH ROBINSON CO";
+  }
+
+  return raw.toUpperCase();
+};
+
 const getProducerNameFromProceso = (proceso) => {
   const p = proceso?.productor;
   if (!p) return "";
@@ -1268,7 +1289,7 @@ export function DashboardDaniellaView() {
         "Lote producto terminado": row.loteProductoTerminado || "Sin lote",
         Variedad: row.variedad || "Sin variedad",
         Calibre: row.calibre || "—",
-        "Peso caja": Number(toNum(row.pesoCaja).toFixed(2)),
+        "Peso caja": Math.round(toNum(row.pesoCaja)),
         Cajas: toNum(row.cajas),
         "Etiqueta (marca)": row.etiquetaMarca || "Sin etiqueta",
         "Total peso": Number(toNum(row.totalPeso).toFixed(2)),
@@ -1279,15 +1300,15 @@ export function DashboardDaniellaView() {
   const embarquesRowsForExport = useMemo(
     () =>
       embarquesRows.map((row) => ({
-        Fecha: row.fecha,
-        Distribuidora: row.distribuidora || "—",
-        "Razon social consigne": row.razonSocial || "—",
-        Variedad: row.variedad || "Sin variedad",
-        "Presentacion pallet": row.presentacionPallet || "—",
-        Tamano: row.tamano || "americano",
-        Destino: row.destino || "—",
+        Fecha: toUpperExportText(row.fecha),
+        Distribuidora: toUpperExportText(row.distribuidora),
+        "RAZON SOCIAL": normalizeRazonSocialForExport(row.razonSocial),
+        Variedad: toUpperExportText(row.variedad, "SIN VARIEDAD"),
+        Presentacion: toUpperExportText(row.presentacionPallet),
+        "TAMANO": toUpperExportText(row.tamano, "AMERICANO"),
+        Destino: toUpperExportText(row.destino),
         Cajas: toNum(row.cajas),
-        "Cargas (manifiesto)": row.cargasManifiesto || "—",
+        Cargas: toUpperExportText(row.cargasManifiesto),
         Carga: toNum(row.carga),
       })),
     [embarquesRows],
@@ -1960,10 +1981,7 @@ export function DashboardDaniellaView() {
                       {row.calibre || "—"}
                     </td>
                     <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
-                      {toNum(row.pesoCaja).toLocaleString("es-MX", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatInt(row.pesoCaja)}
                     </td>
                     <td className='px-4 py-3 text-center text-gray-900 dark:text-gray-100'>
                       {formatInt(row.cajas)}
