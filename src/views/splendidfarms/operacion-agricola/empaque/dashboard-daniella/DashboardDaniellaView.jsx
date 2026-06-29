@@ -1305,7 +1305,7 @@ export function DashboardDaniellaView() {
         "RAZON SOCIAL": normalizeRazonSocialForExport(row.razonSocial),
         Variedad: toUpperExportText(row.variedad, "SIN VARIEDAD"),
         Presentacion: toUpperExportText(row.presentacionPallet),
-        "TAMANO": toUpperExportText(row.tamano, "AMERICANO"),
+        TAMANO: toUpperExportText(row.tamano, "AMERICANO"),
         Destino: toUpperExportText(row.destino),
         Cajas: toNum(row.cajas),
         Cargas: toUpperExportText(row.cargasManifiesto),
