@@ -227,6 +227,14 @@ const normalizeRazonSocialForExport = (value) => {
   return raw.toUpperCase();
 };
 
+const getSitioFromEmpaqueName = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "—";
+
+  const withoutPrefix = raw.replace(/^\s*EMPAQUE\s+/i, "").trim();
+  return (withoutPrefix || raw).toUpperCase();
+};
+
 const getProducerNameFromProceso = (proceso) => {
   const p = proceso?.productor;
   if (!p) return "";
@@ -1297,22 +1305,25 @@ export function DashboardDaniellaView() {
     [produccionRows],
   );
 
-  const embarquesRowsForExport = useMemo(
-    () =>
-      embarquesRows.map((row) => ({
-        Fecha: toUpperExportText(row.fecha),
-        Distribuidora: toUpperExportText(row.distribuidora),
-        "RAZON SOCIAL": normalizeRazonSocialForExport(row.razonSocial),
-        Variedad: toUpperExportText(row.variedad, "SIN VARIEDAD"),
-        Presentacion: toUpperExportText(row.presentacionPallet),
-        TAMANO: toUpperExportText(row.tamano, "AMERICANO"),
-        Destino: toUpperExportText(row.destino),
-        Cajas: toNum(row.cajas),
-        Cargas: toUpperExportText(row.cargasManifiesto),
-        Carga: toNum(row.carga),
-      })),
-    [embarquesRows],
-  );
+  const embarquesRowsForExport = useMemo(() => {
+    const sitio = getSitioFromEmpaqueName(
+      empaqueActivo?.name || empaqueActivo?.nombre,
+    );
+
+    return embarquesRows.map((row) => ({
+      FECHA: toUpperExportText(row.fecha),
+      DISTRIBUIDORA: toUpperExportText(row.distribuidora),
+      "RAZON SOCIAL": normalizeRazonSocialForExport(row.razonSocial),
+      VARIEDAD: toUpperExportText(row.variedad, "SIN VARIEDAD"),
+      PRESENTACION: toUpperExportText(row.presentacionPallet),
+      TAMANO: toUpperExportText(row.tamano, "AMERICANO"),
+      DESTINO: toUpperExportText(row.destino),
+      SITIO: sitio,
+      CAJAS: toNum(row.cajas),
+      CARGAS: toUpperExportText(row.cargasManifiesto),
+      CARGA: toNum(row.carga),
+    }));
+  }, [embarquesRows, empaqueActivo?.name, empaqueActivo?.nombre]);
 
   const exportResumen = () => {
     const ok = exportRowsToExcel({
