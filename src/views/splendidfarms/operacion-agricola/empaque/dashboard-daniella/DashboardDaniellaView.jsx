@@ -141,6 +141,7 @@ const getEtiquetaMarcaLabel = (item) => item?.marca || item?.etiqueta || "";
 const normalizePresentationLabel = (value) =>
   String(value || "")
     .replace(/^\s*PALLET[\s\-_:]*/i, "")
+    .replace(/[\s\-_:]*B1[45]\s*$/i, "")
     .trim();
 
 const getPresentationPalletLabel = (item) =>
