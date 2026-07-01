@@ -10,7 +10,10 @@ import {
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
-import { useDashboardEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import {
+  useDashboardEmpaque,
+  useEmbarquesEmpaque,
+} from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { Button, Card, LoadingScreen } from "../../../../../components/sistema";
 import { exportRowsToExcel } from "../../../../../utils/excelExport";
 
@@ -38,6 +41,24 @@ const formatInt = (value) =>
   });
 
 const formatPercent = (value) => `${toNum(value).toFixed(2)} %`;
+
+const IndicatorStrip = ({ items }) => (
+  <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3'>
+    {items.map((item) => (
+      <div
+        key={item.label}
+        className='rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 p-3'
+      >
+        <p className='text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+          {item.label}
+        </p>
+        <p className='mt-1 text-lg font-bold text-gray-900 dark:text-gray-100'>
+          {item.value}
+        </p>
+      </div>
+    ))}
+  </div>
+);
 
 const todayLocalISO = () => new Date().toISOString().split("T")[0];
 
@@ -74,6 +95,14 @@ const getProducerCandidates = (item) => {
 
 const isTargetProducerRecord = (item) =>
   getProducerCandidates(item).some((name) => isTargetProducerName(name));
+
+const equalsNormalized = (a, b) =>
+  normalizeText(a) && normalizeText(a) === normalizeText(b);
+
+const producerMatchesTarget = (value, targetName) => {
+  if (targetName) return equalsNormalized(value, targetName);
+  return isTargetProducerName(value);
+};
 
 const getConsumidoCantidad = (item) =>
   toNum(item?.cantidadCuartoFrio ?? item?.cantidad_cuarto_frio) +
@@ -279,6 +308,10 @@ export function DashboardDaniellaView() {
     empaqueActivo?.id,
     empaqueActivo,
   );
+  const { embarques: embarquesSubmodulo } = useEmbarquesEmpaque(
+    temporadaActiva?.id,
+    empaqueActivo?.id,
+  );
 
   const [search, setSearch] = useState("");
   const [resumenPageSize, setResumenPageSize] = useState(25);
@@ -294,6 +327,54 @@ export function DashboardDaniellaView() {
   const [sortAsc, setSortAsc] = useState(true);
   const [collapsedRecepcionesDays, setCollapsedRecepcionesDays] = useState({});
   const [collapsedProcesoDays, setCollapsedProcesoDays] = useState({});
+
+  const embarquesSource =
+    Array.isArray(embarquesSubmodulo) && embarquesSubmodulo.length > 0
+      ? embarquesSubmodulo
+      : raw.embarques || [];
+
+  const targetProducerFilter = useMemo(() => {
+    const productores = new Set();
+
+    embarquesSource.forEach((embarque) => {
+      const detalles = Array.isArray(embarque?.detalles)
+        ? embarque.detalles
+        : [];
+
+      detalles.forEach((detalle) => {
+        const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+          ? detalle.produccion.detalles
+          : [];
+
+        const productorDetalle = [
+          detalle?.productor,
+          getProducerNameFromProceso(detalle?.proceso),
+          getProducerNameFromProceso(detalle?.produccion?.proceso),
+        ]
+          .map((v) => String(v || "").trim())
+          .filter(Boolean);
+
+        productorDetalle.forEach((p) => productores.add(p));
+
+        subDetalles.forEach((sub) => {
+          const productorSub = getProducerNameFromProceso(sub?.proceso);
+          if (String(productorSub || "").trim()) {
+            productores.add(String(productorSub).trim());
+          }
+        });
+      });
+    });
+
+    const list = Array.from(productores);
+    const exact = list.find((name) => normalizeText(name) === "daniella");
+    if (exact) return exact;
+
+    const matches = list
+      .filter((name) => isTargetProducerName(name))
+      .sort((a, b) => String(b).length - String(a).length);
+
+    return matches[0] || "";
+  }, [embarquesSource]);
 
   const dailyRows = useMemo(() => {
     const map = {};
@@ -717,73 +798,129 @@ export function DashboardDaniellaView() {
     const todayMX = toIsoDayMX(new Date().toISOString());
     const term = search.trim().toLowerCase();
 
-    const baseRows = (raw.embarques || []).flatMap(
-      (embarque, embarqueIndex) => {
-        const detalles = Array.isArray(embarque?.detalles)
-          ? embarque.detalles
+    const baseRows = embarquesSource.flatMap((embarque, embarqueIndex) => {
+      const detalles = Array.isArray(embarque?.detalles)
+        ? embarque.detalles
+        : [];
+      const fecha = toIsoDayMX(
+        embarque?.fechaEmbarque ||
+          embarque?.fecha_embarque ||
+          embarque?.fecha ||
+          embarque?.createdAt,
+      );
+
+      const distribuidoraCompleta = getDistribuidoraNombreCompleto(embarque);
+      const distribuidora = simplifyDistribuidoraName(distribuidoraCompleta);
+      const razonSocial = distribuidoraCompleta;
+      const destino = embarque?.destino || "";
+      const cargasManifiesto =
+        String(embarque?.manifiesto || "").trim() ||
+        String(
+          embarque?.folioEmbarque || embarque?.folio_embarque || "",
+        ).trim();
+      const headerTotalCajas = toNum(
+        embarque?.totalCajas || embarque?.total_cajas,
+      );
+
+      if (detalles.length === 0) {
+        const producerNames = getProducerCandidates(embarque);
+        const includeEmbarque =
+          isTargetProducerRecord(embarque) ||
+          producerNames.some((name) =>
+            producerMatchesTarget(name, targetProducerFilter),
+          );
+
+        if (!includeEmbarque) return [];
+
+        return [
+          {
+            id: `emb-${embarque?.id || embarqueIndex}-0`,
+            fecha,
+            distribuidora,
+            razonSocial,
+            variedad: getVariedadLabel(embarque),
+            presentacionPallet: "",
+            tamano: "americano",
+            destino,
+            cajas: headerTotalCajas,
+            cargasManifiesto,
+            producerNames,
+          },
+        ];
+      }
+
+      const detailRows = detalles.flatMap((detalle, detalleIndex) => {
+        const subDetalles = Array.isArray(detalle?.produccion?.detalles)
+          ? detalle.produccion.detalles
           : [];
-        const fecha = toIsoDayMX(
-          embarque?.fechaEmbarque ||
-            embarque?.fecha_embarque ||
-            embarque?.fecha ||
-            embarque?.createdAt,
+        const hasSubDetalles = subDetalles.length > 0;
+        const detailProducerNames = [
+          detalle?.productor,
+          ...getProducerCandidates(detalle),
+          getProducerNameFromProceso(detalle?.proceso),
+          getProducerNameFromProceso(detalle?.produccion?.proceso),
+        ].filter(Boolean);
+        const isTargetDetail = detailProducerNames.some((name) =>
+          producerMatchesTarget(name, targetProducerFilter),
         );
 
-        const distribuidoraCompleta = getDistribuidoraNombreCompleto(embarque);
-        const distribuidora = simplifyDistribuidoraName(distribuidoraCompleta);
-        const razonSocial = distribuidoraCompleta;
-        const destino = embarque?.destino || "";
-        const cargasManifiesto =
-          String(embarque?.manifiesto || "").trim() ||
-          String(
-            embarque?.folioEmbarque || embarque?.folio_embarque || "",
-          ).trim();
-        const headerTotalCajas = toNum(
-          embarque?.totalCajas || embarque?.total_cajas,
-        );
-
-        if (detalles.length === 0) {
-          const producerNames = getProducerCandidates(embarque);
-          const includeEmbarque =
-            isTargetProducerRecord(embarque) ||
-            producerNames.some((name) => isTargetProducerName(name));
-
-          if (!includeEmbarque) return [];
+        if (!hasSubDetalles) {
+          if (!isTargetDetail) return [];
 
           return [
             {
-              id: `emb-${embarque?.id || embarqueIndex}-0`,
+              id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}`,
               fecha,
               distribuidora,
               razonSocial,
-              variedad: getVariedadLabel(embarque),
-              presentacionPallet: "",
+              variedad: getVariedadLabel(detalle),
+              presentacionPallet: getPresentationPalletLabel(detalle),
               tamano: "americano",
               destino,
-              cajas: headerTotalCajas,
+              cajas: toNum(
+                detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas,
+              ),
               cargasManifiesto,
-              producerNames,
+              producerNames: detailProducerNames,
             },
           ];
         }
 
-        const detailRows = detalles.flatMap((detalle, detalleIndex) => {
-          const subDetalles = Array.isArray(detalle?.produccion?.detalles)
-            ? detalle.produccion.detalles
-            : [];
-          const hasSubDetalles = subDetalles.length > 0;
-          const detalleTotalCajas = toNum(
-            detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas,
-          );
+        const subRows = subDetalles.map((subDetalle, subIndex) => {
+          const producerName = getProducerNameFromProceso(subDetalle?.proceso);
+          const producerNames = [producerName].filter(Boolean);
 
-          if (!hasSubDetalles) {
-            const producerNames = [
-              ...getProducerCandidates(detalle),
-              getProducerNameFromProceso(detalle?.proceso),
-              getProducerNameFromProceso(detalle?.produccion?.proceso),
-            ].filter(Boolean);
+          return {
+            id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-${subDetalle?.id || subIndex}`,
+            fecha,
+            distribuidora,
+            razonSocial,
+            variedad: getVariedadLabel(subDetalle) || getVariedadLabel(detalle),
+            presentacionPallet:
+              getPresentationPalletLabel(subDetalle) ||
+              getPresentationPalletLabel(detalle),
+            tamano: "americano",
+            destino,
+            cajas: toNum(
+              subDetalle?.totalCajas ||
+                subDetalle?.total_cajas ||
+                subDetalle?.cajas,
+            ),
+            cargasManifiesto,
+            producerNames,
+          };
+        });
 
-            return [
+        const targetSubRows = subRows.filter((row) =>
+          row.producerNames.some((name) =>
+            producerMatchesTarget(name, targetProducerFilter),
+          ),
+        );
+
+        if (targetSubRows.length > 0) return targetSubRows;
+
+        return isTargetDetail
+          ? [
               {
                 id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}`,
                 fecha,
@@ -797,117 +934,14 @@ export function DashboardDaniellaView() {
                   detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas,
                 ),
                 cargasManifiesto,
-                producerNames,
+                producerNames: detailProducerNames,
               },
-            ];
-          }
+            ]
+          : [];
+      });
 
-          const subRows = subDetalles.map((subDetalle, subIndex) => {
-            const producerNames = [
-              ...getProducerCandidates(subDetalle),
-              ...getProducerCandidates(detalle),
-              getProducerNameFromProceso(subDetalle?.proceso),
-              getProducerNameFromProceso(detalle?.proceso),
-              getProducerNameFromProceso(detalle?.produccion?.proceso),
-            ].filter(Boolean);
-
-            return {
-              id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-${subDetalle?.id || subIndex}`,
-              fecha,
-              distribuidora,
-              razonSocial,
-              variedad:
-                getVariedadLabel(subDetalle) || getVariedadLabel(detalle),
-              presentacionPallet:
-                getPresentationPalletLabel(subDetalle) ||
-                getPresentationPalletLabel(detalle),
-              tamano: "americano",
-              destino,
-              cajas: toNum(
-                subDetalle?.totalCajas ||
-                  subDetalle?.total_cajas ||
-                  subDetalle?.cajas,
-              ),
-              cargasManifiesto,
-              producerNames,
-            };
-          });
-
-          const subTotalCajas = subRows.reduce(
-            (sum, row) => sum + toNum(row.cajas),
-            0,
-          );
-          const faltanteCajas = Math.max(0, detalleTotalCajas - subTotalCajas);
-
-          if (faltanteCajas <= 0) return subRows;
-
-          const producerNamesAjuste = [
-            ...getProducerCandidates(detalle),
-            getProducerNameFromProceso(detalle?.proceso),
-            getProducerNameFromProceso(detalle?.produccion?.proceso),
-          ].filter(Boolean);
-
-          return [
-            ...subRows,
-            {
-              id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-adj`,
-              fecha,
-              distribuidora,
-              razonSocial,
-              variedad: getVariedadLabel(detalle),
-              presentacionPallet: getPresentationPalletLabel(detalle),
-              tamano: "americano",
-              destino,
-              cajas: faltanteCajas,
-              cargasManifiesto,
-              producerNames: producerNamesAjuste,
-            },
-          ];
-        });
-
-        const includeEmbarque =
-          isTargetProducerRecord(embarque) ||
-          detailRows.some((row) =>
-            row.producerNames.some((name) => isTargetProducerName(name)),
-          );
-
-        if (!includeEmbarque) return [];
-
-        const detailTotal = detailRows.reduce(
-          (sum, row) => sum + toNum(row.cajas),
-          0,
-        );
-        const faltanteHeader = Math.max(0, headerTotalCajas - detailTotal);
-        if (faltanteHeader <= 0) return detailRows;
-
-        // Evita crear filas "huérfanas" sin variedad: el ajuste se suma
-        // al primer renglón ya resuelto para conservar contexto de variedad.
-        const adjustedRows = [...detailRows];
-        if (adjustedRows.length > 0) {
-          adjustedRows[0] = {
-            ...adjustedRows[0],
-            cajas: toNum(adjustedRows[0].cajas) + faltanteHeader,
-          };
-          return adjustedRows;
-        }
-
-        return [
-          {
-            id: `emb-${embarque?.id || embarqueIndex}-header-adj`,
-            fecha,
-            distribuidora,
-            razonSocial,
-            variedad: getVariedadLabel(embarque),
-            presentacionPallet: "",
-            tamano: "americano",
-            destino,
-            cajas: faltanteHeader,
-            cargasManifiesto,
-            producerNames: getProducerCandidates(embarque),
-          },
-        ];
-      },
-    );
+      return detailRows;
+    });
 
     const withoutFuture = baseRows.filter(
       (row) => row.fecha && row.fecha <= todayMX,
@@ -1121,7 +1155,7 @@ export function DashboardDaniellaView() {
         carga: seen === 0 ? 1 : 0,
       };
     });
-  }, [raw.embarques, search]);
+  }, [embarquesSource, search, targetProducerFilter]);
 
   const sortedRows = useMemo(() => {
     const copy = [...filteredRows];
@@ -1131,6 +1165,152 @@ export function DashboardDaniellaView() {
     });
     return copy;
   }, [filteredRows, sortAsc]);
+
+  const resumenIndicators = useMemo(() => {
+    const totals = sortedRows.reduce(
+      (acc, row) => {
+        acc.cajasRecibidas += toNum(row.cajasRecibidas);
+        acc.cajasProcesadas += toNum(row.cajasProcesadas);
+        acc.cajasEmpacadas += toNum(row.cajasEmpacadas);
+        acc.cajasRezagadas += toNum(row.cajasRezagadas);
+        return acc;
+      },
+      {
+        cajasRecibidas: 0,
+        cajasProcesadas: 0,
+        cajasEmpacadas: 0,
+        cajasRezagadas: 0,
+      },
+    );
+
+    const rezagaGlobal =
+      totals.cajasProcesadas > 0
+        ? (totals.cajasRezagadas / totals.cajasProcesadas) * 100
+        : 0;
+
+    return [
+      {
+        label: "Total cajas recibidas",
+        value: formatInt(totals.cajasRecibidas),
+      },
+      {
+        label: "Total cajas procesadas",
+        value: formatInt(totals.cajasProcesadas),
+      },
+      {
+        label: "Total cajas empacadas",
+        value: formatInt(totals.cajasEmpacadas),
+      },
+      {
+        label: "Total cajas rezagadas",
+        value: formatInt(totals.cajasRezagadas),
+      },
+      { label: "Rezaga global", value: formatPercent(rezagaGlobal) },
+    ];
+  }, [sortedRows]);
+
+  const recepcionesIndicators = useMemo(() => {
+    const totalDias = recepcionesByDay.length;
+    const totalRegistros = recepcionesByDay.reduce(
+      (sum, dayGroup) => sum + dayGroup.rows.length,
+      0,
+    );
+    const totalCajas = recepcionesByDay.reduce(
+      (sum, dayGroup) =>
+        sum +
+        dayGroup.rows.reduce(
+          (rowsSum, row) => rowsSum + toNum(row.totalCajasRecibidas),
+          0,
+        ),
+      0,
+    );
+
+    return [
+      { label: "Dias con recepcion", value: formatInt(totalDias) },
+      { label: "Registros", value: formatInt(totalRegistros) },
+      { label: "Total cajas recibidas", value: formatInt(totalCajas) },
+    ];
+  }, [recepcionesByDay]);
+
+  const procesoIndicators = useMemo(() => {
+    const totalDias = procesoByDay.length;
+    const totalRegistros = procesoByDay.reduce(
+      (sum, dayGroup) => sum + dayGroup.rows.length,
+      0,
+    );
+
+    const totals = procesoByDay.reduce(
+      (acc, dayGroup) => {
+        dayGroup.rows.forEach((row) => {
+          acc.procesadas += toNum(row.totalCajasProcesadas);
+          acc.empacadas += toNum(row.totalCajasEmpacadas);
+          acc.rezagadas += toNum(row.totalCajasRezagadas);
+        });
+        return acc;
+      },
+      { procesadas: 0, empacadas: 0, rezagadas: 0 },
+    );
+
+    return [
+      { label: "Dias con proceso", value: formatInt(totalDias) },
+      { label: "Registros", value: formatInt(totalRegistros) },
+      { label: "Total cajas procesadas", value: formatInt(totals.procesadas) },
+      { label: "Total cajas empacadas", value: formatInt(totals.empacadas) },
+      { label: "Total cajas rezagadas", value: formatInt(totals.rezagadas) },
+    ];
+  }, [procesoByDay]);
+
+  const produccionIndicators = useMemo(() => {
+    const totalRegistros = produccionRows.length;
+    const totals = produccionRows.reduce(
+      (acc, row) => {
+        acc.cajas += toNum(row.cajas);
+        acc.pesoTotal += toNum(row.totalPeso);
+        return acc;
+      },
+      { cajas: 0, pesoTotal: 0 },
+    );
+    const pesoPromedioCaja =
+      totals.cajas > 0 ? totals.pesoTotal / totals.cajas : 0;
+
+    return [
+      { label: "Registros", value: formatInt(totalRegistros) },
+      { label: "Total cajas", value: formatInt(totals.cajas) },
+      {
+        label: "Total peso",
+        value: toNum(totals.pesoTotal).toLocaleString("es-MX", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
+      },
+      {
+        label: "Peso promedio caja",
+        value: toNum(pesoPromedioCaja).toLocaleString("es-MX", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
+      },
+    ];
+  }, [produccionRows]);
+
+  const embarquesIndicators = useMemo(() => {
+    const totalRegistros = embarquesRows.length;
+    const totalCajas = embarquesRows.reduce(
+      (sum, row) => sum + toNum(row.cajas),
+      0,
+    );
+    const cargasUnicas = new Set(
+      embarquesRows
+        .map((row) => String(row.cargasManifiesto || "").trim())
+        .filter(Boolean),
+    ).size;
+
+    return [
+      { label: "Registros", value: formatInt(totalRegistros) },
+      { label: "Total cajas", value: formatInt(totalCajas) },
+      { label: "Cargas unicas", value: formatInt(cargasUnicas) },
+    ];
+  }, [embarquesRows]);
 
   const resumenTotalPages = Math.max(
     1,
@@ -1425,6 +1605,8 @@ export function DashboardDaniellaView() {
       </Card>
 
       <Card className='p-4 md:p-5 space-y-4'>
+        <IndicatorStrip items={resumenIndicators} />
+
         <div className='flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3'>
           <div className='flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300'>
             <span>Mostrar</span>
@@ -1602,6 +1784,8 @@ export function DashboardDaniellaView() {
             <Download className='w-4 h-4 mr-2' /> Exportar Excel
           </Button>
         </div>
+        <IndicatorStrip items={recepcionesIndicators} />
+
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
@@ -1766,6 +1950,8 @@ export function DashboardDaniellaView() {
             <Download className='w-4 h-4 mr-2' /> Exportar Excel
           </Button>
         </div>
+        <IndicatorStrip items={procesoIndicators} />
+
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
@@ -1934,6 +2120,8 @@ export function DashboardDaniellaView() {
             <Download className='w-4 h-4 mr-2' /> Exportar Excel
           </Button>
         </div>
+        <IndicatorStrip items={produccionIndicators} />
+
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm uppercase'>
             <thead className='bg-gray-50 dark:bg-gray-700/50'>
@@ -2082,6 +2270,8 @@ export function DashboardDaniellaView() {
             <Download className='w-4 h-4 mr-2' /> Exportar Excel
           </Button>
         </div>
+
+        <IndicatorStrip items={embarquesIndicators} />
 
         <div className='overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
           <table className='min-w-full text-sm uppercase'>
