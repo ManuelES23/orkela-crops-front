@@ -13,6 +13,7 @@ import { useAlert } from "../../../../../contexts/AlertContext";
 import {
   useDashboardEmpaque,
   useEmbarquesEmpaque,
+  useProduccionEmpaque,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { Button, Card, LoadingScreen } from "../../../../../components/sistema";
 import { exportRowsToExcel } from "../../../../../utils/excelExport";
@@ -21,6 +22,14 @@ const PAGE_SIZES = [25, 50, 100];
 const PRODUCER_TARGET_REGEX = /daniell?a/i;
 
 const toNum = (value) => Number(value || 0) || 0;
+
+const firstNonEmptyText = (...values) => {
+  for (const value of values) {
+    const text = String(value || "").trim();
+    if (text) return text;
+  }
+  return "";
+};
 
 const toIsoDayMX = (value) => {
   if (!value) return "";
@@ -104,6 +113,73 @@ const producerMatchesTarget = (value, targetName) => {
   return isTargetProducerName(value);
 };
 
+const getRowProducerName = (row) => {
+  const productor = row?.proceso?.productor;
+  if (!productor) return "";
+  return `${productor.nombre || ""} ${productor.apellido || ""}`.trim();
+};
+
+const getProduccionEffectiveDateLikeSubmodule = (item) =>
+  toIsoDayMX(
+    (item?.isCola ? item?.createdAt : null) ||
+      item?.fechaProduccion ||
+      item?.fecha_produccion ||
+      item?.fecha ||
+      item?.createdAt,
+  );
+
+const buildProduccionRowsLikeSubmodule = (producciones) => {
+  const rows = [];
+
+  (Array.isArray(producciones) ? producciones : []).forEach((p) => {
+    const detalles = Array.isArray(p?.detalles) ? p.detalles : [];
+    const baseDate = getProduccionEffectiveDateLikeSubmodule(p) || "";
+
+    if (detalles.length > 0) {
+      const totalCajasPallet = toNum(p?.totalCajas || p?.total_cajas);
+      const totalCajasDetalles = detalles.reduce(
+        (acc, d) => acc + toNum(d?.totalCajas || d?.total_cajas),
+        0,
+      );
+
+      const baseCajas = Math.max(totalCajasPallet - totalCajasDetalles, 0);
+      if (baseCajas > 0) {
+        rows.push({
+          ...p,
+          _virtualKey: `${p?.id || "p"}_base`,
+          _dateKey: baseDate,
+          totalCajas: baseCajas,
+        });
+      }
+
+      detalles.forEach((d, idx) => {
+        rows.push({
+          ...p,
+          ...d,
+          _virtualKey: `${p?.id || "p"}_${idx}`,
+          _dateKey:
+            toIsoDayMX(
+              d?.fechaProduccion || d?.fecha_produccion || d?.createdAt,
+            ) || baseDate,
+          totalCajas: toNum(d?.totalCajas || d?.total_cajas),
+          proceso: d?.proceso || p?.proceso,
+        });
+      });
+
+      return;
+    }
+
+    rows.push({
+      ...p,
+      _virtualKey: `${p?.id || "p"}`,
+      _dateKey: baseDate,
+      totalCajas: toNum(p?.totalCajas || p?.total_cajas),
+    });
+  });
+
+  return rows;
+};
+
 const getConsumidoCantidad = (item) =>
   toNum(item?.cantidadCuartoFrio ?? item?.cantidad_cuarto_frio) +
   toNum(item?.cantidadFresco ?? item?.cantidad_fresco);
@@ -126,31 +202,90 @@ const getLoteLabel = (item) =>
   item?.loteProductoTerminado ||
   "";
 
-const getVariedadLabel = (item) =>
-  item?.etapa?.variedad?.nombre ||
-  item?.etapa?.variedadNombre ||
-  item?.etapa?.variedad_nombre ||
-  item?.variedad?.nombre ||
-  item?.variedadNombre ||
-  item?.variedad_nombre ||
-  item?.nombreVariedad ||
-  item?.nombre_variedad ||
-  item?.recepcion?.etapa?.variedad?.nombre ||
-  item?.recepcion?.variedad?.nombre ||
-  item?.recepcion?.variedadNombre ||
-  item?.recepcion?.variedad_nombre ||
-  item?.salidaCampo?.variedad?.nombre ||
-  item?.salidaCampo?.variedadNombre ||
-  item?.salidaCampo?.variedad_nombre ||
-  item?.proceso?.etapa?.variedad?.nombre ||
-  item?.proceso?.recepcion?.variedad?.nombre ||
-  item?.proceso?.recepcion?.etapa?.variedad?.nombre ||
-  item?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
-  item?.proceso?.recepcion?.salidaCampo?.variedadNombre ||
-  item?.proceso?.recepcion?.salidaCampo?.variedad_nombre ||
-  item?.proceso?.recepcion?.etapa?.variedad?.nombre ||
-  item?.proceso?.variedad?.nombre ||
-  "";
+const getVariedadLabel = (item) => {
+  const fromDetalles = Array.isArray(item?.detalles)
+    ? item.detalles
+        .map((d) =>
+          firstNonEmptyText(
+            d?.variedad,
+            d?.variedad?.nombre,
+            d?.variedadNombre,
+            d?.variedad_nombre,
+            d?.nombreVariedad,
+            d?.nombre_variedad,
+            d?.proceso?.etapa?.variedad?.nombre,
+            d?.proceso?.recepcion?.variedad?.nombre,
+            d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre,
+          ),
+        )
+        .find(Boolean)
+    : "";
+
+  const fromProduccionDetalles = Array.isArray(item?.produccion?.detalles)
+    ? item.produccion.detalles
+        .map((d) =>
+          firstNonEmptyText(
+            d?.variedad,
+            d?.variedad?.nombre,
+            d?.variedadNombre,
+            d?.variedad_nombre,
+            d?.nombreVariedad,
+            d?.nombre_variedad,
+            d?.proceso?.etapa?.variedad?.nombre,
+            d?.proceso?.recepcion?.variedad?.nombre,
+            d?.proceso?.recepcion?.salidaCampo?.variedad?.nombre,
+          ),
+        )
+        .find(Boolean)
+    : "";
+
+  return firstNonEmptyText(
+    item?.etapa?.variedad?.nombre,
+    item?.etapa?.variedadNombre,
+    item?.etapa?.variedad_nombre,
+    item?.etapa?.variedad,
+    item?.variedad?.nombre,
+    item?.variedadNombre,
+    item?.variedad_nombre,
+    item?.variedad,
+    item?.nombreVariedad,
+    item?.nombre_variedad,
+    item?.recepcion?.etapa?.variedad?.nombre,
+    item?.recepcion?.variedad?.nombre,
+    item?.recepcion?.variedadNombre,
+    item?.recepcion?.variedad_nombre,
+    item?.recepcion?.variedad,
+    item?.salidaCampo?.variedad?.nombre,
+    item?.salidaCampo?.variedadNombre,
+    item?.salidaCampo?.variedad_nombre,
+    item?.salidaCampo?.variedad,
+    item?.proceso?.etapa?.variedad?.nombre,
+    item?.proceso?.recepcion?.variedad?.nombre,
+    item?.proceso?.recepcion?.variedadNombre,
+    item?.proceso?.recepcion?.variedad_nombre,
+    item?.proceso?.recepcion?.variedad,
+    item?.proceso?.recepcion?.etapa?.variedad?.nombre,
+    item?.proceso?.recepcion?.salidaCampo?.variedad?.nombre,
+    item?.proceso?.recepcion?.salidaCampo?.variedadNombre,
+    item?.proceso?.recepcion?.salidaCampo?.variedad_nombre,
+    item?.proceso?.recepcion?.salidaCampo?.variedad,
+    item?.proceso?.variedad?.nombre,
+    item?.proceso?.variedad,
+    item?.produccion?.variedad?.nombre,
+    item?.produccion?.variedadNombre,
+    item?.produccion?.variedad_nombre,
+    item?.produccion?.variedad,
+    item?.produccion?.proceso?.etapa?.variedad?.nombre,
+    item?.produccion?.proceso?.recepcion?.variedad?.nombre,
+    item?.produccion?.proceso?.recepcion?.variedadNombre,
+    item?.produccion?.proceso?.recepcion?.variedad_nombre,
+    item?.produccion?.proceso?.recepcion?.salidaCampo?.variedad?.nombre,
+    item?.produccion?.proceso?.recepcion?.salidaCampo?.variedadNombre,
+    item?.produccion?.proceso?.recepcion?.salidaCampo?.variedad_nombre,
+    fromDetalles,
+    fromProduccionDetalles,
+  );
+};
 
 const getLoteProductoTerminadoLabel = (item) =>
   item?.loteProductoTerminado ||
@@ -312,6 +447,10 @@ export function DashboardDaniellaView() {
     temporadaActiva?.id,
     empaqueActivo?.id,
   );
+  const { producciones: produccionesSubmodulo } = useProduccionEmpaque(
+    temporadaActiva?.id,
+    empaqueActivo?.id,
+  );
 
   const [search, setSearch] = useState("");
   const [resumenPageSize, setResumenPageSize] = useState(25);
@@ -332,6 +471,48 @@ export function DashboardDaniellaView() {
     Array.isArray(embarquesSubmodulo) && embarquesSubmodulo.length > 0
       ? embarquesSubmodulo
       : raw.embarques || [];
+
+  const produccionesSource =
+    Array.isArray(produccionesSubmodulo) && produccionesSubmodulo.length > 0
+      ? produccionesSubmodulo
+      : raw.producciones || [];
+
+  const produccionRowsSource = useMemo(
+    () => buildProduccionRowsLikeSubmodule(produccionesSource),
+    [produccionesSource],
+  );
+
+  const targetProduccionFilter = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        produccionRowsSource
+          .map((row) => getRowProducerName(row))
+          .map((v) => String(v || "").trim())
+          .filter(Boolean),
+      ),
+    );
+
+    const exactByFirstName = names.find((name) => {
+      const firstName = normalizeText(String(name).split(" ")[0]);
+      return firstName === "daniella";
+    });
+
+    if (exactByFirstName) return exactByFirstName;
+
+    const fallback = names
+      .filter((name) => isTargetProducerName(name))
+      .sort((a, b) => String(b).length - String(a).length);
+
+    return fallback[0] || "";
+  }, [produccionRowsSource]);
+
+  const produccionRowsTarget = useMemo(
+    () =>
+      produccionRowsSource.filter((row) =>
+        producerMatchesTarget(getRowProducerName(row), targetProduccionFilter),
+      ),
+    [produccionRowsSource, targetProduccionFilter],
+  );
 
   const targetProducerFilter = useMemo(() => {
     const productores = new Set();
@@ -437,15 +618,8 @@ export function DashboardDaniellaView() {
       map[day].cajasProcesadas += consumido;
     });
 
-    (raw.producciones || []).forEach((item) => {
-      if (!isTargetProducerRecord(item)) return;
-
-      const day = toIsoDayMX(
-        item.fechaProduccion ||
-          item.fecha_produccion ||
-          item.fecha ||
-          item.createdAt,
-      );
+    produccionRowsTarget.forEach((item) => {
+      const day = toIsoDayMX(item?._dateKey || item?.fecha || item?.createdAt);
       if (!day) return;
       if (day > todayMX) return;
 
@@ -514,7 +688,7 @@ export function DashboardDaniellaView() {
         acumuladoCajasEmpacadas: acumulado,
       };
     });
-  }, [raw]);
+  }, [raw, produccionRowsTarget]);
 
   const filteredRows = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -630,15 +804,8 @@ export function DashboardDaniellaView() {
       map[day].variedades[variedad].totalCajasProcesadas += consumido;
     });
 
-    (raw.producciones || []).forEach((item) => {
-      if (!isTargetProducerRecord(item)) return;
-
-      const day = toIsoDayMX(
-        item.fechaProduccion ||
-          item.fecha_produccion ||
-          item.fecha ||
-          item.createdAt,
-      );
+    produccionRowsTarget.forEach((item) => {
+      const day = toIsoDayMX(item?._dateKey || item?.fecha || item?.createdAt);
       if (!day || day > todayMX) return;
 
       if (!map[day]) {
@@ -725,17 +892,17 @@ export function DashboardDaniellaView() {
       }))
       .filter((row) => row.rows.length > 0)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }, [raw.procesos, raw.producciones, raw.rezagas, search]);
+  }, [raw.procesos, raw.rezagas, produccionRowsTarget, search]);
 
   const produccionRows = useMemo(() => {
     const todayMX = toIsoDayMX(new Date().toISOString());
     const term = search.trim().toLowerCase();
 
-    return (raw.producciones || [])
-      .filter((item) => isTargetProducerRecord(item))
+    return produccionRowsTarget
       .map((item, index) => {
         const fecha = toIsoDayMX(
-          item.fechaProduccion ||
+          item?._dateKey ||
+            item.fechaProduccion ||
             item.fecha_produccion ||
             item.fecha ||
             item.createdAt,
@@ -792,7 +959,7 @@ export function DashboardDaniellaView() {
           String(b.loteProductoTerminado || ""),
         );
       });
-  }, [raw.producciones, search]);
+  }, [produccionRowsTarget, search]);
 
   const embarquesRows = useMemo(() => {
     const todayMX = toIsoDayMX(new Date().toISOString());
@@ -818,35 +985,11 @@ export function DashboardDaniellaView() {
         String(
           embarque?.folioEmbarque || embarque?.folio_embarque || "",
         ).trim();
-      const headerTotalCajas = toNum(
-        embarque?.totalCajas || embarque?.total_cajas,
-      );
 
       if (detalles.length === 0) {
-        const producerNames = getProducerCandidates(embarque);
-        const includeEmbarque =
-          isTargetProducerRecord(embarque) ||
-          producerNames.some((name) =>
-            producerMatchesTarget(name, targetProducerFilter),
-          );
-
-        if (!includeEmbarque) return [];
-
-        return [
-          {
-            id: `emb-${embarque?.id || embarqueIndex}-0`,
-            fecha,
-            distribuidora,
-            razonSocial,
-            variedad: getVariedadLabel(embarque),
-            presentacionPallet: "",
-            tamano: "americano",
-            destino,
-            cajas: headerTotalCajas,
-            cargasManifiesto,
-            producerNames,
-          },
-        ];
+        // Para evitar mezclar productores en pallets mixtos, solo usar datos a nivel detalle.
+        // Si no hay detalles, no se considera el registro en dashboard Daniella.
+        return [];
       }
 
       const detailRows = detalles.flatMap((detalle, detalleIndex) => {
@@ -887,8 +1030,10 @@ export function DashboardDaniellaView() {
         }
 
         const subRows = subDetalles.map((subDetalle, subIndex) => {
-          const producerName = getProducerNameFromProceso(subDetalle?.proceso);
-          const producerNames = [producerName].filter(Boolean);
+          const producerNames = [
+            ...getProducerCandidates(subDetalle),
+            getProducerNameFromProceso(subDetalle?.proceso),
+          ].filter(Boolean);
 
           return {
             id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}-${subDetalle?.id || subIndex}`,
@@ -917,27 +1062,10 @@ export function DashboardDaniellaView() {
           ),
         );
 
-        if (targetSubRows.length > 0) return targetSubRows;
-
-        return isTargetDetail
-          ? [
-              {
-                id: `emb-${embarque?.id || embarqueIndex}-${detalle?.id || detalleIndex}`,
-                fecha,
-                distribuidora,
-                razonSocial,
-                variedad: getVariedadLabel(detalle),
-                presentacionPallet: getPresentationPalletLabel(detalle),
-                tamano: "americano",
-                destino,
-                cajas: toNum(
-                  detalle?.cajas || detalle?.totalCajas || detalle?.total_cajas,
-                ),
-                cargasManifiesto,
-                producerNames: detailProducerNames,
-              },
-            ]
-          : [];
+        // Alineado al submodulo de Embarques:
+        // cuando existen subdetalles, solo cuentan los subdetalles que matchean productor.
+        // Si ninguno matchea, no se suma el total del detalle para evitar mezclar productores.
+        return targetSubRows;
       });
 
       return detailRows;
