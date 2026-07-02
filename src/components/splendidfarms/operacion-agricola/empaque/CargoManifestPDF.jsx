@@ -531,12 +531,13 @@ const groupByPosicion = (detalles) => {
     const assigned = det.posicionCarga ?? det.posicion_carga;
     const pos = assigned != null ? assigned : ++fallbackCounter;
     if (!groups[pos]) groups[pos] = [];
-    // If pallet is cola with multiple sub-entries, expand them
-    const prodDetalles = det.produccion?.detalles;
-    if (prodDetalles && prodDetalles.length > 1) {
+    const prodDetalles = Array.isArray(det?.produccion?.detalles)
+      ? det.produccion.detalles
+      : [];
+
+    if (prodDetalles.length > 0) {
       prodDetalles.forEach((sub, si) => {
-        const subProceso = sub.proceso;
-        const subProductor = getProducerName(subProceso, det.productor || "—");
+        const subProceso = sub?.proceso;
         const subLoteEmpaque =
           getLoteEmpaqueLikeProduccion(subProceso) ||
           getPackingLot(subProceso) ||
@@ -561,84 +562,86 @@ const groupByPosicion = (detalles) => {
           sub?.marca ||
           det?.marca ||
           "—";
+
         groups[pos].push({
           ...det,
-          cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
-          pesoKg: sub.pesoNetoKg ?? sub.peso_neto_kg ?? det.pesoKg,
-          calibre: sub.calibre || det.calibre,
-          marca: sub.marca || det.marca,
-          presentacion: sub.presentacion || det.presentacion,
+          cajas: sub?.totalCajas ?? sub?.total_cajas ?? 0,
+          pesoKg: sub?.pesoNetoKg ?? sub?.peso_neto_kg ?? 0,
+          calibre: sub?.calibre || det?.calibre,
+          marca: sub?.marca || det?.marca,
+          presentacion: sub?.presentacion || det?.presentacion,
           presentationPallet:
             getRecipeName(sub?.recipe) ||
             getRecipeName(det?.produccion?.recipe),
           etiqueta: subEtiqueta,
           variedad: subVariedad,
-          productor: subProductor,
+          productor: getProducerName(subProceso, det?.productor || "—"),
           lote: subLoteEmpaque,
           loteEmpaque: subLoteEmpaque,
           loteProductoTerminado: subLoteTerminado,
           fechaProduccion:
-            sub.fechaProduccion ??
-            sub.fecha_produccion ??
-            det.fechaProduccion ??
-            det.fecha_produccion ??
-            det.produccion?.fechaProduccion ??
-            det.produccion?.fecha_produccion,
-          numeroPallet: si === 0 ? det.numeroPallet : "",
+            sub?.fechaProduccion ??
+            sub?.fecha_produccion ??
+            det?.fechaProduccion ??
+            det?.fecha_produccion ??
+            det?.produccion?.fechaProduccion ??
+            det?.produccion?.fecha_produccion,
+          numeroPallet: si === 0 ? det?.numeroPallet : "",
           _subEntry: true,
           _subIndex: si,
           _subTotal: prodDetalles.length,
         });
       });
-    } else {
-      const firstProdDetalle =
-        Array.isArray(prodDetalles) && prodDetalles.length > 0
-          ? prodDetalles[0]
-          : null;
-      const loteEmpaque =
-        getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
-      const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
-      const etiquetaPadre =
-        String(
-          det?.etiqueta ||
-            det?.produccion?.etiqueta ||
-            getRecipeEtiquetaByCalibre(
-              det?.produccion?.recipe,
-              det?.calibre || firstProdDetalle?.calibre,
-            ) ||
-            det?.produccion?.recipe?.outputProduct?.brand?.name ||
-            det?.marca ||
-            "",
-        ).trim() || "—";
-      groups[pos].push({
-        ...det,
-        productor: det.productor || "—",
-        lote: loteEmpaque,
-        loteEmpaque,
-        variedad: variedadPadre,
-        presentationPallet: getPresentationPalletLikeProduccion(det),
-        etiqueta: etiquetaPadre,
-        loteProductoTerminado:
-          getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
-        fechaProduccion:
-          det.fechaProduccion ||
-          det.fecha_produccion ||
-          det.produccion?.fechaProduccion ||
-          det.produccion?.fecha_produccion,
-      });
+
+      return;
     }
+
+    const firstProdDetalle = null;
+    const loteEmpaque = getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
+    const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
+    const etiquetaPadre =
+      String(
+        det?.etiqueta ||
+          det?.produccion?.etiqueta ||
+          getRecipeEtiquetaByCalibre(det?.produccion?.recipe, det?.calibre) ||
+          det?.produccion?.recipe?.outputProduct?.brand?.name ||
+          det?.marca ||
+          "",
+      ).trim() || "—";
+
+    groups[pos].push({
+      ...det,
+      cajas: det?.cajas ?? det?.totalCajas ?? det?.total_cajas ?? 0,
+      pesoKg: det?.pesoKg ?? det?.pesoNetoKg ?? det?.peso_neto_kg ?? 0,
+      productor: det.productor || "—",
+      lote: loteEmpaque,
+      loteEmpaque,
+      variedad: variedadPadre,
+      presentationPallet: getPresentationPalletLikeProduccion(det),
+      etiqueta: etiquetaPadre,
+      loteProductoTerminado:
+        getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
+      fechaProduccion:
+        det.fechaProduccion ||
+        det.fecha_produccion ||
+        det.produccion?.fechaProduccion ||
+        det.produccion?.fecha_produccion,
+    });
   });
   return Object.entries(groups).sort(([a], [b]) => Number(a) - Number(b));
 };
 
 const buildSummary = (detalles) => {
-  // Expand cola pallets for accurate summary
   const expanded = [];
+
   (detalles || []).forEach((det) => {
-    const prodDetalles = det.produccion?.detalles;
-    if (prodDetalles && prodDetalles.length > 1) {
+    const prodDetalles = Array.isArray(det?.produccion?.detalles)
+      ? det.produccion.detalles
+      : [];
+
+    if (prodDetalles.length > 0) {
       prodDetalles.forEach((sub) => {
-        const subProceso = sub.proceso;
+        const subProceso = sub?.proceso;
         const subLoteEmpaque =
           getLoteEmpaqueLikeProduccion(subProceso) ||
           getPackingLot(subProceso) ||
@@ -648,11 +651,12 @@ const buildSummary = (detalles) => {
           getLoteEmpaqueForDetalle(det, sub) ||
           "—";
         const subVariedad = getVariedadLikeProduccion(sub, det.variedad) || "—";
+
         expanded.push({
           ...det,
-          cajas: sub.totalCajas ?? sub.total_cajas ?? det.cajas,
-          calibre: sub.calibre || det.calibre,
-          productor: getProducerName(subProceso, det.productor || "—"),
+          cajas: sub?.totalCajas ?? sub?.total_cajas ?? 0,
+          calibre: sub?.calibre || det?.calibre,
+          productor: getProducerName(subProceso, det?.productor || "—"),
           lote: subLoteEmpaque,
           loteEmpaque: subLoteEmpaque,
           variedad: subVariedad,
@@ -662,25 +666,23 @@ const buildSummary = (detalles) => {
           loteProductoTerminado: getFinishedLotLikeProduccion(sub, det) || "—",
         });
       });
-    } else {
-      const firstProdDetalle =
-        Array.isArray(prodDetalles) && prodDetalles.length > 0
-          ? prodDetalles[0]
-          : null;
-      const loteEmpaque =
-        getLoteEmpaqueForDetalle(det, firstProdDetalle) || "—";
-      const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
-      expanded.push({
-        ...det,
-        productor: det.productor || "—",
-        lote: loteEmpaque,
-        loteEmpaque,
-        variedad: variedadPadre,
-        presentationPallet: getPresentationPalletLikeProduccion(det),
-        loteProductoTerminado:
-          getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
-      });
+
+      return;
     }
+
+    const loteEmpaque = getLoteEmpaqueForDetalle(det, null) || "—";
+    const variedadPadre = getVariedadLikeProduccion(det, det.variedad) || "—";
+    expanded.push({
+      ...det,
+      cajas: det?.cajas ?? det?.totalCajas ?? det?.total_cajas ?? 0,
+      productor: det.productor || "—",
+      lote: loteEmpaque,
+      loteEmpaque,
+      variedad: variedadPadre,
+      presentationPallet: getPresentationPalletLikeProduccion(det),
+      loteProductoTerminado:
+        getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
+    });
   });
   const byKey = (key) => {
     const map = {};

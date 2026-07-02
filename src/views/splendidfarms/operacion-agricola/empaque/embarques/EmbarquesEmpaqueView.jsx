@@ -3881,37 +3881,7 @@ const EmbarquesEmpaqueView = () => {
           : [];
 
       if (details.length === 0) {
-        return [
-          {
-            "Folio Embarque": e.folioEmbarque || "",
-            "Fecha Embarque": formatDateMx(e.fechaEmbarque || e.fecha_embarque),
-            Cliente: e.cliente || "",
-            Destino: e.destino || "",
-            Manifiesto: e.manifiesto || "",
-            Transporte: e.transporte || "",
-            Placa: e.placa || "",
-            Chofer: e.chofer || "",
-            Consignatario: e.consigneNombre || "",
-            "Tipo Venta":
-              tipoVentaConfig[e.tipoVenta]?.label || e.tipoVenta || "",
-            Estado: statusConfig[e.status]?.label || e.status || "",
-            Pallet: "",
-            Entrada: "",
-            "Es Detalle": "No",
-            Productor: "",
-            Variedad: "",
-            Presentacion: "",
-            Marca: "",
-            Etiqueta: "",
-            Calibre: "",
-            "Lote PT": "",
-            "Lote Empaque": "",
-            "Fecha Produccion": "",
-            Cajas: 0,
-            "Peso (kg)": 0,
-            "Bascula (kg)": 0,
-          },
-        ];
+        return [];
       }
 
       return details.flatMap((d) => {
@@ -4021,7 +3991,6 @@ const EmbarquesEmpaqueView = () => {
           Estado: statusConfig[e.status]?.label || e.status || "",
           Pallet: d.numeroPallet || "",
           Entrada: "",
-          "Es Detalle": "No",
           Productor: d.productor || "—",
           Variedad: d.variedad || "—",
           Presentacion: d.presentacion || d.tipoEmpaque || "—",
@@ -4065,7 +4034,6 @@ const EmbarquesEmpaqueView = () => {
             Entrada: Number(
               sub.numeroEntrada || sub.numero_entrada || index + 1,
             ),
-            "Es Detalle": "Si",
             Productor: subProductor,
             Presentacion: sub.presentacion || d.presentacion || "—",
             Marca: sub.marca || d.marca || "—",
@@ -4075,6 +4043,12 @@ const EmbarquesEmpaqueView = () => {
               String(
                 sub?.loteProductoTerminado ||
                   sub?.lote_producto_terminado ||
+                  sub?.proceso?.recepcion?.loteProductoTerminado ||
+                  sub?.proceso?.recepcion?.lote_producto_terminado ||
+                  d?.proceso?.recepcion?.loteProductoTerminado ||
+                  d?.proceso?.recepcion?.lote_producto_terminado ||
+                  d?.produccion?.proceso?.recepcion?.loteProductoTerminado ||
+                  d?.produccion?.proceso?.recepcion?.lote_producto_terminado ||
                   lotesBySourceColaId.get(
                     extractMixSourceColaId(sub?.observaciones),
                   ) ||
@@ -4088,9 +4062,10 @@ const EmbarquesEmpaqueView = () => {
               sub?.lote ||
               "—",
             "Fecha Produccion": formatDateMx(resolveSubProductionDateRaw(sub)),
-            // El total general ignora filas detalle; aquí sí mostramos el peso proporcional por entrada.
-            Cajas: "",
-            "Peso (kg)": "",
+            Cajas: Number(sub?.totalCajas ?? sub?.total_cajas ?? 0),
+            "Peso (kg)": Number(
+              parseFloat(sub?.pesoNetoKg ?? sub?.peso_neto_kg ?? 0),
+            ),
             "Bascula (kg)": Number(
               getDetallePesoBasculaVisible(
                 d,
@@ -4100,7 +4075,7 @@ const EmbarquesEmpaqueView = () => {
           };
         });
 
-        return [parentRow, ...subRows];
+        return subRows;
       });
     });
 
@@ -4118,11 +4093,9 @@ const EmbarquesEmpaqueView = () => {
 
     const resumenNoDetalle = rowsSinSubtotales.reduce(
       (acc, row) => {
-        if (row["Es Detalle"] === "No") {
-          acc.cajas += Number(row.Cajas || 0);
-          acc.peso += Number(row["Peso (kg)"] || 0);
-          acc.bascula += Number(row["Bascula (kg)"] || 0);
-        }
+        acc.cajas += Number(row.Cajas || 0);
+        acc.peso += Number(row["Peso (kg)"] || 0);
+        acc.bascula += Number(row["Bascula (kg)"] || 0);
         return acc;
       },
       { cajas: 0, peso: 0, bascula: 0 },
@@ -4142,7 +4115,6 @@ const EmbarquesEmpaqueView = () => {
       Estado: "",
       Pallet: "",
       Entrada: "",
-      "Es Detalle": "No",
       Productor: "",
       Variedad: "",
       Presentacion: "",

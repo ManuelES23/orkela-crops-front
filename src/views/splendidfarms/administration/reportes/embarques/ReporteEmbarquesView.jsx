@@ -242,6 +242,18 @@ const getPresentationPalletName = (item = {}) =>
     item?.produccion?.receta?.nombre,
   );
 
+const getCalibreName = (item = {}) =>
+  firstText(
+    item?.calibre,
+    item?.calibreNombre,
+    item?.calibre_nombre,
+    item?.calibre?.nombre,
+    item?.calibre?.name,
+    item?.proceso?.calibre,
+    item?.produccion?.calibre,
+    item?.produccion?.detalles?.[0]?.calibre,
+  );
+
 const getDistribuidoraName = (item = {}) =>
   firstText(
     item?.consigneNombre,
@@ -275,11 +287,7 @@ const getBoxes = (embarque, detalle, pieza) =>
       detalle?.totalCajas ??
       detalle?.total_cajas ??
       detalle?.cajas ??
-      detalle?.cantidad ??
-      embarque?.totalCajas ??
-      embarque?.total_cajas ??
-      embarque?.cajas ??
-      embarque?.cantidad,
+      detalle?.cantidad,
   );
 
 const getKilos = (embarque, detalle, pieza) =>
@@ -287,9 +295,7 @@ const getKilos = (embarque, detalle, pieza) =>
     pieza?.pesoNetoKg ??
       pieza?.peso_neto_kg ??
       detalle?.pesoNetoKg ??
-      detalle?.peso_neto_kg ??
-      embarque?.pesoNetoKg ??
-      embarque?.peso_neto_kg,
+      detalle?.peso_neto_kg,
   );
 
 const buildRow = (embarque, detalle = {}, pieza = null) => {
@@ -318,6 +324,7 @@ const buildRow = (embarque, detalle = {}, pieza = null) => {
     manifiesto: getManifiestoName(embarque || detalle || source),
     productor: getProductorName(context),
     variedad: getVariedadName(context),
+    calibre: getCalibreName(context),
     presentacionPallet: getPresentationPalletName(context),
     distribuidora: getDistribuidoraName(context),
     lote: getLoteName(context),
@@ -333,7 +340,9 @@ const collectRows = (embarques) => {
     const detalles =
       Array.isArray(embarque?.detalles) && embarque.detalles.length
         ? embarque.detalles
-        : [embarque];
+        : [];
+
+    if (detalles.length === 0) return;
 
     detalles.forEach((detalle) => {
       const piezas =
@@ -356,6 +365,7 @@ const collectRows = (embarques) => {
       row.empaque !== "—" ||
       row.productor !== "—" ||
       row.variedad !== "—" ||
+      row.calibre !== "—" ||
       row.presentacionPallet !== "—" ||
       row.cajas > 0;
     return hasContent;
@@ -374,8 +384,8 @@ const groupRows = (rows) => {
       row.manifiesto,
       row.productor,
       row.variedad,
+      row.calibre,
       row.presentacionPallet,
-      row.distribuidora,
     ]
       .map(normalizeKey)
       .join("__");
@@ -452,8 +462,8 @@ const filterRows = (rows, filters, search) => {
       row.manifiesto,
       row.productor,
       row.variedad,
+      row.calibre,
       row.presentacionPallet,
-      row.distribuidora,
       row.lote,
       row.cajas,
     ]
@@ -607,8 +617,8 @@ export const ReporteEmbarquesView = () => {
         Manifiesto: row.manifiesto,
         Productor: row.productor,
         Variedad: row.variedad,
+        Calibre: row.calibre,
         "Presentación pallet": row.presentacionPallet,
-        Distribuidora: row.distribuidora,
         Lote: row.lote,
         Cajas: row.cajas,
         Kg: row.kilos,
@@ -914,8 +924,8 @@ export const ReporteEmbarquesView = () => {
                       "Manifiesto",
                       "Productor",
                       "Variedad",
+                      "Calibre",
                       "Presentación pallet",
-                      "Distribuidora",
                       "Lote",
                       "Cajas",
                     ].map((header) => (
@@ -942,8 +952,8 @@ export const ReporteEmbarquesView = () => {
                         row.manifiesto,
                         row.productor,
                         row.variedad,
+                        row.calibre,
                         row.presentacionPallet,
-                        row.distribuidora,
                         row.lote,
                       ].map((value, cellIndex) => (
                         <td
