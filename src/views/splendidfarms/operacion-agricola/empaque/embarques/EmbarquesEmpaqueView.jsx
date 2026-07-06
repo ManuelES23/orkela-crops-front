@@ -3976,6 +3976,15 @@ const EmbarquesEmpaqueView = () => {
           d.lote ||
           "—";
 
+        const presentacionPalletPadre =
+          d?.produccion?.recipe?.name ||
+          d?.produccion?.recipe?.nombre ||
+          firstProdDetalle?.recipe?.name ||
+          firstProdDetalle?.recipe?.nombre ||
+          d?.recipe?.name ||
+          d?.recipe?.nombre ||
+          "—";
+
         const parentRow = {
           "Folio Embarque": e.folioEmbarque || "",
           "Fecha Embarque": fechaEmbarqueDetalle,
@@ -3994,6 +4003,7 @@ const EmbarquesEmpaqueView = () => {
           Productor: d.productor || "—",
           Variedad: d.variedad || "—",
           Presentacion: d.presentacion || d.tipoEmpaque || "—",
+          "Presentacion pallet": presentacionPalletPadre,
           Marca: d.marca || "—",
           Etiqueta: etiquetaPadre,
           Calibre: d.calibre || "—",
@@ -4036,6 +4046,12 @@ const EmbarquesEmpaqueView = () => {
             ),
             Productor: subProductor,
             Presentacion: sub.presentacion || d.presentacion || "—",
+            "Presentacion pallet":
+              sub?.recipe?.name ||
+              sub?.recipe?.nombre ||
+              d?.produccion?.recipe?.name ||
+              d?.produccion?.recipe?.nombre ||
+              presentacionPalletPadre,
             Marca: sub.marca || d.marca || "—",
             Etiqueta: subEtiqueta,
             Calibre: sub.calibre || d.calibre || "—",
@@ -4118,6 +4134,7 @@ const EmbarquesEmpaqueView = () => {
       Productor: "",
       Variedad: "",
       Presentacion: "",
+      "Presentacion pallet": "",
       Marca: "",
       Etiqueta: "",
       Calibre: "",
