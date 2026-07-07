@@ -18,6 +18,13 @@ import {
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import {
+  formatDecimal,
+  formatInteger,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+} from "../../../../../utils/numberFormat";
 
 export function ValorizadoView() {
   const { valuedReport, loading, fetchValuedReport } = useInventoryReports();
@@ -69,14 +76,14 @@ export function ValorizadoView() {
     ).map((item) => {
       const percentage =
         totalValue > 0
-          ? (((item.totalValue || 0) / totalValue) * 100).toFixed(2)
+          ? formatDecimal(((item.totalValue || 0) / totalValue) * 100, 2)
           : "0";
       if (groupBy === "category") {
         return [
           item.categoryName,
           item.productCount,
           item.totalQuantity,
-          item.totalValue?.toFixed(2),
+          formatDecimal(item.totalValue, 2),
           percentage,
         ];
       }
@@ -85,8 +92,8 @@ export function ValorizadoView() {
         item.product?.name,
         item.product?.category?.name || "-",
         item.totalQuantity,
-        item.averageCost?.toFixed(2),
-        item.totalValue?.toFixed(2),
+        formatDecimal(item.averageCost, 2),
+        formatDecimal(item.totalValue, 2),
         percentage,
       ];
     });
@@ -227,8 +234,12 @@ export function ValorizadoView() {
               <Package className='w-5 h-5 text-blue-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>Artículos</p>
-              <p className='text-xl font-bold'>{stats.totalProducts}</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                Artículos
+              </p>
+              <p className='text-xl font-bold'>
+                {formatInteger(stats.totalProducts)}
+              </p>
             </div>
           </div>
         </Card>
@@ -239,9 +250,11 @@ export function ValorizadoView() {
               <BarChart3 className='w-5 h-5 text-purple-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>Unidades totales</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                Unidades totales
+              </p>
               <p className='text-xl font-bold'>
-                {stats.totalQuantity.toLocaleString()}
+                {formatNumber(stats.totalQuantity)}
               </p>
             </div>
           </div>
@@ -257,10 +270,7 @@ export function ValorizadoView() {
                 Valor total
               </p>
               <p className='text-2xl font-bold text-emerald-700 dark:text-emerald-300'>
-                $
-                {stats.totalValue.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                })}
+                {formatMoney(stats.totalValue)}
               </p>
             </div>
           </div>
@@ -272,9 +282,11 @@ export function ValorizadoView() {
               <TrendingUp className='w-5 h-5 text-amber-600' />
             </div>
             <div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>Costo promedio</p>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                Costo promedio
+              </p>
               <p className='text-xl font-bold'>
-                ${stats.averageCost.toFixed(2)}
+                {formatMoney(stats.averageCost)}
               </p>
             </div>
           </div>
@@ -303,10 +315,7 @@ export function ValorizadoView() {
                       {item.product?.name}
                     </span>
                     <span className='text-emerald-600 font-medium'>
-                      $
-                      {Number(item.totalValue || 0).toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                      })}
+                      {formatMoney(item.totalValue || 0)}
                     </span>
                   </div>
                   <div className='h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden'>
@@ -318,7 +327,7 @@ export function ValorizadoView() {
                   </div>
                 </div>
                 <span className='text-xs text-gray-500 dark:text-gray-400 w-12 text-right'>
-                  {percentage.toFixed(1)}%
+                  {formatPercent(percentage, 1)}
                 </span>
               </div>
             );
@@ -417,16 +426,13 @@ export function ValorizadoView() {
                         </div>
                       </td>
                       <td className='px-4 py-3 text-right'>
-                        {cat.productCount}
+                        {formatInteger(cat.productCount)}
                       </td>
                       <td className='px-4 py-3 text-right'>
-                        {cat.totalQuantity.toLocaleString()}
+                        {formatNumber(cat.totalQuantity)}
                       </td>
                       <td className='px-4 py-3 text-right font-medium text-emerald-600'>
-                        $
-                        {cat.totalValue.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                        })}
+                        {formatMoney(cat.totalValue)}
                       </td>
                       <td className='px-4 py-3'>
                         <div className='flex items-center justify-center gap-2'>
@@ -437,7 +443,7 @@ export function ValorizadoView() {
                             />
                           </div>
                           <span className='text-xs text-gray-500 dark:text-gray-400 w-12'>
-                            {percentage.toFixed(1)}%
+                            {formatPercent(percentage, 1)}
                           </span>
                         </div>
                       </td>
@@ -449,16 +455,13 @@ export function ValorizadoView() {
                 <tr className='font-bold'>
                   <td className='px-4 py-3'>Total</td>
                   <td className='px-4 py-3 text-right'>
-                    {stats.totalProducts}
+                    {formatInteger(stats.totalProducts)}
                   </td>
                   <td className='px-4 py-3 text-right'>
-                    {stats.totalQuantity.toLocaleString()}
+                    {formatNumber(stats.totalQuantity)}
                   </td>
                   <td className='px-4 py-3 text-right text-emerald-700 dark:text-emerald-300'>
-                    $
-                    {stats.totalValue.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
+                    {formatMoney(stats.totalValue)}
                   </td>
                   <td className='px-4 py-3 text-center'>100%</td>
                 </tr>
@@ -500,19 +503,16 @@ export function ValorizadoView() {
                         {item.product?.category?.name || "-"}
                       </td>
                       <td className='px-4 py-3 text-right'>
-                        {Number(item.totalQuantity || 0).toLocaleString()}
+                        {formatNumber(item.totalQuantity || 0)}
                         <span className='text-gray-400 ml-1'>
                           {item.product?.unit?.abbreviation}
                         </span>
                       </td>
                       <td className='px-4 py-3 text-right'>
-                        ${Number(item.averageCost || 0).toFixed(2)}
+                        {formatMoney(item.averageCost || 0)}
                       </td>
                       <td className='px-4 py-3 text-right font-medium text-emerald-600'>
-                        $
-                        {Number(item.totalValue || 0).toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                        })}
+                        {formatMoney(item.totalValue || 0)}
                       </td>
                       <td className='px-4 py-3'>
                         <div className='flex items-center justify-center gap-2'>
@@ -525,7 +525,7 @@ export function ValorizadoView() {
                             />
                           </div>
                           <span className='text-xs text-gray-500 dark:text-gray-400 w-12'>
-                            {percentage.toFixed(1)}%
+                            {formatPercent(percentage, 1)}
                           </span>
                         </div>
                       </td>
@@ -539,16 +539,13 @@ export function ValorizadoView() {
                     Total
                   </td>
                   <td className='px-4 py-3 text-right'>
-                    {stats.totalQuantity.toLocaleString()}
+                    {formatNumber(stats.totalQuantity)}
                   </td>
                   <td className='px-4 py-3 text-right'>
-                    ${stats.averageCost.toFixed(2)}
+                    {formatMoney(stats.averageCost)}
                   </td>
                   <td className='px-4 py-3 text-right text-emerald-700 dark:text-emerald-300'>
-                    $
-                    {stats.totalValue.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
+                    {formatMoney(stats.totalValue)}
                   </td>
                   <td className='px-4 py-3 text-center'>100%</td>
                 </tr>
@@ -560,7 +557,9 @@ export function ValorizadoView() {
         {filteredData.length === 0 && (
           <div className='p-12 text-center'>
             <DollarSign className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>No hay datos de inventario</p>
+            <p className='text-gray-500 dark:text-gray-400'>
+              No hay datos de inventario
+            </p>
           </div>
         )}
       </Card>

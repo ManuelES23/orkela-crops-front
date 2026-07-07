@@ -15,6 +15,7 @@ export { default as SearchBar } from "./common/SearchBar";
 export { DynamicIcon, commonAppIcons } from "./DynamicIcon";
 export { ErrorBoundary, GlobalErrorBoundary, NotFound } from "./ErrorBoundary";
 export { default as ImageUpload } from "./ImageUpload";
+export { default as PdfPreviewModal } from "./PdfPreviewModal";
 export { default as Modal } from "./Modal";
 export { default as NotificationsPanel } from "./NotificationsPanel";
 export { default as PendingApprovalsButton } from "./PendingApprovalsButton";

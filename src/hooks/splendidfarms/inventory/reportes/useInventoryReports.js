@@ -82,6 +82,7 @@ export const useInventoryReports = () => {
 
       const queryString = buildQueryString(params, {
         categoryId: "category_id",
+        brandId: "brand_id",
         entityId: "entity_id",
         productId: "product_id",
         stockFilter: "stock_filter",
@@ -107,11 +108,14 @@ export const useInventoryReports = () => {
         return {
           ...row,
           productId: row?.productId ?? row?.product?.id,
+          entityId: row?.entityId ?? row?.entity_id ?? row?.entity?.id ?? null,
           totalQuantity,
           averageCost,
           totalValue,
+          entity: row?.entity || null,
           product: {
             ...(row?.product || {}),
+            brandId: row?.product?.brandId ?? row?.product?.brand?.id ?? null,
             categoryId:
               row?.product?.categoryId ?? row?.product?.category?.id ?? null,
           },

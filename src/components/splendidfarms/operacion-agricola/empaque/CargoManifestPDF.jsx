@@ -293,6 +293,63 @@ const s = StyleSheet.create({
   summaryContainer: {
     marginTop: 10,
   },
+  summaryTableWrap: {
+    marginTop: 2,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.border,
+  },
+  summaryHeader: {
+    flexDirection: "row",
+    backgroundColor: C.primary,
+  },
+  summaryTh: {
+    padding: "4 2.6",
+    fontSize: 5.7,
+    fontWeight: "bold",
+    color: C.white,
+    textTransform: "uppercase",
+    textAlign: "center",
+    letterSpacing: 0.2,
+    borderRight: `0.5 solid rgba(255,255,255,0.15)`,
+  },
+  summaryThLast: {
+    borderRight: 0,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    borderTop: `1 solid ${C.border}`,
+  },
+  summaryRowAlt: {
+    flexDirection: "row",
+    borderTop: `1 solid ${C.border}`,
+    backgroundColor: C.zebra,
+  },
+  summaryTd: {
+    padding: "3.8 2.6",
+    fontSize: 5.7,
+    color: C.text,
+    textAlign: "center",
+    borderRight: `0.5 solid ${C.border}`,
+  },
+  summaryTdLast: {
+    borderRight: 0,
+  },
+  summaryTotalRow: {
+    flexDirection: "row",
+    backgroundColor: C.primarySoft,
+    borderTop: `1 solid ${C.primary}`,
+  },
+  summaryTotalText: {
+    padding: "4 2.6",
+    fontSize: 5.9,
+    fontWeight: "bold",
+    color: C.primaryDark,
+    textAlign: "center",
+    borderRight: `0.5 solid ${C.border}`,
+  },
   summaryGrid: {
     flexDirection: "row",
     gap: 8,
@@ -384,6 +441,15 @@ const W = {
   weight: "9%",
 };
 
+const SW = {
+  origen: "12%",
+  variedad: "20%",
+  calibre: "12%",
+  presPallet: "26%",
+  lote: "20%",
+  cajas: "10%",
+};
+
 const fmt = (n, d = 0) => {
   if (n == null || isNaN(n)) return "—";
   return Number(n).toLocaleString("en-US", {
@@ -410,6 +476,11 @@ const normalizeText = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+
+const getOrigenByProductor = (productor) => {
+  const normalized = normalizeText(productor);
+  return normalized.includes("daniella") ? "AGD" : "SFA";
+};
 
 const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
   if (!recipe?.recipeCalibres || !calibre) return "";
@@ -684,20 +755,58 @@ const buildSummary = (detalles) => {
         getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
     });
   });
-  const byKey = (key) => {
-    const map = {};
-    expanded.forEach((d) => {
-      const k = d[key] || "—";
-      if (!map[k]) map[k] = 0;
-      map[k] += Number(d.cajas) || 0;
-    });
-    return Object.entries(map).map(([nombre, cajas]) => ({ nombre, cajas }));
-  };
+
+  const map = new Map();
+  expanded.forEach((d) => {
+    const row = {
+      origen: getOrigenByProductor(d?.productor),
+      variedad: String(d?.variedad || "—") || "—",
+      calibre: String(d?.calibre || "—") || "—",
+      presentationPallet: String(d?.presentationPallet || "—") || "—",
+      lote: String(d?.loteProductoTerminado || "—") || "—",
+      cajas: Number(d?.cajas) || 0,
+    };
+
+    const key = [
+      row.origen,
+      row.variedad,
+      row.calibre,
+      row.presentationPallet,
+      row.lote,
+    ]
+      .map((v) => normalizeText(v))
+      .join("__");
+
+    if (!map.has(key)) {
+      map.set(key, {
+        ...row,
+        cajas: 0,
+      });
+    }
+
+    const current = map.get(key);
+    current.cajas += row.cajas;
+  });
+
+  const compactRows = Array.from(map.values()).sort(
+    (a, b) =>
+      String(a.origen).localeCompare(String(b.origen), "es", {
+        sensitivity: "base",
+      }) ||
+      String(a.variedad).localeCompare(String(b.variedad), "es", {
+        sensitivity: "base",
+      }) ||
+      String(a.calibre).localeCompare(String(b.calibre), "es", {
+        sensitivity: "base",
+      }),
+  );
+
   return {
-    variedad: byKey("variedad"),
-    calibre: byKey("calibre"),
-    presentationPallet: byKey("presentationPallet"),
-    lote: byKey("loteProductoTerminado"),
+    compactRows,
+    totalCajas: compactRows.reduce(
+      (sum, row) => sum + (Number(row.cajas) || 0),
+      0,
+    ),
   };
 };
 
@@ -1089,144 +1198,76 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                 <Text style={s.sectionTitleText}>Summary / Resumen</Text>
               </View>
               <Text style={s.sectionSubtitle}>
-                Concentrado de cajas por variedad, calibre, presentation pallet
-                y lote.
+                Concentrado compacto por origen, variedad, calibre, presentation
+                pallet y lote.
               </Text>
 
-              <View style={s.summaryGrid}>
-                {/* By Variedad */}
-                <View style={s.summaryCol}>
-                  <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>VARIEDAD</Text>
-                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
-                      CAJAS
-                    </Text>
-                  </View>
-                  {summary.variedad.map((r, i) => (
-                    <View key={i} style={{ flexDirection: "row" }}>
-                      <Text style={[s.sumTd, { width: "60%" }]}>
-                        {r.nombre}
-                      </Text>
-                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
-                        {fmt(r.cajas)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={s.sumFoot}>
-                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
-                    <Text
-                      style={[
-                        s.sumFootText,
-                        { width: "40%", textAlign: "right" },
-                      ]}
-                    >
-                      {fmt(summary.variedad.reduce((a, b) => a + b.cajas, 0))}
-                    </Text>
-                  </View>
+              <View style={s.summaryTableWrap}>
+                <View style={s.summaryHeader}>
+                  <Text style={[s.summaryTh, { width: SW.origen }]}>
+                    AGD/SFA
+                  </Text>
+                  <Text style={[s.summaryTh, { width: SW.variedad }]}>
+                    VARIEDAD
+                  </Text>
+                  <Text style={[s.summaryTh, { width: SW.calibre }]}>
+                    CALIBRE
+                  </Text>
+                  <Text style={[s.summaryTh, { width: SW.presPallet }]}>
+                    PRESENTATION PALLET
+                  </Text>
+                  <Text style={[s.summaryTh, { width: SW.lote }]}>LOTE PT</Text>
+                  <Text
+                    style={[s.summaryTh, s.summaryThLast, { width: SW.cajas }]}
+                  >
+                    CAJAS
+                  </Text>
                 </View>
 
-                {/* By Calibre */}
-                <View style={s.summaryCol}>
-                  <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>CALIBRE</Text>
-                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
-                      CAJAS
+                {summary.compactRows.map((row, index) => (
+                  <View
+                    key={`${row.origen}-${row.variedad}-${row.calibre}-${row.presentationPallet}-${row.lote}-${index}`}
+                    style={index % 2 === 0 ? s.summaryRow : s.summaryRowAlt}
+                  >
+                    <Text style={[s.summaryTd, { width: SW.origen }]}>
+                      {row.origen}
                     </Text>
-                  </View>
-                  {summary.calibre.map((r, i) => (
-                    <View key={i} style={{ flexDirection: "row" }}>
-                      <Text style={[s.sumTd, { width: "60%" }]}>
-                        {r.nombre}
-                      </Text>
-                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
-                        {fmt(r.cajas)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={s.sumFoot}>
-                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
+                    <Text style={[s.summaryTd, { width: SW.variedad }]}>
+                      {row.variedad}
+                    </Text>
+                    <Text style={[s.summaryTd, { width: SW.calibre }]}>
+                      {row.calibre}
+                    </Text>
+                    <Text style={[s.summaryTd, { width: SW.presPallet }]}>
+                      {row.presentationPallet}
+                    </Text>
+                    <Text style={[s.summaryTd, { width: SW.lote }]}>
+                      {row.lote}
+                    </Text>
                     <Text
                       style={[
-                        s.sumFootText,
-                        { width: "40%", textAlign: "right" },
+                        s.summaryTd,
+                        s.summaryTdLast,
+                        { width: SW.cajas },
                       ]}
                     >
-                      {fmt(summary.calibre.reduce((a, b) => a + b.cajas, 0))}
+                      {fmt(row.cajas)}
                     </Text>
                   </View>
-                </View>
-              </View>
+                ))}
 
-              <View style={s.summaryGrid}>
-                {/* By Lote */}
-                <View style={s.summaryCol}>
-                  <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>LOTE PT</Text>
-                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
-                      CAJAS
-                    </Text>
-                  </View>
-                  {summary.lote.map((r, i) => (
-                    <View key={i} style={{ flexDirection: "row" }}>
-                      <Text style={[s.sumTd, { width: "60%" }]}>
-                        {r.nombre}
-                      </Text>
-                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
-                        {fmt(r.cajas)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={s.sumFoot}>
-                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
-                    <Text
-                      style={[
-                        s.sumFootText,
-                        { width: "40%", textAlign: "right" },
-                      ]}
-                    >
-                      {fmt(summary.lote.reduce((a, b) => a + b.cajas, 0))}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={s.summaryGrid}>
-                {/* By Presentation Pallet */}
-                <View style={s.summaryCol}>
-                  <View style={s.sumHeader}>
-                    <Text style={[s.sumTh, { width: "60%" }]}>
-                      PRESENTATION PALLET
-                    </Text>
-                    <Text style={[s.sumTh, s.sumThR, { width: "40%" }]}>
-                      CAJAS
-                    </Text>
-                  </View>
-                  {summary.presentationPallet.map((r, i) => (
-                    <View key={i} style={{ flexDirection: "row" }}>
-                      <Text style={[s.sumTd, { width: "60%" }]}>
-                        {r.nombre}
-                      </Text>
-                      <Text style={[s.sumTd, s.sumTdR, { width: "40%" }]}>
-                        {fmt(r.cajas)}
-                      </Text>
-                    </View>
-                  ))}
-                  <View style={s.sumFoot}>
-                    <Text style={[s.sumFootText, { width: "60%" }]}>TOTAL</Text>
-                    <Text
-                      style={[
-                        s.sumFootText,
-                        { width: "40%", textAlign: "right" },
-                      ]}
-                    >
-                      {fmt(
-                        summary.presentationPallet.reduce(
-                          (a, b) => a + b.cajas,
-                          0,
-                        ),
-                      )}
-                    </Text>
-                  </View>
+                <View style={s.summaryTotalRow}>
+                  <Text style={[s.summaryTotalText, { width: "90%" }]}>
+                    TOTAL GENERAL
+                  </Text>
+                  <Text
+                    style={[
+                      s.summaryTotalText,
+                      { width: SW.cajas, borderRight: 0 },
+                    ]}
+                  >
+                    {fmt(summary.totalCajas)}
+                  </Text>
                 </View>
               </View>
             </View>

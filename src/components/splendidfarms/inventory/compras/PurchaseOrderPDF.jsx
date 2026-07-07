@@ -305,7 +305,7 @@ const STATUS_CONFIG = {
 // Función para formatear moneda
 const formatCurrency = (value, currency = "MXN") => {
   if (!value) return "$0.00";
-  return new Intl.NumberFormat("es-MX", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: currency,
   }).format(value);

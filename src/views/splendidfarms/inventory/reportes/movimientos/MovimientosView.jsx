@@ -21,6 +21,11 @@ import {
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import {
+  formatNumber,
+  formatInteger,
+  formatMoney,
+} from "../../../../../utils/numberFormat";
 
 export function MovimientosView() {
   const {
@@ -100,27 +105,28 @@ export function MovimientosView() {
       : selectedProducer
         ? producerKardex
         : movementsReport;
-    const headers = selectedProduct || selectedProducer
-      ? [
-          "Fecha",
-          "Artículo",
-          "Tipo",
-          "Referencia",
-          "Entrada",
-          "Salida",
-          "Saldo",
-          "Costo",
-          "Valor Saldo",
-        ]
-      : [
-          "Fecha",
-          "Número",
-          "Tipo",
-          "Referencia",
-          "Artículos",
-          "Valor",
-          "Estado",
-        ];
+    const headers =
+      selectedProduct || selectedProducer
+        ? [
+            "Fecha",
+            "Artículo",
+            "Tipo",
+            "Referencia",
+            "Entrada",
+            "Salida",
+            "Saldo",
+            "Costo",
+            "Valor Saldo",
+          ]
+        : [
+            "Fecha",
+            "Número",
+            "Tipo",
+            "Referencia",
+            "Artículos",
+            "Valor",
+            "Estado",
+          ];
 
     const rows = data.map((item) => {
       if (selectedProduct || selectedProducer) {
@@ -136,8 +142,8 @@ export function MovimientosView() {
           item.transactionType === "increase" ? item.quantity : "",
           item.transactionType === "decrease" ? item.quantity : "",
           item.balanceQuantity,
-          item.unitCost?.toFixed(2),
-          item.balanceValue?.toFixed(2),
+          formatMoney(item.unitCost),
+          formatMoney(item.balanceValue),
         ];
       } else {
         return [
@@ -148,7 +154,7 @@ export function MovimientosView() {
           item.movementType?.name,
           item.referenceNumber || "-",
           item.details?.length || 0,
-          item.totalValue?.toFixed(2),
+          formatMoney(item.totalValue),
           item.status,
         ];
       }
@@ -169,33 +175,34 @@ export function MovimientosView() {
     : productKardex || [];
 
   // Estadísticas
-  const stats = selectedProduct || selectedProducer
-    ? {
-        totalEntries: kardexData
-          .filter((k) => k.transactionType === "increase")
-          .reduce((sum, k) => sum + (k.quantity || 0), 0),
-        totalExits: kardexData
-          .filter((k) => k.transactionType === "decrease")
-          .reduce((sum, k) => sum + (k.quantity || 0), 0),
-        currentBalance:
-          kardexData.length > 0
-            ? kardexData[kardexData.length - 1].balanceQuantity
-            : 0,
-        currentValue:
-          kardexData.length > 0
-            ? kardexData[kardexData.length - 1].balanceValue
-            : 0,
-      }
-    : {
-        totalMovements: movements.length,
-        entries: movements.filter((m) => m.movementType?.direction === "in")
-          .length,
-        exits: movements.filter((m) => m.movementType?.direction === "out")
-          .length,
-        totalValue: movements
-          .filter((m) => m.status === "approved")
-          .reduce((sum, m) => sum + (m.totalValue || 0), 0),
-      };
+  const stats =
+    selectedProduct || selectedProducer
+      ? {
+          totalEntries: kardexData
+            .filter((k) => k.transactionType === "increase")
+            .reduce((sum, k) => sum + (k.quantity || 0), 0),
+          totalExits: kardexData
+            .filter((k) => k.transactionType === "decrease")
+            .reduce((sum, k) => sum + (k.quantity || 0), 0),
+          currentBalance:
+            kardexData.length > 0
+              ? kardexData[kardexData.length - 1].balanceQuantity
+              : 0,
+          currentValue:
+            kardexData.length > 0
+              ? kardexData[kardexData.length - 1].balanceValue
+              : 0,
+        }
+      : {
+          totalMovements: movements.length,
+          entries: movements.filter((m) => m.movementType?.direction === "in")
+            .length,
+          exits: movements.filter((m) => m.movementType?.direction === "out")
+            .length,
+          totalValue: movements
+            .filter((m) => m.status === "approved")
+            .reduce((sum, m) => sum + (m.totalValue || 0), 0),
+        };
 
   if (loading && movements.length === 0 && kardexData.length === 0) {
     return <LoadingScreen message='Cargando reporte de movimientos...' />;
@@ -215,14 +222,14 @@ export function MovimientosView() {
                 ? `Kardex: ${selectedProduct.name}`
                 : selectedProducer
                   ? `Kardex por Productor: ${selectedProducer.nombre}`
-                : "Reporte de Movimientos"}
+                  : "Reporte de Movimientos"}
             </h1>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
               {selectedProduct
                 ? "Historial de entradas y salidas del artículo"
                 : selectedProducer
                   ? "Historial de movimientos de inventario asociados al productor"
-                : "Historial de movimientos de inventario"}
+                  : "Historial de movimientos de inventario"}
             </p>
           </div>
         </div>
@@ -354,7 +361,9 @@ export function MovimientosView() {
                   <ArrowDownLeft className='w-5 h-5 text-green-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total entradas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Total entradas
+                  </p>
                   <p className='text-xl font-bold text-green-600'>
                     +{stats.totalEntries}
                   </p>
@@ -367,9 +376,11 @@ export function MovimientosView() {
                   <ArrowUpRight className='w-5 h-5 text-red-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total salidas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Total salidas
+                  </p>
                   <p className='text-xl font-bold text-red-600'>
-                    -{stats.totalExits}
+                    -{formatNumber(stats.totalExits)}
                   </p>
                 </div>
               </div>
@@ -380,8 +391,12 @@ export function MovimientosView() {
                   <Package className='w-5 h-5 text-blue-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Saldo actual</p>
-                  <p className='text-xl font-bold'>{stats.currentBalance}</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Saldo actual
+                  </p>
+                  <p className='text-xl font-bold'>
+                    {formatNumber(stats.currentBalance)}
+                  </p>
                 </div>
               </div>
             </Card>
@@ -391,9 +406,11 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-emerald-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Valor actual</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Valor actual
+                  </p>
                   <p className='text-xl font-bold text-emerald-600'>
-                    ${Number(stats.currentValue).toFixed(2)}
+                    {formatMoney(stats.currentValue)}
                   </p>
                 </div>
               </div>
@@ -407,8 +424,12 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-blue-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Total movimientos</p>
-                  <p className='text-xl font-bold'>{stats.totalMovements}</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Total movimientos
+                  </p>
+                  <p className='text-xl font-bold'>
+                    {formatInteger(stats.totalMovements)}
+                  </p>
                 </div>
               </div>
             </Card>
@@ -418,9 +439,11 @@ export function MovimientosView() {
                   <ArrowDownLeft className='w-5 h-5 text-green-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Entradas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Entradas
+                  </p>
                   <p className='text-xl font-bold text-green-600'>
-                    {stats.entries}
+                    {formatInteger(stats.entries)}
                   </p>
                 </div>
               </div>
@@ -431,9 +454,11 @@ export function MovimientosView() {
                   <ArrowUpRight className='w-5 h-5 text-red-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Salidas</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Salidas
+                  </p>
                   <p className='text-xl font-bold text-red-600'>
-                    {stats.exits}
+                    {formatInteger(stats.exits)}
                   </p>
                 </div>
               </div>
@@ -444,9 +469,11 @@ export function MovimientosView() {
                   <ClipboardList className='w-5 h-5 text-emerald-600' />
                 </div>
                 <div>
-                  <p className='text-sm text-gray-500 dark:text-gray-400'>Valor total</p>
+                  <p className='text-sm text-gray-500 dark:text-gray-400'>
+                    Valor total
+                  </p>
                   <p className='text-xl font-bold text-emerald-600'>
-                    ${Number(stats.totalValue).toFixed(2)}
+                    {formatMoney(stats.totalValue)}
                   </p>
                 </div>
               </div>
@@ -464,7 +491,7 @@ export function MovimientosView() {
               <thead className='bg-gray-50 dark:bg-gray-800'>
                 <tr>
                   <th className='px-4 py-3 text-left'>Fecha</th>
-                    <th className='px-4 py-3 text-left'>Artículo</th>
+                  <th className='px-4 py-3 text-left'>Artículo</th>
                   <th className='px-4 py-3 text-left'>Tipo</th>
                   <th className='px-4 py-3 text-left'>Referencia</th>
                   <th className='px-4 py-3 text-right text-green-600'>
@@ -489,7 +516,7 @@ export function MovimientosView() {
                         ? new Date(item.movementDate).toLocaleDateString()
                         : item.createdAt
                           ? new Date(item.createdAt).toLocaleDateString()
-                        : "-"}
+                          : "-"}
                     </td>
                     <td className='px-4 py-3'>{item.product?.name || "-"}</td>
                     <td className='px-4 py-3'>
@@ -507,22 +534,22 @@ export function MovimientosView() {
                     </td>
                     <td className='px-4 py-3 text-right text-green-600 font-medium'>
                       {item.transactionType === "increase"
-                        ? `+${item.quantity}`
+                        ? `+${formatNumber(item.quantity)}`
                         : ""}
                     </td>
                     <td className='px-4 py-3 text-right text-red-600 font-medium'>
                       {item.transactionType === "decrease"
-                        ? `-${item.quantity}`
+                        ? `-${formatNumber(item.quantity)}`
                         : ""}
                     </td>
                     <td className='px-4 py-3 text-right font-medium'>
-                      {item.balanceQuantity}
+                      {formatNumber(item.balanceQuantity)}
                     </td>
                     <td className='px-4 py-3 text-right'>
-                      ${Number(item.unitCost || 0).toFixed(2)}
+                      {formatMoney(item.unitCost || 0)}
                     </td>
                     <td className='px-4 py-3 text-right font-medium text-emerald-600'>
-                      ${Number(item.balanceValue || 0).toFixed(2)}
+                      {formatMoney(item.balanceValue || 0)}
                     </td>
                   </motion.tr>
                 ))}
@@ -577,7 +604,7 @@ export function MovimientosView() {
                       </Badge>
                     </td>
                     <td className='px-4 py-3 text-right font-medium'>
-                      ${Number(movement.totalValue || 0).toFixed(2)}
+                      {formatMoney(movement.totalValue || 0)}
                     </td>
                     <td className='px-4 py-3 text-center'>
                       <Badge
@@ -600,7 +627,9 @@ export function MovimientosView() {
         </div>
 
         {(((selectedProduct || selectedProducer) && kardexData.length === 0) ||
-          (!selectedProduct && !selectedProducer && movements.length === 0)) && (
+          (!selectedProduct &&
+            !selectedProducer &&
+            movements.length === 0)) && (
           <div className='p-12 text-center'>
             <ClipboardList className='w-16 h-16 mx-auto mb-4 text-gray-300' />
             <p className='text-gray-500 dark:text-gray-400'>

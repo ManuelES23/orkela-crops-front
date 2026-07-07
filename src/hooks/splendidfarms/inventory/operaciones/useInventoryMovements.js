@@ -166,25 +166,7 @@ export const useInventoryMovements = () => {
     return data;
   }, []);
 
-  const cancelMovement = useCallback(async (id, reason = "") => {
-    const data = await fetchAPI(`${BASE_URL}/${id}/cancel`, {
-      method: "POST",
-      headers: getContextHeaders(),
-      body: JSON.stringify({ reason }),
-    });
-
-    if (data.data && !data.broadcasted) {
-      setMovements((prev) =>
-        prev.map((m) =>
-          m.id === id ? { ...m, ...data.data, status: "cancelled" } : m,
-        ),
-      );
-    }
-
-    return data;
-  }, []);
-
-  const downloadMovementPdf = useCallback(async (id) => {
+  const fetchMovementPdfBlob = useCallback(async (id) => {
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
     const endpoint = `${API_URL}${BASE_URL}/${id}/pdf`;
 
@@ -209,15 +191,52 @@ export const useInventoryMovements = () => {
     }
 
     const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `movimiento-${id}.pdf`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.URL.revokeObjectURL(url);
+    const fileName = `movimiento-${id}.pdf`;
+
+    return { blob, fileName };
   }, []);
+
+  const previewMovementPdf = useCallback(
+    async (id) => {
+      const { blob, fileName } = await fetchMovementPdfBlob(id);
+      const url = window.URL.createObjectURL(blob);
+      return { url, blob, fileName };
+    },
+    [fetchMovementPdfBlob],
+  );
+
+  const cancelMovement = useCallback(async (id, reason = "") => {
+    const data = await fetchAPI(`${BASE_URL}/${id}/cancel`, {
+      method: "POST",
+      headers: getContextHeaders(),
+      body: JSON.stringify({ reason }),
+    });
+
+    if (data.data && !data.broadcasted) {
+      setMovements((prev) =>
+        prev.map((m) =>
+          m.id === id ? { ...m, ...data.data, status: "cancelled" } : m,
+        ),
+      );
+    }
+
+    return data;
+  }, []);
+
+  const downloadMovementPdf = useCallback(
+    async (id) => {
+      const { blob, fileName } = await fetchMovementPdfBlob(id);
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    },
+    [fetchMovementPdfBlob],
+  );
 
   // Metodos de conveniencia
   const fetchEntries = useCallback(
@@ -287,6 +306,7 @@ export const useInventoryMovements = () => {
     updateMovement,
     deleteMovement,
     approveMovement,
+    previewMovementPdf,
     cancelMovement,
     downloadMovementPdf,
     fetchEntries,

@@ -19,6 +19,7 @@ import {
   LoadingScreen,
   Modal,
 } from "../../../../../components/sistema";
+import { formatMoney } from "../../../../../utils/numberFormat";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -181,7 +182,7 @@ const ProductFormModal = ({
           </h2>
           <button
             onClick={onClose}
-            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-200'
+            className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200'
           >
             <X className='w-6 h-6' />
           </button>
@@ -1126,12 +1127,12 @@ export function ProductsView() {
                         {product.unit?.abbreviation || "—"}
                       </td>
                       <td className='px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-300'>
-                        ${Number(product.costPrice || 0).toFixed(2)}
+                        {formatMoney(product.costPrice || 0)}
                       </td>
                       <td className='px-4 py-3 text-right'>
                         {product.isForSale ? (
                           <span className='font-medium text-emerald-600 dark:text-emerald-400'>
-                            ${Number(product.salePrice || 0).toFixed(2)}
+                            {formatMoney(product.salePrice || 0)}
                           </span>
                         ) : (
                           <span className='text-gray-400'>—</span>

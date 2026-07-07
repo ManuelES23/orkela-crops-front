@@ -27,11 +27,13 @@ import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
   Card,
   Button,
+  PdfPreviewModal,
   DynamicIcon,
   Badge,
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { formatNumber, formatMoney } from "../../../../../utils/numberFormat";
 
 const AjusteFormModal = ({
   isOpen,
@@ -76,6 +78,54 @@ const AjusteFormModal = ({
         })),
     [products],
   );
+
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [Number(product.id), product])),
+    [products],
+  );
+
+  const getDetailProduct = (detail) => {
+    if (detail?.product) return detail.product;
+    const productId = Number(detail?.productId ?? detail?.product_id ?? 0);
+    return productsById.get(productId);
+  };
+
+  const getDetailBrand = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productBrand ||
+      detail?.product_brand ||
+      product?.brand?.name ||
+      product?.brandName ||
+      product?.marca ||
+      "-"
+    );
+  };
+
+  const getDetailCategory = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productCategory ||
+      detail?.product_category ||
+      product?.category?.name ||
+      "-"
+    );
+  };
+
+  const getDetailUnit = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.unitAbbreviation ||
+      detail?.unit_abbreviation ||
+      detail?.unitName ||
+      detail?.unit_name ||
+      detail?.unit?.abbreviation ||
+      detail?.unit?.name ||
+      product?.unit?.abbreviation ||
+      product?.unit?.name ||
+      "-"
+    );
+  };
 
   // Obtener tipos de ajuste (positivo y negativo) - memoizado para evitar re-renders infinitos
   const adjustmentTypes = useMemo(
@@ -142,6 +192,11 @@ const AjusteFormModal = ({
           quantity,
           productName: product?.name,
           productCode: product?.code,
+          productBrand:
+            product?.brand?.name || product?.brandName || product?.marca || "-",
+          productCategory: product?.category?.name || "-",
+          unitAbbreviation:
+            product?.unit?.abbreviation || product?.unit?.name || "-",
           unitCost:
             newDetail.unitCost === "" ? product?.costPrice || 0 : unitCost,
         },
@@ -423,7 +478,10 @@ const AjusteFormModal = ({
                     <tr>
                       <th className='px-4 py-2 text-left'>Código</th>
                       <th className='px-4 py-2 text-left'>Artículo</th>
+                      <th className='px-4 py-2 text-left'>Marca</th>
+                      <th className='px-4 py-2 text-left'>Categoría</th>
                       <th className='px-4 py-2 text-right'>Cantidad</th>
+                      <th className='px-4 py-2 text-center'>Unidad</th>
                       <th className='px-4 py-2 text-right'>Costo unit.</th>
                       <th className='px-4 py-2 text-right'>Total</th>
                       <th className='px-4 py-2 w-12'></th>
@@ -433,17 +491,30 @@ const AjusteFormModal = ({
                     {formData.details.map((detail, index) => (
                       <tr key={index} className='border-t'>
                         <td className='px-4 py-2 font-mono'>
-                          {detail.productCode}
+                          {detail.productCode ||
+                            getDetailProduct(detail)?.code ||
+                            "-"}
                         </td>
-                        <td className='px-4 py-2'>{detail.productName}</td>
-                        <td className='px-4 py-2 text-right'>
-                          {detail.quantity}
+                        <td className='px-4 py-2'>
+                          {detail.productName ||
+                            getDetailProduct(detail)?.name ||
+                            "-"}
+                        </td>
+                        <td className='px-4 py-2'>{getDetailBrand(detail)}</td>
+                        <td className='px-4 py-2'>
+                          {getDetailCategory(detail)}
                         </td>
                         <td className='px-4 py-2 text-right'>
-                          ${Number(detail.unitCost).toFixed(2)}
+                          {formatNumber(detail.quantity)}
+                        </td>
+                        <td className='px-4 py-2 text-center'>
+                          {getDetailUnit(detail)}
+                        </td>
+                        <td className='px-4 py-2 text-right'>
+                          {formatMoney(detail.unitCost)}
                         </td>
                         <td className='px-4 py-2 text-right font-medium'>
-                          ${(detail.quantity * detail.unitCost).toFixed(2)}
+                          {formatMoney(detail.quantity * detail.unitCost)}
                         </td>
                         <td className='px-4 py-2'>
                           <button
@@ -460,7 +531,7 @@ const AjusteFormModal = ({
                   <tfoot className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
                       <td
-                        colSpan='4'
+                        colSpan='7'
                         className='px-4 py-2 text-right font-medium'
                       >
                         Total:
@@ -468,7 +539,8 @@ const AjusteFormModal = ({
                       <td
                         className={`px-4 py-2 text-right font-bold ${isPositive ? "text-green-600" : "text-red-600"}`}
                       >
-                        {isPositive ? "+" : "-"}${totalValue.toFixed(2)}
+                        {isPositive ? "+" : "-"}
+                        {formatMoney(totalValue)}
                       </td>
                       <td></td>
                     </tr>
@@ -531,7 +603,7 @@ export function AjustesView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
-    downloadMovementPdf,
+    previewMovementPdf,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
@@ -547,6 +619,7 @@ export function AjustesView() {
     adjustmentType: "", // 'positive' | 'negative'
   });
   const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState(null);
 
   // Obtener tipos de ajuste (memoizado)
   const adjustmentTypes = useMemo(
@@ -590,7 +663,12 @@ export function AjustesView() {
 
   const handleDelete = (movement) => {
     confirmDelete(`ajuste ${movement.movementNumber}`, async () => {
-      await deleteMovement(movement.id);
+      try {
+        await deleteMovement(movement.id);
+        alert.success("Ajuste eliminado correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo eliminar el ajuste");
+      }
     });
   };
 
@@ -604,7 +682,12 @@ export function AjustesView() {
     });
 
     if (confirmed) {
-      await approveMovement(movement.id);
+      try {
+        await approveMovement(movement.id);
+        alert.success("Ajuste aprobado correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo aprobar el ajuste");
+      }
     }
   };
 
@@ -618,24 +701,67 @@ export function AjustesView() {
     });
 
     if (confirmed) {
-      await cancelMovement(movement.id);
+      try {
+        await cancelMovement(movement.id);
+        alert.success("Ajuste cancelado correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo cancelar el ajuste");
+      }
     }
   };
 
   const handleSave = async (data) => {
-    if (selectedMovement) {
-      await updateMovement(selectedMovement.id, data);
-    } else {
-      await createMovement(data);
+    try {
+      if (selectedMovement) {
+        await updateMovement(selectedMovement.id, data);
+        alert.success("Ajuste actualizado correctamente");
+      } else {
+        await createMovement(data);
+        alert.success("Ajuste creado correctamente");
+      }
+
+      setModalOpen(false);
+      fetchMovements({ movementTypeIds: adjustmentTypeIds });
+    } catch (error) {
+      alert.error(error?.message || "No se pudo guardar el ajuste");
     }
-    setModalOpen(false);
-    fetchMovements({ movementTypeIds: adjustmentTypeIds });
   };
 
-  const handleDownloadPdf = async (movement) => {
+  const closePdfPreview = () => {
+    if (pdfPreview?.url) {
+      URL.revokeObjectURL(pdfPreview.url);
+    }
+    setPdfPreview(null);
+  };
+
+  const handleOpenPdfPreview = async (movement) => {
     try {
-      await downloadMovementPdf(movement.id);
+      if (pdfPreview?.url) {
+        URL.revokeObjectURL(pdfPreview.url);
+      }
+
+      setPdfPreview({
+        open: true,
+        loading: true,
+        url: null,
+        fileName: `movimiento-${movement.id}.pdf`,
+        title: `Ajuste ${movement.movementNumber || movement.id}`,
+        label:
+          movement.referenceNumber ||
+          movement.movementNumber ||
+          "PDF de ajuste",
+      });
+
+      const result = await previewMovementPdf(movement.id);
+      setPdfPreview((prev) => ({
+        ...(prev || {}),
+        open: true,
+        loading: false,
+        url: result.url,
+        fileName: result.fileName,
+      }));
     } catch (error) {
+      setPdfPreview(null);
       alert.error(error?.message || "No se pudo generar el PDF del movimiento");
     }
   };
@@ -798,8 +924,8 @@ export function AjustesView() {
                     <td
                       className={`px-4 py-3 text-right font-medium ${isPositive ? "text-green-600" : "text-red-600"}`}
                     >
-                      {isPositive ? "+" : "-"}$
-                      {Number(movement.totalValue || 0).toFixed(2)}
+                      {isPositive ? "+" : "-"}
+                      {formatMoney(movement.totalValue || 0)}
                     </td>
                     <td className='px-4 py-3 text-gray-500 dark:text-gray-400 truncate max-w-[200px]'>
                       {movement.description || "-"}
@@ -810,9 +936,9 @@ export function AjustesView() {
                     <td className='px-4 py-3'>
                       <div className='flex justify-end gap-2'>
                         <button
-                          onClick={() => handleDownloadPdf(movement)}
+                          onClick={() => handleOpenPdfPreview(movement)}
                           className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
-                          title='Descargar PDF'
+                          title='Vista previa PDF'
                         >
                           <FileDown className='w-4 h-4' />
                         </button>
@@ -882,6 +1008,27 @@ export function AjustesView() {
         movementTypes={movementTypes}
         entities={ownEntities}
         onSave={handleSave}
+      />
+
+      <PdfPreviewModal
+        isOpen={Boolean(pdfPreview)}
+        preview={pdfPreview}
+        onClose={closePdfPreview}
+        onDownload={() => {
+          if (!pdfPreview?.url) return;
+          const link = document.createElement("a");
+          link.href = pdfPreview.url;
+          link.download = pdfPreview.fileName || "movimiento.pdf";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }}
+        onPrint={() => {
+          if (!pdfPreview?.url) return;
+          const windowRef = window.open(pdfPreview.url, "_blank");
+          if (!windowRef) alert.error("Habilita popups para imprimir el PDF");
+        }}
+        title='Vista previa de ajuste'
       />
     </div>
   );

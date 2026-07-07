@@ -1104,14 +1104,14 @@ const OrderFormModal = ({
                             {detail.quantityOrdered}
                           </td>
                           <td className='px-3 py-2 text-right'>
-                            ${unitPrice.toFixed(2)}
+                            {formatCurrency(unitPrice)}
                           </td>
                           <td className='px-3 py-2 text-right'>
                             {discountPercent}%
                           </td>
                           <td className='px-3 py-2 text-right'>{taxRate}%</td>
                           <td className='px-3 py-2 text-right font-medium'>
-                            ${calculateLineTotal(detail).toFixed(2)}
+                            {formatCurrency(calculateLineTotal(detail))}
                           </td>
                           {(!order || order.status === "draft") && (
                             <td className='px-3 py-2'>
@@ -1138,26 +1138,26 @@ const OrderFormModal = ({
                     <span className='text-gray-500 dark:text-gray-400'>
                       Subtotal:
                     </span>
-                    <span>${totals.subtotal.toFixed(2)}</span>
+                    <span>{formatCurrency(totals.subtotal)}</span>
                   </div>
                   <div className='flex justify-between'>
                     <span className='text-gray-500 dark:text-gray-400'>
                       Descuento:
                     </span>
                     <span className='text-red-600'>
-                      -${totals.discount.toFixed(2)}
+                      -{formatCurrency(totals.discount)}
                     </span>
                   </div>
                   <div className='flex justify-between'>
                     <span className='text-gray-500 dark:text-gray-400'>
                       IVA:
                     </span>
-                    <span>${totals.tax.toFixed(2)}</span>
+                    <span>{formatCurrency(totals.tax)}</span>
                   </div>
                   <div className='flex justify-between font-bold text-lg pt-2 border-t'>
                     <span>Total:</span>
                     <span className='text-blue-600'>
-                      ${totals.total.toFixed(2)}
+                      {formatCurrency(totals.total)}
                     </span>
                   </div>
                 </div>
@@ -1460,7 +1460,7 @@ export const OrdenesCompraView = () => {
 
   const formatCurrency = (value, currency = "MXN") => {
     if (!value) return "$0.00";
-    return new Intl.NumberFormat("es-MX", {
+    return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: currency,
     }).format(value);

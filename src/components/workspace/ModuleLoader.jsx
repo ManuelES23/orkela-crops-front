@@ -347,6 +347,13 @@ const REGISTERED_MODULES = {
     ),
   ),
 
+  // Splendid by Porvenir / Ventas / Gestion de Producto
+  "splendidbyporvenir/sales/gestion-producto/calculadora-sscc": lazy(() =>
+    import(
+      "../../views/splendidbyporvenir/sales/gestion-producto/calculadora-sscc"
+    ).then((module) => ({ default: module.default })),
+  ),
+
   // Submódulos - Splendid Farms / Administration / Catálogos / Proveedores
   "splendidfarms/administration/catalogos/proveedores": lazy(() =>
     import("../../views/splendidfarms/administration/catalogos/proveedores").then(

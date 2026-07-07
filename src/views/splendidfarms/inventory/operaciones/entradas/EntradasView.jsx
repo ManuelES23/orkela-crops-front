@@ -26,11 +26,13 @@ import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
   Card,
   Button,
+  PdfPreviewModal,
   DynamicIcon,
   Badge,
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { formatNumber, formatMoney } from "../../../../../utils/numberFormat";
 
 const MovementFormModal = ({
   isOpen,
@@ -77,6 +79,54 @@ const MovementFormModal = ({
         })),
     [products],
   );
+
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [Number(product.id), product])),
+    [products],
+  );
+
+  const getDetailProduct = (detail) => {
+    if (detail?.product) return detail.product;
+    const productId = Number(detail?.productId ?? detail?.product_id ?? 0);
+    return productsById.get(productId);
+  };
+
+  const getDetailBrand = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productBrand ||
+      detail?.product_brand ||
+      product?.brand?.name ||
+      product?.brandName ||
+      product?.marca ||
+      "-"
+    );
+  };
+
+  const getDetailCategory = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productCategory ||
+      detail?.product_category ||
+      product?.category?.name ||
+      "-"
+    );
+  };
+
+  const getDetailUnit = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.unitAbbreviation ||
+      detail?.unit_abbreviation ||
+      detail?.unitName ||
+      detail?.unit_name ||
+      detail?.unit?.abbreviation ||
+      detail?.unit?.name ||
+      product?.unit?.abbreviation ||
+      product?.unit?.name ||
+      "-"
+    );
+  };
 
   // Obtener solo tipos de movimiento de entrada (memoizado para evitar re-renders infinitos)
   const entryTypes = useMemo(
@@ -130,6 +180,12 @@ const MovementFormModal = ({
           quantity,
           unitCost,
           productName: product?.name,
+          productCode: product?.code,
+          productBrand:
+            product?.brand?.name || product?.brandName || product?.marca || "-",
+          productCategory: product?.category?.name || "-",
+          unitAbbreviation:
+            product?.unit?.abbreviation || product?.unit?.name || "-",
           totalCost: quantity * unitCost,
         },
       ],
@@ -402,8 +458,12 @@ const MovementFormModal = ({
                 <table className='w-full text-sm'>
                   <thead className='bg-gray-100 dark:bg-gray-700'>
                     <tr>
+                      <th className='px-4 py-2 text-left'>Código</th>
                       <th className='px-4 py-2 text-left'>Artículo</th>
+                      <th className='px-4 py-2 text-left'>Marca</th>
+                      <th className='px-4 py-2 text-left'>Categoría</th>
                       <th className='px-4 py-2 text-right'>Cantidad</th>
+                      <th className='px-4 py-2 text-center'>Unidad</th>
                       <th className='px-4 py-2 text-right'>Costo unit.</th>
                       <th className='px-4 py-2 text-right'>Total</th>
                       <th className='px-4 py-2 text-center'>Lote</th>
@@ -413,15 +473,31 @@ const MovementFormModal = ({
                   <tbody>
                     {formData.details.map((detail, index) => (
                       <tr key={index} className='border-t'>
-                        <td className='px-4 py-2'>{detail.productName}</td>
-                        <td className='px-4 py-2 text-right'>
-                          {detail.quantity}
+                        <td className='px-4 py-2 font-mono'>
+                          {detail.productCode ||
+                            getDetailProduct(detail)?.code ||
+                            "-"}
+                        </td>
+                        <td className='px-4 py-2'>
+                          {detail.productName ||
+                            getDetailProduct(detail)?.name ||
+                            "-"}
+                        </td>
+                        <td className='px-4 py-2'>{getDetailBrand(detail)}</td>
+                        <td className='px-4 py-2'>
+                          {getDetailCategory(detail)}
                         </td>
                         <td className='px-4 py-2 text-right'>
-                          ${detail.unitCost.toFixed(2)}
+                          {formatNumber(detail.quantity)}
+                        </td>
+                        <td className='px-4 py-2 text-center'>
+                          {getDetailUnit(detail)}
+                        </td>
+                        <td className='px-4 py-2 text-right'>
+                          {formatMoney(detail.unitCost)}
                         </td>
                         <td className='px-4 py-2 text-right font-medium'>
-                          ${(detail.quantity * detail.unitCost).toFixed(2)}
+                          {formatMoney(detail.quantity * detail.unitCost)}
                         </td>
                         <td className='px-4 py-2 text-center'>
                           {detail.lotNumber || "-"}
@@ -441,13 +517,13 @@ const MovementFormModal = ({
                   <tfoot className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
                       <td
-                        colSpan='3'
+                        colSpan='7'
                         className='px-4 py-2 text-right font-medium'
                       >
                         Total:
                       </td>
                       <td className='px-4 py-2 text-right font-bold text-green-600'>
-                        ${totalValue.toFixed(2)}
+                        {formatMoney(totalValue)}
                       </td>
                       <td colSpan='2'></td>
                     </tr>
@@ -512,7 +588,7 @@ export function EntradasView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
-    downloadMovementPdf,
+    previewMovementPdf,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
@@ -528,18 +604,32 @@ export function EntradasView() {
     movementTypeId: "",
   });
   const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState(null);
 
   // Obtener solo tipos de entrada (memoizado)
   const entryTypes = useMemo(
     () => movementTypes.filter((t) => t.direction === "in"),
     [movementTypes],
   );
+  const transferTypes = useMemo(
+    () => movementTypes.filter((t) => t.direction === "transfer"),
+    [movementTypes],
+  );
   const entryTypeIds = useMemo(() => entryTypes.map((t) => t.id), [entryTypes]);
+  const transferTypeIds = useMemo(
+    () => transferTypes.map((t) => t.id),
+    [transferTypes],
+  );
+  const ownEntityIdSet = useMemo(
+    () => new Set((ownEntities ?? []).map((entity) => Number(entity.id))),
+    [ownEntities],
+  );
 
   // Cargar movimientos cuando tengamos los tipos de entrada
   useEffect(() => {
-    if (entryTypeIds.length > 0) {
-      fetchMovements({ movementTypeIds: entryTypeIds }).finally(() => {
+    if (entryTypeIds.length > 0 || transferTypeIds.length > 0) {
+      const movementTypeIds = [...entryTypeIds, ...transferTypeIds];
+      fetchMovements({ movementTypeIds }).finally(() => {
         setInitialLoadDone(true);
       });
     } else if (!loadingTypes && movementTypes.length > 0) {
@@ -547,7 +637,7 @@ export function EntradasView() {
       setInitialLoadDone(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entryTypeIds.length, loadingTypes]);
+  }, [entryTypeIds.length, transferTypeIds.length, loadingTypes]);
 
   useEffect(() => {
     fetchAccessibleEntities();
@@ -565,7 +655,12 @@ export function EntradasView() {
 
   const handleDelete = (movement) => {
     confirmDelete(`entrada ${movement.movementNumber}`, async () => {
-      await deleteMovement(movement.id);
+      try {
+        await deleteMovement(movement.id);
+        alert.success("Entrada eliminada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo eliminar la entrada");
+      }
     });
   };
 
@@ -579,7 +674,12 @@ export function EntradasView() {
     });
 
     if (confirmed) {
-      await approveMovement(movement.id);
+      try {
+        await approveMovement(movement.id);
+        alert.success("Entrada aprobada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo aprobar la entrada");
+      }
     }
   };
 
@@ -593,32 +693,79 @@ export function EntradasView() {
     });
 
     if (confirmed) {
-      await cancelMovement(movement.id);
+      try {
+        await cancelMovement(movement.id);
+        alert.success("Entrada cancelada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo cancelar la entrada");
+      }
     }
   };
 
   const handleSave = async (data) => {
-    if (selectedMovement) {
-      await updateMovement(selectedMovement.id, data);
-    } else {
-      const createdMovement = await createMovement(data);
-      const createdMovementId =
-        createdMovement?.data?.id ||
-        createdMovement?.id ||
-        createdMovement?.data?.data?.id;
+    try {
+      if (selectedMovement) {
+        await updateMovement(selectedMovement.id, data);
+        alert.success("Entrada actualizada correctamente");
+      } else {
+        const createdMovement = await createMovement(data);
+        const createdMovementId =
+          createdMovement?.data?.id ||
+          createdMovement?.id ||
+          createdMovement?.data?.data?.id;
 
-      if (createdMovementId) {
-        await approveMovement(createdMovementId);
+        if (createdMovementId) {
+          await approveMovement(createdMovementId);
+          alert.success("Entrada creada y aprobada correctamente");
+        } else {
+          alert.success("Entrada creada correctamente");
+        }
       }
+
+      setModalOpen(false);
+      fetchMovements({
+        movementTypeIds: [...entryTypeIds, ...transferTypeIds],
+      });
+    } catch (error) {
+      alert.error(error?.message || "No se pudo guardar la entrada");
     }
-    setModalOpen(false);
-    fetchMovements({ movementTypeIds: entryTypeIds });
   };
 
-  const handleDownloadPdf = async (movement) => {
+  const closePdfPreview = () => {
+    if (pdfPreview?.url) {
+      URL.revokeObjectURL(pdfPreview.url);
+    }
+    setPdfPreview(null);
+  };
+
+  const handleOpenPdfPreview = async (movement) => {
     try {
-      await downloadMovementPdf(movement.id);
+      if (pdfPreview?.url) {
+        URL.revokeObjectURL(pdfPreview.url);
+      }
+
+      setPdfPreview({
+        open: true,
+        loading: true,
+        url: null,
+        fileName: `movimiento-${movement.id}.pdf`,
+        title: `Entrada ${movement.movementNumber || movement.id}`,
+        label:
+          movement.referenceNumber ||
+          movement.movementNumber ||
+          "PDF de entrada",
+      });
+
+      const result = await previewMovementPdf(movement.id);
+      setPdfPreview((prev) => ({
+        ...(prev || {}),
+        open: true,
+        loading: false,
+        url: result.url,
+        fileName: result.fileName,
+      }));
     } catch (error) {
+      setPdfPreview(null);
       alert.error(error?.message || "No se pudo generar el PDF del movimiento");
     }
   };
@@ -626,7 +773,13 @@ export function EntradasView() {
   // Filtrar solo movimientos de entrada
   const filteredMovements = movements.filter((m) => {
     const isEntry = entryTypeIds.includes(m.movementTypeId);
-    if (!isEntry) return false;
+    const isTransfer = transferTypeIds.includes(m.movementTypeId);
+    const isReceivedTransfer =
+      isTransfer &&
+      m.status === "approved" &&
+      ownEntityIdSet.has(Number(m.destinationEntityId));
+
+    if (!isEntry && !isReceivedTransfer) return false;
 
     const matchesSearch =
       m.movementNumber?.toLowerCase().includes(search.toLowerCase()) ||
@@ -634,7 +787,10 @@ export function EntradasView() {
 
     const matchesStatus = !filters.status || m.status === filters.status;
     const matchesType =
-      !filters.movementTypeId || m.movementTypeId == filters.movementTypeId;
+      !filters.movementTypeId ||
+      m.movementTypeId == filters.movementTypeId ||
+      (filters.movementTypeId === "entrada-transferencia" &&
+        isReceivedTransfer);
 
     return matchesSearch && matchesStatus && matchesType;
   });
@@ -728,6 +884,9 @@ export function EntradasView() {
                 {type.name}
               </option>
             ))}
+            <option value='entrada-transferencia'>
+              Entrada por transferencia
+            </option>
           </select>
 
           <select
@@ -762,86 +921,96 @@ export function EntradasView() {
               </tr>
             </thead>
             <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-              {filteredMovements.map((movement) => (
-                <motion.tr
-                  key={movement.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className='hover:bg-gray-50 dark:hover:bg-gray-800'
-                >
-                  <td className='px-4 py-3 font-mono font-medium'>
-                    {movement.movementNumber}
-                  </td>
-                  <td className='px-4 py-3'>{movement.movementType?.name}</td>
-                  <td className='px-4 py-3'>
-                    {movement.destinationEntity?.name || "-"}
-                  </td>
-                  <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
-                    {movement.referenceNumber || "-"}
-                  </td>
-                  <td className='px-4 py-3 text-center'>
-                    {movement.movementDate
-                      ? new Date(movement.movementDate).toLocaleDateString()
-                      : "-"}
-                  </td>
-                  <td className='px-4 py-3 text-right font-medium text-emerald-600'>
-                    ${Number(movement.totalValue || 0).toFixed(2)}
-                  </td>
-                  <td className='px-4 py-3 text-center'>
-                    {getStatusBadge(movement)}
-                  </td>
-                  <td className='px-4 py-3'>
-                    <div className='flex justify-end gap-2'>
-                      <button
-                        onClick={() => handleDownloadPdf(movement)}
-                        className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
-                        title='Descargar PDF'
-                      >
-                        <FileDown className='w-4 h-4' />
-                      </button>
-                      {movement.status === "draft" && (
-                        <>
-                          <button
-                            onClick={() => handleEdit(movement)}
-                            className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
-                            title='Editar'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(movement)}
-                            className='p-1.5 text-red-600 hover:bg-red-50 rounded'
-                            title='Eliminar'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </>
-                      )}
-                      {(movement.status === "draft" ||
-                        (movement.status === "pending" &&
-                          !requiresExternalApproval(movement))) && (
+              {filteredMovements.map((movement) => {
+                const isReceivedTransfer =
+                  transferTypeIds.includes(movement.movementTypeId) &&
+                  ownEntityIdSet.has(Number(movement.destinationEntityId));
+
+                return (
+                  <motion.tr
+                    key={movement.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className='hover:bg-gray-50 dark:hover:bg-gray-800'
+                  >
+                    <td className='px-4 py-3 font-mono font-medium'>
+                      {movement.movementNumber}
+                    </td>
+                    <td className='px-4 py-3'>
+                      {isReceivedTransfer
+                        ? "Entrada por transferencia"
+                        : movement.movementType?.name}
+                    </td>
+                    <td className='px-4 py-3'>
+                      {movement.destinationEntity?.name || "-"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
+                      {movement.referenceNumber || "-"}
+                    </td>
+                    <td className='px-4 py-3 text-center'>
+                      {movement.movementDate
+                        ? new Date(movement.movementDate).toLocaleDateString()
+                        : "-"}
+                    </td>
+                    <td className='px-4 py-3 text-right font-medium text-emerald-600'>
+                      {formatMoney(movement.totalValue || 0)}
+                    </td>
+                    <td className='px-4 py-3 text-center'>
+                      {getStatusBadge(movement)}
+                    </td>
+                    <td className='px-4 py-3'>
+                      <div className='flex justify-end gap-2'>
                         <button
-                          onClick={() => handleApprove(movement)}
-                          className='p-1.5 text-green-600 hover:bg-green-50 rounded'
-                          title='Aprobar'
+                          onClick={() => handleOpenPdfPreview(movement)}
+                          className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
+                          title='Vista previa PDF'
                         >
-                          <CheckCircle className='w-4 h-4' />
+                          <FileDown className='w-4 h-4' />
                         </button>
-                      )}
-                      {movement.status !== "cancelled" &&
-                        movement.status !== "approved" && (
+                        {movement.status === "draft" && (
+                          <>
+                            <button
+                              onClick={() => handleEdit(movement)}
+                              className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
+                              title='Editar'
+                            >
+                              <Edit className='w-4 h-4' />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(movement)}
+                              className='p-1.5 text-red-600 hover:bg-red-50 rounded'
+                              title='Eliminar'
+                            >
+                              <Trash2 className='w-4 h-4' />
+                            </button>
+                          </>
+                        )}
+                        {(movement.status === "draft" ||
+                          (movement.status === "pending" &&
+                            !requiresExternalApproval(movement))) && (
                           <button
-                            onClick={() => handleCancel(movement)}
-                            className='p-1.5 text-red-600 hover:bg-red-50 rounded'
-                            title='Cancelar'
+                            onClick={() => handleApprove(movement)}
+                            className='p-1.5 text-green-600 hover:bg-green-50 rounded'
+                            title='Aprobar'
                           >
-                            <XCircle className='w-4 h-4' />
+                            <CheckCircle className='w-4 h-4' />
                           </button>
                         )}
-                    </div>
-                  </td>
-                </motion.tr>
-              ))}
+                        {movement.status !== "cancelled" &&
+                          movement.status !== "approved" && (
+                            <button
+                              onClick={() => handleCancel(movement)}
+                              className='p-1.5 text-red-600 hover:bg-red-50 rounded'
+                              title='Cancelar'
+                            >
+                              <XCircle className='w-4 h-4' />
+                            </button>
+                          )}
+                      </div>
+                    </td>
+                  </motion.tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -865,6 +1034,27 @@ export function EntradasView() {
         movementTypes={movementTypes}
         entities={ownEntities}
         onSave={handleSave}
+      />
+
+      <PdfPreviewModal
+        isOpen={Boolean(pdfPreview)}
+        preview={pdfPreview}
+        onClose={closePdfPreview}
+        onDownload={() => {
+          if (!pdfPreview?.url) return;
+          const link = document.createElement("a");
+          link.href = pdfPreview.url;
+          link.download = pdfPreview.fileName || "movimiento.pdf";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }}
+        onPrint={() => {
+          if (!pdfPreview?.url) return;
+          const windowRef = window.open(pdfPreview.url, "_blank");
+          if (!windowRef) alert.error("Habilita popups para imprimir el PDF");
+        }}
+        title='Vista previa de entrada'
       />
     </div>
   );

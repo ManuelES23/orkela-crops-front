@@ -25,11 +25,13 @@ import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import {
   Card,
   Button,
+  PdfPreviewModal,
   DynamicIcon,
   Badge,
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { formatNumber, formatMoney } from "../../../../../utils/numberFormat";
 
 const SalidaFormModal = ({
   isOpen,
@@ -74,6 +76,54 @@ const SalidaFormModal = ({
         })),
     [products],
   );
+
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [Number(product.id), product])),
+    [products],
+  );
+
+  const getDetailProduct = (detail) => {
+    if (detail?.product) return detail.product;
+    const productId = Number(detail?.productId ?? detail?.product_id ?? 0);
+    return productsById.get(productId);
+  };
+
+  const getDetailBrand = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productBrand ||
+      detail?.product_brand ||
+      product?.brand?.name ||
+      product?.brandName ||
+      product?.marca ||
+      "-"
+    );
+  };
+
+  const getDetailCategory = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.productCategory ||
+      detail?.product_category ||
+      product?.category?.name ||
+      "-"
+    );
+  };
+
+  const getDetailUnit = (detail) => {
+    const product = getDetailProduct(detail);
+    return (
+      detail?.unitAbbreviation ||
+      detail?.unit_abbreviation ||
+      detail?.unitName ||
+      detail?.unit_name ||
+      detail?.unit?.abbreviation ||
+      detail?.unit?.name ||
+      product?.unit?.abbreviation ||
+      product?.unit?.name ||
+      "-"
+    );
+  };
 
   // Obtener solo tipos de movimiento de salida (memoizado para evitar re-renders infinitos)
   const exitTypes = useMemo(
@@ -123,6 +173,12 @@ const SalidaFormModal = ({
           ...newDetail,
           quantity,
           productName: product?.name,
+          productCode: product?.code,
+          productBrand:
+            product?.brand?.name || product?.brandName || product?.marca || "-",
+          productCategory: product?.category?.name || "-",
+          unitAbbreviation:
+            product?.unit?.abbreviation || product?.unit?.name || "-",
           unitCost: product?.costPrice || 0,
           totalCost: quantity * (product?.costPrice || 0),
         },
@@ -365,8 +421,12 @@ const SalidaFormModal = ({
                 <table className='w-full text-sm'>
                   <thead className='bg-gray-100 dark:bg-gray-700'>
                     <tr>
+                      <th className='px-4 py-2 text-left'>Código</th>
                       <th className='px-4 py-2 text-left'>Artículo</th>
+                      <th className='px-4 py-2 text-left'>Marca</th>
+                      <th className='px-4 py-2 text-left'>Categoría</th>
                       <th className='px-4 py-2 text-right'>Cantidad</th>
+                      <th className='px-4 py-2 text-center'>Unidad</th>
                       <th className='px-4 py-2 text-right'>Costo unit.</th>
                       <th className='px-4 py-2 text-right'>Total</th>
                       <th className='px-4 py-2 text-center'>Lote</th>
@@ -376,15 +436,31 @@ const SalidaFormModal = ({
                   <tbody>
                     {formData.details.map((detail, index) => (
                       <tr key={index} className='border-t'>
-                        <td className='px-4 py-2'>{detail.productName}</td>
-                        <td className='px-4 py-2 text-right'>
-                          {detail.quantity}
+                        <td className='px-4 py-2 font-mono'>
+                          {detail.productCode ||
+                            getDetailProduct(detail)?.code ||
+                            "-"}
+                        </td>
+                        <td className='px-4 py-2'>
+                          {detail.productName ||
+                            getDetailProduct(detail)?.name ||
+                            "-"}
+                        </td>
+                        <td className='px-4 py-2'>{getDetailBrand(detail)}</td>
+                        <td className='px-4 py-2'>
+                          {getDetailCategory(detail)}
                         </td>
                         <td className='px-4 py-2 text-right'>
-                          ${Number(detail.unitCost).toFixed(2)}
+                          {formatNumber(detail.quantity)}
+                        </td>
+                        <td className='px-4 py-2 text-center'>
+                          {getDetailUnit(detail)}
+                        </td>
+                        <td className='px-4 py-2 text-right'>
+                          {formatMoney(detail.unitCost)}
                         </td>
                         <td className='px-4 py-2 text-right font-medium'>
-                          ${(detail.quantity * detail.unitCost).toFixed(2)}
+                          {formatMoney(detail.quantity * detail.unitCost)}
                         </td>
                         <td className='px-4 py-2 text-center'>
                           {detail.lotNumber || "-"}
@@ -404,13 +480,13 @@ const SalidaFormModal = ({
                   <tfoot className='bg-gray-50 dark:bg-gray-700/50'>
                     <tr>
                       <td
-                        colSpan='3'
+                        colSpan='7'
                         className='px-4 py-2 text-right font-medium'
                       >
                         Total:
                       </td>
                       <td className='px-4 py-2 text-right font-bold text-red-600'>
-                        ${totalValue.toFixed(2)}
+                        {formatMoney(totalValue)}
                       </td>
                       <td colSpan='2'></td>
                     </tr>
@@ -471,7 +547,7 @@ export function SalidasView() {
     deleteMovement,
     approveMovement,
     cancelMovement,
-    downloadMovementPdf,
+    previewMovementPdf,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
@@ -487,6 +563,7 @@ export function SalidasView() {
     movementTypeId: "",
   });
   const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState(null);
 
   // Obtener solo tipos de salida (memoizado)
   const exitTypes = useMemo(
@@ -524,7 +601,12 @@ export function SalidasView() {
 
   const handleDelete = (movement) => {
     confirmDelete(`salida ${movement.movementNumber}`, async () => {
-      await deleteMovement(movement.id);
+      try {
+        await deleteMovement(movement.id);
+        alert.success("Salida eliminada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo eliminar la salida");
+      }
     });
   };
 
@@ -538,7 +620,12 @@ export function SalidasView() {
     });
 
     if (confirmed) {
-      await approveMovement(movement.id);
+      try {
+        await approveMovement(movement.id);
+        alert.success("Salida aprobada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo aprobar la salida");
+      }
     }
   };
 
@@ -552,24 +639,67 @@ export function SalidasView() {
     });
 
     if (confirmed) {
-      await cancelMovement(movement.id);
+      try {
+        await cancelMovement(movement.id);
+        alert.success("Salida cancelada correctamente");
+      } catch (error) {
+        alert.error(error?.message || "No se pudo cancelar la salida");
+      }
     }
   };
 
   const handleSave = async (data) => {
-    if (selectedMovement) {
-      await updateMovement(selectedMovement.id, data);
-    } else {
-      await createMovement(data);
+    try {
+      if (selectedMovement) {
+        await updateMovement(selectedMovement.id, data);
+        alert.success("Salida actualizada correctamente");
+      } else {
+        await createMovement(data);
+        alert.success("Salida creada correctamente");
+      }
+
+      setModalOpen(false);
+      fetchMovements({ movementTypeIds: exitTypeIds });
+    } catch (error) {
+      alert.error(error?.message || "No se pudo guardar la salida");
     }
-    setModalOpen(false);
-    fetchMovements({ movementTypeIds: exitTypeIds });
   };
 
-  const handleDownloadPdf = async (movement) => {
+  const closePdfPreview = () => {
+    if (pdfPreview?.url) {
+      URL.revokeObjectURL(pdfPreview.url);
+    }
+    setPdfPreview(null);
+  };
+
+  const handleOpenPdfPreview = async (movement) => {
     try {
-      await downloadMovementPdf(movement.id);
+      if (pdfPreview?.url) {
+        URL.revokeObjectURL(pdfPreview.url);
+      }
+
+      setPdfPreview({
+        open: true,
+        loading: true,
+        url: null,
+        fileName: `movimiento-${movement.id}.pdf`,
+        title: `Salida ${movement.movementNumber || movement.id}`,
+        label:
+          movement.referenceNumber ||
+          movement.movementNumber ||
+          "PDF de salida",
+      });
+
+      const result = await previewMovementPdf(movement.id);
+      setPdfPreview((prev) => ({
+        ...(prev || {}),
+        open: true,
+        loading: false,
+        url: result.url,
+        fileName: result.fileName,
+      }));
     } catch (error) {
+      setPdfPreview(null);
       alert.error(error?.message || "No se pudo generar el PDF del movimiento");
     }
   };
@@ -730,7 +860,7 @@ export function SalidasView() {
                       : "-"}
                   </td>
                   <td className='px-4 py-3 text-right font-medium text-red-600'>
-                    ${Number(movement.totalValue || 0).toFixed(2)}
+                    {formatMoney(movement.totalValue || 0)}
                   </td>
                   <td className='px-4 py-3 text-center'>
                     {getStatusBadge(movement)}
@@ -738,9 +868,9 @@ export function SalidasView() {
                   <td className='px-4 py-3'>
                     <div className='flex justify-end gap-2'>
                       <button
-                        onClick={() => handleDownloadPdf(movement)}
+                        onClick={() => handleOpenPdfPreview(movement)}
                         className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
-                        title='Descargar PDF'
+                        title='Vista previa PDF'
                       >
                         <FileDown className='w-4 h-4' />
                       </button>
@@ -810,6 +940,27 @@ export function SalidasView() {
         movementTypes={movementTypes}
         entities={ownEntities}
         onSave={handleSave}
+      />
+
+      <PdfPreviewModal
+        isOpen={Boolean(pdfPreview)}
+        preview={pdfPreview}
+        onClose={closePdfPreview}
+        onDownload={() => {
+          if (!pdfPreview?.url) return;
+          const link = document.createElement("a");
+          link.href = pdfPreview.url;
+          link.download = pdfPreview.fileName || "movimiento.pdf";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }}
+        onPrint={() => {
+          if (!pdfPreview?.url) return;
+          const windowRef = window.open(pdfPreview.url, "_blank");
+          if (!windowRef) alert.error("Habilita popups para imprimir el PDF");
+        }}
+        title='Vista previa de salida'
       />
     </div>
   );

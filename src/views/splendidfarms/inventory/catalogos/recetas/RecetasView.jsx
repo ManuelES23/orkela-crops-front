@@ -42,6 +42,7 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../../components/sistema";
+import { formatDecimal, formatMoney } from "../../../../../utils/numberFormat";
 
 // ── Constantes ──────────────────────────────────────────────
 
@@ -962,12 +963,11 @@ const RecipeFormModal = ({
                   {formData.pesoPieza > 0 && formData.outputQuantity > 0 && (
                     <p className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
                       Peso total estimado:{" "}
-                      {(
+                      {formatDecimal(
                         parseFloat(formData.pesoPieza) *
-                        parseFloat(formData.outputQuantity)
-                      ).toLocaleString("es-MX", {
-                        minimumFractionDigits: 2,
-                      })}{" "}
+                          parseFloat(formData.outputQuantity),
+                        2,
+                      )}{" "}
                       kg
                     </p>
                   )}
@@ -1022,7 +1022,7 @@ const RecipeFormModal = ({
                 </div>
                 {ingredients.length > 0 && (
                   <span className='text-sm font-semibold text-green-600 dark:text-green-400'>
-                    Total: ${estimatedTotal.toFixed(2)}
+                    Total: {formatMoney(estimatedTotal)}
                   </span>
                 )}
               </div>
@@ -1278,15 +1278,15 @@ const RecipeFormModal = ({
                             </span>
                           )}
                           <span className='text-gray-500 dark:text-gray-400'>
-                            ${cost.toFixed(2)} c/u
+                            {formatMoney(cost)} c/u
                           </span>
                           <span className='font-semibold text-green-600 dark:text-green-400'>
-                            ${subtotal.toFixed(2)}
+                            {formatMoney(subtotal)}
                           </span>
                         </div>
                         <div className='md:hidden text-right shrink-0'>
                           <p className='text-xs font-semibold text-green-600 dark:text-green-400'>
-                            ${subtotal.toFixed(2)}
+                            {formatMoney(subtotal)}
                           </p>
                           <p className='text-xs text-gray-400'>
                             {qty} {unitLabel}
@@ -1611,7 +1611,7 @@ const RecipeFormModal = ({
                                   </span>
                                 </span>
                                 <span className='text-gray-500 dark:text-gray-400'>
-                                  ${cost.toFixed(2)} c/u
+                                  {formatMoney(cost)} c/u
                                 </span>
                               </div>
                               {/* Remove */}
@@ -1950,7 +1950,7 @@ const RecipeFormModal = ({
                   ` (${groupCount} grupo${groupCount > 1 ? "s" : ""})`}{" "}
                 • Costo estimado:{" "}
                 <span className='font-semibold text-green-600 dark:text-green-400'>
-                  ${estimatedTotal.toFixed(2)}
+                  {formatMoney(estimatedTotal)}
                 </span>
               </span>
             )}
@@ -2187,7 +2187,7 @@ const RecipeDetailModal = ({
                   Costo total
                 </p>
                 <p className='text-lg font-bold text-green-600 dark:text-green-400'>
-                  ${totalCost.toFixed(2)}
+                  {formatMoney(totalCost)}
                 </p>
               </div>
               <div className='text-center p-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
@@ -2195,7 +2195,7 @@ const RecipeDetailModal = ({
                   Costo unitario
                 </p>
                 <p className='text-lg font-bold text-blue-600 dark:text-blue-400'>
-                  ${costPerUnit.toFixed(2)}
+                  {formatMoney(costPerUnit)}
                 </p>
               </div>
             </div>
@@ -2506,7 +2506,7 @@ const RecipeDetailModal = ({
                             C. Unit.
                           </p>
                           <p className='font-medium text-gray-700 dark:text-gray-300'>
-                            ${cost.toFixed(2)}
+                            {formatMoney(cost)}
                           </p>
                         </div>
                         <div className='text-center min-w-20'>
@@ -2514,7 +2514,7 @@ const RecipeDetailModal = ({
                             Subtotal
                           </p>
                           <p className='font-semibold text-green-600 dark:text-green-400'>
-                            ${subtotal.toFixed(2)}
+                            {formatMoney(subtotal)}
                           </p>
                         </div>
                       </div>
@@ -2522,11 +2522,11 @@ const RecipeDetailModal = ({
                       {/* Métricas mobile */}
                       <div className='md:hidden text-right shrink-0'>
                         <p className='text-sm font-semibold text-green-600 dark:text-green-400'>
-                          ${subtotal.toFixed(2)}
+                          {formatMoney(subtotal)}
                         </p>
                         <p className='text-xs text-gray-400 dark:text-gray-500'>
                           {qty} {item.unit?.abbreviation || ""} × $
-                          {cost.toFixed(2)}
+                          {formatDecimal(cost, 2)}
                         </p>
                       </div>
 
@@ -2548,7 +2548,7 @@ const RecipeDetailModal = ({
                     Costo total estimado:
                   </span>
                   <span className='text-lg font-bold text-green-600 dark:text-green-400'>
-                    ${totalCost.toFixed(2)}
+                    {formatMoney(totalCost)}
                   </span>
                 </div>
               </div>
@@ -2623,7 +2623,7 @@ const RecipeDetailModal = ({
                                 </span>
                               </span>
                               <span className='text-gray-500 dark:text-gray-400'>
-                                ${cost.toFixed(2)} c/u
+                                {formatMoney(cost)} c/u
                               </span>
                             </div>
                             <button
@@ -2824,7 +2824,7 @@ const RecipeCard = ({ recipe, onView, onEdit, onDelete, onUseTemplate }) => {
           {recipe.estimatedCost > 0 && (
             <div className='flex items-center gap-1.5 text-xs font-semibold text-green-600 dark:text-green-400 justify-end'>
               <Calculator className='w-3.5 h-3.5' />
-              <span>${parseFloat(recipe.estimatedCost).toFixed(2)}</span>
+              <span>{formatMoney(parseFloat(recipe.estimatedCost))}</span>
             </div>
           )}
         </div>
