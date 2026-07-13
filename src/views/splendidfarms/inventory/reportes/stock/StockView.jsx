@@ -2,14 +2,13 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Package,
-  Search,
   Download,
-  Filter,
   AlertTriangle,
   TrendingDown,
   TrendingUp,
   BarChart3,
   RefreshCcw,
+  Calendar,
 } from "lucide-react";
 import { useInventoryReports } from "../../../../../hooks/splendidfarms/inventory/reportes";
 import {
@@ -23,13 +22,26 @@ import {
   SearchBar,
   LoadingScreen,
 } from "../../../../../components/sistema";
-import { formatNumber, formatInteger } from "../../../../../utils/numberFormat";
+import {
+  formatNumber,
+  formatInteger,
+  formatMoney,
+} from "../../../../../utils/numberFormat";
 
 export function StockView() {
-  const { stockReport, loading, error, fetchStockReport } =
-    useInventoryReports();
+  const {
+    stockReport,
+    loading,
+    fetchStockReport,
+    productionConsumptionReport,
+    fetchProductionConsumptionReport,
+  } = useInventoryReports();
   const { categories, fetchCategories } = useProductCategories();
   const { brands, fetchBrands } = useBrands();
+  const [productionTotals, setProductionTotals] = useState({
+    totalConsumedQuantity: 0,
+    totalConsumedCost: 0,
+  });
 
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({
@@ -37,16 +49,67 @@ export function StockView() {
     brandId: "",
     entityId: "",
     stockFilter: "", // 'low', 'out', 'over'
+    consumptionDateFrom: new Date(new Date().setDate(new Date().getDate() - 30))
+      .toISOString()
+      .split("T")[0],
+    consumptionDateTo: new Date().toISOString().split("T")[0],
   });
 
   useEffect(() => {
-    fetchStockReport();
     fetchCategories({ activeOnly: true });
     fetchBrands({ active_only: true });
-  }, [fetchStockReport, fetchCategories, fetchBrands]);
+  }, [fetchCategories, fetchBrands]);
+
+  useEffect(() => {
+    fetchStockReport({
+      consumptionDateFrom: filters.consumptionDateFrom,
+      consumptionDateTo: filters.consumptionDateTo,
+    });
+  }, [
+    fetchStockReport,
+    filters.consumptionDateFrom,
+    filters.consumptionDateTo,
+  ]);
+
+  useEffect(() => {
+    fetchProductionConsumptionReport({
+      dateFrom: filters.consumptionDateFrom,
+      dateTo: filters.consumptionDateTo,
+      categoryId: filters.categoryId || undefined,
+      brandId: filters.brandId || undefined,
+      entityId: filters.entityId || undefined,
+    }).then((result) => {
+      const totals = result?.totals || {};
+      setProductionTotals({
+        totalConsumedQuantity: Number(
+          totals?.totalConsumedQuantity ?? totals?.total_consumed_quantity ?? 0,
+        ),
+        totalConsumedCost: Number(
+          totals?.totalConsumedCost ?? totals?.total_consumed_cost ?? 0,
+        ),
+      });
+    });
+  }, [
+    fetchProductionConsumptionReport,
+    filters.consumptionDateFrom,
+    filters.consumptionDateTo,
+    filters.categoryId,
+    filters.brandId,
+    filters.entityId,
+  ]);
 
   const handleRefresh = () => {
-    fetchStockReport();
+    fetchStockReport({
+      consumptionDateFrom: filters.consumptionDateFrom,
+      consumptionDateTo: filters.consumptionDateTo,
+    });
+    fetchProductionConsumptionReport({
+      dateFrom: filters.consumptionDateFrom,
+      dateTo: filters.consumptionDateTo,
+      categoryId: filters.categoryId || undefined,
+      brandId: filters.brandId || undefined,
+      entityId: filters.entityId || undefined,
+    });
   };
 
   const handleExport = () => {
@@ -58,6 +121,7 @@ export function StockView() {
       "Categoría",
       "Almacén / Empresa",
       "Stock",
+      "Gastado producción",
       "Mínimo",
       "Máximo",
     ];
@@ -70,6 +134,11 @@ export function StockView() {
         ? `${item.entity.name} - ${item.entity.branch.enterprise.name}`
         : item.entity?.name || item.entity?.branch?.enterprise?.name || "-",
       item.totalQuantity,
+      Number(
+        item.productionConsumedQuantity ??
+          item.production_consumed_quantity ??
+          0,
+      ),
       item.product?.minStock || 0,
       item.product?.maxStock || "-",
     ]);
@@ -141,6 +210,16 @@ export function StockView() {
         item.totalQuantity > 0,
     ).length,
     outOfStock: stockData.filter((item) => item.totalQuantity <= 0).length,
+    consumedInProduction: stockData.reduce(
+      (sum, item) =>
+        sum +
+        Number(
+          item.productionConsumedQuantity ??
+            item.production_consumed_quantity ??
+            0,
+        ),
+      0,
+    ),
   };
 
   const getStockStatus = (item) => {
@@ -243,7 +322,7 @@ export function StockView() {
       </Card>
 
       {/* Stats Cards */}
-      <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+      <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
         <Card className='p-4'>
           <div className='flex items-center gap-3'>
             <div className='p-2 bg-blue-100 rounded-lg'>
@@ -287,6 +366,22 @@ export function StockView() {
               </p>
               <p className='text-xl font-bold text-red-600'>
                 {formatInteger(stats.outOfStock)}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className='p-4'>
+          <div className='flex items-center gap-3'>
+            <div className='p-2 bg-indigo-100 rounded-lg'>
+              <TrendingDown className='w-5 h-5 text-indigo-600' />
+            </div>
+            <div>
+              <p className='text-sm text-gray-500 dark:text-gray-400'>
+                Gastado en producción
+              </p>
+              <p className='text-xl font-bold text-indigo-600'>
+                {formatNumber(stats.consumedInProduction)}
               </p>
             </div>
           </div>
@@ -365,7 +460,103 @@ export function StockView() {
             <option value='out'>Sin stock</option>
             <option value='over'>Sobre stock</option>
           </select>
+
+          <div className='flex items-center gap-2'>
+            <Calendar className='w-4 h-4 text-gray-500' />
+            <input
+              type='date'
+              value={filters.consumptionDateFrom}
+              onChange={(e) =>
+                setFilters({ ...filters, consumptionDateFrom: e.target.value })
+              }
+              className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
+                     bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
+            />
+            <input
+              type='date'
+              value={filters.consumptionDateTo}
+              onChange={(e) =>
+                setFilters({ ...filters, consumptionDateTo: e.target.value })
+              }
+              className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
+                     bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
+            />
+          </div>
         </div>
+      </Card>
+
+      <Card className='p-4 space-y-3'>
+        <div className='flex items-center justify-between'>
+          <div>
+            <h2 className='text-base font-semibold text-gray-900 dark:text-white'>
+              Sección: Gastado en producción
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              Consumo de insumos por receta en el período seleccionado
+            </p>
+          </div>
+          <div className='text-right'>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>Cantidad</p>
+            <p className='text-lg font-bold text-indigo-600'>
+              {formatNumber(productionTotals.totalConsumedQuantity)}
+            </p>
+            <p className='text-xs text-gray-500 dark:text-gray-400'>
+              Costo: {formatMoney(productionTotals.totalConsumedCost)}
+            </p>
+          </div>
+        </div>
+
+        <div className='overflow-x-auto'>
+          <table className='w-full text-sm'>
+            <thead className='bg-gray-50 dark:bg-gray-800'>
+              <tr>
+                <th className='px-4 py-3 text-left'>Artículo</th>
+                <th className='px-4 py-3 text-left'>Almacén</th>
+                <th className='px-4 py-3 text-right'>Cantidad gastada</th>
+                <th className='px-4 py-3 text-right'>Costo</th>
+              </tr>
+            </thead>
+            <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+              {productionConsumptionReport.slice(0, 12).map((row, index) => {
+                const key =
+                  row.id ??
+                  `${row.entityId ?? row.entity_id ?? "e"}-${row.productId ?? row.product_id ?? "p"}-${index}`;
+
+                return (
+                  <tr
+                    key={key}
+                    className='hover:bg-gray-50 dark:hover:bg-gray-800'
+                  >
+                    <td className='px-4 py-3 font-medium'>
+                      {row.product?.name || "-"}
+                    </td>
+                    <td className='px-4 py-3 text-gray-500 dark:text-gray-400'>
+                      {row.entity?.name || "-"}
+                    </td>
+                    <td className='px-4 py-3 text-right text-indigo-600 font-semibold'>
+                      {formatNumber(
+                        Number(
+                          row.consumedQuantity ?? row.consumed_quantity ?? 0,
+                        ),
+                      )}
+                    </td>
+                    <td className='px-4 py-3 text-right'>
+                      {formatMoney(
+                        Number(row.consumedCost ?? row.consumed_cost ?? 0),
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {productionConsumptionReport.length === 0 && (
+          <div className='text-center py-6 text-sm text-gray-500 dark:text-gray-400'>
+            Sin consumo registrado en producción para este período.
+          </div>
+        )}
       </Card>
 
       {/* Table */}
@@ -380,6 +571,7 @@ export function StockView() {
                 <th className='px-4 py-3 text-left'>Categoría</th>
                 <th className='px-4 py-3 text-left'>Almacén</th>
                 <th className='px-4 py-3 text-right'>Stock</th>
+                <th className='px-4 py-3 text-right'>Gastado prod.</th>
                 <th className='px-4 py-3 text-right'>Mín/Máx</th>
                 <th className='px-4 py-3 text-center'>Estado</th>
               </tr>
@@ -449,6 +641,15 @@ export function StockView() {
                       <span className='text-gray-400 ml-1'>
                         {item.product?.unit?.abbreviation}
                       </span>
+                    </td>
+                    <td className='px-4 py-3 text-right text-indigo-600 font-medium'>
+                      {formatNumber(
+                        Number(
+                          item.productionConsumedQuantity ??
+                            item.production_consumed_quantity ??
+                            0,
+                        ),
+                      )}
                     </td>
                     <td className='px-4 py-3 text-right text-gray-500 dark:text-gray-400 text-xs'>
                       {formatNumber(item.product?.minStock)} /{" "}

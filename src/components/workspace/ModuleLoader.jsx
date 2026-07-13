@@ -230,6 +230,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ValorizadoView }),
     ),
   ),
+  "splendidfarms/inventario/reportes/gasto-produccion": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/gasto-produccion").then(
+      (module) => ({ default: module.GastoProduccionView }),
+    ),
+  ),
 
   // Submódulos - Splendid Farms / Inventario / Compras
   "splendidfarms/inventario/compras/ordenes-compra": lazy(() =>
@@ -335,6 +340,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ValorizadoView }),
     ),
   ),
+  "splendidbyporvenir/inventario/reportes/gasto-produccion": lazy(() =>
+    import("../../views/splendidfarms/inventory/reportes/gasto-produccion").then(
+      (module) => ({ default: module.GastoProduccionView }),
+    ),
+  ),
   // Compras
   "splendidbyporvenir/inventario/compras/ordenes-compra": lazy(() =>
     import("../../views/splendidfarms/inventory/compras/ordenes").then(
@@ -349,9 +359,9 @@ const REGISTERED_MODULES = {
 
   // Splendid by Porvenir / Ventas / Gestion de Producto
   "splendidbyporvenir/sales/gestion-producto/calculadora-sscc": lazy(() =>
-    import(
-      "../../views/splendidbyporvenir/sales/gestion-producto/calculadora-sscc"
-    ).then((module) => ({ default: module.default })),
+    import("../../views/splendidbyporvenir/sales/gestion-producto/calculadora-sscc").then(
+      (module) => ({ default: module.default }),
+    ),
   ),
 
   // Submódulos - Splendid Farms / Administration / Catálogos / Proveedores
@@ -418,6 +428,11 @@ const REGISTERED_MODULES = {
   ),
 
   // Submódulos - Cosecha (Operación Agrícola)
+  "splendidfarms/operacion-agricola/cosecha/dashboard": lazy(() =>
+    import("../../views/splendidfarms/operacion-agricola/cosecha/dashboard").then(
+      (module) => ({ default: module.DashboardCosechaView }),
+    ),
+  ),
   "splendidfarms/operacion-agricola/cosecha/salidas-campo": lazy(() =>
     import("../../views/splendidfarms/operacion-agricola/cosecha/salidas-campo").then(
       (module) => ({ default: module.SalidasCampoView }),

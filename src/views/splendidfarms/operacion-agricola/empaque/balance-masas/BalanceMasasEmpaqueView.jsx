@@ -26,6 +26,13 @@ const formatNumber = (value, decimals = 2) => {
   });
 };
 
+const calcPct = (numerator, denominator) => {
+  const n = Number(numerator ?? 0);
+  const d = Number(denominator ?? 0);
+  if (!d || d <= 0) return 0;
+  return Math.round((n / d) * 10000) / 100;
+};
+
 const formatDate = (value) => {
   if (!value) return "-";
   const parsed = new Date(String(value));
@@ -136,12 +143,21 @@ export default function BalanceMasasEmpaqueView() {
         Lote: row.lote?.nombre || row.lote?.numero_lote || "",
         Zona: row.zonaCultivo?.nombre || "",
         Variedad: row.variedad?.nombre || "",
-        "Recibido bascula kg": Number(row.pesoRecibidoBasculaKg || 0),
-        "Producido bascula kg": Number(row.pesoProducidoBasculaKg || 0),
-        "Rezaga lavado kg": Number(row.pesoRezagaLavadoKg || 0),
-        "Rezaga produccion kg": Number(row.pesoRezagaProduccionKg || 0),
-        "Salida control kg": Number(row.pesoSalidaControlKg || 0),
-        "Diferencia kg": Number(row.diferenciaKg || 0),
+        "Rec. bás kg": Number(row.pesoRecibidoBasculaKg || 0),
+        "Prod. bás kg": Number(row.pesoProducidoBasculaKg || 0),
+        "Aprov %": calcPct(
+          row.pesoProducidoBasculaKg,
+          row.pesoRecibidoBasculaKg,
+        ),
+        "Rz lav kg": Number(row.pesoRezagaLavadoKg || 0),
+        "Rz prod kg": Number(row.pesoRezagaProduccionKg || 0),
+        "Rz %": calcPct(
+          Number(row.pesoRezagaLavadoKg || 0) +
+            Number(row.pesoRezagaProduccionKg || 0),
+          row.pesoRecibidoBasculaKg,
+        ),
+        "Sal ctrl kg": Number(row.pesoSalidaControlKg || 0),
+        "Dif kg": Number(row.diferenciaKg || 0),
       })),
     [rows],
   );
@@ -170,10 +186,21 @@ export default function BalanceMasasEmpaqueView() {
     const totalProducido = Number(summary?.pesoProducidoBasculaKg || 0);
     const totalRezaga = Number(summary?.pesoRezagaTotalKg || 0);
     const totalDiferencia = Number(summary?.diferenciaKg || 0);
+    const totalAprovechamientoPct = calcPct(totalProducido, totalRecibido);
+    const totalRezagaPct = calcPct(totalRezaga, totalRecibido);
 
     const htmlRows = rows
-      .map(
-        (row) => `
+      .map((row) => {
+        const rowRzPct = calcPct(
+          Number(row.pesoRezagaLavadoKg || 0) +
+            Number(row.pesoRezagaProduccionKg || 0),
+          row.pesoRecibidoBasculaKg,
+        );
+        const rowApvPct = calcPct(
+          row.pesoProducidoBasculaKg,
+          row.pesoRecibidoBasculaKg,
+        );
+        return `
           <tr>
             <td>${escapeHtml(row.folio || "")}</td>
             <td>${escapeHtml(formatDate(row.fechaRecepcion))}</td>
@@ -183,13 +210,15 @@ export default function BalanceMasasEmpaqueView() {
             <td>${escapeHtml(row.variedad?.nombre || "-")}</td>
             <td class="num">${formatNumber(row.pesoRecibidoBasculaKg)}</td>
             <td class="num">${formatNumber(row.pesoProducidoBasculaKg)}</td>
+            <td class="num">${formatNumber(rowApvPct, 2)}%</td>
             <td class="num">${formatNumber(row.pesoRezagaLavadoKg)}</td>
             <td class="num">${formatNumber(row.pesoRezagaProduccionKg)}</td>
+            <td class="num">${formatNumber(rowRzPct, 2)}%</td>
             <td class="num">${formatNumber(row.pesoSalidaControlKg)}</td>
             <td class="num">${formatNumber(row.diferenciaKg)}</td>
           </tr>
-        `,
-      )
+        `;
+      })
       .join("");
 
     const printWindow = window.open("", "_blank");
@@ -227,6 +256,8 @@ export default function BalanceMasasEmpaqueView() {
             <div class="kpi"><div class="label">Producido bascula</div><div class="value">${formatNumber(totalProducido)} kg</div></div>
             <div class="kpi"><div class="label">Rezaga total</div><div class="value">${formatNumber(totalRezaga)} kg</div></div>
             <div class="kpi"><div class="label">Diferencia</div><div class="value">${formatNumber(totalDiferencia)} kg</div></div>
+            <div class="kpi"><div class="label">Aprovechamiento</div><div class="value">${formatNumber(totalAprovechamientoPct, 2)}%</div></div>
+            <div class="kpi"><div class="label">Rezaga</div><div class="value">${formatNumber(totalRezagaPct, 2)}%</div></div>
           </div>
           <table>
             <thead>
@@ -237,12 +268,14 @@ export default function BalanceMasasEmpaqueView() {
                 <th>Lote</th>
                 <th>Zona</th>
                 <th>Variedad</th>
-                <th>Recibido bascula kg</th>
-                <th>Producido bascula kg</th>
-                <th>Rezaga lavado kg</th>
-                <th>Rezaga produccion kg</th>
-                <th>Salida control kg</th>
-                <th>Diferencia kg</th>
+                <th>Rec. bás kg</th>
+                <th>Prod. bás kg</th>
+                <th>Aprov %</th>
+                <th>Rz lav kg</th>
+                <th>Rz prod kg</th>
+                <th>Rz %</th>
+                <th>Sal ctrl kg</th>
+                <th>Dif kg</th>
               </tr>
             </thead>
             <tbody>${htmlRows}</tbody>
@@ -454,7 +487,7 @@ export default function BalanceMasasEmpaqueView() {
         <LoadingScreen message='Calculando balance de masas...' />
       ) : (
         <>
-          <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4'>
+          <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6'>
             <Card className='p-4 bg-linear-to-br from-slate-50 to-white dark:from-gray-900 dark:to-gray-800 border-slate-200 dark:border-gray-700'>
               <p className='text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400'>
                 Recibido Bascula
@@ -485,6 +518,36 @@ export default function BalanceMasasEmpaqueView() {
               </p>
               <p className='mt-2 text-xl font-semibold text-gray-900 dark:text-white'>
                 {formatNumber(summary?.diferenciaKg)} kg
+              </p>
+            </Card>
+            <Card className='p-4 bg-linear-to-br from-cyan-50 to-white dark:from-cyan-950/30 dark:to-gray-800 border-cyan-200 dark:border-cyan-900/40'>
+              <p className='text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                Aprovechamiento
+              </p>
+              <p className='mt-2 text-xl font-semibold text-cyan-700 dark:text-cyan-300'>
+                {formatNumber(
+                  calcPct(
+                    summary?.pesoProducidoBasculaKg,
+                    summary?.pesoRecibidoBasculaKg,
+                  ),
+                  2,
+                )}
+                %
+              </p>
+            </Card>
+            <Card className='p-4 bg-linear-to-br from-rose-50 to-white dark:from-rose-950/30 dark:to-gray-800 border-rose-200 dark:border-rose-900/40'>
+              <p className='text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                Rezaga
+              </p>
+              <p className='mt-2 text-xl font-semibold text-rose-700 dark:text-rose-300'>
+                {formatNumber(
+                  calcPct(
+                    summary?.pesoRezagaTotalKg,
+                    summary?.pesoRecibidoBasculaKg,
+                  ),
+                  2,
+                )}
+                %
               </p>
             </Card>
           </div>
@@ -523,7 +586,7 @@ export default function BalanceMasasEmpaqueView() {
             </div>
 
             <div className='overflow-x-auto'>
-              <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
+              <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs'>
                 <thead className='bg-gray-50 dark:bg-gray-900/50'>
                   <tr>
                     {[
@@ -533,16 +596,18 @@ export default function BalanceMasasEmpaqueView() {
                       "Lote",
                       "Zona",
                       "Variedad",
-                      "Recibido bascula kg",
-                      "Producido bascula kg",
-                      "Rezaga lavado kg",
-                      "Rezaga produccion kg",
-                      "Salida control kg",
-                      "Diferencia kg",
+                      "Rec. bás kg",
+                      "Prod. bás kg",
+                      "Aprov %",
+                      "Rz lav kg",
+                      "Rz prod kg",
+                      "Rz %",
+                      "Sal ctrl kg",
+                      "Dif kg",
                     ].map((header) => (
                       <th
                         key={header}
-                        className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300'
+                        className='px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300 max-w-[72px] leading-tight'
                       >
                         {header}
                       </th>
@@ -553,7 +618,7 @@ export default function BalanceMasasEmpaqueView() {
                   {rows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={12}
+                        colSpan={14}
                         className='px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400'
                       >
                         No hay datos para los filtros seleccionados.
@@ -563,43 +628,64 @@ export default function BalanceMasasEmpaqueView() {
                     rows.map((row) => (
                       <tr
                         key={row.folio}
-                        className='text-sm hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                        className='hover:bg-gray-50 dark:hover:bg-gray-700/40'
                       >
-                        <td className='px-3 py-2 font-semibold text-gray-900 dark:text-white'>
+                        <td className='px-2 py-1.5 font-semibold text-gray-900 dark:text-white whitespace-nowrap'>
                           {row.folio}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-gray-700 dark:text-gray-300 whitespace-nowrap'>
                           {formatDate(row.fechaRecepcion)}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-gray-700 dark:text-gray-300'>
                           {row.productor?.nombre || "-"}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-gray-700 dark:text-gray-300'>
                           {row.lote?.nombre || row.lote?.numero_lote || "-"}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-gray-700 dark:text-gray-300'>
                           {row.zonaCultivo?.nombre || "-"}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-gray-700 dark:text-gray-300'>
                           {row.variedad?.nombre || "-"}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-right text-gray-700 dark:text-gray-300'>
                           {formatNumber(row.pesoRecibidoBasculaKg)}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-right text-gray-700 dark:text-gray-300'>
                           {formatNumber(row.pesoProducidoBasculaKg)}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-right font-semibold text-cyan-700 dark:text-cyan-300'>
+                          {formatNumber(
+                            calcPct(
+                              row.pesoProducidoBasculaKg,
+                              row.pesoRecibidoBasculaKg,
+                            ),
+                            2,
+                          )}
+                          %
+                        </td>
+                        <td className='px-2 py-1.5 text-right text-gray-700 dark:text-gray-300'>
                           {formatNumber(row.pesoRezagaLavadoKg)}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-right text-gray-700 dark:text-gray-300'>
                           {formatNumber(row.pesoRezagaProduccionKg)}
                         </td>
-                        <td className='px-3 py-2 text-gray-700 dark:text-gray-300'>
+                        <td className='px-2 py-1.5 text-right font-semibold text-rose-700 dark:text-rose-300'>
+                          {formatNumber(
+                            calcPct(
+                              Number(row.pesoRezagaLavadoKg || 0) +
+                                Number(row.pesoRezagaProduccionKg || 0),
+                              row.pesoRecibidoBasculaKg,
+                            ),
+                            2,
+                          )}
+                          %
+                        </td>
+                        <td className='px-2 py-1.5 text-right text-gray-700 dark:text-gray-300'>
                           {formatNumber(row.pesoSalidaControlKg)}
                         </td>
                         <td
-                          className={`px-3 py-2 font-semibold ${
+                          className={`px-2 py-1.5 text-right font-semibold ${
                             Number(row.diferenciaKg) >= 0
                               ? "text-emerald-700 dark:text-emerald-300"
                               : "text-red-700 dark:text-red-300"

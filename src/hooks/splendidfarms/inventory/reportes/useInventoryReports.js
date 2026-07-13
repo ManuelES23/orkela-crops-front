@@ -16,6 +16,8 @@ export const useInventoryReports = () => {
   const [stockReport, setStockReport] = useState([]);
   const [movementsReport, setMovementsReport] = useState([]);
   const [valuedReport, setValuedReport] = useState([]);
+  const [productionConsumptionReport, setProductionConsumptionReport] =
+    useState([]);
   const [alerts, setAlerts] = useState([]);
   const [productKardex, setProductKardex] = useState([]);
   const [producers, setProducers] = useState([]);
@@ -86,6 +88,8 @@ export const useInventoryReports = () => {
         entityId: "entity_id",
         productId: "product_id",
         stockFilter: "stock_filter",
+        consumptionDateFrom: "consumption_date_from",
+        consumptionDateTo: "consumption_date_to",
       });
       const endpoint = `${BASE_URL}/stock${queryString ? `?${queryString}` : ""}`;
 
@@ -170,6 +174,72 @@ export const useInventoryReports = () => {
       setError(err.message);
       setMovementsReport([]);
       return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Reporte de gasto en produccion
+  const fetchProductionConsumptionReport = useCallback(async (params = {}) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const queryString = buildQueryString(params, {
+        dateFrom: "date_from",
+        dateTo: "date_to",
+        entityId: "entity_id",
+        productId: "product_id",
+        categoryId: "category_id",
+        brandId: "brand_id",
+      });
+      const endpoint = `${BASE_URL}/gasto-produccion${queryString ? `?${queryString}` : ""}`;
+
+      const result = await fetchAPI(endpoint, {
+        headers: getContextHeaders("stock"),
+      });
+
+      const payload = result?.data || result || {};
+      const rows = normalizeList(payload?.rows ?? payload);
+
+      const normalized = rows.map((row) => ({
+        ...row,
+        entityId: row?.entityId ?? row?.entity_id ?? row?.entity?.id ?? null,
+        productId:
+          row?.productId ?? row?.product_id ?? row?.product?.id ?? null,
+        productionBrand:
+          row?.productionBrand ?? row?.production_brand ?? "SIN MARCA",
+        consumedQuantity: Number(
+          row?.consumedQuantity ?? row?.consumed_quantity ?? 0,
+        ),
+        consumedCost: Number(row?.consumedCost ?? row?.consumed_cost ?? 0),
+      }));
+
+      setProductionConsumptionReport(normalized);
+      return {
+        rows: normalized,
+        totals: payload?.totals || {
+          totalConsumedQuantity: normalized.reduce(
+            (sum, item) => sum + (item?.consumedQuantity || 0),
+            0,
+          ),
+          totalConsumedCost: normalized.reduce(
+            (sum, item) => sum + (item?.consumedCost || 0),
+            0,
+          ),
+        },
+      };
+    } catch (err) {
+      console.error("Error al cargar gasto en producción:", err);
+      setError(err.message);
+      setProductionConsumptionReport([]);
+      return {
+        rows: [],
+        totals: {
+          totalConsumedQuantity: 0,
+          totalConsumedCost: 0,
+        },
+      };
     } finally {
       setLoading(false);
     }
@@ -338,6 +408,7 @@ export const useInventoryReports = () => {
     stockReport,
     movementsReport,
     valuedReport,
+    productionConsumptionReport,
     alerts,
     productKardex,
     producers,
@@ -345,6 +416,7 @@ export const useInventoryReports = () => {
     fetchStockReport,
     fetchMovementsReport,
     fetchValuedReport,
+    fetchProductionConsumptionReport,
     fetchAlerts,
     fetchProductKardex,
     fetchProducers,
