@@ -306,6 +306,9 @@ export function DashboardCosechaView() {
                         Cajas/Ha
                       </th>
                       <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                        Avance
+                      </th>
+                      <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                         Superficie
                       </th>
                       <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -317,14 +320,14 @@ export function DashboardCosechaView() {
                     {rendimientoPorProductor.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={4}
+                          colSpan={5}
                           className='px-3 py-6 text-center text-gray-500 dark:text-gray-400'
                         >
                           No hay datos de rendimiento por productor
                         </td>
                       </tr>
                     ) : (
-                      rendimientoPorProductor.slice(0, 8).map((item) => (
+                      rendimientoPorProductor.map((item) => (
                         <tr
                           key={`${item.nombre}-${item.superficie}`}
                           className='border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'
@@ -336,7 +339,10 @@ export function DashboardCosechaView() {
                             {fmtNum(item.cajasPorHa)}
                           </td>
                           <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
-                            {fmtNum(item.superficie)} Ha
+                            {fmtNum(item.avanceHa)} Ha
+                          </td>
+                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                            {fmtNum(item.superficieTotalHa)} Ha
                           </td>
                           <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
                             {fmtInt(item.cajasEmpaque)}
@@ -376,6 +382,9 @@ export function DashboardCosechaView() {
                         Cajas/Ha
                       </th>
                       <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                        Avance
+                      </th>
+                      <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                         Superficie
                       </th>
                       <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -387,14 +396,14 @@ export function DashboardCosechaView() {
                     {rendimientoPorLote.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={6}
                           className='px-3 py-6 text-center text-gray-500 dark:text-gray-400'
                         >
                           No hay lotes con cierres para calcular rendimiento
                         </td>
                       </tr>
                     ) : (
-                      rendimientoPorLote.slice(0, 10).map((item) => (
+                      rendimientoPorLote.map((item) => (
                         <tr
                           key={`${item.loteId || item.loteNombre}-${item.cierres}`}
                           className='border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'
@@ -409,7 +418,10 @@ export function DashboardCosechaView() {
                             {fmtNum(item.cajasPorHa)}
                           </td>
                           <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
-                            {fmtNum(item.superficie)} Ha
+                            {fmtNum(item.avanceHa)} Ha
+                          </td>
+                          <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                            {fmtNum(item.superficieObjetivoHa)} Ha
                           </td>
                           <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
                             {fmtInt(item.cajasEmpaque)}
@@ -472,14 +484,6 @@ export function DashboardCosechaView() {
           transition={{ duration: 0.35 }}
           className='space-y-4'
         >
-          <Card className='p-5 border border-gray-200 dark:border-gray-700'>
-            <SectionHeader
-              title='Tarjetas de Rendimiento por Lote y Variedad'
-              description='Separadas por lote, variedad y productor; color segun la variedad'
-              icon={Layers}
-            />
-          </Card>
-
           {lotesRendimiento.length === 0 ? (
             <Card className='p-10 text-center border border-gray-200 dark:border-gray-700'>
               <p className='text-gray-500 dark:text-gray-400'>

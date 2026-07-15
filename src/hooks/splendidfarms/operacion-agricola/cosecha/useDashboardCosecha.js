@@ -21,6 +21,11 @@ const empaqueHeaders = {
 
 const toNum = (value) => parseFloat(value || 0) || 0;
 const toInt = (value) => parseInt(value || 0, 10) || 0;
+const toCollection = (payload) => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+};
 const normalizeKey = (value) =>
   String(value || "")
     .normalize("NFD")
@@ -83,29 +88,33 @@ export const useDashboardCosecha = (temporadaId) => {
       setLoading(true);
       setError(null);
 
-      const params = new URLSearchParams({ temporada_id: String(temporadaId) });
-      const query = params.toString();
+      const sharedParams = { temporada_id: String(temporadaId) };
+      const query = new URLSearchParams(sharedParams).toString();
+      const queryWithPagination = new URLSearchParams({
+        ...sharedParams,
+        per_page: "1000",
+      }).toString();
 
       const [resumenResp, cierresResp, ventasResp, produccionEmpaqueResp] =
         await Promise.all([
           fetchAPI(`${API_BASE}/cierres/resumen?${query}`, {
             headers: contextHeaders,
           }),
-          fetchAPI(`${API_BASE}/cierres?${query}`, {
+          fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
             headers: contextHeaders,
           }),
-          fetchAPI(`${API_BASE}/ventas?${query}`, {
+          fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
             headers: contextHeaders,
           }),
-          fetchAPI(`${EMPAQUE_PRODUCCION_API}?${query}`, {
+          fetchAPI(`${EMPAQUE_PRODUCCION_API}?${queryWithPagination}`, {
             headers: empaqueHeaders,
           }),
         ]);
 
       setResumen(resumenResp?.data || null);
-      setCierres(cierresResp?.data || []);
-      setVentas(ventasResp?.data || []);
-      setProduccionesEmpaque(produccionEmpaqueResp?.data || []);
+      setCierres(toCollection(cierresResp?.data));
+      setVentas(toCollection(ventasResp?.data));
+      setProduccionesEmpaque(toCollection(produccionEmpaqueResp?.data));
     } catch (err) {
       console.error("Error cargando dashboard de cosecha:", err);
       setError(err?.message || "No fue posible cargar el dashboard de cosecha");
@@ -264,37 +273,62 @@ export const useDashboardCosecha = (temporadaId) => {
   }, [produccionesEmpaque]);
 
   const rendimientoPorProductor = useMemo(() => {
-    const productores = resumen?.porProductor ?? resumen?.por_productor ?? [];
+    const productores = new Map();
 
-    return productores
+    cierres.forEach((cierre) => {
+      const productor = cierre?.productor || {};
+      const productorId = productor?.id || cierre?.productorId || null;
+      const nombreProductor = getProductorNombre(productor) || "Sin productor";
+      const key = productorId
+        ? `id:${productorId}`
+        : `nombre:${normalizeKey(nombreProductor)}`;
+
+      if (!productores.has(key)) {
+        productores.set(key, {
+          key,
+          nombre: nombreProductor,
+          avanceHa: 0,
+          superficieTotalHa: 0,
+          salidas: 0,
+          pesoKg: 0,
+          dias: 0,
+          _etapas: new Set(),
+        });
+      }
+
+      const current = productores.get(key);
+      current.avanceHa += toNum(cierre?.superficieCosechada);
+      current.salidas += toInt(cierre?.totalSalidas);
+      current.pesoKg += toNum(cierre?.totalPesoKg);
+      current.dias += 1;
+
+      const etapaId = cierre?.etapa?.id || cierre?.etapaId;
+      if (etapaId && !current._etapas.has(etapaId)) {
+        current._etapas.add(etapaId);
+        current.superficieTotalHa += toNum(cierre?.etapa?.superficie);
+      }
+    });
+
+    return [...productores.values()]
       .map((item) => {
-        const superficie = toNum(item.superficie);
-        const salidas = toInt(item.salidas);
-        const pesoKg = toNum(item.pesoKg ?? item.peso_kg);
-        const rendimientoKgHa = superficie > 0 ? pesoKg / superficie : 0;
-        const salidasPorHa = superficie > 0 ? salidas / superficie : 0;
         const productorKey = String(item.nombre || "")
           .toLowerCase()
           .replace(/\s+/g, " ")
           .trim();
         const cajasEmpaque =
           cajasEmpaqueDistribucion.byProductor.get(productorKey) || 0;
-        const cajasPorHa = superficie > 0 ? cajasEmpaque / superficie : 0;
 
         return {
-          nombre: item.nombre || "Sin productor",
-          superficie,
-          salidas,
-          pesoKg,
-          dias: toInt(item.dias),
-          rendimientoKgHa,
-          salidasPorHa,
+          ...item,
+          superficie: item.superficieTotalHa,
+          rendimientoKgHa: item.avanceHa > 0 ? item.pesoKg / item.avanceHa : 0,
+          salidasPorHa: item.avanceHa > 0 ? item.salidas / item.avanceHa : 0,
           cajasEmpaque,
-          cajasPorHa,
+          cajasPorHa: item.avanceHa > 0 ? cajasEmpaque / item.avanceHa : 0,
         };
       })
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
-  }, [resumen, cajasEmpaqueDistribucion]);
+  }, [cierres, cajasEmpaqueDistribucion]);
 
   const rendimientoPorLote = useMemo(() => {
     const lotes = new Map();
@@ -315,9 +349,11 @@ export const useDashboardCosecha = (temporadaId) => {
             ? `${cierre.productor.nombre || ""} ${cierre.productor.apellido || ""}`.trim()
             : "-",
           superficie: 0,
+          superficieObjetivoHa: 0,
           salidas: 0,
           pesoKg: 0,
           cierres: 0,
+          _etapas: new Set(),
         });
       }
 
@@ -326,6 +362,12 @@ export const useDashboardCosecha = (temporadaId) => {
       current.salidas += toInt(cierre.totalSalidas);
       current.pesoKg += toNum(cierre.totalPesoKg);
       current.cierres += 1;
+
+      const etapaId = cierre?.etapa?.id || cierre?.etapaId;
+      if (etapaId && !current._etapas.has(etapaId)) {
+        current._etapas.add(etapaId);
+        current.superficieObjetivoHa += toNum(cierre?.etapa?.superficie);
+      }
     });
 
     return [...lotes.values()]
@@ -343,6 +385,7 @@ export const useDashboardCosecha = (temporadaId) => {
       }))
       .map((item) => ({
         ...item,
+        avanceHa: item.superficie,
         cajasPorHa:
           item.superficie > 0 ? item.cajasEmpaque / item.superficie : 0,
       }))
@@ -520,10 +563,7 @@ export const useDashboardCosecha = (temporadaId) => {
         return {
           ...item,
           cajasNacionales,
-          cajasPorHa:
-            item.superficieObjetivoHa > 0
-              ? item.cajasTotales / item.superficieObjetivoHa
-              : 0,
+          cajasPorHa: item.avanceHa > 0 ? item.cajasTotales / item.avanceHa : 0,
           superficieHa: item.superficieObjetivoHa,
           avancePct,
         };
