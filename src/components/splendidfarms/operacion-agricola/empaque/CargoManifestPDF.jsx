@@ -429,13 +429,14 @@ const W = {
   pos: "4%",
   pallet: "9%",
   pkgs: "5%",
-  item: "8%",
+  item: "7%",
   lote: "7%",
-  brand: "9%",
-  label: "10%",
-  pres: "8%",
-  presPallet: "10%",
-  size: "7%",
+  brand: "8%",
+  label: "9%",
+  pres: "7%",
+  presPallet: "9%",
+  organic: "6%",
+  size: "6%",
   prodDate: "7%",
   shipDate: "7%",
   weight: "9%",
@@ -500,6 +501,60 @@ const getRecipeEtiquetaByCalibre = (recipe, calibre) => {
     matchedRecipeCalibre?.plus?.[0];
 
   return plu?.product?.brand?.name || plu?.product?.brand?.code || "";
+};
+
+const isOrganicByRecipeAndCalibre = (recipe, calibre) => {
+  if (!recipe?.recipeCalibres || !calibre) return null;
+
+  const calibreKey = normalizeText(calibre);
+  const matchedRecipeCalibre = recipe.recipeCalibres.find((recipeCalibre) => {
+    const calibreNombre = recipeCalibre?.calibre?.nombre || "";
+    const calibreValor = recipeCalibre?.calibre?.valor || "";
+    return (
+      normalizeText(calibreNombre) === calibreKey ||
+      normalizeText(calibreValor) === calibreKey
+    );
+  });
+
+  if (!matchedRecipeCalibre?.plus?.length) return null;
+
+  const organicPlu = matchedRecipeCalibre.plus.find(
+    (item) => item?.isOrganic === true,
+  );
+
+  if (organicPlu) return true;
+
+  const conventionalPlu = matchedRecipeCalibre.plus.find(
+    (item) => item?.isOrganic === false,
+  );
+
+  if (conventionalPlu) return false;
+
+  return null;
+};
+
+const getOrganicLabel = (item, fallbackItem = null) => {
+  const clasificacion = normalizeText(
+    item?.clasificacion || item?.classification || item?.tipoClasificacion,
+  );
+
+  if (clasificacion === "organico" || clasificacion === "organic") return "SI";
+  if (clasificacion === "convencional" || clasificacion === "conventional")
+    return "NO";
+
+  if (typeof item?.isOrganico === "boolean") return item.isOrganico ? "SI" : "NO";
+  if (typeof item?.is_organic === "boolean") return item.is_organic ? "SI" : "NO";
+  if (typeof item?.isOrganic === "boolean") return item.isOrganic ? "SI" : "NO";
+
+  const organicByRecipe =
+    isOrganicByRecipeAndCalibre(item?.recipe, item?.calibre) ??
+    isOrganicByRecipeAndCalibre(fallbackItem?.recipe, item?.calibre || fallbackItem?.calibre) ??
+    isOrganicByRecipeAndCalibre(fallbackItem?.produccion?.recipe, item?.calibre || fallbackItem?.calibre);
+
+  if (organicByRecipe === true) return "SI";
+  if (organicByRecipe === false) return "NO";
+
+  return "NO";
 };
 
 const getRecipeName = (recipe, fallback = "—") =>
@@ -644,6 +699,7 @@ const groupByPosicion = (detalles) => {
           presentationPallet:
             getRecipeName(sub?.recipe) ||
             getRecipeName(det?.produccion?.recipe),
+          organico: getOrganicLabel(sub, det),
           etiqueta: subEtiqueta,
           variedad: subVariedad,
           productor: getProducerName(subProceso, det?.productor || "—"),
@@ -689,6 +745,7 @@ const groupByPosicion = (detalles) => {
       loteEmpaque,
       variedad: variedadPadre,
       presentationPallet: getPresentationPalletLikeProduccion(det),
+      organico: getOrganicLabel(det, det?.produccion),
       etiqueta: etiquetaPadre,
       loteProductoTerminado:
         getFinishedLotLikeProduccion(det) || getFinishedLot(det) || "—",
@@ -1066,6 +1123,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               <Text style={[s.th, { width: W.presPallet }]}>
                 PRESENTATION PALLET
               </Text>
+              <Text style={[s.th, { width: W.organic }]}>ORGANICO</Text>
               <Text style={[s.th, { width: W.size }]}>SIZE</Text>
               <Text style={[s.th, { width: W.prodDate }]}>PROD DATE</Text>
               <Text style={[s.th, { width: W.shipDate }]}>SHIP DATE</Text>
@@ -1116,6 +1174,9 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                       <Text style={[s.td, s.tdLeft, { width: W.presPallet }]}>
                         {d.presentationPallet || "—"}
                       </Text>
+                      <Text style={[s.td, { width: W.organic }]}>
+                        {d.organico || "NO"}
+                      </Text>
                       <Text style={[s.td, { width: W.size }]}>
                         {d.calibre ? `CAL ${d.calibre}` : "—"}
                       </Text>
@@ -1153,6 +1214,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
                     <Text style={[s.tdSub, { width: W.label }]}> </Text>
                     <Text style={[s.tdSub, { width: W.pres }]}> </Text>
                     <Text style={[s.tdSub, { width: W.presPallet }]}> </Text>
+                    <Text style={[s.tdSub, { width: W.organic }]}> </Text>
                     <Text style={[s.tdSub, { width: W.size }]}> </Text>
                     <Text style={[s.tdSub, { width: W.prodDate }]}> </Text>
                     <Text style={[s.tdSub, { width: W.shipDate }]}> </Text>
@@ -1180,6 +1242,7 @@ const CargoManifestPDF = ({ embarque, empresaLogoUrl, sentinelLogoUrl }) => {
               <Text style={[s.tdGrand, { width: W.label }]}> </Text>
               <Text style={[s.tdGrand, { width: W.pres }]}> </Text>
               <Text style={[s.tdGrand, { width: W.presPallet }]}> </Text>
+              <Text style={[s.tdGrand, { width: W.organic }]}> </Text>
               <Text style={[s.tdGrand, { width: W.size }]}> </Text>
               <Text style={[s.tdGrand, { width: W.prodDate }]}> </Text>
               <Text style={[s.tdGrand, { width: W.shipDate }]}> </Text>

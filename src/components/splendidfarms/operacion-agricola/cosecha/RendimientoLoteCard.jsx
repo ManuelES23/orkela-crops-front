@@ -130,14 +130,14 @@ export const RendimientoLoteCard = ({ item }) => {
         </div>
 
         <div
-          className={`relative px-3.5 py-5 ${theme.topSoft} rounded-tl-[3rem] text-white/95 space-y-0.5`}
+          className={`relative px-6 py-5 ${theme.topSoft} rounded-tl-[3rem] text-white/95 space-y-0.5`}
         >
           <span
-            className={`pointer-events-none absolute -top-6 left-50 h-12 w-24 ${theme.topSoft} rounded-tl-4xl rounded-tr-4xl`}
+            className={`pointer-events-none absolute -top-10 left-55 h-20 w-20 ${theme.topSoft}`}
             aria-hidden='true'
           >
             <span
-              className={`absolute top-0 left-0 h-6 w-6 ${theme.topMain} rounded-br-3xl`}
+              className={`absolute top-0 left-0 h-10 w-10 ${theme.topMain} rounded-br-4xl`}
             />
           </span>
           <p className='text-sm font-bold uppercase leading-none'>
@@ -153,7 +153,7 @@ export const RendimientoLoteCard = ({ item }) => {
         </div>
       </div>
 
-      <div className='bg-gray-100 dark:bg-gray-800/90 px-3.5 py-3.5 space-y-2.5'>
+      <div className='bg-gray-100 dark:bg-gray-800/90 px-5 py-7 space-y-2.5'>
         <div className='space-y-0.5 text-gray-700 dark:text-gray-200'>
           <p className='text-sm font-semibold'>Variedad</p>
           <p className='text-base uppercase leading-tight'>
@@ -194,7 +194,9 @@ export const RendimientoLoteCard = ({ item }) => {
         </div>
 
         <div className='pt-1'>
-          <div className='inline-flex min-w-24 justify-center px-4 py-1.5 rounded-[999px] bg-purple-700 text-white font-extrabold text-xl leading-none'>
+          <div
+            className={`inline-flex min-w-24 justify-center px-4 py-1.5 rounded-[999px] ${theme.numberChip} text-white font-extrabold text-xl leading-none`}
+          >
             {fmtNum(item?.cajasTotales)}
           </div>
         </div>
