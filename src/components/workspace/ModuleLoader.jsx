@@ -120,6 +120,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ReporteEmbarquesView }),
     ),
   ),
+  "splendidfarms/administration/reportes/cajas-producidas": lazy(() =>
+    import("../../views/splendidfarms/administration/reportes/cajas-producidas").then(
+      (module) => ({ default: module.ReporteCajasProducidasView }),
+    ),
+  ),
 
   // Submódulos - Splendid Farms / Administration / Personal
   "splendidfarms/administration/personal/empleados": lazy(() =>

@@ -534,22 +534,67 @@ const isOrganicByRecipeAndCalibre = (recipe, calibre) => {
 };
 
 const getOrganicLabel = (item, fallbackItem = null) => {
+  const directClasificacion =
+    item?.clasificacion ||
+    item?.classification ||
+    item?.tipoClasificacion ||
+    item?.produccion?.clasificacion ||
+    item?.produccion?.classification ||
+    item?.proceso?.clasificacion ||
+    item?.proceso?.recepcion?.clasificacion ||
+    item?.recepcion?.clasificacion;
+  const fallbackClasificacion =
+    fallbackItem?.clasificacion ||
+    fallbackItem?.classification ||
+    fallbackItem?.tipoClasificacion ||
+    fallbackItem?.produccion?.clasificacion ||
+    fallbackItem?.produccion?.classification ||
+    fallbackItem?.proceso?.clasificacion ||
+    fallbackItem?.proceso?.recepcion?.clasificacion ||
+    fallbackItem?.recepcion?.clasificacion;
   const clasificacion = normalizeText(
-    item?.clasificacion || item?.classification || item?.tipoClasificacion,
+    directClasificacion || fallbackClasificacion,
   );
 
   if (clasificacion === "organico" || clasificacion === "organic") return "SI";
   if (clasificacion === "convencional" || clasificacion === "conventional")
     return "NO";
 
-  if (typeof item?.isOrganico === "boolean") return item.isOrganico ? "SI" : "NO";
-  if (typeof item?.is_organic === "boolean") return item.is_organic ? "SI" : "NO";
+  if (typeof item?.isOrganico === "boolean")
+    return item.isOrganico ? "SI" : "NO";
+  if (typeof item?.is_organic === "boolean")
+    return item.is_organic ? "SI" : "NO";
   if (typeof item?.isOrganic === "boolean") return item.isOrganic ? "SI" : "NO";
+  if (typeof item?.produccion?.isOrganico === "boolean")
+    return item.produccion.isOrganico ? "SI" : "NO";
+  if (typeof item?.produccion?.is_organic === "boolean")
+    return item.produccion.is_organic ? "SI" : "NO";
+  if (typeof item?.produccion?.isOrganic === "boolean")
+    return item.produccion.isOrganic ? "SI" : "NO";
+
+  if (typeof fallbackItem?.isOrganico === "boolean")
+    return fallbackItem.isOrganico ? "SI" : "NO";
+  if (typeof fallbackItem?.is_organic === "boolean")
+    return fallbackItem.is_organic ? "SI" : "NO";
+  if (typeof fallbackItem?.isOrganic === "boolean")
+    return fallbackItem.isOrganic ? "SI" : "NO";
+  if (typeof fallbackItem?.produccion?.isOrganico === "boolean")
+    return fallbackItem.produccion.isOrganico ? "SI" : "NO";
+  if (typeof fallbackItem?.produccion?.is_organic === "boolean")
+    return fallbackItem.produccion.is_organic ? "SI" : "NO";
+  if (typeof fallbackItem?.produccion?.isOrganic === "boolean")
+    return fallbackItem.produccion.isOrganic ? "SI" : "NO";
 
   const organicByRecipe =
     isOrganicByRecipeAndCalibre(item?.recipe, item?.calibre) ??
-    isOrganicByRecipeAndCalibre(fallbackItem?.recipe, item?.calibre || fallbackItem?.calibre) ??
-    isOrganicByRecipeAndCalibre(fallbackItem?.produccion?.recipe, item?.calibre || fallbackItem?.calibre);
+    isOrganicByRecipeAndCalibre(
+      fallbackItem?.recipe,
+      item?.calibre || fallbackItem?.calibre,
+    ) ??
+    isOrganicByRecipeAndCalibre(
+      fallbackItem?.produccion?.recipe,
+      item?.calibre || fallbackItem?.calibre,
+    );
 
   if (organicByRecipe === true) return "SI";
   if (organicByRecipe === false) return "NO";

@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha/cierres";
+const EMPAQUE_PRODUCCION_API =
+  "/splendidfarms/operacion-agricola/empaque/produccion";
 
 const contextHeaders = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -10,8 +12,16 @@ const contextHeaders = {
   "X-Submodule-Slug": "cierres-cosecha",
 };
 
+const empaqueHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "empaque",
+  "X-Submodule-Slug": "produccion",
+};
+
 export const useCierresCosecha = (temporadaId) => {
   const [cierres, setCierres] = useState([]);
+  const [produccionesEmpaque, setProduccionesEmpaque] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [loading, setLoading] = useState(false);
   const [resumenLoading, setResumenLoading] = useState(false);
@@ -56,6 +66,23 @@ export const useCierresCosecha = (temporadaId) => {
     }
   }, [temporadaId]);
 
+  const fetchProduccionesEmpaque = useCallback(async () => {
+    if (!temporadaId) return;
+    try {
+      const params = new URLSearchParams({
+        temporada_id: temporadaId,
+        per_page: "1000",
+      });
+      const data = await fetchAPI(`${EMPAQUE_PRODUCCION_API}?${params}`, {
+        headers: empaqueHeaders,
+      });
+      setProduccionesEmpaque(data.data || []);
+    } catch (err) {
+      console.error("Error cargando producciones de empaque:", err);
+      setProduccionesEmpaque([]);
+    }
+  }, [temporadaId]);
+
   const createCierre = useCallback(
     async (formData) => {
       const data = await fetchAPI(API_BASE, {
@@ -65,9 +92,10 @@ export const useCierresCosecha = (temporadaId) => {
       });
       await fetchCierres();
       await fetchResumen();
+      await fetchProduccionesEmpaque();
       return data;
     },
-    [temporadaId, fetchCierres, fetchResumen],
+    [temporadaId, fetchCierres, fetchResumen, fetchProduccionesEmpaque],
   );
 
   const updateCierre = useCallback(
@@ -79,9 +107,10 @@ export const useCierresCosecha = (temporadaId) => {
       });
       await fetchCierres();
       await fetchResumen();
+      await fetchProduccionesEmpaque();
       return data;
     },
-    [fetchCierres, fetchResumen],
+    [fetchCierres, fetchResumen, fetchProduccionesEmpaque],
   );
 
   const deleteCierre = useCallback(
@@ -92,8 +121,9 @@ export const useCierresCosecha = (temporadaId) => {
       });
       await fetchCierres();
       await fetchResumen();
+      await fetchProduccionesEmpaque();
     },
-    [fetchCierres, fetchResumen],
+    [fetchCierres, fetchResumen, fetchProduccionesEmpaque],
   );
 
   const generarCierre = useCallback(
@@ -106,18 +136,21 @@ export const useCierresCosecha = (temporadaId) => {
       });
       await fetchCierres();
       await fetchResumen();
+      await fetchProduccionesEmpaque();
       return data;
     },
-    [temporadaId, fetchCierres, fetchResumen],
+    [temporadaId, fetchCierres, fetchResumen, fetchProduccionesEmpaque],
   );
 
   useEffect(() => {
     fetchCierres();
     fetchResumen();
-  }, [fetchCierres, fetchResumen]);
+    fetchProduccionesEmpaque();
+  }, [fetchCierres, fetchResumen, fetchProduccionesEmpaque]);
 
   return {
     cierres,
+    produccionesEmpaque,
     resumen,
     loading,
     resumenLoading,

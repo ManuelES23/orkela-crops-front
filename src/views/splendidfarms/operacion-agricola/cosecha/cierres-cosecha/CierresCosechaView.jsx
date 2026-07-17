@@ -88,6 +88,103 @@ const fmtNum = (n, dec = 2) =>
 
 const fmtInt = (n) => (n != null ? Number(n).toLocaleString("es-MX") : "0");
 
+const fechaKey = (value) => String(value || "").split("T")[0];
+
+const buildEmpaqueByCierreKey = (producciones) => {
+  const map = new Map();
+
+  const add = (fecha, productorId, loteId, cajas) => {
+    if (!fecha || !productorId || !loteId || !cajas) return;
+    const key = `${fechaKey(fecha)}-${productorId}-${loteId}`;
+    map.set(key, (map.get(key) || 0) + Number(cajas || 0));
+  };
+
+  (producciones || []).forEach((produccion) => {
+    const detalles = Array.isArray(produccion?.detalles)
+      ? produccion.detalles
+      : [];
+
+    if (detalles.length > 0) {
+      detalles.forEach((detalle) => {
+        const proceso = detalle?.proceso || {};
+        add(
+          detalle?.fechaProduccion || produccion?.fechaProduccion,
+          proceso?.productorId || proceso?.productor_id,
+          proceso?.loteId || proceso?.lote_id,
+          detalle?.totalCajas ?? detalle?.total_cajas,
+        );
+      });
+      return;
+    }
+
+    const proceso = produccion?.proceso || {};
+    add(
+      produccion?.fechaProduccion,
+      proceso?.productorId || proceso?.productor_id,
+      proceso?.loteId || proceso?.lote_id,
+      produccion?.totalCajas ?? produccion?.total_cajas,
+    );
+  });
+
+  return map;
+};
+
+const getCajasEmpaqueCierre = (cierre, empaqueMap) => {
+  const key = `${fechaKey(cierre?.fechaInicio)}-${cierre?.productorId}-${cierre?.loteId}`;
+  return Number(empaqueMap.get(key) || 0);
+};
+
+const buildCajasBySalidaId = (producciones) => {
+  const map = new Map();
+
+  const add = (salidaId, cajas) => {
+    if (!salidaId) return;
+    const value = Number(cajas || 0);
+    if (value <= 0) return;
+    const key = String(salidaId);
+    map.set(key, (map.get(key) || 0) + value);
+  };
+
+  (producciones || []).forEach((produccion) => {
+    const detalles = Array.isArray(produccion?.detalles)
+      ? produccion.detalles
+      : [];
+    const recepcion = produccion?.proceso?.recepcion || {};
+    const salidaIdBase =
+      recepcion?.salidaCampoId ||
+      recepcion?.salida_campo_id ||
+      recepcion?.salidaCampo?.id;
+    const totalProduccion = Number(
+      produccion?.totalCajas ?? produccion?.total_cajas ?? 0,
+    );
+    const totalDetalles = detalles.reduce(
+      (sum, detalle) =>
+        sum + Number(detalle?.totalCajas ?? detalle?.total_cajas ?? 0),
+      0,
+    );
+
+    // Cuando existe diferencia entre pallet base y detalles, asignar la base a su salida.
+    const cajasBase =
+      detalles.length > 0
+        ? Math.max(totalProduccion - totalDetalles, 0)
+        : totalProduccion;
+    add(salidaIdBase, cajasBase);
+
+    detalles.forEach((detalle) => {
+      const recepcionDetalle =
+        detalle?.proceso?.recepcion || produccion?.proceso?.recepcion || {};
+      add(
+        recepcionDetalle?.salidaCampoId ||
+          recepcionDetalle?.salida_campo_id ||
+          recepcionDetalle?.salidaCampo?.id,
+        detalle?.totalCajas ?? detalle?.total_cajas,
+      );
+    });
+  });
+
+  return map;
+};
+
 const statusConfig = {
   abierto: {
     label: "Abierto",
@@ -597,6 +694,7 @@ export function CierresCosechaView() {
   const { temporadaActiva } = useTemporadaOA();
   const {
     cierres,
+    produccionesEmpaque,
     resumen,
     loading,
     createCierre,
@@ -721,6 +819,34 @@ export function CierresCosechaView() {
     });
   }, [cierres, search, fechaDesde, fechaHasta, filterStatus]);
 
+  const empaqueByCierreKey = useMemo(
+    () => buildEmpaqueByCierreKey(produccionesEmpaque),
+    [produccionesEmpaque],
+  );
+
+  const cajasBySalidaId = useMemo(
+    () => buildCajasBySalidaId(produccionesEmpaque),
+    [produccionesEmpaque],
+  );
+
+  const salidasByCierreKey = useMemo(() => {
+    const map = new Map();
+
+    (salidas || []).forEach((salida) => {
+      const prodId = salida?.productor?.id || salida?.productorId;
+      const loteId = salida?.lote?.id || salida?.loteId;
+      const etapaId = salida?.etapa?.id || salida?.etapaId;
+      const fecha = fechaKey(salida?.fecha);
+      if (!prodId || !loteId || !etapaId || !fecha) return;
+
+      const key = `${fecha}-${prodId}-${loteId}-${etapaId}`;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(salida);
+    });
+
+    return map;
+  }, [salidas]);
+
   const hasFilters = search || fechaDesde || fechaHasta || filterStatus;
 
   const clearFilters = () => {
@@ -802,12 +928,17 @@ export function CierresCosechaView() {
                 s + det.reduce((a, d) => a + Number(d.totalCantidad || 0), 0)
               );
             }, 0);
+            const totalCajas = etapa.cierres.reduce(
+              (s, c) => s + getCajasEmpaqueCierre(c, empaqueByCierreKey),
+              0,
+            );
             return {
               ...etapa,
               totalCosechada,
               avance: Math.min(avance, 100),
               totalPeso,
               totalSalidas,
+              totalCajas,
               cierres: [...etapa.cierres].sort((a, b) =>
                 (b.fechaInicio || "").localeCompare(a.fechaInicio || ""),
               ),
@@ -816,7 +947,7 @@ export function CierresCosechaView() {
         })),
       }))
       .sort((a, b) => a.productorNombre.localeCompare(b.productorNombre));
-  }, [filtered]);
+  }, [filtered, produccionesEmpaque]);
 
   const toggleGroup = (key) =>
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1393,6 +1524,9 @@ export function CierresCosechaView() {
                                                 <th className='text-right px-4 py-2 font-medium'>
                                                   Peso (kg)
                                                 </th>
+                                                <th className='text-right px-4 py-2 font-medium'>
+                                                  Cajas
+                                                </th>
                                                 <th className='text-left px-4 py-2 font-medium'>
                                                   Tipo Carga
                                                 </th>
@@ -1409,13 +1543,45 @@ export function CierresCosechaView() {
                                                 const sc =
                                                   statusConfig[c.status] ||
                                                   statusConfig.abierto;
-                                                return (
+                                                const cierreDetailKey = `cierre-${c.id}`;
+                                                const isDetailOpen =
+                                                  expandedRow ===
+                                                  cierreDetailKey;
+                                                const cierreSalidas =
+                                                  salidasByCierreKey.get(
+                                                    `${fechaKey(c.fechaInicio)}-${c.productorId}-${c.loteId}-${c.etapaId}`,
+                                                  ) || [];
+                                                const totalCajasSalida =
+                                                  cierreSalidas.reduce(
+                                                    (sum, salida) =>
+                                                      sum +
+                                                      Number(
+                                                        cajasBySalidaId.get(
+                                                          String(salida.id),
+                                                        ) || 0,
+                                                      ),
+                                                    0,
+                                                  );
+
+                                                return [
                                                   <tr
-                                                    key={c.id}
-                                                    className='hover:bg-orange-50/40 dark:hover:bg-orange-900/10 transition-colors'
+                                                    key={`row-${c.id}`}
+                                                    onClick={() =>
+                                                      setExpandedRow(
+                                                        isDetailOpen
+                                                          ? null
+                                                          : cierreDetailKey,
+                                                      )
+                                                    }
+                                                    className='hover:bg-orange-50/40 dark:hover:bg-orange-900/10 transition-colors cursor-pointer'
                                                   >
                                                     <td className='px-4 py-2.5 font-medium text-gray-900 dark:text-white whitespace-nowrap'>
                                                       <div className='flex items-center gap-2'>
+                                                        {isDetailOpen ? (
+                                                          <ChevronDown className='w-3.5 h-3.5 text-orange-400' />
+                                                        ) : (
+                                                          <ChevronRight className='w-3.5 h-3.5 text-orange-400' />
+                                                        )}
                                                         <Calendar className='w-3.5 h-3.5 text-gray-400' />
                                                         {formatFecha(
                                                           c.fechaInicio,
@@ -1431,6 +1597,14 @@ export function CierresCosechaView() {
                                                     <td className='px-4 py-2.5 text-right text-gray-600 dark:text-gray-300'>
                                                       {fmtNum(
                                                         c.totalPesoKg || 0,
+                                                      )}
+                                                    </td>
+                                                    <td className='px-4 py-2.5 text-right text-gray-600 dark:text-gray-300'>
+                                                      {fmtInt(
+                                                        getCajasEmpaqueCierre(
+                                                          c,
+                                                          empaqueByCierreKey,
+                                                        ),
                                                       )}
                                                     </td>
                                                     <td className='px-4 py-2.5'>
@@ -1453,18 +1627,20 @@ export function CierresCosechaView() {
                                                     <td className='px-4 py-2.5 text-center'>
                                                       <div className='flex items-center justify-center gap-1'>
                                                         <button
-                                                          onClick={() =>
-                                                            handleEdit(c)
-                                                          }
+                                                          onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(c);
+                                                          }}
                                                           className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg text-blue-600 dark:text-blue-400 transition-colors'
                                                           title='Editar'
                                                         >
                                                           <Edit className='w-4 h-4' />
                                                         </button>
                                                         <button
-                                                          onClick={() =>
-                                                            handleDelete(c)
-                                                          }
+                                                          onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDelete(c);
+                                                          }}
                                                           className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-red-600 dark:text-red-400 transition-colors'
                                                           title='Eliminar'
                                                         >
@@ -1472,8 +1648,116 @@ export function CierresCosechaView() {
                                                         </button>
                                                       </div>
                                                     </td>
-                                                  </tr>
-                                                );
+                                                  </tr>,
+                                                  isDetailOpen ? (
+                                                    <tr key={`detail-${c.id}`}>
+                                                      <td
+                                                        colSpan={7}
+                                                        className='px-4 py-3 bg-orange-50/40 dark:bg-orange-900/10'
+                                                      >
+                                                        {cierreSalidas.length ===
+                                                        0 ? (
+                                                          <p className='text-xs text-gray-500 dark:text-gray-400 italic'>
+                                                            No se encontraron
+                                                            salidas para este
+                                                            cierre.
+                                                          </p>
+                                                        ) : (
+                                                          <div className='space-y-2'>
+                                                            <div className='flex items-center justify-between text-xs text-gray-600 dark:text-gray-300'>
+                                                              <span className='font-semibold'>
+                                                                Desglose por
+                                                                salida de
+                                                                cosecha
+                                                              </span>
+                                                              <span>
+                                                                {
+                                                                  cierreSalidas.length
+                                                                }{" "}
+                                                                salidas ·{" "}
+                                                                {fmtInt(
+                                                                  totalCajasSalida,
+                                                                )}{" "}
+                                                                cajas
+                                                              </span>
+                                                            </div>
+                                                            <div className='overflow-x-auto'>
+                                                              <table className='w-full text-xs'>
+                                                                <thead>
+                                                                  <tr className='text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700'>
+                                                                    <th className='text-left py-1.5 pr-2'>
+                                                                      Salida
+                                                                    </th>
+                                                                    <th className='text-left py-1.5 pr-2'>
+                                                                      Tipo de
+                                                                      carga
+                                                                    </th>
+                                                                    <th className='text-right py-1.5 pr-2'>
+                                                                      Cantidad
+                                                                    </th>
+                                                                    <th className='text-right py-1.5 pr-2'>
+                                                                      Peso (kg)
+                                                                    </th>
+                                                                    <th className='text-right py-1.5'>
+                                                                      Cajas
+                                                                      empaque
+                                                                    </th>
+                                                                  </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                  {cierreSalidas.map(
+                                                                    (
+                                                                      salida,
+                                                                    ) => (
+                                                                      <tr
+                                                                        key={`salida-${salida.id}`}
+                                                                        className='border-b border-gray-100 dark:border-gray-700/50 last:border-b-0'
+                                                                      >
+                                                                        <td className='py-1.5 pr-2 font-medium text-gray-700 dark:text-gray-200'>
+                                                                          {salida.folioSalida ||
+                                                                            `#${salida.id}`}
+                                                                        </td>
+                                                                        <td className='py-1.5 pr-2 text-gray-600 dark:text-gray-300'>
+                                                                          {salida
+                                                                            ?.tipoCarga
+                                                                            ?.nombre ||
+                                                                            salida.tipoCargaNombre ||
+                                                                            "—"}
+                                                                        </td>
+                                                                        <td className='py-1.5 pr-2 text-right text-gray-600 dark:text-gray-300'>
+                                                                          {fmtInt(
+                                                                            salida.cantidad ||
+                                                                              0,
+                                                                          )}
+                                                                        </td>
+                                                                        <td className='py-1.5 pr-2 text-right text-gray-600 dark:text-gray-300'>
+                                                                          {fmtNum(
+                                                                            salida.pesoNetoKg ||
+                                                                              0,
+                                                                          )}
+                                                                        </td>
+                                                                        <td className='py-1.5 text-right font-semibold text-orange-700 dark:text-orange-300'>
+                                                                          {fmtInt(
+                                                                            cajasBySalidaId.get(
+                                                                              String(
+                                                                                salida.id,
+                                                                              ),
+                                                                            ) ||
+                                                                              0,
+                                                                          )}
+                                                                        </td>
+                                                                      </tr>
+                                                                    ),
+                                                                  )}
+                                                                </tbody>
+                                                              </table>
+                                                            </div>
+                                                          </div>
+                                                        )}
+                                                      </td>
+                                                    </tr>
+                                                  ) : null,
+                                                ];
                                               })}
                                             </tbody>
                                             {/* Etapa totals row */}
@@ -1490,6 +1774,9 @@ export function CierresCosechaView() {
                                                 </td>
                                                 <td className='px-4 py-2 text-right'>
                                                   {fmtNum(etapa.totalPeso)}
+                                                </td>
+                                                <td className='px-4 py-2 text-right'>
+                                                  {fmtInt(etapa.totalCajas)}
                                                 </td>
                                                 <td className='px-4 py-2 text-xs text-gray-500'>
                                                   {fmtInt(etapa.totalSalidas)}{" "}

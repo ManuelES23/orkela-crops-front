@@ -4,6 +4,7 @@ import { fetchAPI } from "../../../../services/api";
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha";
 const EMPAQUE_PRODUCCION_API =
   "/splendidfarms/operacion-agricola/empaque/produccion";
+const ETAPAS_API = "/splendidfarms/operacion-agricola/agricola/etapas";
 
 const contextHeaders = {
   "X-Enterprise-Slug": "splendidfarms",
@@ -17,6 +18,13 @@ const empaqueHeaders = {
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "produccion",
+};
+
+const etapasHeaders = {
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "operacion-agricola",
+  "X-Module-Slug": "agricola",
+  "X-Submodule-Slug": "etapas",
 };
 
 const toNum = (value) => parseFloat(value || 0) || 0;
@@ -70,6 +78,7 @@ const classifyProductionType = (categoria, clasificacion) => {
 export const useDashboardCosecha = (temporadaId) => {
   const [resumen, setResumen] = useState(null);
   const [cierres, setCierres] = useState([]);
+  const [etapasPlan, setEtapasPlan] = useState([]);
   const [ventas, setVentas] = useState([]);
   const [produccionesEmpaque, setProduccionesEmpaque] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -79,6 +88,7 @@ export const useDashboardCosecha = (temporadaId) => {
     if (!temporadaId) {
       setResumen(null);
       setCierres([]);
+      setEtapasPlan([]);
       setVentas([]);
       setProduccionesEmpaque([]);
       return;
@@ -95,31 +105,41 @@ export const useDashboardCosecha = (temporadaId) => {
         per_page: "1000",
       }).toString();
 
-      const [resumenResp, cierresResp, ventasResp, produccionEmpaqueResp] =
-        await Promise.all([
-          fetchAPI(`${API_BASE}/cierres/resumen?${query}`, {
-            headers: contextHeaders,
-          }),
-          fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
-            headers: contextHeaders,
-          }),
-          fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
-            headers: contextHeaders,
-          }),
-          fetchAPI(`${EMPAQUE_PRODUCCION_API}?${queryWithPagination}`, {
-            headers: empaqueHeaders,
-          }),
-        ]);
+      const [
+        resumenResp,
+        cierresResp,
+        ventasResp,
+        produccionEmpaqueResp,
+        etapasResp,
+      ] = await Promise.all([
+        fetchAPI(`${API_BASE}/cierres/resumen?${query}`, {
+          headers: contextHeaders,
+        }),
+        fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
+          headers: contextHeaders,
+        }),
+        fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
+          headers: contextHeaders,
+        }),
+        fetchAPI(`${EMPAQUE_PRODUCCION_API}?${queryWithPagination}`, {
+          headers: empaqueHeaders,
+        }),
+        fetchAPI(`${ETAPAS_API}?${queryWithPagination}`, {
+          headers: etapasHeaders,
+        }),
+      ]);
 
       setResumen(resumenResp?.data || null);
       setCierres(toCollection(cierresResp?.data));
       setVentas(toCollection(ventasResp?.data));
       setProduccionesEmpaque(toCollection(produccionEmpaqueResp?.data));
+      setEtapasPlan(toCollection(etapasResp?.data));
     } catch (err) {
       console.error("Error cargando dashboard de cosecha:", err);
       setError(err?.message || "No fue posible cargar el dashboard de cosecha");
       setResumen(null);
       setCierres([]);
+      setEtapasPlan([]);
       setVentas([]);
       setProduccionesEmpaque([]);
     } finally {
@@ -272,6 +292,47 @@ export const useDashboardCosecha = (temporadaId) => {
     return { byProductor, byLote };
   }, [produccionesEmpaque]);
 
+  const superficieTotalByLote = useMemo(() => {
+    const byLote = new Map();
+
+    etapasPlan.forEach((etapa) => {
+      const lote = etapa?.lote || {};
+      const loteId = lote?.id || etapa?.loteId || etapa?.lote_id || null;
+      const loteNombre = getLoteNombre(lote);
+      const key = loteId
+        ? `id:${loteId}`
+        : `nombre:${String(loteNombre).toLowerCase()}`;
+
+      const superficieLote = toNum(
+        lote?.superficie ||
+          lote?.superficieEfectiva ||
+          lote?.superficie_efectiva ||
+          lote?.superficie_calculada,
+      );
+      const superficieEtapa = toNum(etapa?.superficie);
+
+      const current = byLote.get(key) || {
+        superficieLote: 0,
+        superficieEtapas: 0,
+      };
+      current.superficieLote = Math.max(current.superficieLote, superficieLote);
+      current.superficieEtapas += superficieEtapa;
+      byLote.set(key, current);
+    });
+
+    const totals = new Map();
+    byLote.forEach((value, key) => {
+      totals.set(
+        key,
+        value.superficieLote > 0
+          ? value.superficieLote
+          : value.superficieEtapas,
+      );
+    });
+
+    return totals;
+  }, [etapasPlan]);
+
   const rendimientoPorProductor = useMemo(() => {
     const productores = new Map();
 
@@ -302,6 +363,15 @@ export const useDashboardCosecha = (temporadaId) => {
       current.pesoKg += toNum(cierre?.totalPesoKg);
       current.dias += 1;
 
+      const lote = cierre?.lote || {};
+      const loteId = lote?.id || cierre?.loteId || null;
+      const loteNombre = getLoteNombre(lote);
+      const loteKey = loteId
+        ? `id:${loteId}`
+        : `nombre:${String(loteNombre).toLowerCase()}`;
+      if (!current._lotes) current._lotes = new Set();
+      current._lotes.add(loteKey);
+
       const etapaId = cierre?.etapa?.id || cierre?.etapaId;
       if (etapaId && !current._etapas.has(etapaId)) {
         current._etapas.add(etapaId);
@@ -320,7 +390,20 @@ export const useDashboardCosecha = (temporadaId) => {
 
         return {
           ...item,
-          superficie: item.superficieTotalHa,
+          superficie: (() => {
+            const totalFromLotes = [...(item._lotes || [])].reduce(
+              (sum, loteKey) => sum + toNum(superficieTotalByLote.get(loteKey)),
+              0,
+            );
+            return totalFromLotes > 0 ? totalFromLotes : item.superficieTotalHa;
+          })(),
+          superficieTotalHa: (() => {
+            const totalFromLotes = [...(item._lotes || [])].reduce(
+              (sum, loteKey) => sum + toNum(superficieTotalByLote.get(loteKey)),
+              0,
+            );
+            return totalFromLotes > 0 ? totalFromLotes : item.superficieTotalHa;
+          })(),
           rendimientoKgHa: item.avanceHa > 0 ? item.pesoKg / item.avanceHa : 0,
           salidasPorHa: item.avanceHa > 0 ? item.salidas / item.avanceHa : 0,
           cajasEmpaque,
@@ -328,7 +411,7 @@ export const useDashboardCosecha = (temporadaId) => {
         };
       })
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
-  }, [cierres, cajasEmpaqueDistribucion]);
+  }, [cierres, cajasEmpaqueDistribucion, superficieTotalByLote]);
 
   const rendimientoPorLote = useMemo(() => {
     const lotes = new Map();
@@ -373,6 +456,12 @@ export const useDashboardCosecha = (temporadaId) => {
     return [...lotes.values()]
       .map((item) => ({
         ...item,
+        superficieObjetivoHa:
+          superficieTotalByLote.get(
+            item.loteId
+              ? `id:${item.loteId}`
+              : `nombre:${String(item.loteNombre).toLowerCase()}`,
+          ) || item.superficieObjetivoHa,
         cajasEmpaque:
           cajasEmpaqueDistribucion.byLote.get(
             item.loteId
@@ -390,7 +479,7 @@ export const useDashboardCosecha = (temporadaId) => {
           item.superficie > 0 ? item.cajasEmpaque / item.superficie : 0,
       }))
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
-  }, [cierres, cajasEmpaqueDistribucion]);
+  }, [cierres, cajasEmpaqueDistribucion, superficieTotalByLote]);
 
   const rendimientoTarjetas = useMemo(() => {
     const tarjetas = new Map();
@@ -563,13 +652,24 @@ export const useDashboardCosecha = (temporadaId) => {
         return {
           ...item,
           cajasNacionales,
+          superficieObjetivoHa:
+            superficieTotalByLote.get(
+              item.loteId
+                ? `id:${item.loteId}`
+                : `nombre:${String(item.loteNombre).toLowerCase()}`,
+            ) || item.superficieObjetivoHa,
           cajasPorHa: item.avanceHa > 0 ? item.cajasTotales / item.avanceHa : 0,
-          superficieHa: item.superficieObjetivoHa,
+          superficieHa:
+            superficieTotalByLote.get(
+              item.loteId
+                ? `id:${item.loteId}`
+                : `nombre:${String(item.loteNombre).toLowerCase()}`,
+            ) || item.superficieObjetivoHa,
           avancePct,
         };
       })
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
-  }, [cierres, produccionesEmpaque]);
+  }, [cierres, produccionesEmpaque, superficieTotalByLote]);
 
   return {
     resumen,
