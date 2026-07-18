@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchAPI } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha";
+const SALIDAS_CAMPO_API =
+  "/splendidfarms/operacion-agricola/cosecha/salidas-campo";
 const EMPAQUE_PRODUCCION_API =
   "/splendidfarms/operacion-agricola/empaque/produccion";
 const ETAPAS_API = "/splendidfarms/operacion-agricola/agricola/etapas";
@@ -68,6 +70,27 @@ const getVariedadFromDetalle = (detalle) =>
   detalle?.proceso?.recepcion?.salidaCampo?.variedad?.nombre ||
   "Sin variedad";
 
+const getTrazabilidadFolio = (proceso = {}) =>
+  proceso?.recepcion?.folioRecepcion ||
+  proceso?.recepcion?.folio_recepcion ||
+  proceso?.recepcion?.salidaCampo?.folioSalida ||
+  proceso?.recepcion?.salidaCampo?.folio_salida ||
+  proceso?.folioProceso ||
+  proceso?.folio_proceso ||
+  "";
+
+const getEtapaIdFromFolio = (folioRaw) => {
+  const folio = String(folioRaw || "").trim();
+  if (!folio) return null;
+
+  // Formato esperado: 01-01-01-0101 (etapa=01, consecutivo=01).
+  const parts = folio.split("-");
+  const tramo = parts[3] || "";
+  const etapaCode = tramo.slice(0, 2);
+  const etapaId = parseInt(etapaCode, 10);
+  return Number.isFinite(etapaId) && etapaId > 0 ? etapaId : null;
+};
+
 const classifyProductionType = (categoria, clasificacion) => {
   const source = `${categoria || ""} ${clasificacion || ""}`.toLowerCase();
   if (source.includes("export")) return "exportacion";
@@ -78,6 +101,7 @@ const classifyProductionType = (categoria, clasificacion) => {
 export const useDashboardCosecha = (temporadaId) => {
   const [resumen, setResumen] = useState(null);
   const [cierres, setCierres] = useState([]);
+  const [salidasCampo, setSalidasCampo] = useState([]);
   const [etapasPlan, setEtapasPlan] = useState([]);
   const [ventas, setVentas] = useState([]);
   const [produccionesEmpaque, setProduccionesEmpaque] = useState([]);
@@ -88,6 +112,7 @@ export const useDashboardCosecha = (temporadaId) => {
     if (!temporadaId) {
       setResumen(null);
       setCierres([]);
+      setSalidasCampo([]);
       setEtapasPlan([]);
       setVentas([]);
       setProduccionesEmpaque([]);
@@ -108,6 +133,7 @@ export const useDashboardCosecha = (temporadaId) => {
       const [
         resumenResp,
         cierresResp,
+        salidasResp,
         ventasResp,
         produccionEmpaqueResp,
         etapasResp,
@@ -116,6 +142,9 @@ export const useDashboardCosecha = (temporadaId) => {
           headers: contextHeaders,
         }),
         fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
+          headers: contextHeaders,
+        }),
+        fetchAPI(`${SALIDAS_CAMPO_API}?${queryWithPagination}`, {
           headers: contextHeaders,
         }),
         fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
@@ -131,6 +160,7 @@ export const useDashboardCosecha = (temporadaId) => {
 
       setResumen(resumenResp?.data || null);
       setCierres(toCollection(cierresResp?.data));
+      setSalidasCampo(toCollection(salidasResp?.data));
       setVentas(toCollection(ventasResp?.data));
       setProduccionesEmpaque(toCollection(produccionEmpaqueResp?.data));
       setEtapasPlan(toCollection(etapasResp?.data));
@@ -139,6 +169,7 @@ export const useDashboardCosecha = (temporadaId) => {
       setError(err?.message || "No fue posible cargar el dashboard de cosecha");
       setResumen(null);
       setCierres([]);
+      setSalidasCampo([]);
       setEtapasPlan([]);
       setVentas([]);
       setProduccionesEmpaque([]);
@@ -433,10 +464,12 @@ export const useDashboardCosecha = (temporadaId) => {
             : "-",
           superficie: 0,
           superficieObjetivoHa: 0,
+          variedadNombre: "Sin variedad",
           salidas: 0,
           pesoKg: 0,
           cierres: 0,
           _etapas: new Set(),
+          _variedades: new Map(),
         });
       }
 
@@ -447,6 +480,13 @@ export const useDashboardCosecha = (temporadaId) => {
       current.cierres += 1;
 
       const etapaId = cierre?.etapa?.id || cierre?.etapaId;
+      const variedadNombre = getVariedadFromCierre(cierre);
+      const pesoVariedad = toNum(cierre?.superficieCosechada) || 1;
+      current._variedades.set(
+        variedadNombre,
+        (current._variedades.get(variedadNombre) || 0) + pesoVariedad,
+      );
+
       if (etapaId && !current._etapas.has(etapaId)) {
         current._etapas.add(etapaId);
         current.superficieObjetivoHa += toNum(cierre?.etapa?.superficie);
@@ -474,12 +514,349 @@ export const useDashboardCosecha = (temporadaId) => {
       }))
       .map((item) => ({
         ...item,
+        variedadNombre:
+          [...(item._variedades?.entries() || [])].sort(
+            (a, b) => b[1] - a[1],
+          )[0]?.[0] || "Sin variedad",
         avanceHa: item.superficie,
         cajasPorHa:
           item.superficie > 0 ? item.cajasEmpaque / item.superficie : 0,
       }))
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
   }, [cierres, cajasEmpaqueDistribucion, superficieTotalByLote]);
+
+  const rendimientoPorEtapa = useMemo(() => {
+    const etapas = new Map();
+    const toDateKey = (value) => String(value || "").split("T")[0];
+    const normalizeFolio = (value) =>
+      String(value || "")
+        .trim()
+        .toUpperCase();
+    const buildBaseKey = (fecha, productorId, loteId) =>
+      `${toDateKey(fecha)}-${productorId || ""}-${loteId || ""}`;
+    const buildLoteEtapaKey = (loteId, etapaId) =>
+      `${loteId || ""}|${etapaId || ""}`;
+
+    const salidasById = new Map();
+    const salidasByFolio = new Map();
+    salidasCampo.forEach((salida) => {
+      const salidaId = salida?.id;
+      if (salidaId) salidasById.set(String(salidaId), salida);
+
+      const folioSalida =
+        salida?.folioSalida || salida?.folio_salida || salida?.folio || "";
+      const keyFolio = normalizeFolio(folioSalida);
+      if (keyFolio) salidasByFolio.set(keyFolio, salida);
+    });
+
+    const ensureEtapa = ({
+      loteId,
+      loteNombre,
+      etapaId,
+      etapaNombre,
+      variedadNombre,
+      productorNombre,
+      superficieObjetivoHa,
+    }) => {
+      const safeLoteNombre = loteNombre || "Sin lote";
+      const safeEtapaNombre = etapaNombre || "Sin etapa";
+      const key = `${loteId || normalizeKey(safeLoteNombre)}|${etapaId || normalizeKey(safeEtapaNombre)}`;
+
+      if (!etapas.has(key)) {
+        etapas.set(key, {
+          key,
+          loteId: loteId || null,
+          etapaId: etapaId || null,
+          loteNombre: safeLoteNombre,
+          etapaNombre: safeEtapaNombre,
+          variedadNombre: variedadNombre || "Sin variedad",
+          productorNombre: productorNombre || "Sin productor",
+          avanceHa: 0,
+          superficieObjetivoHa: toNum(superficieObjetivoHa),
+          cajasEmpaque: 0,
+          cierres: 0,
+        });
+      }
+
+      const current = etapas.get(key);
+      current.superficieObjetivoHa = Math.max(
+        current.superficieObjetivoHa,
+        toNum(superficieObjetivoHa),
+      );
+
+      if (variedadNombre && current.variedadNombre === "Sin variedad") {
+        current.variedadNombre = variedadNombre;
+      }
+      if (productorNombre && current.productorNombre === "Sin productor") {
+        current.productorNombre = productorNombre;
+      }
+
+      return current;
+    };
+
+    // 1) Avance/superficie por etapa vienen de cierres.
+    const cierresByBaseKey = new Map();
+    const etapaMetaByLoteEtapa = new Map();
+    cierres.forEach((cierre) => {
+      const lote = cierre?.lote || {};
+      const etapa = cierre?.etapa || {};
+      const productor = cierre?.productor || {};
+      const loteId = lote?.id || cierre?.loteId;
+      const etapaId = etapa?.id || cierre?.etapaId;
+      const current = ensureEtapa({
+        loteId,
+        loteNombre: getLoteNombre(lote),
+        etapaId,
+        etapaNombre: etapa?.nombre || "Sin etapa",
+        variedadNombre: getVariedadFromCierre(cierre),
+        productorNombre: getProductorNombre(cierre?.productor || {}),
+        superficieObjetivoHa: etapa?.superficie,
+      });
+
+      current.avanceHa += toNum(cierre?.superficieCosechada);
+      current.cierres += 1;
+
+      const baseKey = buildBaseKey(
+        cierre?.fechaInicio,
+        cierre?.productorId || productor?.id,
+        loteId,
+      );
+      if (!cierresByBaseKey.has(baseKey)) cierresByBaseKey.set(baseKey, []);
+      cierresByBaseKey.get(baseKey).push({
+        loteId,
+        loteNombre: getLoteNombre(lote),
+        etapaId,
+        etapaNombre: etapa?.nombre || "Sin etapa",
+        variedadNombre: getVariedadFromCierre(cierre),
+        productorNombre: getProductorNombre(productor),
+        superficieObjetivoHa: etapa?.superficie,
+        superficieCosechada: cierre?.superficieCosechada,
+      });
+
+      if (loteId && etapaId) {
+        etapaMetaByLoteEtapa.set(buildLoteEtapaKey(loteId, etapaId), {
+          etapaNombre: etapa?.nombre || `Etapa ${etapaId}`,
+          variedadNombre: getVariedadFromCierre(cierre),
+          productorNombre: getProductorNombre(productor),
+          superficieObjetivoHa: etapa?.superficie,
+        });
+      }
+    });
+
+    const cajasSinEtapa = [];
+
+    const addCajasFromProceso = (proceso, cajas, variedadNombre, fechaRef) => {
+      const qty = toNum(cajas);
+      if (qty <= 0) return;
+
+      const recepcion = proceso?.recepcion || {};
+      const salidaCampo = recepcion?.salidaCampo || proceso?.salidaCampo || {};
+      const salidaCampoId =
+        recepcion?.salidaCampoId ||
+        recepcion?.salida_campo_id ||
+        salidaCampo?.id;
+      const salidaById = salidasById.get(String(salidaCampoId || ""));
+
+      const folioSalida =
+        salidaCampo?.folioSalida ||
+        salidaCampo?.folio_salida ||
+        recepcion?.salidaCampo?.folioSalida ||
+        recepcion?.salidaCampo?.folio_salida ||
+        recepcion?.folioRecepcion ||
+        recepcion?.folio_recepcion;
+      const salidaByFolio = salidasByFolio.get(normalizeFolio(folioSalida));
+      const salidaResolved = salidaById || salidaByFolio || salidaCampo || {};
+
+      const lote = proceso?.lote || {};
+      const etapa = proceso?.etapa || {};
+      const productor = proceso?.productor || {};
+      const folioTrazabilidad = getTrazabilidadFolio(proceso);
+
+      const loteId =
+        salidaResolved?.loteId ||
+        salidaResolved?.lote_id ||
+        salidaResolved?.lote?.id ||
+        lote?.id ||
+        proceso?.loteId ||
+        proceso?.lote_id ||
+        recepcion?.loteId ||
+        recepcion?.lote_id ||
+        salidaCampo?.loteId ||
+        salidaCampo?.lote_id ||
+        salidaCampo?.lote?.id;
+      const etapaId =
+        salidaResolved?.etapaId ||
+        salidaResolved?.etapa_id ||
+        salidaResolved?.etapa?.id ||
+        etapa?.id ||
+        proceso?.etapaId ||
+        proceso?.etapa_id ||
+        recepcion?.etapaId ||
+        recepcion?.etapa_id ||
+        salidaCampo?.etapaId ||
+        salidaCampo?.etapa_id ||
+        salidaCampo?.etapa?.id ||
+        getEtapaIdFromFolio(folioTrazabilidad);
+      const etapaMeta = etapaMetaByLoteEtapa.get(
+        buildLoteEtapaKey(loteId, etapaId),
+      );
+
+      if (etapaId) {
+        const current = ensureEtapa({
+          loteId,
+          loteNombre:
+            (lote?.id ? getLoteNombre(lote) : null) ||
+            getLoteNombre(salidaResolved?.lote || {}),
+          etapaId,
+          etapaNombre:
+            salidaResolved?.etapa?.nombre ||
+            etapa?.nombre ||
+            salidaCampo?.etapa?.nombre ||
+            etapaMeta?.etapaNombre ||
+            `Etapa ${etapaId}`,
+          variedadNombre:
+            salidaResolved?.variedad?.nombre ||
+            variedadNombre ||
+            etapaMeta?.variedadNombre ||
+            "Sin variedad",
+          productorNombre:
+            getProductorNombre(salidaResolved?.productor || {}) ||
+            getProductorNombre(productor) ||
+            etapaMeta?.productorNombre ||
+            "Sin productor",
+          superficieObjetivoHa:
+            etapa?.superficie || etapaMeta?.superficieObjetivoHa,
+        });
+        current.cajasEmpaque += qty;
+        return;
+      }
+
+      cajasSinEtapa.push({
+        qty,
+        baseKey: buildBaseKey(
+          fechaRef,
+          proceso?.productorId || proceso?.productor_id || productor?.id,
+          loteId,
+        ),
+        loteId,
+        loteNombre: getLoteNombre(lote),
+        productorNombre: getProductorNombre(productor),
+        variedadNombre: variedadNombre || "Sin variedad",
+      });
+    };
+
+    // 2) Cajas por etapa se basan en produccion.detalles para soportar pallets mixtos.
+    produccionesEmpaque.forEach((produccion) => {
+      const detalles = Array.isArray(produccion?.detalles)
+        ? produccion.detalles
+        : [];
+
+      if (detalles.length > 0) {
+        let cajasDetalle = 0;
+        detalles.forEach((detalle) => {
+          const cajas = toNum(detalle?.totalCajas ?? detalle?.total_cajas);
+          cajasDetalle += cajas;
+          addCajasFromProceso(
+            detalle?.proceso || {},
+            cajas,
+            getVariedadFromDetalle(detalle),
+            detalle?.fechaProduccion || produccion?.fechaProduccion,
+          );
+        });
+
+        // Si existe remanente no detallado, asignarlo a la etapa base del proceso padre.
+        const totalProduccion = toNum(
+          produccion?.totalCajas ?? produccion?.total_cajas,
+        );
+        const remanente = Math.max(totalProduccion - cajasDetalle, 0);
+        if (remanente > 0) {
+          addCajasFromProceso(
+            produccion?.proceso || {},
+            remanente,
+            getVariedadFromProduccion(produccion),
+            produccion?.fechaProduccion,
+          );
+        }
+        return;
+      }
+
+      addCajasFromProceso(
+        produccion?.proceso || {},
+        produccion?.totalCajas ?? produccion?.total_cajas,
+        getVariedadFromProduccion(produccion),
+        produccion?.fechaProduccion,
+      );
+    });
+
+    // 3) Fallback: cuando detalle no trae etapa, distribuir en etapas reales
+    // del cierre para ese mismo dia/lote/productor.
+    cajasSinEtapa.forEach((item) => {
+      const cierresGrupo = cierresByBaseKey.get(item.baseKey) || [];
+      if (cierresGrupo.length === 0) {
+        const current = ensureEtapa({
+          loteId: item.loteId,
+          loteNombre: item.loteNombre,
+          etapaId: null,
+          etapaNombre: "Sin etapa",
+          variedadNombre: item.variedadNombre,
+          productorNombre: item.productorNombre,
+          superficieObjetivoHa: 0,
+        });
+        current.cajasEmpaque += item.qty;
+        return;
+      }
+
+      const totalAvance = cierresGrupo.reduce(
+        (sum, c) => sum + toNum(c.superficieCosechada),
+        0,
+      );
+
+      if (totalAvance > 0) {
+        cierresGrupo.forEach((cierreRef) => {
+          const current = ensureEtapa({
+            loteId: cierreRef.loteId,
+            loteNombre: cierreRef.loteNombre,
+            etapaId: cierreRef.etapaId,
+            etapaNombre: cierreRef.etapaNombre,
+            variedadNombre: cierreRef.variedadNombre,
+            productorNombre: cierreRef.productorNombre,
+            superficieObjetivoHa: cierreRef.superficieObjetivoHa,
+          });
+          current.cajasEmpaque +=
+            item.qty * (toNum(cierreRef.superficieCosechada) / totalAvance);
+        });
+      } else {
+        const split = item.qty / Math.max(cierresGrupo.length, 1);
+        cierresGrupo.forEach((cierreRef) => {
+          const current = ensureEtapa({
+            loteId: cierreRef.loteId,
+            loteNombre: cierreRef.loteNombre,
+            etapaId: cierreRef.etapaId,
+            etapaNombre: cierreRef.etapaNombre,
+            variedadNombre: cierreRef.variedadNombre,
+            productorNombre: cierreRef.productorNombre,
+            superficieObjetivoHa: cierreRef.superficieObjetivoHa,
+          });
+          current.cajasEmpaque += split;
+        });
+      }
+    });
+
+    return [...etapas.values()]
+      .map((item) => ({
+        ...item,
+        cajasPorHa: item.avanceHa > 0 ? item.cajasEmpaque / item.avanceHa : 0,
+        avancePct:
+          item.superficieObjetivoHa > 0
+            ? Math.min((item.avanceHa / item.superficieObjetivoHa) * 100, 100)
+            : 0,
+      }))
+      .filter(
+        (item) =>
+          toNum(item.superficieObjetivoHa) > 0 && toNum(item.avanceHa) > 0,
+      )
+      .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
+  }, [cierres, produccionesEmpaque, salidasCampo]);
 
   const rendimientoTarjetas = useMemo(() => {
     const tarjetas = new Map();
@@ -671,6 +1048,70 @@ export const useDashboardCosecha = (temporadaId) => {
       .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
   }, [cierres, produccionesEmpaque, superficieTotalByLote]);
 
+  // Lotes pendientes: tienen etapas con fecha_cosecha_estimada pero sin cierres aún.
+  const pendientesLotes = useMemo(() => {
+    const loteIdsActivos = new Set(
+      rendimientoTarjetas
+        .map((t) => (t.loteId ? String(t.loteId) : null))
+        .filter(Boolean),
+    );
+
+    const byLote = new Map();
+
+    etapasPlan.forEach((etapa) => {
+      const lote = etapa?.lote || {};
+      const loteId = lote?.id || etapa?.loteId || etapa?.lote_id;
+      if (!loteId || loteIdsActivos.has(String(loteId))) return;
+
+      const key = String(loteId);
+      if (!byLote.has(key)) {
+        const productor = lote?.productor || {};
+        byLote.set(key, {
+          key,
+          loteId,
+          loteNombre: getLoteNombre(lote),
+          productorNombre: getProductorNombre(productor) || "Sin productor",
+          variedadNombre:
+            etapa?.variedad?.nombre ||
+            etapa?.tipoVariedad?.nombre ||
+            "Sin variedad",
+          superficieObjetivoHa: 0,
+          avanceHa: 0,
+          avancePct: 0,
+          cajasTotales: 0,
+          cajasExportacion: 0,
+          cajasNacionales: 0,
+          cajasPorHa: 0,
+          pesoKg: 0,
+          ultimaActualizacion: null,
+          _fechas: [],
+        });
+      }
+
+      const current = byLote.get(key);
+      current.superficieObjetivoHa += toNum(etapa?.superficie);
+
+      const fEstimada =
+        etapa?.fechaCosechaEstimada ||
+        etapa?.fecha_cosecha_estimada ||
+        etapa?.fechaCosechaProyectada ||
+        etapa?.fecha_cosecha_proyectada;
+      if (fEstimada) current._fechas.push(String(fEstimada));
+    });
+
+    return [...byLote.values()]
+      .map((item) => ({
+        ...item,
+        ultimaActualizacion:
+          item._fechas.length > 0 ? item._fechas.sort().at(-1) : null,
+      }))
+      .sort((a, b) =>
+        String(a.ultimaActualizacion || "z").localeCompare(
+          String(b.ultimaActualizacion || "z"),
+        ),
+      );
+  }, [etapasPlan, rendimientoTarjetas]);
+
   return {
     resumen,
     cierres,
@@ -681,7 +1122,9 @@ export const useDashboardCosecha = (temporadaId) => {
     metrics,
     rendimientoPorProductor,
     rendimientoPorLote,
+    rendimientoPorEtapa,
     rendimientoTarjetas,
+    pendientesLotes,
     refresh: fetchDashboard,
   };
 };

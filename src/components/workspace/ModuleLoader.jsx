@@ -368,6 +368,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.default }),
     ),
   ),
+  "splendidbyporvenir/sales/gestion-producto/etiquetas-sscc": lazy(() =>
+    import("../../views/splendidbyporvenir/sales/gestion-producto/etiquetas-sscc").then(
+      (module) => ({ default: module.default }),
+    ),
+  ),
 
   // Submódulos - Splendid Farms / Administration / Catálogos / Proveedores
   "splendidfarms/administration/catalogos/proveedores": lazy(() =>

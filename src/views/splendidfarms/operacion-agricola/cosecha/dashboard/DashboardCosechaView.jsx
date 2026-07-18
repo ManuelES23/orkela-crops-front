@@ -11,6 +11,7 @@ import {
   BarChart3,
   Leaf,
   RefreshCw,
+  Download,
 } from "lucide-react";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -21,6 +22,9 @@ import {
   LoadingScreen,
 } from "../../../../../components/sistema";
 import { RendimientoLoteCard } from "../../../../../components/splendidfarms/operacion-agricola/cosecha/RendimientoLoteCard";
+import { PendienteLoteCard } from "../../../../../components/splendidfarms/operacion-agricola/cosecha/PendienteLoteCard";
+import { exportRowsToExcel } from "../../../../../utils/excelExport";
+import { RendimientoEtapasLoteCard } from "../../../../../components/splendidfarms/operacion-agricola/cosecha/RendimientoEtapasLoteCard";
 
 const fmtNum = (value, decimals = 2) =>
   Number(value || 0).toLocaleString("es-MX", {
@@ -37,6 +41,54 @@ const fmtMoney = (value) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+
+const clampPct = (value) => Math.max(0, Math.min(Number(value || 0), 100));
+
+const getLoteTheme = (variedadRaw) => {
+  const variedad = String(variedadRaw || "").toLowerCase();
+
+  if (variedad.includes("blanco")) {
+    return {
+      wrapper: "border-emerald-200 dark:border-emerald-900/40",
+      topMain: "bg-emerald-600",
+      topSoft: "bg-emerald-500",
+      chip: "bg-emerald-800 text-emerald-100",
+      track: "bg-emerald-100 dark:bg-emerald-900/40",
+      bar: "bg-emerald-500",
+    };
+  }
+
+  if (variedad.includes("amarillo")) {
+    return {
+      wrapper: "border-amber-200 dark:border-amber-900/40",
+      topMain: "bg-amber-400",
+      topSoft: "bg-amber-500",
+      chip: "bg-orange-500 text-orange-100",
+      track: "bg-amber-100 dark:bg-amber-900/40",
+      bar: "bg-amber-500",
+    };
+  }
+
+  if (variedad.includes("bicolor")) {
+    return {
+      wrapper: "border-orange-200 dark:border-orange-900/40",
+      topMain: "bg-orange-600",
+      topSoft: "bg-orange-500",
+      chip: "bg-red-700 text-red-100",
+      track: "bg-orange-100 dark:bg-orange-900/40",
+      bar: "bg-orange-500",
+    };
+  }
+
+  return {
+    wrapper: "border-sky-200 dark:border-sky-900/40",
+    topMain: "bg-sky-600",
+    topSoft: "bg-sky-500",
+    chip: "bg-sky-800 text-sky-100",
+    track: "bg-sky-100 dark:bg-sky-900/40",
+    bar: "bg-sky-500",
+  };
+};
 
 const MetricCard = ({
   title,
@@ -115,6 +167,7 @@ export function DashboardCosechaView() {
   const { temporadaActiva } = useTemporadaOA();
   const { submodule } = useWorkspace();
   const [activeTab, setActiveTab] = useState("general");
+  const [rendimientoSubTab, setRendimientoSubTab] = useState("en_proceso");
   const {
     metrics,
     resumen,
@@ -123,7 +176,9 @@ export function DashboardCosechaView() {
     refresh,
     rendimientoPorProductor,
     rendimientoPorLote,
+    rendimientoPorEtapa,
     rendimientoTarjetas,
+    pendientesLotes,
   } = useDashboardCosecha(temporadaActiva?.id);
 
   const lotesRendimiento = useMemo(
@@ -133,6 +188,74 @@ export function DashboardCosechaView() {
       ),
     [rendimientoTarjetas],
   );
+
+  const lotesTerminados = useMemo(
+    () => lotesRendimiento.filter((l) => Number(l.avancePct || 0) >= 100),
+    [lotesRendimiento],
+  );
+
+  const lotesEnProceso = useMemo(
+    () =>
+      lotesRendimiento.filter((l) => {
+        const pct = Number(l.avancePct || 0);
+        return pct > 0 && pct < 100;
+      }),
+    [lotesRendimiento],
+  );
+
+  const rendimientoEtapasPorLote = useMemo(() => {
+    const grouped = new Map();
+
+    rendimientoPorEtapa.forEach((item) => {
+      const key = String(item.loteId || item.loteNombre || item.key);
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          key,
+          loteNombre: item.loteNombre || "Sin lote",
+          productorNombre: item.productorNombre || "Sin productor",
+          variedadDominante: item.variedadNombre || "Sin variedad",
+          cajasEmpaque: 0,
+          avanceHa: 0,
+          superficieObjetivoHa: 0,
+          etapas: [],
+          _variedades: new Map(),
+        });
+      }
+
+      const current = grouped.get(key);
+      current.cajasEmpaque += Number(item.cajasEmpaque || 0);
+      current.avanceHa += Number(item.avanceHa || 0);
+      current.superficieObjetivoHa += Number(item.superficieObjetivoHa || 0);
+      current.etapas.push(item);
+
+      const variedadKey = String(item.variedadNombre || "Sin variedad");
+      const pesoVariedad = Number(item.cajasEmpaque || 0);
+      current._variedades.set(
+        variedadKey,
+        (current._variedades.get(variedadKey) || 0) + pesoVariedad,
+      );
+    });
+
+    return [...grouped.values()]
+      .map((item) => {
+        const variedadDominante =
+          [...(item._variedades?.entries() || [])].sort(
+            (a, b) => b[1] - a[1],
+          )[0]?.[0] || item.variedadDominante;
+
+        return {
+          ...item,
+          variedadDominante,
+          cajasPorHa: item.avanceHa > 0 ? item.cajasEmpaque / item.avanceHa : 0,
+          avancePct:
+            item.superficieObjetivoHa > 0
+              ? Math.min((item.avanceHa / item.superficieObjetivoHa) * 100, 100)
+              : 0,
+          etapas: [...item.etapas].sort((a, b) => b.cajasPorHa - a.cajasPorHa),
+        };
+      })
+      .sort((a, b) => b.cajasPorHa - a.cajasPorHa);
+  }, [rendimientoPorEtapa]);
 
   if (!temporadaActiva) {
     return (
@@ -204,6 +327,12 @@ export function DashboardCosechaView() {
           onClick={() => setActiveTab("rendimientos")}
         >
           Rendimientos
+        </TabButton>
+        <TabButton
+          active={activeTab === "etapas"}
+          onClick={() => setActiveTab("etapas")}
+        >
+          Rendimiento por Etapas
         </TabButton>
       </div>
 
@@ -376,6 +505,9 @@ export function DashboardCosechaView() {
                         Lote
                       </th>
                       <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                        Variedad
+                      </th>
+                      <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
                         Productor
                       </th>
                       <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
@@ -396,7 +528,7 @@ export function DashboardCosechaView() {
                     {rendimientoPorLote.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={6}
+                          colSpan={7}
                           className='px-3 py-6 text-center text-gray-500 dark:text-gray-400'
                         >
                           No hay lotes con cierres para calcular rendimiento
@@ -410,6 +542,9 @@ export function DashboardCosechaView() {
                         >
                           <td className='px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200'>
                             {item.loteNombre}
+                          </td>
+                          <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                            {item.variedadNombre || "Sin variedad"}
                           </td>
                           <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
                             {item.productorNombre}
@@ -477,6 +612,115 @@ export function DashboardCosechaView() {
             </Card>
           </motion.div>
         </>
+      ) : activeTab === "rendimientos" ? (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className='space-y-4'
+        >
+          {/* Sub-tabs: Terminados / En Proceso / Pendientes */}
+          <div className='flex flex-wrap items-center gap-2'>
+            {[
+              {
+                id: "en_proceso",
+                label: "En Proceso",
+                count: lotesEnProceso.length,
+                color: "amber",
+              },
+              {
+                id: "terminados",
+                label: "Terminados",
+                count: lotesTerminados.length,
+                color: "emerald",
+              },
+              {
+                id: "pendientes",
+                label: "Pendientes",
+                count: pendientesLotes.length,
+                color: "sky",
+              },
+            ].map(({ id, label, count, color }) => (
+              <button
+                key={id}
+                type='button'
+                onClick={() => setRendimientoSubTab(id)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${
+                  rendimientoSubTab === id
+                    ? color === "amber"
+                      ? "bg-amber-500 text-white border-amber-500 shadow-md"
+                      : color === "emerald"
+                        ? "bg-emerald-600 text-white border-emerald-600 shadow-md"
+                        : "bg-sky-600 text-white border-sky-600 shadow-md"
+                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/70"
+                }`}
+              >
+                {label}
+                <span
+                  className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold ${
+                    rendimientoSubTab === id
+                      ? "bg-white/25 text-white"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Tarjetas según sub-tab */}
+          {rendimientoSubTab === "en_proceso" &&
+            (lotesEnProceso.length === 0 ? (
+              <Card className='p-10 text-center border border-gray-200 dark:border-gray-700'>
+                <p className='text-gray-500 dark:text-gray-400'>
+                  No hay lotes en proceso actualmente
+                </p>
+              </Card>
+            ) : (
+              <div className='overflow-x-auto pb-2'>
+                <div className='flex gap-3'>
+                  {lotesEnProceso.map((item) => (
+                    <RendimientoLoteCard key={`${item.key}-ep`} item={item} />
+                  ))}
+                </div>
+              </div>
+            ))}
+
+          {rendimientoSubTab === "terminados" &&
+            (lotesTerminados.length === 0 ? (
+              <Card className='p-10 text-center border border-gray-200 dark:border-gray-700'>
+                <p className='text-gray-500 dark:text-gray-400'>
+                  No hay lotes terminados aún
+                </p>
+              </Card>
+            ) : (
+              <div className='overflow-x-auto pb-2'>
+                <div className='flex gap-3'>
+                  {lotesTerminados.map((item) => (
+                    <RendimientoLoteCard key={`${item.key}-t`} item={item} />
+                  ))}
+                </div>
+              </div>
+            ))}
+
+          {rendimientoSubTab === "pendientes" &&
+            (pendientesLotes.length === 0 ? (
+              <Card className='p-10 text-center border border-gray-200 dark:border-gray-700'>
+                <p className='text-gray-500 dark:text-gray-400'>
+                  No hay lotes pendientes con fecha estimada de cosecha
+                </p>
+              </Card>
+            ) : (
+              <div className='overflow-x-auto pb-2'>
+                <div className='flex gap-3'>
+                  {pendientesLotes.map((item) => (
+                    <PendienteLoteCard key={`${item.key}-p`} item={item} />
+                  ))}
+                </div>
+              </div>
+            ))}
+        </motion.div>
       ) : (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -484,21 +728,139 @@ export function DashboardCosechaView() {
           transition={{ duration: 0.35 }}
           className='space-y-4'
         >
-          {lotesRendimiento.length === 0 ? (
-            <Card className='p-10 text-center border border-gray-200 dark:border-gray-700'>
-              <p className='text-gray-500 dark:text-gray-400'>
-                No hay lotes con datos para generar tarjetas de rendimiento
-              </p>
-            </Card>
-          ) : (
+          {rendimientoEtapasPorLote.length > 0 ? (
             <div className='overflow-x-auto pb-2'>
-              <div className='flex gap-3'>
-                {lotesRendimiento.map((item) => (
-                  <RendimientoLoteCard key={`${item.key}-card`} item={item} />
+              <div className='flex gap-4'>
+                {rendimientoEtapasPorLote.map((lote) => (
+                  <RendimientoEtapasLoteCard
+                    key={`etapas-card-${lote.key}`}
+                    lote={lote}
+                  />
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
+
+          <Card className='p-5 border border-gray-200 dark:border-gray-700'>
+            <div className='flex items-start justify-between gap-3'>
+              <SectionHeader
+                title='Rendimiento por Etapa de Lote'
+                description='Cajas de empaque y rendimiento por cada etapa de cada lote'
+                icon={Layers}
+              />
+              <button
+                type='button'
+                onClick={() =>
+                  exportRowsToExcel({
+                    rows: rendimientoPorEtapa.map((item) => ({
+                      Lote: item.loteNombre,
+                      Variedad: item.variedadNombre || "Sin variedad",
+                      Etapa: item.etapaNombre,
+                      Productor: item.productorNombre,
+                      "Cajas/Ha": Number(Number(item.cajasPorHa).toFixed(2)),
+                      "Cajas Empaque": Math.round(item.cajasEmpaque),
+                      "Avance (Ha)": Number(Number(item.avanceHa).toFixed(4)),
+                      "Superficie Etapa (Ha)": Number(
+                        Number(item.superficieObjetivoHa).toFixed(4),
+                      ),
+                      "% Avance": Number(Number(item.avancePct).toFixed(2)),
+                    })),
+                    fileName: `rendimiento_etapas_lote`,
+                    sheetName: "Rend. Etapas",
+                    emptyMessage: "No hay datos para exportar",
+                    includeTotals: false,
+                  })
+                }
+                disabled={rendimientoPorEtapa.length === 0}
+                className='shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors'
+              >
+                <Download className='w-4 h-4' />
+                Excel
+              </button>
+            </div>
+            <div className='mt-4 overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700'>
+              <table className='min-w-full text-sm'>
+                <thead className='bg-gray-50 dark:bg-gray-800/70'>
+                  <tr>
+                    <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Lote
+                    </th>
+                    <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Variedad
+                    </th>
+                    <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Etapa
+                    </th>
+                    <th className='px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Productor
+                    </th>
+                    <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Cajas/Ha
+                    </th>
+                    <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Cajas Empaque
+                    </th>
+                    <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Avance
+                    </th>
+                    <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      Superficie Etapa
+                    </th>
+                    <th className='px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'>
+                      % Avance
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rendimientoPorEtapa.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className='px-3 py-6 text-center text-gray-500 dark:text-gray-400'
+                      >
+                        No hay datos para rendimiento por etapas
+                      </td>
+                    </tr>
+                  ) : (
+                    rendimientoPorEtapa.map((item) => (
+                      <tr
+                        key={item.key}
+                        className='border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                      >
+                        <td className='px-3 py-2.5 font-medium text-gray-800 dark:text-gray-200'>
+                          {item.loteNombre}
+                        </td>
+                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                          {item.variedadNombre || "Sin variedad"}
+                        </td>
+                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                          {item.etapaNombre}
+                        </td>
+                        <td className='px-3 py-2.5 text-gray-700 dark:text-gray-300'>
+                          {item.productorNombre}
+                        </td>
+                        <td className='px-3 py-2.5 text-right text-emerald-700 dark:text-emerald-300 font-semibold'>
+                          {fmtNum(item.cajasPorHa)}
+                        </td>
+                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                          {fmtInt(item.cajasEmpaque)}
+                        </td>
+                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                          {fmtNum(item.avanceHa)} Ha
+                        </td>
+                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                          {fmtNum(item.superficieObjetivoHa)} Ha
+                        </td>
+                        <td className='px-3 py-2.5 text-right text-gray-700 dark:text-gray-300'>
+                          {fmtNum(item.avancePct, 1)}%
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         </motion.div>
       )}
     </div>
