@@ -45,7 +45,9 @@ export const useSsccLabels = () => {
         currentPage: Number(
           result?.meta?.currentPage || result?.meta?.current_page || 1,
         ),
-        lastPage: Number(result?.meta?.lastPage || result?.meta?.last_page || 1),
+        lastPage: Number(
+          result?.meta?.lastPage || result?.meta?.last_page || 1,
+        ),
       });
 
       return result;
@@ -54,37 +56,47 @@ export const useSsccLabels = () => {
     }
   }, []);
 
-  const importExcel = useCallback(async ({ file, companyPrefix, extensionDigit, serialStart }) => {
-    setImporting(true);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("company_prefix", String(companyPrefix || "").trim());
-      form.append("extension_digit", String(extensionDigit || "").trim());
-      if (serialStart !== undefined && serialStart !== null && serialStart !== "") {
-        form.append("serial_start", String(serialStart).trim());
+  const importExcel = useCallback(
+    async ({ file, companyPrefix, extensionDigit, serialStart }) => {
+      setImporting(true);
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("company_prefix", String(companyPrefix || "").trim());
+        form.append("extension_digit", String(extensionDigit || "").trim());
+        if (
+          serialStart !== undefined &&
+          serialStart !== null &&
+          serialStart !== ""
+        ) {
+          form.append("serial_start", String(serialStart).trim());
+        }
+
+        const result = await fetchAPI(`${BASE_URL}/importar-excel`, {
+          method: "POST",
+          headers: contextHeaders,
+          body: form,
+        });
+
+        const importedLabels = Array.isArray(result?.data?.labels)
+          ? result.data.labels
+          : [];
+
+        if (importedLabels.length > 0) {
+          setLabels(importedLabels);
+          setMeta((prev) => ({
+            ...prev,
+            total: Number(result?.data?.created || importedLabels.length),
+          }));
+        }
+
+        return result;
+      } finally {
+        setImporting(false);
       }
-
-      const result = await fetchAPI(`${BASE_URL}/importar-excel`, {
-        method: "POST",
-        headers: contextHeaders,
-        body: form,
-      });
-
-      const importedLabels = Array.isArray(result?.data?.labels)
-        ? result.data.labels
-        : [];
-
-      if (importedLabels.length > 0) {
-        setLabels(importedLabels);
-        setMeta((prev) => ({ ...prev, total: Number(result?.data?.created || importedLabels.length) }));
-      }
-
-      return result;
-    } finally {
-      setImporting(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   const markPrinted = useCallback(async (ids) => {
     const result = await fetchAPI(`${BASE_URL}/marcar-impresas`, {

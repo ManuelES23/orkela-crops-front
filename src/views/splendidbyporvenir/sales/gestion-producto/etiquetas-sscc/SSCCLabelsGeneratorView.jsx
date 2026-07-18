@@ -130,7 +130,11 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                   if (node) qrRefs.current[label.id] = node;
                 }}
               >
-                <QRCodeSVG value={`00${label.sscc}`} size={94} includeMargin={false} />
+                <QRCodeSVG
+                  value={`00${label.sscc}`}
+                  size={94}
+                  includeMargin={false}
+                />
               </div>
             ))}
           </div>
@@ -151,11 +155,16 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                   {label.productName || label.productCode || "Sin producto"}
                 </p>
                 <p className='text-xs text-gray-500 dark:text-gray-400'>
-                  Lote: {label.lote || "-"} | Presentacion: {label.presentation || "-"}
+                  Lote: {label.lote || "-"} | Presentacion:{" "}
+                  {label.presentation || "-"}
                 </p>
               </div>
               <div className='flex items-center justify-center rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-600 dark:bg-gray-900'>
-                <QRCodeSVG value={`00${label.sscc}`} size={88} includeMargin={false} />
+                <QRCodeSVG
+                  value={`00${label.sscc}`}
+                  size={88}
+                  includeMargin={false}
+                />
               </div>
             </div>
           ))}
@@ -231,7 +240,8 @@ export function SSCCLabelsGeneratorView() {
         serialStart,
       });
 
-      const importedBatch = result?.data?.batchCode || result?.data?.batch_code || "";
+      const importedBatch =
+        result?.data?.batchCode || result?.data?.batch_code || "";
       if (importedBatch) {
         setBatchCode(importedBatch);
       }
@@ -247,14 +257,7 @@ export function SSCCLabelsGeneratorView() {
     } catch (error) {
       alert.error(error.message || "No fue posible importar el archivo.");
     }
-  }, [
-    alert,
-    companyPrefix,
-    extensionDigit,
-    file,
-    importExcel,
-    serialStart,
-  ]);
+  }, [alert, companyPrefix, extensionDigit, file, importExcel, serialStart]);
 
   const toggleSelection = useCallback((id) => {
     setSelectedIds((prev) => {
@@ -288,7 +291,9 @@ export function SSCCLabelsGeneratorView() {
 
   const handleMarkPrinted = useCallback(async () => {
     if (selectedIds.length === 0) {
-      alert.warning("Selecciona al menos una etiqueta para marcarla como impresa.");
+      alert.warning(
+        "Selecciona al menos una etiqueta para marcarla como impresa.",
+      );
       return;
     }
 
@@ -318,7 +323,8 @@ export function SSCCLabelsGeneratorView() {
             Etiquetas SSCC 4 x 2
           </h1>
           <p className='mt-2 text-sm text-gray-600 dark:text-gray-300'>
-            Importa un Excel, genera SSCC automáticamente y prepara etiquetas listas para impresión.
+            Importa un Excel, genera SSCC automáticamente y prepara etiquetas
+            listas para impresión.
           </p>
         </div>
 
@@ -340,7 +346,9 @@ export function SSCCLabelsGeneratorView() {
                 id='companyPrefix'
                 type='text'
                 value={companyPrefix}
-                onChange={(event) => setCompanyPrefix(onlyDigits(event.target.value))}
+                onChange={(event) =>
+                  setCompanyPrefix(onlyDigits(event.target.value))
+                }
                 className='w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white'
               />
             </div>
@@ -372,7 +380,9 @@ export function SSCCLabelsGeneratorView() {
                 id='serialStart'
                 type='text'
                 value={serialStart}
-                onChange={(event) => setSerialStart(onlyDigits(event.target.value))}
+                onChange={(event) =>
+                  setSerialStart(onlyDigits(event.target.value))
+                }
                 placeholder='Ej. 1000'
                 className='w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white'
               />
@@ -471,17 +481,32 @@ export function SSCCLabelsGeneratorView() {
                   <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
                     <input
                       type='checkbox'
-                      checked={labels.length > 0 && selectedIds.length === labels.length}
+                      checked={
+                        labels.length > 0 &&
+                        selectedIds.length === labels.length
+                      }
                       onChange={toggleSelectAll}
                       aria-label='Seleccionar todas las etiquetas'
                     />
                   </th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>SSCC</th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>Producto</th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>Lote</th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>Fecha</th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>Estado</th>
-                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>Acciones</th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    SSCC
+                  </th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Producto
+                  </th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Lote
+                  </th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Fecha
+                  </th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Estado
+                  </th>
+                  <th className='px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400'>
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className='divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800'>
@@ -500,7 +525,8 @@ export function SSCCLabelsGeneratorView() {
                       colSpan={7}
                       className='px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400'
                     >
-                      No hay etiquetas para mostrar. Importa un archivo para iniciar.
+                      No hay etiquetas para mostrar. Importa un archivo para
+                      iniciar.
                     </td>
                   </tr>
                 ) : (
