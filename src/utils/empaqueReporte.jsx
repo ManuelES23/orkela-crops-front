@@ -1766,8 +1766,13 @@ export const generateCierreEmpaqueReport = async ({
     );
 
   // Producción agrupada por presentación, marca, calibre, variedad, productor, lote
-  const buildProduccionDetalle = (items, includeAllDates = false) =>
+  const buildProduccionDetalle = (
+    items,
+    includeAllDates = false,
+    options = {},
+  ) =>
     items.flatMap((p) => {
+      const { strictCola = false } = options;
       const presentacion =
         p.presentacion ||
         p?.recipe?.outputProduct?.name ||
@@ -1788,7 +1793,9 @@ export const generateCierreEmpaqueReport = async ({
         isTrueLike(p.en_cuarto_frio) ||
         isTrueLike(p.enCuartoFrioHistorico) ||
         isTrueLike(p.en_cuarto_frio_historico);
-      const isCola = isProduccionCola(p);
+      // Para cierre de cuarto frío debemos respetar la misma regla de la vista:
+      // cola solo cuando el backend marca isCola, sin reclasificar por objetivo de receta.
+      const isCola = strictCola ? !!p?.isCola : isProduccionCola(p);
 
       // Si tiene detalles (mixto), distribuir cajas por productor/lote del detalle
       const detalles = Array.isArray(p.detalles) ? p.detalles : [];
@@ -1913,16 +1920,28 @@ export const generateCierreEmpaqueReport = async ({
   totalProdColas = produccionRows.reduce((s, r) => s + (r.colas || 0), 0);
   totalProdCajasIndicador = totalProdCajas + totalProdColas;
   totalProdKg = produccionRows.reduce((s, r) => s + toNum(r.kg), 0);
-  // Cuarto frío histórico al corte: usa producciones con snapshot as_of_date.
+  // Cuarto frío del cierre:
+  // - Si el corte es hoy, usar dataset en vivo para empatar 1:1 con la vista de Producción.
+  // - Si es una fecha histórica, usar snapshot as_of_date.
+  const useLiveColdRoomSnapshot = asOfDate === todayISO();
+  const cuartoFrioSource = useLiveColdRoomSnapshot
+    ? produccionesData || []
+    : produccionesHistData || [];
+
   const cuartoFrioDetalle = buildProduccionDetalle(
-    (produccionesHistData || []).filter(
-      (p) =>
+    cuartoFrioSource.filter((p) => {
+      const isNotShipped =
+        String(p?.status || "").toLowerCase() !== "embarcado";
+      const inColdRoom =
         isTrueLike(p.enCuartoFrio) ||
         isTrueLike(p.en_cuarto_frio) ||
         isTrueLike(p.enCuartoFrioHistorico) ||
-        isTrueLike(p.en_cuarto_frio_historico),
-    ),
+        isTrueLike(p.en_cuarto_frio_historico);
+
+      return isNotShipped && inColdRoom;
+    }),
     true,
+    { strictCola: true },
   );
   const cuartoFrioRows = groupProduccion(cuartoFrioDetalle);
   const totalCuartoFrioCajas = cuartoFrioRows.reduce(
