@@ -12,6 +12,10 @@ const contextHeaders = {
 
 export const useSsccLabels = () => {
   const [labels, setLabels] = useState([]);
+  const [importPreview, setImportPreview] = useState({
+    detectedHeaders: [],
+    sampleRows: [],
+  });
   const [meta, setMeta] = useState({
     total: 0,
     perPage: 25,
@@ -82,6 +86,19 @@ export const useSsccLabels = () => {
           ? result.data.labels
           : [];
 
+        setImportPreview({
+          detectedHeaders: Array.isArray(result?.data?.detectedHeaders)
+            ? result.data.detectedHeaders
+            : Array.isArray(result?.data?.detected_headers)
+              ? result.data.detected_headers
+              : [],
+          sampleRows: Array.isArray(result?.data?.sampleRows)
+            ? result.data.sampleRows
+            : Array.isArray(result?.data?.sample_rows)
+              ? result.data.sample_rows
+              : [],
+        });
+
         if (importedLabels.length > 0) {
           setLabels(importedLabels);
           setMeta((prev) => ({
@@ -97,6 +114,76 @@ export const useSsccLabels = () => {
     },
     [],
   );
+
+  const createManual = useCallback(
+    async ({ companyPrefix, extensionDigit, serialStart, items }) => {
+      setImporting(true);
+      try {
+        const payload = {
+          companyPrefix: String(companyPrefix || "").trim(),
+          extensionDigit: String(extensionDigit || "").trim(),
+          items,
+        };
+
+        if (
+          serialStart !== undefined &&
+          serialStart !== null &&
+          serialStart !== ""
+        ) {
+          payload.serialStart = Number(serialStart);
+        }
+
+        const result = await fetchAPI(`${BASE_URL}/crear-manual`, {
+          method: "POST",
+          headers: contextHeaders,
+          body: JSON.stringify(payload),
+        });
+
+        const generatedLabels = Array.isArray(result?.data?.labels)
+          ? result.data.labels
+          : [];
+
+        if (generatedLabels.length > 0) {
+          setLabels(generatedLabels);
+          setMeta((prev) => ({
+            ...prev,
+            total: Number(result?.data?.created || generatedLabels.length),
+          }));
+        }
+
+        return result;
+      } finally {
+        setImporting(false);
+      }
+    },
+    [],
+  );
+
+  const previewExcel = useCallback(async (file) => {
+    const form = new FormData();
+    form.append("file", file);
+
+    const result = await fetchAPI(`${BASE_URL}/preview-excel`, {
+      method: "POST",
+      headers: contextHeaders,
+      body: form,
+    });
+
+    setImportPreview({
+      detectedHeaders: Array.isArray(result?.data?.detectedHeaders)
+        ? result.data.detectedHeaders
+        : Array.isArray(result?.data?.detected_headers)
+          ? result.data.detected_headers
+          : [],
+      sampleRows: Array.isArray(result?.data?.sampleRows)
+        ? result.data.sampleRows
+        : Array.isArray(result?.data?.sample_rows)
+          ? result.data.sample_rows
+          : [],
+    });
+
+    return result;
+  }, []);
 
   const markPrinted = useCallback(async (ids) => {
     const result = await fetchAPI(`${BASE_URL}/marcar-impresas`, {
@@ -129,11 +216,14 @@ export const useSsccLabels = () => {
 
   return {
     labels,
+    importPreview,
     meta,
     loading,
     importing,
     fetchLabels,
+    previewExcel,
     importExcel,
+    createManual,
     markPrinted,
     deleteLabel,
   };

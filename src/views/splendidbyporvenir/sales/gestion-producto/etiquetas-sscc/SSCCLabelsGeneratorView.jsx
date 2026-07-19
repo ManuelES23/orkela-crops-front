@@ -48,10 +48,12 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                 <div class="sscc">${esc(label.sscc)}</div>
                 <div class="ai">(00) ${esc(label.sscc)}</div>
                 <div class="grid">
-                  <div><span class="k">Producto</span><span class="v">${esc(label.productName || label.productCode || "-")}</span></div>
-                  <div><span class="k">Lote</span><span class="v">${esc(label.lote || "-")}</span></div>
+                  <div><span class="k">Pallet ID</span><span class="v">${esc(label.palletTag || label.pallet_tag || "-")}</span></div>
+                  <div><span class="k">Grower</span><span class="v">${esc(label.grower || "-")}</span></div>
+                  <div><span class="k">Cajas</span><span class="v">${esc(label.boxesCount || label.boxes_count || "-")}</span></div>
+                  <div><span class="k">Package Date</span><span class="v">${esc(formatDate(label.packDate || label.pack_date))}</span></div>
+                  <div><span class="k">Variedad</span><span class="v">${esc(label.variety || "-")}</span></div>
                   <div><span class="k">Presentacion</span><span class="v">${esc(label.presentation || "-")}</span></div>
-                  <div><span class="k">Fecha</span><span class="v">${esc(formatDate(label.packDate))}</span></div>
                 </div>
               </div>
               <div class="right">${qrHtml}</div>
@@ -152,11 +154,13 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                   (00) {label.sscc}
                 </p>
                 <p className='text-sm text-gray-700 dark:text-gray-200'>
-                  {label.productName || label.productCode || "Sin producto"}
+                  Pallet: {label.palletTag || label.pallet_tag || "-"} | Grower: {label.grower || "-"}
                 </p>
                 <p className='text-xs text-gray-500 dark:text-gray-400'>
-                  Lote: {label.lote || "-"} | Presentacion:{" "}
-                  {label.presentation || "-"}
+                  Cajas: {label.boxesCount || label.boxes_count || "-"} | Fecha: {formatDate(label.packDate || label.pack_date)}
+                </p>
+                <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  Variedad: {label.variety || "-"} | Presentacion: {label.presentation || "-"}
                 </p>
               </div>
               <div className='flex items-center justify-center rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-600 dark:bg-gray-900'>
@@ -195,11 +199,14 @@ export function SSCCLabelsGeneratorView() {
   const { confirmDelete, confirmAction } = useConfirm();
   const {
     labels,
+    importPreview,
     meta,
     loading,
     importing,
     fetchLabels,
+    previewExcel,
     importExcel,
+    createManual,
     markPrinted,
     deleteLabel,
   } = useSsccLabels();
@@ -210,8 +217,23 @@ export function SSCCLabelsGeneratorView() {
   const [serialStart, setSerialStart] = useState("");
   const [search, setSearch] = useState("");
   const [batchCode, setBatchCode] = useState("");
+  const [previewRowsCount, setPreviewRowsCount] = useState(0);
   const [selectedIds, setSelectedIds] = useState([]);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [manualRows, setManualRows] = useState([
+    {
+      palletTag: "",
+      grower: "",
+      boxesCount: "",
+      variety: "",
+      productCode: "",
+      productName: "",
+      lote: "",
+      presentation: "",
+      packDate: "",
+      labelsCount: "1",
+    },
+  ]);
 
   const selectedLabels = useMemo(() => {
     if (selectedIds.length === 0) return [];
@@ -258,6 +280,136 @@ export function SSCCLabelsGeneratorView() {
       alert.error(error.message || "No fue posible importar el archivo.");
     }
   }, [alert, companyPrefix, extensionDigit, file, importExcel, serialStart]);
+
+  const handlePreview = useCallback(async () => {
+    if (!file) {
+      alert.warning("Selecciona un archivo para poder examinarlo.");
+      return;
+    }
+
+    try {
+      const result = await previewExcel(file);
+      setPreviewRowsCount(
+        Number(result?.data?.validRows || result?.data?.valid_rows || 0),
+      );
+      alert.success("Archivo examinado. Revisa columnas detectadas abajo.");
+    } catch (error) {
+      alert.error(error.message || "No fue posible examinar el archivo.");
+    }
+  }, [alert, file, previewExcel]);
+
+  const updateManualRow = useCallback((index, field, value) => {
+    setManualRows((prev) =>
+      prev.map((row, rowIndex) =>
+        rowIndex === index ? { ...row, [field]: value } : row,
+      ),
+    );
+  }, []);
+
+  const addManualRow = useCallback(() => {
+    setManualRows((prev) => [
+      ...prev,
+      {
+        palletTag: "",
+        grower: "",
+        boxesCount: "",
+        variety: "",
+        productCode: "",
+        productName: "",
+        lote: "",
+        presentation: "",
+        packDate: "",
+        labelsCount: "1",
+      },
+    ]);
+  }, []);
+
+  const removeManualRow = useCallback((index) => {
+    setManualRows((prev) => {
+      if (prev.length === 1) return prev;
+      return prev.filter((_, rowIndex) => rowIndex !== index);
+    });
+  }, []);
+
+  const handleCreateManual = useCallback(async () => {
+    const sanitizedItems = manualRows
+      .map((row) => ({
+        palletTag: row.palletTag.trim(),
+        grower: row.grower.trim(),
+        boxesCount: Number(row.boxesCount || 0),
+        variety: row.variety.trim(),
+        productCode: row.productCode.trim(),
+        productName: row.productName.trim(),
+        lote: row.lote.trim(),
+        presentation: row.presentation.trim(),
+        packDate: row.packDate || null,
+        labelsCount: Number(row.labelsCount || 1),
+      }))
+      .filter(
+        (row) =>
+          row.palletTag ||
+          row.grower ||
+          row.variety ||
+          row.productCode ||
+          row.productName ||
+          row.lote ||
+          row.presentation,
+      );
+
+    if (sanitizedItems.length === 0) {
+      alert.warning("Captura al menos una fila manual para generar etiquetas.");
+      return;
+    }
+
+    const missingRequired = sanitizedItems.find(
+      (row) =>
+        !row.palletTag ||
+        !row.grower ||
+        !row.variety ||
+        !row.presentation ||
+        !row.packDate ||
+        row.boxesCount < 1,
+    );
+
+    if (missingRequired) {
+      alert.warning(
+        "Cada fila manual requiere pallet tag/id, grower, cajas, package date, variedad y presentacion.",
+      );
+      return;
+    }
+
+    try {
+      const result = await createManual({
+        companyPrefix,
+        extensionDigit,
+        serialStart,
+        items: sanitizedItems,
+      });
+
+      const batch = result?.data?.batchCode || result?.data?.batch_code || "";
+      if (batch) {
+        setBatchCode(batch);
+      }
+
+      const generatedLabels = Array.isArray(result?.data?.labels)
+        ? result.data.labels
+        : [];
+      setSelectedIds(generatedLabels.map((item) => item.id));
+
+      alert.success(
+        `Generacion manual completada. Se crearon ${result?.data?.created || generatedLabels.length} etiquetas.`,
+      );
+    } catch (error) {
+      alert.error(error.message || "No fue posible generar etiquetas manualmente.");
+    }
+  }, [
+    alert,
+    companyPrefix,
+    createManual,
+    extensionDigit,
+    manualRows,
+    serialStart,
+  ]);
 
   const toggleSelection = useCallback((id) => {
     setSelectedIds((prev) => {
@@ -327,6 +479,80 @@ export function SSCCLabelsGeneratorView() {
             listas para impresión.
           </p>
         </div>
+
+        {importPreview.detectedHeaders.length > 0 && (
+          <div className='rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm dark:border-blue-700/40 dark:bg-blue-900/20'>
+            <h2 className='mb-3 text-lg font-semibold text-blue-900 dark:text-blue-100'>
+              Columnas detectadas del Excel
+            </h2>
+            <p className='mb-3 text-sm text-blue-700 dark:text-blue-200'>
+              Filas válidas detectadas: {previewRowsCount}
+            </p>
+            <div className='flex flex-wrap gap-2'>
+              {importPreview.detectedHeaders.map((header) => (
+                <span
+                  key={header}
+                  className='rounded-full border border-blue-300 bg-white px-3 py-1 text-xs font-semibold text-blue-700 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-200'
+                >
+                  {header}
+                </span>
+              ))}
+            </div>
+
+            {importPreview.sampleRows.length > 0 && (
+              <div className='mt-4 overflow-x-auto rounded-xl border border-blue-200 dark:border-blue-700/40'>
+                <table className='min-w-full divide-y divide-blue-200 dark:divide-blue-800'>
+                  <thead className='bg-blue-100/60 dark:bg-blue-900/30'>
+                    <tr>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Pallet ID
+                      </th>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Grower
+                      </th>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Cajas
+                      </th>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Package Date
+                      </th>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Variedad
+                      </th>
+                      <th className='px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300'>
+                        Presentacion
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-blue-200 bg-white dark:divide-blue-800 dark:bg-gray-800'>
+                    {importPreview.sampleRows.map((row, idx) => (
+                      <tr key={`sample-${idx}`}>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {row.palletTag || row.pallet_tag || "-"}
+                        </td>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {row.grower || "-"}
+                        </td>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {row.boxesCount || row.boxes_count || row.labelsCount || row.labels_count || "-"}
+                        </td>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {formatDate(row.packDate || row.pack_date)}
+                        </td>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {row.variety || "-"}
+                        </td>
+                        <td className='px-3 py-2 text-sm text-gray-800 dark:text-gray-200'>
+                          {row.presentation || "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className='rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800'>
           <h2 className='mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white'>
@@ -407,6 +633,14 @@ export function SSCCLabelsGeneratorView() {
           <div className='mt-4 flex flex-wrap gap-3'>
             <button
               type='button'
+              onClick={handlePreview}
+              className='inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-200 dark:hover:bg-blue-900/50'
+            >
+              <Search className='h-4 w-4' />
+              Examinar archivo
+            </button>
+            <button
+              type='button'
               onClick={handleImport}
               disabled={importing}
               className='inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60'
@@ -420,6 +654,140 @@ export function SSCCLabelsGeneratorView() {
               className='inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700'
             >
               Actualizar listado
+            </button>
+          </div>
+        </div>
+
+        <div className='rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800'>
+          <h2 className='mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white'>
+            <Tags className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
+            Captura manual
+          </h2>
+
+          <div className='space-y-3'>
+            {manualRows.map((row, index) => (
+              <div
+                key={`manual-row-${index}`}
+                className='grid grid-cols-1 gap-3 rounded-xl border border-gray-200 p-3 dark:border-gray-700 md:grid-cols-6'
+              >
+                <input
+                  type='text'
+                  value={row.palletTag}
+                  onChange={(event) =>
+                    updateManualRow(index, "palletTag", event.target.value)
+                  }
+                  placeholder='Pallet Tag / ID *'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.grower}
+                  onChange={(event) =>
+                    updateManualRow(index, "grower", event.target.value)
+                  }
+                  placeholder='Grower *'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='number'
+                  min='1'
+                  value={row.boxesCount}
+                  onChange={(event) =>
+                    updateManualRow(index, "boxesCount", event.target.value)
+                  }
+                  placeholder='Cajas *'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='date'
+                  value={row.packDate}
+                  onChange={(event) =>
+                    updateManualRow(index, "packDate", event.target.value)
+                  }
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.variety}
+                  onChange={(event) =>
+                    updateManualRow(index, "variety", event.target.value)
+                  }
+                  placeholder='Variedad *'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.productCode}
+                  onChange={(event) =>
+                    updateManualRow(index, "productCode", event.target.value)
+                  }
+                  placeholder='Codigo'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.productName}
+                  onChange={(event) =>
+                    updateManualRow(index, "productName", event.target.value)
+                  }
+                  placeholder='Producto'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.lote}
+                  onChange={(event) =>
+                    updateManualRow(index, "lote", event.target.value)
+                  }
+                  placeholder='Lote'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='text'
+                  value={row.presentation}
+                  onChange={(event) =>
+                    updateManualRow(index, "presentation", event.target.value)
+                  }
+                  placeholder='Presentacion *'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+                <input
+                  type='number'
+                  min='1'
+                  value={row.labelsCount}
+                  onChange={(event) =>
+                    updateManualRow(index, "labelsCount", event.target.value)
+                  }
+                  placeholder='Etiquetas'
+                  className='rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900'
+                />
+
+                <button
+                  type='button'
+                  onClick={() => removeManualRow(index)}
+                  className='rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/20'
+                >
+                  Quitar
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className='mt-4 flex flex-wrap gap-3'>
+            <button
+              type='button'
+              onClick={addManualRow}
+              className='rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700'
+            >
+              Agregar fila
+            </button>
+            <button
+              type='button'
+              onClick={handleCreateManual}
+              disabled={importing}
+              className='rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60'
+            >
+              {importing ? "Generando..." : "Generar etiquetas manualmente"}
             </button>
           </div>
         </div>
