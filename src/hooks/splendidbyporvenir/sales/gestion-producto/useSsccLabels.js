@@ -61,7 +61,16 @@ export const useSsccLabels = () => {
   }, []);
 
   const importExcel = useCallback(
-    async ({ file, companyPrefix, extensionDigit, serialStart }) => {
+    async ({
+      file,
+      companyPrefix,
+      extensionDigit,
+      serialStart,
+      lote,
+      packDate,
+      productOfCountry,
+      productOfState,
+    }) => {
       setImporting(true);
       try {
         const form = new FormData();
@@ -74,6 +83,30 @@ export const useSsccLabels = () => {
           serialStart !== ""
         ) {
           form.append("serial_start", String(serialStart).trim());
+        }
+        if (lote !== undefined && lote !== null && String(lote).trim() !== "") {
+          form.append("lote", String(lote).trim());
+        }
+        if (
+          packDate !== undefined &&
+          packDate !== null &&
+          String(packDate).trim() !== ""
+        ) {
+          form.append("pack_date", String(packDate).trim());
+        }
+        if (
+          productOfCountry !== undefined &&
+          productOfCountry !== null &&
+          String(productOfCountry).trim() !== ""
+        ) {
+          form.append("product_of_country", String(productOfCountry).trim());
+        }
+        if (
+          productOfState !== undefined &&
+          productOfState !== null &&
+          String(productOfState).trim() !== ""
+        ) {
+          form.append("product_of_state", String(productOfState).trim());
         }
 
         const result = await fetchAPI(`${BASE_URL}/importar-excel`, {
