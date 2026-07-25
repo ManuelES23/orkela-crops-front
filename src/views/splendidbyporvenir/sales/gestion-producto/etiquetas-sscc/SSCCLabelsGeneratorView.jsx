@@ -17,6 +17,16 @@ import { useSsccLabels } from "../../../../../hooks/splendidbyporvenir/sales/ges
 
 const onlyDigits = (value) => String(value || "").replace(/\D/g, "");
 
+// JsBarcode interpreta FNC1 para CODE128 como el caracter 0xCF (207).
+const GS1_FNC1 = String.fromCharCode(207);
+
+const toGs1SsccBarcodeValue = (sscc) => {
+  const digits = onlyDigits(sscc);
+  if (digits.length !== 18) return String(sscc || "");
+
+  return `${GS1_FNC1}00${digits}`;
+};
+
 const formatDate = (value) => {
   if (!value) return "-";
   const date = new Date(value);
@@ -276,7 +286,7 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                 }}
               >
                 <ReactBarcode
-                  value={String(label.sscc || "")}
+                  value={toGs1SsccBarcodeValue(label.sscc)}
                   format='CODE128'
                   width={0.92}
                   height={20}
@@ -311,7 +321,7 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
                   </div>
                   <div className='flex flex-col items-center justify-center'>
                     <ReactBarcode
-                      value={String(label.sscc || "")}
+                      value={toGs1SsccBarcodeValue(label.sscc)}
                       format='CODE128'
                       width={0.95}
                       height={22}

@@ -7,7 +7,6 @@ import {
   RefreshCcw,
   TrendingDown,
   Package,
-  DollarSign,
 } from "lucide-react";
 import { useInventoryReports } from "../../../../../hooks/splendidfarms/inventory/reportes";
 import {
@@ -22,7 +21,6 @@ import {
 } from "../../../../../components/sistema";
 import {
   formatInteger,
-  formatMoney,
   formatNumber,
 } from "../../../../../utils/numberFormat";
 
@@ -48,7 +46,6 @@ export function GastoProduccionView() {
     totalProducts: 0,
     totalEntities: 0,
     totalConsumedQuantity: 0,
-    totalConsumedCost: 0,
   });
 
   useEffect(() => {
@@ -78,11 +75,6 @@ export function GastoProduccionView() {
         totalConsumedQuantity: Number(
           payloadTotals.totalConsumedQuantity ??
             payloadTotals.total_consumed_quantity ??
-            0,
-        ),
-        totalConsumedCost: Number(
-          payloadTotals.totalConsumedCost ??
-            payloadTotals.total_consumed_cost ??
             0,
         ),
       });
@@ -157,7 +149,6 @@ export function GastoProduccionView() {
       "Categoría",
       "Almacén",
       "Cantidad gastada",
-      "Costo gastado",
     ];
 
     const csvRows = filteredRows.map((item) => [
@@ -168,7 +159,6 @@ export function GastoProduccionView() {
       item.product?.category?.name || "-",
       item.entity?.name || "-",
       Number(item.consumedQuantity ?? item.consumed_quantity ?? 0),
-      Number(item.consumedCost ?? item.consumed_cost ?? 0),
     ]);
 
     const csv = [headers, ...csvRows].map((row) => row.join(",")).join("\n");
@@ -214,7 +204,7 @@ export function GastoProduccionView() {
         </div>
       </div>
 
-      <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+      <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
         <Card className='p-4'>
           <div className='flex items-center gap-3'>
             <div className='p-2 bg-blue-100 rounded-lg'>
@@ -263,21 +253,6 @@ export function GastoProduccionView() {
           </div>
         </Card>
 
-        <Card className='p-4'>
-          <div className='flex items-center gap-3'>
-            <div className='p-2 bg-emerald-100 rounded-lg'>
-              <DollarSign className='w-5 h-5 text-emerald-600' />
-            </div>
-            <div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
-                Costo gastado
-              </p>
-              <p className='text-xl font-bold text-emerald-600'>
-                {formatMoney(totals.totalConsumedCost)}
-              </p>
-            </div>
-          </div>
-        </Card>
       </div>
 
       <Card className='p-4'>
@@ -374,7 +349,6 @@ export function GastoProduccionView() {
                 <th className='px-4 py-3 text-left'>Categoría</th>
                 <th className='px-4 py-3 text-left'>Almacén</th>
                 <th className='px-4 py-3 text-right'>Cantidad gastada</th>
-                <th className='px-4 py-3 text-right'>Costo gastado</th>
               </tr>
             </thead>
             <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
@@ -408,11 +382,6 @@ export function GastoProduccionView() {
                       Number(
                         row.consumedQuantity ?? row.consumed_quantity ?? 0,
                       ),
-                    )}
-                  </td>
-                  <td className='px-4 py-3 text-right font-semibold text-emerald-600'>
-                    {formatMoney(
-                      Number(row.consumedCost ?? row.consumed_cost ?? 0),
                     )}
                   </td>
                 </motion.tr>

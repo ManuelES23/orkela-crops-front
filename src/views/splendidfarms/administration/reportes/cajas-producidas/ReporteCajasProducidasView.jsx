@@ -6,6 +6,7 @@ import {
   Factory,
   FileText,
   Filter,
+  Layers,
   Package,
   RefreshCw,
   Search,
@@ -344,6 +345,77 @@ const groupRows = (rows) => {
   );
 };
 
+const collectPalletRows = (producciones) =>
+  (Array.isArray(producciones) ? producciones : [])
+    .map((produccion) => ({
+      fecha: toDay(
+        produccion?.fechaProduccion ||
+          produccion?.fecha_produccion ||
+          produccion?.createdAt ||
+          produccion?.created_at,
+      ),
+      temporada: getTemporadaName(produccion),
+      cultivo: getCultivoName(produccion),
+      empaque: getEmpaqueName(produccion),
+      folio: getFolio(produccion),
+      productor: getProductorName(produccion),
+      variedad: getVariedadName(produccion),
+      presentacionPallet: getPresentacionPallet(produccion),
+      calibre: getCalibreName(produccion),
+      lote: getLoteName(produccion),
+      numeroPallet: firstText(
+        produccion?.numeroPallet,
+        produccion?.numero_pallet,
+      ),
+      numeroCajas: toNumber(
+        produccion?.totalCajas ?? produccion?.total_cajas,
+      ),
+    }))
+    .filter(
+      (row) =>
+        row.numeroCajas > 0 || row.folio !== "-" || row.empaque !== "-",
+    );
+
+const groupPallets = (rows) => {
+  const map = new Map();
+
+  rows.forEach((row) => {
+    const key = [
+      row.fecha,
+      row.temporada,
+      row.cultivo,
+      row.empaque,
+      row.folio,
+      row.productor,
+      row.variedad,
+      row.presentacionPallet,
+      row.calibre,
+      row.lote,
+      row.numeroPallet,
+    ]
+      .map(normalizeKey)
+      .join("__");
+
+    if (!map.has(key)) {
+      map.set(key, { ...row, numeroCajas: 0 });
+    }
+
+    const current = map.get(key);
+    current.numeroCajas += row.numeroCajas;
+  });
+
+  return Array.from(map.values()).sort(
+    (a, b) =>
+      String(b.fecha).localeCompare(String(a.fecha)) ||
+      String(a.folio).localeCompare(String(b.folio), "es", {
+        sensitivity: "base",
+      }) ||
+      String(a.productor).localeCompare(String(b.productor), "es", {
+        sensitivity: "base",
+      }),
+  );
+};
+
 const filterRows = (rows, filters, search) => {
   const term = normalizeKey(search);
 
@@ -384,6 +456,7 @@ const filterRows = (rows, filters, search) => {
       row.presentacionPallet,
       row.calibre,
       row.lote,
+      row.numeroPallet,
       row.numeroCajas,
     ]
       .map(normalizeKey)
@@ -430,6 +503,7 @@ export const ReporteCajasProducidasView = () => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [activeTab, setActiveTab] = useState("cajas");
   const [filters, setFilters] = useState({
     temporada: "",
     cultivo: "",
@@ -478,6 +552,16 @@ export const ReporteCajasProducidasView = () => {
     [rows, filters, search],
   );
 
+  const palletRows = useMemo(
+    () => groupPallets(collectPalletRows(producciones)),
+    [producciones],
+  );
+
+  const filteredPalletRows = useMemo(
+    () => filterRows(palletRows, filters, search),
+    [palletRows, filters, search],
+  );
+
   const options = useMemo(
     () => ({
       temporadas: uniqueOptions(rows, "temporada"),
@@ -492,23 +576,32 @@ export const ReporteCajasProducidasView = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [filters, search, pageSize]);
+  }, [filters, search, pageSize, activeTab]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const activeFilteredRows =
+    activeTab === "pallets" ? filteredPalletRows : filteredRows;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(activeFilteredRows.length / pageSize),
+  );
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice(
+  const pageRows = activeFilteredRows.slice(
     (safePage - 1) * pageSize,
     safePage * pageSize,
   );
 
   const totals = useMemo(
-    () => ({
-      registros: filteredRows.length,
-      cajas: filteredRows.reduce((sum, row) => sum + row.numeroCajas, 0),
-      productores: new Set(filteredRows.map((row) => row.productor)).size,
-      empaques: new Set(filteredRows.map((row) => row.empaque)).size,
-    }),
-    [filteredRows],
+    () => {
+      const activeRows =
+        activeTab === "pallets" ? filteredPalletRows : filteredRows;
+      return {
+        registros: activeRows.length,
+        cajas: activeRows.reduce((sum, row) => sum + row.numeroCajas, 0),
+        productores: new Set(activeRows.map((row) => row.productor)).size,
+        empaques: new Set(activeRows.map((row) => row.empaque)).size,
+      };
+    },
+    [activeTab, filteredRows, filteredPalletRows],
   );
 
   const handleFilterChange = (field, value) => {
@@ -530,6 +623,32 @@ export const ReporteCajasProducidasView = () => {
   };
 
   const handleExport = () => {
+    if (activeTab === "pallets") {
+      const ok = exportRowsToExcel({
+        rows: filteredPalletRows.map((row, index) => ({
+          "No.": index + 1,
+          Fecha: row.fecha,
+          Temporada: row.temporada,
+          Cultivo: row.cultivo,
+          Empaque: row.empaque,
+          Folio: row.folio,
+          "Número pallet": row.numeroPallet,
+          Productor: row.productor,
+          Variedad: row.variedad,
+          "Presentación pallet": row.presentacionPallet,
+          Calibre: row.calibre,
+          Lote: row.lote,
+          Cajas: row.numeroCajas,
+        })),
+        fileName: "reporte_pallets_producidos",
+        sheetName: "Pallets producidos",
+        alert,
+        totalLabel: "Totales",
+      });
+      if (ok) alert.success("Reporte exportado a Excel");
+      return;
+    }
+
     const ok = exportRowsToExcel({
       rows: filteredRows.map((row, index) => ({
         "No.": index + 1,
@@ -568,11 +687,11 @@ export const ReporteCajasProducidasView = () => {
             <div className='max-w-4xl space-y-3'>
               <div className='inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300'>
                 <FileText className='h-3.5 w-3.5' />
-                Administración · Reportes · Cajas producidas
+                Administración · Reportes · Producción
               </div>
               <div>
                 <h1 className='text-3xl font-semibold tracking-tight'>
-                  Reporte de cajas producidas
+                  Reporte de producción
                 </h1>
                 <p className='mt-2 max-w-3xl text-sm text-gray-600 dark:text-gray-300'>
                   Consulta global de producción con fecha, temporada, cultivo,
@@ -607,9 +726,9 @@ export const ReporteCajasProducidasView = () => {
           <div className='mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
             {[
               {
-                title: "Registros",
+                title: activeTab === "pallets" ? "Pallets" : "Registros",
                 value: totals.registros,
-                icon: Package,
+                icon: activeTab === "pallets" ? Layers : Package,
                 color: "blue",
               },
               {
@@ -803,33 +922,62 @@ export const ReporteCajasProducidasView = () => {
           transition={{ delay: 0.12 }}
           className='overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800'
         >
-          <div className='flex flex-col gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700 lg:flex-row lg:items-center lg:justify-between'>
-            <div>
-              <h2 className='text-lg font-semibold'>Cajas producidas</h2>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
-                {filteredRows.length} registros filtrados de {rows.length}{" "}
-                totales.
-              </p>
+          <div className='border-b border-gray-200 px-5 py-4 dark:border-gray-700'>
+            <div className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
+              <div>
+                <h2 className='text-lg font-semibold'>Producción</h2>
+                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                  {activeFilteredRows.length} registros filtrados de{" "}
+                  {activeTab === "pallets" ? palletRows.length : rows.length}{" "}
+                  totales.
+                </p>
+              </div>
+              <div className='flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
+                <CalendarDays className='h-4 w-4' />
+                Página {safePage} de {totalPages}
+              </div>
             </div>
-            <div className='flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
-              <CalendarDays className='h-4 w-4' />
-              Página {safePage} de {totalPages}
+            <div className='mt-4 flex gap-2'>
+              <button
+                type='button'
+                onClick={() => setActiveTab("cajas")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  activeTab === "cajas"
+                    ? "bg-blue-600 text-white"
+                    : "border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+                }`}
+              >
+                <Package className='h-4 w-4' />
+                Cajas producidas
+              </button>
+              <button
+                type='button'
+                onClick={() => setActiveTab("pallets")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  activeTab === "pallets"
+                    ? "bg-blue-600 text-white"
+                    : "border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+                }`}
+              >
+                <Layers className='h-4 w-4' />
+                Pallets producidos
+              </button>
             </div>
           </div>
 
           {loading ? (
             <div className='flex min-h-80 items-center justify-center px-6 py-14 text-sm text-gray-500 dark:text-gray-400'>
-              Cargando reporte de cajas producidas...
+              Cargando reporte de producción...
             </div>
-          ) : filteredRows.length === 0 ? (
+          ) : activeFilteredRows.length === 0 ? (
             <div className='flex min-h-80 flex-col items-center justify-center px-6 py-14 text-center'>
               <div className='rounded-3xl bg-gray-100 p-4 text-gray-500 dark:bg-gray-700 dark:text-gray-300'>
                 <Package className='h-8 w-8' />
               </div>
               <h3 className='mt-4 text-lg font-semibold'>No hay resultados</h3>
               <p className='mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400'>
-                Ajusta los filtros o actualiza la consulta para ver cajas
-                producidas disponibles.
+                Ajusta los filtros o actualiza la consulta para ver{" "}
+                {activeTab === "pallets" ? "pallets" : "cajas"} disponibles.
               </p>
             </div>
           ) : (
@@ -848,6 +996,7 @@ export const ReporteCajasProducidasView = () => {
                       "Presentación pallet",
                       "Calibre",
                       "Lote",
+                      ...(activeTab === "pallets" ? ["Número pallet"] : []),
                       "Número cajas",
                     ].map((header) => (
                       <th
@@ -862,7 +1011,15 @@ export const ReporteCajasProducidasView = () => {
                 <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
                   {pageRows.map((row, index) => (
                     <tr
-                      key={row.folio + "-" + row.fecha + "-" + index}
+                      key={
+                        row.folio +
+                        "-" +
+                        row.fecha +
+                        "-" +
+                        (row.numeroPallet || "") +
+                        "-" +
+                        index
+                      }
                       className='transition hover:bg-gray-50 dark:hover:bg-gray-700/40'
                     >
                       {[
@@ -876,6 +1033,7 @@ export const ReporteCajasProducidasView = () => {
                         row.presentacionPallet,
                         row.calibre,
                         row.lote,
+                        ...(activeTab === "pallets" ? [row.numeroPallet] : []),
                       ].map((value, cellIndex) => (
                         <td
                           key={index + "-" + cellIndex}
@@ -896,7 +1054,7 @@ export const ReporteCajasProducidasView = () => {
 
           <div className='flex flex-col gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-700 lg:flex-row lg:items-center lg:justify-between'>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
-              Mostrando {pageRows.length} de {filteredRows.length} registros
+              Mostrando {pageRows.length} de {activeFilteredRows.length} registros
               filtrados.
             </p>
 
