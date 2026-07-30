@@ -1556,7 +1556,10 @@ export function TransferenciasView() {
                                     </button>
                                   )}
                                   {movement.status === "pending" &&
-                                    requiresExternalApproval(movement) && (
+                                    requiresExternalApproval(movement) &&
+                                    ownEntityIdSet.has(
+                                      Number(movement.destinationEntityId),
+                                    ) && (
                                       <button
                                         onClick={() =>
                                           handleOpenReceive(movement)
