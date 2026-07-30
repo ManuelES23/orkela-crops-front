@@ -1560,7 +1560,7 @@ export function SalidaRezagaEmpaqueView() {
             Lote: "-",
             Variedad: "-",
             "Tipo Rezaga": "-",
-            "Kg": 0,
+            Kg: 0,
             Cajas: 0,
             "Precio Kg": 0,
             Monto: 0,
@@ -1573,19 +1573,15 @@ export function SalidaRezagaEmpaqueView() {
         const recepcion = proceso?.recepcion || {};
         const salidaCampo = recepcion?.salidaCampo || {};
 
-        const productor =
-          proceso?.productor || salidaCampo?.productor || {};
+        const productor = proceso?.productor || salidaCampo?.productor || {};
         const productorNombre = productor?.nombre
           ? `${productor.nombre} ${productor.apellido || ""}`.trim()
           : "-";
 
-        const lote =
-          proceso?.lote || salidaCampo?.lote || {};
-        const loteNombre =
-          lote?.nombre || lote?.numeroLote || "-";
+        const lote = proceso?.lote || salidaCampo?.lote || {};
+        const loteNombre = lote?.nombre || lote?.numeroLote || "-";
 
-        const zona =
-          salidaCampo?.zonaCultivo?.nombre || "-";
+        const zona = salidaCampo?.zonaCultivo?.nombre || "-";
 
         const variedad =
           proceso?.etapa?.variedad?.nombre ||
@@ -1594,9 +1590,7 @@ export function SalidaRezagaEmpaqueView() {
           "-";
 
         const folioRecepcion =
-          recepcion?.folioRecepcion ||
-          recepcion?.folio_recepcion ||
-          "-";
+          recepcion?.folioRecepcion || recepcion?.folio_recepcion || "-";
 
         const pesoKg = Number(d?.pesoKg ?? d?.peso_kg ?? 0);
         const cajas = cajasDesdeKg(pesoKg);
@@ -1609,7 +1603,7 @@ export function SalidaRezagaEmpaqueView() {
           Lote: loteNombre,
           Variedad: variedad,
           "Tipo Rezaga": rezaga?.tipoRezaga || rezaga?.tipo_rezaga || "-",
-          "Kg": pesoKg,
+          Kg: pesoKg,
           Cajas: cajas,
           "Precio Kg": Number(d?.precioKg ?? d?.precio_kg ?? 0),
           Monto: Number(d?.monto ?? 0),

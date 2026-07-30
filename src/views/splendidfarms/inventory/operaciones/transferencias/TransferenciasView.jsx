@@ -159,7 +159,8 @@ const TransferenciaFormModal = ({
   useEffect(() => {
     if (movement) {
       setFormData({
-        documentNumber: movement.documentNumber || movement.movementNumber || "",
+        documentNumber:
+          movement.documentNumber || movement.movementNumber || "",
         movementTypeId: movement.movementTypeId || "",
         sourceEntityType: movement.sourceEntityType || "warehouse",
         sourceEntityId: movement.sourceEntityId || "",
@@ -370,9 +371,16 @@ const TransferenciaFormModal = ({
                     type='text'
                     value={formData.documentNumber}
                     onChange={(e) =>
-                      setFormData({ ...formData, documentNumber: e.target.value })
+                      setFormData({
+                        ...formData,
+                        documentNumber: e.target.value,
+                      })
                     }
-                    placeholder={folioLoading ? "Generando..." : "Ej: transfer-202507-00001"}
+                    placeholder={
+                      folioLoading
+                        ? "Generando..."
+                        : "Ej: transfer-202507-00001"
+                    }
                     className='flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
                   />
                   {!movement && (
@@ -383,12 +391,16 @@ const TransferenciaFormModal = ({
                       title='Regenerar folio'
                       className='p-2.5 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-purple-50 dark:hover:bg-gray-700 text-purple-600 dark:text-purple-400 disabled:opacity-50'
                     >
-                      <RefreshCw className={`w-4 h-4 ${folioLoading ? "animate-spin" : ""}`} />
+                      <RefreshCw
+                        className={`w-4 h-4 ${folioLoading ? "animate-spin" : ""}`}
+                      />
                     </button>
                   )}
                 </div>
                 <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-                  {movement ? "Folio asignado" : "Auto-generado · puedes modificarlo"}
+                  {movement
+                    ? "Folio asignado"
+                    : "Auto-generado · puedes modificarlo"}
                 </p>
               </div>
 
@@ -795,14 +807,17 @@ export function TransferenciasView() {
   };
 
   const handleDelete = (movement) => {
-    confirmDelete(`transferencia ${movement.documentNumber || movement.id}`, async () => {
-      try {
-        await deleteMovement(movement.id);
-        alert.success("Transferencia eliminada correctamente");
-      } catch (error) {
-        alert.error(error?.message || "No se pudo eliminar la transferencia");
-      }
-    });
+    confirmDelete(
+      `transferencia ${movement.documentNumber || movement.id}`,
+      async () => {
+        try {
+          await deleteMovement(movement.id);
+          alert.success("Transferencia eliminada correctamente");
+        } catch (error) {
+          alert.error(error?.message || "No se pudo eliminar la transferencia");
+        }
+      },
+    );
   };
 
   const handleApprove = async (movement) => {
@@ -967,7 +982,12 @@ export function TransferenciasView() {
     try {
       await cancelMovement(cancelModal.movement.id, cancelModal.reason);
       alert.success("Transferencia cancelada correctamente");
-      setCancelModal({ open: false, movement: null, reason: "", loading: false });
+      setCancelModal({
+        open: false,
+        movement: null,
+        reason: "",
+        loading: false,
+      });
     } catch (error) {
       alert.error(error?.message || "No se pudo cancelar la transferencia");
       setCancelModal((prev) => ({ ...prev, loading: false }));
@@ -1221,8 +1241,10 @@ export function TransferenciasView() {
       icon: Clock,
       activeClass: "border-yellow-500 text-yellow-700 dark:text-yellow-300",
       badge: {
-        active: "bg-yellow-100 dark:bg-yellow-800/50 text-yellow-800 dark:text-yellow-200",
-        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+        active:
+          "bg-yellow-100 dark:bg-yellow-800/50 text-yellow-800 dark:text-yellow-200",
+        inactive:
+          "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
       },
     },
     {
@@ -1232,7 +1254,8 @@ export function TransferenciasView() {
       activeClass: "border-gray-500 text-gray-700 dark:text-gray-200",
       badge: {
         active: "bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200",
-        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+        inactive:
+          "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
       },
     },
     {
@@ -1241,8 +1264,10 @@ export function TransferenciasView() {
       icon: CheckCircle,
       activeClass: "border-emerald-500 text-emerald-700 dark:text-emerald-300",
       badge: {
-        active: "bg-emerald-100 dark:bg-emerald-800/50 text-emerald-800 dark:text-emerald-200",
-        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+        active:
+          "bg-emerald-100 dark:bg-emerald-800/50 text-emerald-800 dark:text-emerald-200",
+        inactive:
+          "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
       },
     },
     {
@@ -1252,7 +1277,8 @@ export function TransferenciasView() {
       activeClass: "border-red-500 text-red-700 dark:text-red-300",
       badge: {
         active: "bg-red-100 dark:bg-red-800/50 text-red-800 dark:text-red-200",
-        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+        inactive:
+          "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
       },
     },
   ];
@@ -1301,7 +1327,6 @@ export function TransferenciasView() {
               placeholder='Buscar por número...'
             />
           </div>
-
         </div>
       </Card>
 
@@ -1327,34 +1352,36 @@ export function TransferenciasView() {
           <Card className='overflow-hidden'>
             {/* Tab headers */}
             <div className='flex border-b border-gray-200 dark:border-gray-700 overflow-x-auto'>
-              {tabConfig.map(({ key, label, icon: Icon, activeClass, badge }) => {
-                const count = filteredMovements.filter(
-                  (m) => m.status === key,
-                ).length;
-                const isActive = activeTab === key;
-                return (
-                  <button
-                    key={key}
-                    type='button'
-                    onClick={() => setActiveTab(key)}
-                    className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                      isActive
-                        ? activeClass
-                        : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                    }`}
-                  >
-                    <Icon className='w-4 h-4' />
-                    {label}
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                        isActive ? badge.active : badge.inactive
+              {tabConfig.map(
+                ({ key, label, icon: Icon, activeClass, badge }) => {
+                  const count = filteredMovements.filter(
+                    (m) => m.status === key,
+                  ).length;
+                  const isActive = activeTab === key;
+                  return (
+                    <button
+                      key={key}
+                      type='button'
+                      onClick={() => setActiveTab(key)}
+                      className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                        isActive
+                          ? activeClass
+                          : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                       }`}
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+                      <Icon className='w-4 h-4' />
+                      {label}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          isActive ? badge.active : badge.inactive
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                },
+              )}
             </div>
 
             {/* Contenido del tab */}
@@ -1519,9 +1546,7 @@ export function TransferenciasView() {
                                   )}
                                   {(movement.status === "draft" ||
                                     (movement.status === "pending" &&
-                                      !requiresExternalApproval(
-                                        movement,
-                                      ))) && (
+                                      !requiresExternalApproval(movement))) && (
                                     <button
                                       onClick={() => handleApprove(movement)}
                                       className='p-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/30 rounded'
@@ -1658,8 +1683,7 @@ export function TransferenciasView() {
                             Math.abs(p - safePage) <= 1,
                         )
                         .reduce((acc, p, idx, arr) => {
-                          if (idx > 0 && p - arr[idx - 1] > 1)
-                            acc.push("...");
+                          if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
                           acc.push(p);
                           return acc;
                         }, [])
@@ -1712,8 +1736,7 @@ export function TransferenciasView() {
         );
       })()}
 
-
-                      {/* Modal */}
+      {/* Modal */}
       <TransferenciaFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -1881,7 +1904,12 @@ export function TransferenciasView() {
         isOpen={cancelModal.open}
         onClose={() =>
           !cancelModal.loading &&
-          setCancelModal({ open: false, movement: null, reason: "", loading: false })
+          setCancelModal({
+            open: false,
+            movement: null,
+            reason: "",
+            loading: false,
+          })
         }
         title='Cancelar transferencia'
         size='sm'
@@ -1890,8 +1918,7 @@ export function TransferenciasView() {
           <p className='text-sm text-gray-600 dark:text-gray-400'>
             ¿Estás seguro de cancelar la transferencia{" "}
             <span className='font-semibold text-gray-900 dark:text-white'>
-              {cancelModal.movement?.documentNumber ||
-              cancelModal.movement?.id}
+              {cancelModal.movement?.documentNumber || cancelModal.movement?.id}
             </span>
             ? Esta acción revertirá el stock si ya fue aprobada.
           </p>

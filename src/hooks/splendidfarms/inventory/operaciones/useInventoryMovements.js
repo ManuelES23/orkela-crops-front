@@ -40,7 +40,10 @@ export const useInventoryMovements = () => {
         setMovements((prev) => {
           // Upsert: si ya existe por ID (normalizado), actualizar en lugar de duplicar
           const exists = prev.find((m) => String(m.id) === sid);
-          if (exists) return prev.map((m) => (String(m.id) === sid ? { ...m, ...data } : m));
+          if (exists)
+            return prev.map((m) =>
+              String(m.id) === sid ? { ...m, ...data } : m,
+            );
           return [data, ...prev];
         });
         break;
@@ -119,7 +122,10 @@ export const useInventoryMovements = () => {
         const newId = String(data.data.id ?? "");
         setMovements((prev) => {
           const exists = prev.find((m) => String(m.id) === newId);
-          if (exists) return prev.map((m) => (String(m.id) === newId ? { ...m, ...data.data } : m));
+          if (exists)
+            return prev.map((m) =>
+              String(m.id) === newId ? { ...m, ...data.data } : m,
+            );
           return [data.data, ...prev];
         });
       }
@@ -229,7 +235,9 @@ export const useInventoryMovements = () => {
       const sid = String(id);
       setMovements((prev) =>
         prev.map((m) =>
-          String(m.id) === sid ? { ...m, ...data.data, status: "cancelled" } : m,
+          String(m.id) === sid
+            ? { ...m, ...data.data, status: "cancelled" }
+            : m,
         ),
       );
     }
