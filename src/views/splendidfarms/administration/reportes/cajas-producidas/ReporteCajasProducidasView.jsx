@@ -367,13 +367,10 @@ const collectPalletRows = (producciones) =>
         produccion?.numeroPallet,
         produccion?.numero_pallet,
       ),
-      numeroCajas: toNumber(
-        produccion?.totalCajas ?? produccion?.total_cajas,
-      ),
+      numeroCajas: toNumber(produccion?.totalCajas ?? produccion?.total_cajas),
     }))
     .filter(
-      (row) =>
-        row.numeroCajas > 0 || row.folio !== "-" || row.empaque !== "-",
+      (row) => row.numeroCajas > 0 || row.folio !== "-" || row.empaque !== "-",
     );
 
 const groupPallets = (rows) => {
@@ -590,19 +587,16 @@ export const ReporteCajasProducidasView = () => {
     safePage * pageSize,
   );
 
-  const totals = useMemo(
-    () => {
-      const activeRows =
-        activeTab === "pallets" ? filteredPalletRows : filteredRows;
-      return {
-        registros: activeRows.length,
-        cajas: activeRows.reduce((sum, row) => sum + row.numeroCajas, 0),
-        productores: new Set(activeRows.map((row) => row.productor)).size,
-        empaques: new Set(activeRows.map((row) => row.empaque)).size,
-      };
-    },
-    [activeTab, filteredRows, filteredPalletRows],
-  );
+  const totals = useMemo(() => {
+    const activeRows =
+      activeTab === "pallets" ? filteredPalletRows : filteredRows;
+    return {
+      registros: activeRows.length,
+      cajas: activeRows.reduce((sum, row) => sum + row.numeroCajas, 0),
+      productores: new Set(activeRows.map((row) => row.productor)).size,
+      empaques: new Set(activeRows.map((row) => row.empaque)).size,
+    };
+  }, [activeTab, filteredRows, filteredPalletRows]);
 
   const handleFilterChange = (field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
@@ -1054,8 +1048,8 @@ export const ReporteCajasProducidasView = () => {
 
           <div className='flex flex-col gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-700 lg:flex-row lg:items-center lg:justify-between'>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
-              Mostrando {pageRows.length} de {activeFilteredRows.length} registros
-              filtrados.
+              Mostrando {pageRows.length} de {activeFilteredRows.length}{" "}
+              registros filtrados.
             </p>
 
             <div className='flex flex-wrap items-center gap-2'>

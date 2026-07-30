@@ -1,10 +1,11 @@
-import { Fragment, useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import Select from "react-select";
 import {
   Plus,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Edit,
   Trash2,
   ArrowLeftRight,
@@ -15,6 +16,7 @@ import {
   FileDown,
   MapPin,
   X,
+  RefreshCw,
 } from "lucide-react";
 import {
   useInventoryMovements,
@@ -45,10 +47,12 @@ const TransferenciaFormModal = ({
   accessibleEntities,
   ownEntities,
   fetchEntityStock,
+  fetchNextFolio,
   onSave,
 }) => {
   const alert = useAlert();
   const [formData, setFormData] = useState({
+    documentNumber: "",
     movementTypeId: "",
     sourceEntityType: "warehouse",
     sourceEntityId: "",
@@ -59,6 +63,7 @@ const TransferenciaFormModal = ({
     description: "",
     details: [],
   });
+  const [folioLoading, setFolioLoading] = useState(false);
   const [newDetail, setNewDetail] = useState({
     productId: "",
     quantity: "",
@@ -134,6 +139,17 @@ const TransferenciaFormModal = ({
     );
   };
 
+  const autoFolio = useCallback(async () => {
+    if (!fetchNextFolio) return;
+    setFolioLoading(true);
+    try {
+      const folio = await fetchNextFolio("transfer");
+      if (folio) setFormData((prev) => ({ ...prev, documentNumber: folio }));
+    } finally {
+      setFolioLoading(false);
+    }
+  }, [fetchNextFolio]);
+
   // Obtener tipos de transferencia (memoizado para evitar re-renders infinitos)
   const transferTypes = useMemo(
     () => movementTypes.filter((t) => t.code === "TRANSFERENCIA"),
@@ -143,6 +159,7 @@ const TransferenciaFormModal = ({
   useEffect(() => {
     if (movement) {
       setFormData({
+        documentNumber: movement.documentNumber || movement.movementNumber || "",
         movementTypeId: movement.movementTypeId || "",
         sourceEntityType: movement.sourceEntityType || "warehouse",
         sourceEntityId: movement.sourceEntityId || "",
@@ -159,6 +176,7 @@ const TransferenciaFormModal = ({
       const defaultType = transferTypes[0];
       setFormData((prev) => ({
         ...prev,
+        documentNumber: "",
         movementTypeId: defaultType?.id || "",
         sourceEntityType: "warehouse",
         sourceEntityId: "",
@@ -169,6 +187,8 @@ const TransferenciaFormModal = ({
         description: "",
         details: [],
       }));
+      // Obtener siguiente folio automáticamente al abrir el modal de creación
+      autoFolio();
     }
   }, [movement, transferTypes]);
 
@@ -340,6 +360,38 @@ const TransferenciaFormModal = ({
           <form onSubmit={handleSubmit} className='space-y-6'>
             {/* Encabezado */}
             <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+              {/* Folio */}
+              <div>
+                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                  Folio
+                </label>
+                <div className='flex gap-2'>
+                  <input
+                    type='text'
+                    value={formData.documentNumber}
+                    onChange={(e) =>
+                      setFormData({ ...formData, documentNumber: e.target.value })
+                    }
+                    placeholder={folioLoading ? "Generando..." : "Ej: transfer-202507-00001"}
+                    className='flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm'
+                  />
+                  {!movement && (
+                    <button
+                      type='button'
+                      onClick={autoFolio}
+                      disabled={folioLoading}
+                      title='Regenerar folio'
+                      className='p-2.5 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-purple-50 dark:hover:bg-gray-700 text-purple-600 dark:text-purple-400 disabled:opacity-50'
+                    >
+                      <RefreshCw className={`w-4 h-4 ${folioLoading ? "animate-spin" : ""}`} />
+                    </button>
+                  )}
+                </div>
+                <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                  {movement ? "Folio asignado" : "Auto-generado · puedes modificarlo"}
+                </p>
+              </div>
+
               <div>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   Tipo *
@@ -669,6 +721,7 @@ export function TransferenciasView() {
     cancelMovement,
     ownEntities,
     fetchEntityStock,
+    fetchNextFolio,
   } = useInventoryMovements();
   const { movementTypes, loading: loadingTypes } = useMovementTypes();
   const { products } = useProducts();
@@ -679,9 +732,6 @@ export function TransferenciasView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState(null);
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({
-    status: "",
-  });
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
   const [receiveModal, setReceiveModal] = useState({
@@ -692,6 +742,15 @@ export function TransferenciasView() {
     quantities: {},
   });
   const [pdfPreview, setPdfPreview] = useState(null);
+  const [cancelModal, setCancelModal] = useState({
+    open: false,
+    movement: null,
+    reason: "",
+    loading: false,
+  });
+  const [activeTab, setActiveTab] = useState("pending");
+  const [tabPages, setTabPages] = useState({});
+  const TAB_PAGE_SIZE = 10;
 
   // Obtener tipo de transferencia (memoizado)
   const transferTypes = useMemo(
@@ -736,7 +795,7 @@ export function TransferenciasView() {
   };
 
   const handleDelete = (movement) => {
-    confirmDelete(`transferencia ${movement.movementNumber}`, async () => {
+    confirmDelete(`transferencia ${movement.documentNumber || movement.id}`, async () => {
       try {
         await deleteMovement(movement.id);
         alert.success("Transferencia eliminada correctamente");
@@ -898,22 +957,20 @@ export function TransferenciasView() {
     }
   };
 
-  const handleCancel = async (movement) => {
-    const confirmed = await confirm({
-      title: "Cancelar transferencia",
-      message: "¿Cancelar esta transferencia?",
-      confirmText: "Cancelar transferencia",
-      cancelText: "Volver",
-      type: "danger",
-    });
+  const handleCancel = (movement) => {
+    setCancelModal({ open: true, movement, reason: "", loading: false });
+  };
 
-    if (confirmed) {
-      try {
-        await cancelMovement(movement.id);
-        alert.success("Transferencia cancelada correctamente");
-      } catch (error) {
-        alert.error(error?.message || "No se pudo cancelar la transferencia");
-      }
+  const handleConfirmCancel = async () => {
+    if (!cancelModal.movement) return;
+    setCancelModal((prev) => ({ ...prev, loading: true }));
+    try {
+      await cancelMovement(cancelModal.movement.id, cancelModal.reason);
+      alert.success("Transferencia cancelada correctamente");
+      setCancelModal({ open: false, movement: null, reason: "", loading: false });
+    } catch (error) {
+      alert.error(error?.message || "No se pudo cancelar la transferencia");
+      setCancelModal((prev) => ({ ...prev, loading: false }));
     }
   };
 
@@ -955,10 +1012,10 @@ export function TransferenciasView() {
         loading: true,
         url: null,
         fileName: `movimiento-${movement.id}.pdf`,
-        title: `Transferencia ${movement.movementNumber || movement.id}`,
+        title: `Transferencia ${movement.documentNumber || movement.id}`,
         label:
           movement.referenceNumber ||
-          movement.movementNumber ||
+          movement.documentNumber ||
           "PDF de transferencia",
       });
 
@@ -989,12 +1046,11 @@ export function TransferenciasView() {
     if (!isTransfer) return false;
 
     const matchesSearch =
-      m.movementNumber?.toLowerCase().includes(search.toLowerCase()) ||
+      !search ||
+      m.documentNumber?.toLowerCase().includes(search.toLowerCase()) ||
       m.referenceNumber?.toLowerCase().includes(search.toLowerCase());
 
-    const matchesStatus = !filters.status || m.status === filters.status;
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch;
   });
 
   // Helper para nombre de entidad
@@ -1158,6 +1214,49 @@ export function TransferenciasView() {
     );
   };
 
+  const tabConfig = [
+    {
+      key: "pending",
+      label: "Pendientes",
+      icon: Clock,
+      activeClass: "border-yellow-500 text-yellow-700 dark:text-yellow-300",
+      badge: {
+        active: "bg-yellow-100 dark:bg-yellow-800/50 text-yellow-800 dark:text-yellow-200",
+        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+      },
+    },
+    {
+      key: "draft",
+      label: "Borradores",
+      icon: FileText,
+      activeClass: "border-gray-500 text-gray-700 dark:text-gray-200",
+      badge: {
+        active: "bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200",
+        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+      },
+    },
+    {
+      key: "approved",
+      label: "Completadas",
+      icon: CheckCircle,
+      activeClass: "border-emerald-500 text-emerald-700 dark:text-emerald-300",
+      badge: {
+        active: "bg-emerald-100 dark:bg-emerald-800/50 text-emerald-800 dark:text-emerald-200",
+        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+      },
+    },
+    {
+      key: "cancelled",
+      label: "Canceladas",
+      icon: XCircle,
+      activeClass: "border-red-500 text-red-700 dark:text-red-300",
+      badge: {
+        active: "bg-red-100 dark:bg-red-800/50 text-red-800 dark:text-red-200",
+        inactive: "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400",
+      },
+    },
+  ];
+
   if (!initialLoadDone || (loading && movements.length === 0)) {
     return <LoadingScreen message='Cargando transferencias...' />;
   }
@@ -1203,281 +1302,418 @@ export function TransferenciasView() {
             />
           </div>
 
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-            className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
-          >
-            <option value=''>Todos los estados</option>
-            <option value='draft'>Borrador</option>
-            <option value='pending'>Pendiente</option>
-            <option value='approved'>Completado</option>
-            <option value='cancelled'>Cancelado</option>
-          </select>
         </div>
       </Card>
 
-      {/* Table */}
-      <Card className='overflow-hidden'>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm'>
-            <thead className='bg-gray-50 dark:bg-gray-700/50'>
-              <tr>
-                <th className='px-4 py-3 text-left'>Número</th>
-                <th className='px-4 py-3 text-center'>Rol</th>
-                <th className='px-4 py-3 text-left'>Quién envía</th>
-                <th className='px-4 py-3 text-center'>Detalle</th>
-                <th className='px-4 py-3 text-left'>Origen</th>
-                <th className='px-4 py-3 text-center'>→</th>
-                <th className='px-4 py-3 text-left'>Destino</th>
-                <th className='px-4 py-3 text-center'>Fecha</th>
-                <th className='px-4 py-3 text-center'>Artículos</th>
-                <th className='px-4 py-3 text-center'>Estado</th>
-                <th className='px-4 py-3 text-right'>Acciones</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-              {statusGroups.map((group) => (
-                <Fragment key={group.key}>
-                  <tr className='bg-gray-100 dark:bg-gray-700/40'>
-                    <td
-                      colSpan={11}
-                      className='px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300'
+      {/* Tabs por estado */}
+      {(() => {
+        const tabMovements = filteredMovements.filter(
+          (m) => m.status === activeTab,
+        );
+        const currentPage = tabPages[activeTab] ?? 1;
+        const totalPages = Math.max(
+          1,
+          Math.ceil(tabMovements.length / TAB_PAGE_SIZE),
+        );
+        const safePage = Math.min(currentPage, totalPages);
+        const pageMovements = tabMovements.slice(
+          (safePage - 1) * TAB_PAGE_SIZE,
+          safePage * TAB_PAGE_SIZE,
+        );
+        const setPage = (page) =>
+          setTabPages((prev) => ({ ...prev, [activeTab]: page }));
+
+        return (
+          <Card className='overflow-hidden'>
+            {/* Tab headers */}
+            <div className='flex border-b border-gray-200 dark:border-gray-700 overflow-x-auto'>
+              {tabConfig.map(({ key, label, icon: Icon, activeClass, badge }) => {
+                const count = filteredMovements.filter(
+                  (m) => m.status === key,
+                ).length;
+                const isActive = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    type='button'
+                    onClick={() => setActiveTab(key)}
+                    className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                      isActive
+                        ? activeClass
+                        : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                    }`}
+                  >
+                    <Icon className='w-4 h-4' />
+                    {label}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                        isActive ? badge.active : badge.inactive
+                      }`}
                     >
-                      {group.title} ({group.movements.length})
-                    </td>
-                  </tr>
-                  {group.movements.map((movement) => {
-                    const role = getTransferRole(movement);
-                    const details = movement.details ?? [];
-                    const isExpanded = Boolean(expandedRows[movement.id]);
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-                    return (
-                      <Fragment key={movement.id}>
-                        <motion.tr
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          className='hover:bg-gray-50 dark:hover:bg-gray-700'
-                        >
-                          <td className='px-4 py-3 font-mono font-medium'>
-                            {movement.movementNumber}
-                          </td>
-                          <td className='px-4 py-3 text-center'>
-                            <Badge color={role.color}>{role.text}</Badge>
-                          </td>
-                          <td className='px-4 py-3'>
-                            <span className='text-sm text-gray-700 dark:text-gray-300'>
-                              {movement.createdBy?.name || "-"}
-                            </span>
-                          </td>
-                          <td className='px-4 py-3 text-center'>
-                            <button
-                              type='button'
-                              onClick={() => toggleRowDetails(movement.id)}
-                              className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200'
-                              title='Ver detalle de artículos'
+            {/* Contenido del tab */}
+            {tabMovements.length === 0 ? (
+              <div className='p-12 text-center'>
+                <ArrowLeftRight className='w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600' />
+                <p className='text-gray-500 dark:text-gray-400 text-sm'>
+                  No hay transferencias en este estado
+                  {search ? " que coincidan con la búsqueda" : ""}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-sm'>
+                    <thead className='bg-gray-50 dark:bg-gray-700/50'>
+                      <tr>
+                        <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Número
+                        </th>
+                        <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Rol
+                        </th>
+                        <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Quién envía
+                        </th>
+                        <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Detalle
+                        </th>
+                        <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Origen
+                        </th>
+                        <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          →
+                        </th>
+                        <th className='px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Destino
+                        </th>
+                        <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Fecha
+                        </th>
+                        <th className='px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Artículos
+                        </th>
+                        <th className='px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400'>
+                          Acciones
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                      {pageMovements.map((movement) => {
+                        const role = getTransferRole(movement);
+                        const details = movement.details ?? [];
+                        const isExpanded = Boolean(expandedRows[movement.id]);
+
+                        return (
+                          <Fragment key={movement.id}>
+                            <motion.tr
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className='hover:bg-gray-50 dark:hover:bg-gray-700/50'
                             >
-                              {isExpanded ? (
-                                <ChevronDown className='w-4 h-4' />
-                              ) : (
-                                <ChevronRight className='w-4 h-4' />
-                              )}
-                              {details.length}
-                            </button>
-                          </td>
-                          <td className='px-4 py-3 text-red-600'>
-                            <div className='flex items-center gap-1'>
-                              <MapPin className='w-3 h-3' />
-                              {movement.sourceEntity?.name ||
-                                getEntityName(movement.sourceEntityId)}
-                            </div>
-                            <div className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-                              {getMovementEnterprise(
-                                movement,
-                                movement.sourceEntityId,
-                                "source_owner_enterprise_name",
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-4 py-3 text-center text-gray-400'>
-                            <ArrowLeftRight className='w-4 h-4 inline' />
-                          </td>
-                          <td className='px-4 py-3 text-green-600'>
-                            <div className='flex items-center gap-1'>
-                              <MapPin className='w-3 h-3' />
-                              {movement.destinationEntity?.name ||
-                                getEntityName(movement.destinationEntityId)}
-                            </div>
-                            <div className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-                              {getMovementEnterprise(
-                                movement,
-                                movement.destinationEntityId,
-                                "destination_owner_enterprise_name",
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-4 py-3 text-center'>
-                            {movement.movementDate
-                              ? new Date(
-                                  movement.movementDate,
-                                ).toLocaleDateString()
-                              : "-"}
-                          </td>
-                          <td className='px-4 py-3 text-center'>
-                            <Badge color='gray'>
-                              {movement.detailsCount ??
-                                movement.details_count ??
-                                movement.details?.length ??
-                                0}
-                            </Badge>
-                          </td>
-                          <td className='px-4 py-3 text-center'>
-                            {getStatusBadge(movement)}
-                          </td>
-                          <td className='px-4 py-3'>
-                            <div className='flex justify-end gap-2'>
-                              <button
-                                onClick={() => handleOpenPdfPreview(movement)}
-                                className='p-1.5 text-indigo-600 hover:bg-indigo-50 rounded'
-                                title='Vista previa PDF'
-                              >
-                                <FileDown className='w-4 h-4' />
-                              </button>
-                              {movement.status === "draft" && (
-                                <>
-                                  <button
-                                    onClick={() => handleEdit(movement)}
-                                    className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
-                                    title='Editar'
-                                  >
-                                    <Edit className='w-4 h-4' />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDelete(movement)}
-                                    className='p-1.5 text-red-600 hover:bg-red-50 rounded'
-                                    title='Eliminar'
-                                  >
-                                    <Trash2 className='w-4 h-4' />
-                                  </button>
-                                </>
-                              )}
-                              {(movement.status === "draft" ||
-                                (movement.status === "pending" &&
-                                  !requiresExternalApproval(movement))) && (
+                              <td className='px-4 py-3 font-mono font-medium text-gray-900 dark:text-white'>
+                                {movement.documentNumber || movement.id}
+                              </td>
+                              <td className='px-4 py-3 text-center'>
+                                <Badge color={role.color}>{role.text}</Badge>
+                              </td>
+                              <td className='px-4 py-3 text-sm text-gray-700 dark:text-gray-300'>
+                                {movement.createdBy?.name || "-"}
+                              </td>
+                              <td className='px-4 py-3 text-center'>
                                 <button
-                                  onClick={() => handleApprove(movement)}
-                                  className='p-1.5 text-green-600 hover:bg-green-50 rounded'
-                                  title='Aprobar'
+                                  type='button'
+                                  onClick={() => toggleRowDetails(movement.id)}
+                                  className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200'
+                                  title='Ver detalle de artículos'
                                 >
-                                  <CheckCircle className='w-4 h-4' />
+                                  {isExpanded ? (
+                                    <ChevronDown className='w-4 h-4' />
+                                  ) : (
+                                    <ChevronRight className='w-4 h-4' />
+                                  )}
+                                  {details.length}
                                 </button>
-                              )}
-                              {movement.status === "pending" &&
-                                requiresExternalApproval(movement) && (
-                                  <button
-                                    onClick={() => handleOpenReceive(movement)}
-                                    className='p-1.5 text-blue-600 hover:bg-blue-50 rounded'
-                                    title='Recibir y validar'
-                                  >
-                                    <CheckCircle className='w-4 h-4' />
-                                  </button>
-                                )}
-                              {movement.status !== "cancelled" &&
-                                movement.status !== "approved" && (
-                                  <button
-                                    onClick={() => handleCancel(movement)}
-                                    className='p-1.5 text-red-600 hover:bg-red-50 rounded'
-                                    title='Cancelar'
-                                  >
-                                    <XCircle className='w-4 h-4' />
-                                  </button>
-                                )}
-                            </div>
-                          </td>
-                        </motion.tr>
-                        {isExpanded && (
-                          <tr className='bg-gray-50 dark:bg-gray-800/60'>
-                            <td colSpan={11} className='px-6 py-4'>
-                              {details.length === 0 ? (
-                                <div className='text-sm text-gray-500 dark:text-gray-400'>
-                                  Esta transferencia no tiene detalle de
-                                  artículos.
+                              </td>
+                              <td className='px-4 py-3 text-red-600 dark:text-red-400'>
+                                <div className='flex items-center gap-1'>
+                                  <MapPin className='w-3 h-3' />
+                                  {movement.sourceEntity?.name ||
+                                    getEntityName(movement.sourceEntityId)}
                                 </div>
-                              ) : (
-                                <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'>
-                                  <table className='w-full text-xs md:text-sm'>
-                                    <thead className='bg-gray-100 dark:bg-gray-700/70'>
-                                      <tr>
-                                        <th className='px-4 py-2 text-left'>
-                                          Código
-                                        </th>
-                                        <th className='px-4 py-2 text-left'>
-                                          Artículo
-                                        </th>
-                                        <th className='px-4 py-2 text-right'>
-                                          Cantidad
-                                        </th>
-                                        <th className='px-4 py-2 text-center'>
-                                          Unidad
-                                        </th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                                      {details.map((detail) => {
-                                        const quantity = Number(
-                                          detail.quantity ??
-                                            detail.baseQuantity ??
-                                            detail.base_quantity ??
-                                            0,
-                                        );
-
-                                        return (
-                                          <tr key={detail.id}>
-                                            <td className='px-4 py-2 font-mono'>
-                                              {detail.product?.code || "-"}
-                                            </td>
-                                            <td className='px-4 py-2'>
-                                              {detail.product?.name ||
-                                                "Artículo"}
-                                            </td>
-                                            <td className='px-4 py-2 text-right font-medium'>
-                                              {quantity}
-                                            </td>
-                                            <td className='px-4 py-2 text-center'>
-                                              {detail.unit?.abbreviation ||
-                                                detail.unit?.name ||
-                                                "-"}
-                                            </td>
+                                <div className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                                  {getMovementEnterprise(
+                                    movement,
+                                    movement.sourceEntityId,
+                                    "source_owner_enterprise_name",
+                                  )}
+                                </div>
+                              </td>
+                              <td className='px-4 py-3 text-center text-gray-400'>
+                                <ArrowLeftRight className='w-4 h-4 inline' />
+                              </td>
+                              <td className='px-4 py-3 text-emerald-600 dark:text-emerald-400'>
+                                <div className='flex items-center gap-1'>
+                                  <MapPin className='w-3 h-3' />
+                                  {movement.destinationEntity?.name ||
+                                    getEntityName(movement.destinationEntityId)}
+                                </div>
+                                <div className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                                  {getMovementEnterprise(
+                                    movement,
+                                    movement.destinationEntityId,
+                                    "destination_owner_enterprise_name",
+                                  )}
+                                </div>
+                              </td>
+                              <td className='px-4 py-3 text-center text-sm text-gray-600 dark:text-gray-400'>
+                                {movement.movementDate
+                                  ? new Date(
+                                      movement.movementDate,
+                                    ).toLocaleDateString()
+                                  : "-"}
+                              </td>
+                              <td className='px-4 py-3 text-center'>
+                                <Badge color='gray'>
+                                  {movement.detailsCount ??
+                                    movement.details_count ??
+                                    movement.details?.length ??
+                                    0}
+                                </Badge>
+                              </td>
+                              <td className='px-4 py-3'>
+                                <div className='flex justify-end gap-1'>
+                                  <button
+                                    onClick={() =>
+                                      handleOpenPdfPreview(movement)
+                                    }
+                                    className='p-1.5 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded'
+                                    title='Vista previa PDF'
+                                  >
+                                    <FileDown className='w-4 h-4' />
+                                  </button>
+                                  {(movement.status === "draft" ||
+                                    movement.status === "pending") && (
+                                    <>
+                                      <button
+                                        onClick={() => handleEdit(movement)}
+                                        className='p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded'
+                                        title='Editar'
+                                      >
+                                        <Edit className='w-4 h-4' />
+                                      </button>
+                                      <button
+                                        onClick={() => handleDelete(movement)}
+                                        className='p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded'
+                                        title='Eliminar'
+                                      >
+                                        <Trash2 className='w-4 h-4' />
+                                      </button>
+                                    </>
+                                  )}
+                                  {(movement.status === "draft" ||
+                                    (movement.status === "pending" &&
+                                      !requiresExternalApproval(
+                                        movement,
+                                      ))) && (
+                                    <button
+                                      onClick={() => handleApprove(movement)}
+                                      className='p-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/30 rounded'
+                                      title='Aprobar'
+                                    >
+                                      <CheckCircle className='w-4 h-4' />
+                                    </button>
+                                  )}
+                                  {movement.status === "pending" &&
+                                    requiresExternalApproval(movement) && (
+                                      <button
+                                        onClick={() =>
+                                          handleOpenReceive(movement)
+                                        }
+                                        className='p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded'
+                                        title='Recibir y validar'
+                                      >
+                                        <CheckCircle className='w-4 h-4' />
+                                      </button>
+                                    )}
+                                  {movement.status !== "cancelled" &&
+                                    movement.status !== "approved" && (
+                                      <button
+                                        onClick={() => handleCancel(movement)}
+                                        className='p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded'
+                                        title='Cancelar'
+                                      >
+                                        <XCircle className='w-4 h-4' />
+                                      </button>
+                                    )}
+                                </div>
+                              </td>
+                            </motion.tr>
+                            {isExpanded && (
+                              <tr className='bg-gray-50 dark:bg-gray-800/60'>
+                                <td colSpan={10} className='px-6 py-4'>
+                                  {details.length === 0 ? (
+                                    <div className='text-sm text-gray-500 dark:text-gray-400'>
+                                      Esta transferencia no tiene detalle de
+                                      artículos.
+                                    </div>
+                                  ) : (
+                                    <div className='border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'>
+                                      <table className='w-full text-xs md:text-sm'>
+                                        <thead className='bg-gray-100 dark:bg-gray-700/70'>
+                                          <tr>
+                                            <th className='px-4 py-2 text-left'>
+                                              Código
+                                            </th>
+                                            <th className='px-4 py-2 text-left'>
+                                              Artículo
+                                            </th>
+                                            <th className='px-4 py-2 text-right'>
+                                              Cantidad
+                                            </th>
+                                            <th className='px-4 py-2 text-center'>
+                                              Unidad
+                                            </th>
                                           </tr>
-                                        );
-                                      })}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
+                                        </thead>
+                                        <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
+                                          {details.map((detail) => {
+                                            const quantity = Number(
+                                              detail.quantity ??
+                                                detail.baseQuantity ??
+                                                detail.base_quantity ??
+                                                0,
+                                            );
+                                            return (
+                                              <tr key={detail.id}>
+                                                <td className='px-4 py-2 font-mono'>
+                                                  {detail.product?.code || "-"}
+                                                </td>
+                                                <td className='px-4 py-2'>
+                                                  {detail.product?.name ||
+                                                    "Artículo"}
+                                                </td>
+                                                <td className='px-4 py-2 text-right font-medium'>
+                                                  {quantity}
+                                                </td>
+                                                <td className='px-4 py-2 text-center'>
+                                                  {detail.unit?.abbreviation ||
+                                                    detail.unit?.name ||
+                                                    "-"}
+                                                </td>
+                                              </tr>
+                                            );
+                                          })}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Paginación */}
+                {totalPages > 1 && (
+                  <div className='flex items-center justify-between px-5 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40'>
+                    <span className='text-sm text-gray-600 dark:text-gray-400'>
+                      Página {safePage} de {totalPages} ·{" "}
+                      <span className='font-medium'>{tabMovements.length}</span>{" "}
+                      registros
+                    </span>
+                    <div className='flex items-center gap-1'>
+                      <button
+                        type='button'
+                        onClick={() => setPage(1)}
+                        disabled={safePage === 1}
+                        className='p-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-400'
+                        title='Primera página'
+                      >
+                        <ChevronLeft className='w-4 h-4' />
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setPage(safePage - 1)}
+                        disabled={safePage === 1}
+                        className='px-3 py-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-sm text-gray-600 dark:text-gray-400'
+                      >
+                        Anterior
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1)
+                        .filter(
+                          (p) =>
+                            p === 1 ||
+                            p === totalPages ||
+                            Math.abs(p - safePage) <= 1,
+                        )
+                        .reduce((acc, p, idx, arr) => {
+                          if (idx > 0 && p - arr[idx - 1] > 1)
+                            acc.push("...");
+                          acc.push(p);
+                          return acc;
+                        }, [])
+                        .map((p, idx) =>
+                          p === "..." ? (
+                            <span
+                              key={`ellipsis-${idx}`}
+                              className='px-2 text-gray-400'
+                            >
+                              …
+                            </span>
+                          ) : (
+                            <button
+                              key={p}
+                              type='button'
+                              onClick={() => setPage(p)}
+                              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                                p === safePage
+                                  ? "bg-purple-600 text-white"
+                                  : "hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400"
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          ),
                         )}
-                      </Fragment>
-                    );
-                  })}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      <button
+                        type='button'
+                        onClick={() => setPage(safePage + 1)}
+                        disabled={safePage === totalPages}
+                        className='px-3 py-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-sm text-gray-600 dark:text-gray-400'
+                      >
+                        Siguiente
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setPage(totalPages)}
+                        disabled={safePage === totalPages}
+                        className='p-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-600 dark:text-gray-400'
+                        title='Última página'
+                      >
+                        <ChevronRight className='w-4 h-4' />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+        );
+      })()}
 
-        {filteredMovements.length === 0 && (
-          <div className='p-12 text-center'>
-            <ArrowLeftRight className='w-16 h-16 mx-auto mb-4 text-gray-300' />
-            <p className='text-gray-500 dark:text-gray-400'>
-              No hay transferencias registradas
-            </p>
-          </div>
-        )}
-      </Card>
 
-      {/* Modal */}
+                      {/* Modal */}
       <TransferenciaFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -1487,6 +1723,7 @@ export function TransferenciasView() {
         accessibleEntities={accessibleEntities}
         ownEntities={ownEntities}
         fetchEntityStock={fetchEntityStock}
+        fetchNextFolio={fetchNextFolio}
         onSave={handleSave}
       />
 
@@ -1549,7 +1786,7 @@ export function TransferenciasView() {
 
           <div className='text-sm text-gray-600 dark:text-gray-400'>
             <span className='font-semibold'>Referencia:</span>{" "}
-            {receiveModal.movement?.movementNumber ||
+            {receiveModal.movement?.documentNumber ||
               receiveModal.movement?.referenceNumber ||
               `MOV-${receiveModal.movement?.id}`}
           </div>
@@ -1635,6 +1872,65 @@ export function TransferenciasView() {
               Cancelar
             </Button>
             <Button onClick={handleApproveReception}>Recibir y Aprobar</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal de motivo de cancelación */}
+      <Modal
+        isOpen={cancelModal.open}
+        onClose={() =>
+          !cancelModal.loading &&
+          setCancelModal({ open: false, movement: null, reason: "", loading: false })
+        }
+        title='Cancelar transferencia'
+        size='sm'
+      >
+        <div className='space-y-4'>
+          <p className='text-sm text-gray-600 dark:text-gray-400'>
+            ¿Estás seguro de cancelar la transferencia{" "}
+            <span className='font-semibold text-gray-900 dark:text-white'>
+              {cancelModal.movement?.documentNumber ||
+              cancelModal.movement?.id}
+            </span>
+            ? Esta acción revertirá el stock si ya fue aprobada.
+          </p>
+          <div>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+              Motivo de cancelación
+            </label>
+            <textarea
+              rows={3}
+              className='w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none'
+              placeholder='Ingresa el motivo...'
+              value={cancelModal.reason}
+              onChange={(e) =>
+                setCancelModal((prev) => ({ ...prev, reason: e.target.value }))
+              }
+            />
+          </div>
+          <div className='flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700'>
+            <Button
+              variant='ghost'
+              onClick={() =>
+                setCancelModal({
+                  open: false,
+                  movement: null,
+                  reason: "",
+                  loading: false,
+                })
+              }
+              disabled={cancelModal.loading}
+            >
+              Volver
+            </Button>
+            <Button
+              variant='danger'
+              onClick={handleConfirmCancel}
+              disabled={cancelModal.loading}
+            >
+              {cancelModal.loading ? "Cancelando..." : "Cancelar transferencia"}
+            </Button>
           </div>
         </div>
       </Modal>

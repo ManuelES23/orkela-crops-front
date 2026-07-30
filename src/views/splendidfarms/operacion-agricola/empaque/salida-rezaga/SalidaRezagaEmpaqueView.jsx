@@ -1415,6 +1415,7 @@ export function SalidaRezagaEmpaqueView() {
   const [revisionInfoModalOpen, setRevisionInfoModalOpen] = useState(false);
   const [revisionInfoTarget, setRevisionInfoTarget] = useState(null);
   const [printSalida, setPrintSalida] = useState(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [collapsedDays, setCollapsedDays] = useState({});
 
@@ -1441,46 +1442,191 @@ export function SalidaRezagaEmpaqueView() {
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
-  const handleExportExcel = () => {
-    const rows = filtered.map((item) => ({
-      Revision:
-        reviewStatusConfig[getReviewStatus(item)]?.label || "Sin revisar",
-      KilosOK:
-        item.revisionKilosOk === null || item.revisionKilosOk === undefined
-          ? ""
-          : item.revisionKilosOk
-            ? "SI"
-            : "NO",
-      ImporteOK:
-        item.revisionImporteOk === null || item.revisionImporteOk === undefined
-          ? ""
-          : item.revisionImporteOk
-            ? "SI"
-            : "NO",
-      ObservacionesRevision: item.revisionObservaciones || "",
-      Folio: item.folioVenta || "",
-      Fecha: item.fechaVenta || "",
-      Cliente: item.comprador || "",
-      SolicitadoPor: item.solicitadoPor || "",
-      AutorizadoPor: item.autorizadoPor || "",
-      Chofer: item.chofer || "",
-      Placa: item.placa || "",
-      Tipo: tipoSalidaConfig[item.tipoSalida]?.label || item.tipoSalida || "",
-      Estado: statusConfig[item.status]?.label || item.status || "",
-      "Total Kg": Number(item.totalKg || item.total_kg || 0),
-      "Total Cajas": Number(item.totalCajas || item.total_cajas || 0),
-      Importe: Number(item.importeTotal || item.importe_total || 0),
-    }));
+  const buildDetalleBase = (item) => ({
+    Revision: reviewStatusConfig[getReviewStatus(item)]?.label || "Sin revisar",
+    KilosOK:
+      item.revisionKilosOk === null || item.revisionKilosOk === undefined
+        ? ""
+        : item.revisionKilosOk
+          ? "SI"
+          : "NO",
+    ImporteOK:
+      item.revisionImporteOk === null || item.revisionImporteOk === undefined
+        ? ""
+        : item.revisionImporteOk
+          ? "SI"
+          : "NO",
+    ObservacionesRevision: item.revisionObservaciones || "",
+    "Folio Salida": item.folioVenta || "",
+    Fecha: item.fechaVenta || "",
+    Tipo: tipoSalidaConfig[item.tipoSalida]?.label || item.tipoSalida || "",
+    Estado: statusConfig[item.status]?.label || item.status || "",
+    Cliente: item.comprador || "",
+    SolicitadoPor: item.solicitadoPor || "",
+    AutorizadoPor: item.autorizadoPor || "",
+    Chofer: item.chofer || "",
+    Placa: item.placa || "",
+  });
+
+  const handleExportConsolidado = () => {
+    const rows = filtered.map((item) => {
+      const detalles = item.detalles || [];
+
+      const productores = [
+        ...new Set(
+          detalles
+            .map((d) => {
+              const p =
+                d?.rezaga?.proceso?.productor ||
+                d?.rezaga?.proceso?.recepcion?.salidaCampo?.productor;
+              return p ? `${p.nombre || ""} ${p.apellido || ""}`.trim() : null;
+            })
+            .filter(Boolean),
+        ),
+      ].join(", ");
+
+      const zonas = [
+        ...new Set(
+          detalles
+            .map(
+              (d) =>
+                d?.rezaga?.proceso?.recepcion?.salidaCampo?.zonaCultivo
+                  ?.nombre || null,
+            )
+            .filter(Boolean),
+        ),
+      ].join(", ");
+
+      const lotes = [
+        ...new Set(
+          detalles
+            .map((d) => {
+              const lote =
+                d?.rezaga?.proceso?.lote ||
+                d?.rezaga?.proceso?.recepcion?.salidaCampo?.lote;
+              return lote?.nombre || lote?.numeroLote || null;
+            })
+            .filter(Boolean),
+        ),
+      ].join(", ");
+
+      const foliosRecepcion = [
+        ...new Set(
+          detalles
+            .map(
+              (d) =>
+                d?.rezaga?.proceso?.recepcion?.folioRecepcion ||
+                d?.rezaga?.proceso?.recepcion?.folio_recepcion ||
+                null,
+            )
+            .filter(Boolean),
+        ),
+      ].join(", ");
+
+      return {
+        ...buildDetalleBase(item),
+        Productor: productores || "-",
+        Zona: zonas || "-",
+        Lote: lotes || "-",
+        "Folios Recepción": foliosRecepcion || "-",
+        "Total Kg": Number(item.totalPesoKg || 0),
+        "Total Cajas": Number(item.totalCajas || item.total_cajas || 0),
+        Importe: Number(item.importeTotal || item.importe_total || 0),
+      };
+    });
 
     const ok = exportRowsToExcel({
       rows,
-      fileName: `salida_rezaga_${todayISO()}.xlsx`,
+      fileName: `salida_rezaga_consolidado_${todayISO()}.xlsx`,
       sheetName: "SalidaRezaga",
       emptyMessage: "No hay salidas de rezaga para exportar",
       alert,
     });
 
-    if (ok) alert.success("Salidas de rezaga exportadas a Excel");
+    if (ok) alert.success("Exportación consolidada generada");
+    setExportModalOpen(false);
+  };
+
+  const handleExportDetalle = () => {
+    const rows = filtered.flatMap((item) => {
+      const detalles = item.detalles || [];
+      if (detalles.length === 0) {
+        return [
+          {
+            ...buildDetalleBase(item),
+            "Folio Recepción": "-",
+            Productor: "-",
+            Zona: "-",
+            Lote: "-",
+            Variedad: "-",
+            "Tipo Rezaga": "-",
+            "Kg": 0,
+            Cajas: 0,
+            "Precio Kg": 0,
+            Monto: 0,
+          },
+        ];
+      }
+      return detalles.map((d) => {
+        const rezaga = d?.rezaga || {};
+        const proceso = rezaga?.proceso || {};
+        const recepcion = proceso?.recepcion || {};
+        const salidaCampo = recepcion?.salidaCampo || {};
+
+        const productor =
+          proceso?.productor || salidaCampo?.productor || {};
+        const productorNombre = productor?.nombre
+          ? `${productor.nombre} ${productor.apellido || ""}`.trim()
+          : "-";
+
+        const lote =
+          proceso?.lote || salidaCampo?.lote || {};
+        const loteNombre =
+          lote?.nombre || lote?.numeroLote || "-";
+
+        const zona =
+          salidaCampo?.zonaCultivo?.nombre || "-";
+
+        const variedad =
+          proceso?.etapa?.variedad?.nombre ||
+          recepcion?.variedad?.nombre ||
+          salidaCampo?.variedad?.nombre ||
+          "-";
+
+        const folioRecepcion =
+          recepcion?.folioRecepcion ||
+          recepcion?.folio_recepcion ||
+          "-";
+
+        const pesoKg = Number(d?.pesoKg ?? d?.peso_kg ?? 0);
+        const cajas = cajasDesdeKg(pesoKg);
+
+        return {
+          ...buildDetalleBase(item),
+          "Folio Recepción": folioRecepcion,
+          Productor: productorNombre,
+          Zona: zona,
+          Lote: loteNombre,
+          Variedad: variedad,
+          "Tipo Rezaga": rezaga?.tipoRezaga || rezaga?.tipo_rezaga || "-",
+          "Kg": pesoKg,
+          Cajas: cajas,
+          "Precio Kg": Number(d?.precioKg ?? d?.precio_kg ?? 0),
+          Monto: Number(d?.monto ?? 0),
+        };
+      });
+    });
+
+    const ok = exportRowsToExcel({
+      rows,
+      fileName: `salida_rezaga_detalle_${todayISO()}.xlsx`,
+      sheetName: "SalidaRezaga Detalle",
+      emptyMessage: "No hay salidas de rezaga para exportar",
+      alert,
+    });
+
+    if (ok) alert.success("Exportación por detalle generada");
+    setExportModalOpen(false);
   };
 
   const fmtDay = (key) => {
@@ -1617,7 +1763,7 @@ export function SalidaRezagaEmpaqueView() {
         </div>
         <div className='flex flex-col sm:flex-row gap-2'>
           <button
-            onClick={handleExportExcel}
+            onClick={() => setExportModalOpen(true)}
             disabled={filtered.length === 0}
             className='flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
           >
@@ -1991,6 +2137,83 @@ export function SalidaRezagaEmpaqueView() {
         rezagaPendienteCount={rezagaPendienteCount}
         rezagaPendienteItems={rezagaPendienteItems}
       />
+
+      {/* Modal de selección de tipo de exportación */}
+      <AnimatePresence>
+        {exportModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'
+            onClick={() => setExportModalOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6'
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className='flex items-center justify-between mb-4'>
+                <h2 className='text-lg font-bold text-gray-900 dark:text-white'>
+                  Exportar Excel
+                </h2>
+                <button
+                  onClick={() => setExportModalOpen(false)}
+                  className='p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400'
+                >
+                  <X className='w-5 h-5' />
+                </button>
+              </div>
+              <p className='text-sm text-gray-600 dark:text-gray-400 mb-5'>
+                Selecciona cómo quieres exportar las{" "}
+                <span className='font-semibold text-rose-600 dark:text-rose-400'>
+                  {filtered.length}
+                </span>{" "}
+                salidas filtradas.
+              </p>
+              <div className='grid grid-cols-1 gap-3'>
+                <button
+                  onClick={handleExportConsolidado}
+                  className='flex items-start gap-4 p-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-rose-400 dark:hover:border-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-all text-left group'
+                >
+                  <div className='mt-0.5 p-2 bg-rose-100 dark:bg-rose-900/40 rounded-lg group-hover:bg-rose-200 dark:group-hover:bg-rose-900/60 transition-colors'>
+                    <FileText className='w-5 h-5 text-rose-600 dark:text-rose-400' />
+                  </div>
+                  <div>
+                    <p className='font-semibold text-gray-900 dark:text-white'>
+                      Consolidado
+                    </p>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                      Una fila por salida con totales. Incluye productor, zona,
+                      lote y folios de recepción agrupados.
+                    </p>
+                  </div>
+                </button>
+                <button
+                  onClick={handleExportDetalle}
+                  className='flex items-start gap-4 p-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-rose-400 dark:hover:border-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-all text-left group'
+                >
+                  <div className='mt-0.5 p-2 bg-rose-100 dark:bg-rose-900/40 rounded-lg group-hover:bg-rose-200 dark:group-hover:bg-rose-900/60 transition-colors'>
+                    <Scale className='w-5 h-5 text-rose-600 dark:text-rose-400' />
+                  </div>
+                  <div>
+                    <p className='font-semibold text-gray-900 dark:text-white'>
+                      Por folio de recepción
+                    </p>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                      Una fila por cada rezaga en el detalle. Muestra folio de
+                      recepción, kg y cajas individuales por cada línea.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

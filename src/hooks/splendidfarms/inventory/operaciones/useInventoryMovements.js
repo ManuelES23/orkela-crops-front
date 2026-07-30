@@ -32,28 +32,33 @@ export const useInventoryMovements = () => {
 
     const { action, data } = event;
 
+    // Normalizar IDs: pueden llegar como number desde API o string desde WebSocket
+    const sid = String(data?.id ?? "");
+
     switch (action) {
       case "created":
         setMovements((prev) => {
-          if (prev.find((m) => m.id === data.id)) return prev;
-          return [data, ...prev]; // Nuevos al principio
+          // Upsert: si ya existe por ID (normalizado), actualizar en lugar de duplicar
+          const exists = prev.find((m) => String(m.id) === sid);
+          if (exists) return prev.map((m) => (String(m.id) === sid ? { ...m, ...data } : m));
+          return [data, ...prev];
         });
         break;
 
       case "updated":
         setMovements((prev) =>
-          prev.map((m) => (m.id === data.id ? { ...m, ...data } : m)),
+          prev.map((m) => (String(m.id) === sid ? { ...m, ...data } : m)),
         );
         break;
 
       case "deleted":
-        setMovements((prev) => prev.filter((m) => m.id !== data.id));
+        setMovements((prev) => prev.filter((m) => String(m.id) !== sid));
         break;
 
       case "approved":
       case "cancelled":
         setMovements((prev) =>
-          prev.map((m) => (m.id === data.id ? { ...m, ...data } : m)),
+          prev.map((m) => (String(m.id) === sid ? { ...m, ...data } : m)),
         );
         break;
 
@@ -111,7 +116,12 @@ export const useInventoryMovements = () => {
       });
 
       if (data.data && !data.broadcasted) {
-        setMovements((prev) => [data.data, ...prev]);
+        const newId = String(data.data.id ?? "");
+        setMovements((prev) => {
+          const exists = prev.find((m) => String(m.id) === newId);
+          if (exists) return prev.map((m) => (String(m.id) === newId ? { ...m, ...data.data } : m));
+          return [data.data, ...prev];
+        });
       }
 
       return data;
@@ -127,8 +137,9 @@ export const useInventoryMovements = () => {
     });
 
     if (data.data && !data.broadcasted) {
+      const sid = String(id);
       setMovements((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, ...data.data } : m)),
+        prev.map((m) => (String(m.id) === sid ? { ...m, ...data.data } : m)),
       );
     }
 
@@ -142,7 +153,8 @@ export const useInventoryMovements = () => {
     });
 
     if (!data.broadcasted) {
-      setMovements((prev) => prev.filter((m) => m.id !== id));
+      const sid = String(id);
+      setMovements((prev) => prev.filter((m) => String(m.id) !== sid));
     }
 
     return data;
@@ -156,9 +168,10 @@ export const useInventoryMovements = () => {
     });
 
     if (data.data && !data.broadcasted) {
+      const sid = String(id);
       setMovements((prev) =>
         prev.map((m) =>
-          m.id === id ? { ...m, ...data.data, status: "approved" } : m,
+          String(m.id) === sid ? { ...m, ...data.data, status: "approved" } : m,
         ),
       );
     }
@@ -213,9 +226,10 @@ export const useInventoryMovements = () => {
     });
 
     if (data.data && !data.broadcasted) {
+      const sid = String(id);
       setMovements((prev) =>
         prev.map((m) =>
-          m.id === id ? { ...m, ...data.data, status: "cancelled" } : m,
+          String(m.id) === sid ? { ...m, ...data.data, status: "cancelled" } : m,
         ),
       );
     }
@@ -276,6 +290,20 @@ export const useInventoryMovements = () => {
   }, []);
 
   /**
+   * Obtener el siguiente número de folio para una dirección
+   */
+  const fetchNextFolio = useCallback(async (direction = "transfer") => {
+    try {
+      const url = `${BASE_URL}/next-folio?direction=${encodeURIComponent(direction)}`;
+      const data = await fetchAPI(url, { headers: getContextHeaders() });
+      return data?.data?.nextFolio ?? data?.data?.next_folio ?? "";
+    } catch (err) {
+      console.error("Error al obtener siguiente folio:", err);
+      return "";
+    }
+  }, []);
+
+  /**
    * Consultar stock de una entidad específica
    */
   const fetchEntityStock = useCallback(async (entityId, params = {}) => {
@@ -315,6 +343,7 @@ export const useInventoryMovements = () => {
     fetchAdjustments,
     fetchAccessibleEntities,
     fetchEntityStock,
+    fetchNextFolio,
   };
 };
 

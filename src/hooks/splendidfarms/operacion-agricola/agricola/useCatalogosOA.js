@@ -22,16 +22,12 @@ export const useCatalogosOA = () => {
   const [loadingProductos, setLoadingProductos] = useState(false);
 
   const fetchVariedades = useCallback(async (cultivoId) => {
-    if (!cultivoId) {
-      setVariedades([]);
-      return;
-    }
     try {
       setLoadingVariedades(true);
-      const data = await fetchAPI(
-        `${API_BASE}/variedades?cultivo_id=${cultivoId}`,
-        { headers: contextHeaders },
-      );
+      const url = cultivoId
+        ? `${API_BASE}/variedades?cultivo_id=${cultivoId}`
+        : `${API_BASE}/variedades`;
+      const data = await fetchAPI(url, { headers: contextHeaders });
       setVariedades(data.data || []);
     } catch (err) {
       console.error("Error cargando variedades:", err);

@@ -1,3 +1,5 @@
+export { useAplicaciones } from "./useAplicaciones";
+export { useProductosAplicacion } from "./useProductosAplicacion";
 export { useProductoresSimple } from "./useProductoresSimple";
 export { useZonasCultivoSimple } from "./useZonasCultivoSimple";
 export { useLotesSimple } from "./useLotesSimple";
