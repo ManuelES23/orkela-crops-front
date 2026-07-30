@@ -157,6 +157,7 @@ const TransferenciaFormModal = ({
   );
 
   useEffect(() => {
+    if (!isOpen) return;
     if (movement) {
       setFormData({
         documentNumber:
@@ -175,8 +176,7 @@ const TransferenciaFormModal = ({
       });
     } else {
       const defaultType = transferTypes[0];
-      setFormData((prev) => ({
-        ...prev,
+      setFormData({
         documentNumber: "",
         movementTypeId: defaultType?.id || "",
         sourceEntityType: "warehouse",
@@ -187,11 +187,14 @@ const TransferenciaFormModal = ({
         movementDate: new Date().toISOString().split("T")[0],
         description: "",
         details: [],
-      }));
+      });
+      setNewDetail({ productId: "", quantity: "", lotNumber: "" });
+      setStockByProduct({});
       // Obtener siguiente folio automáticamente al abrir el modal de creación
       autoFolio();
     }
-  }, [movement, transferTypes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, movement, transferTypes]);
 
   useEffect(() => {
     // Al cambiar origen, reiniciar cache para reflejar existencias del nuevo almacén.

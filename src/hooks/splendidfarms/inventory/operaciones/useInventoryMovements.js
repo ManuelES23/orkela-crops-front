@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { fetchAPI } from "../../../../services/api";
 import { API_URL, STORAGE_KEYS } from "../../../../config/api.config";
+import { toCamelCase } from "../../../../utils/caseConverter";
 import { useModuleChannel } from "../../../sistema/useEcho";
 import { useInventoryContext } from "../../../shared/useInventoryContext";
 
@@ -30,7 +31,9 @@ export const useInventoryMovements = () => {
   const handleRealtimeEvent = useCallback((event) => {
     console.log(" [Movements] Evento en tiempo real:", event);
 
-    const { action, data } = event;
+    const { action } = event;
+    // Convertir snake_case → camelCase para consistencia con fetchAPI
+    const data = toCamelCase(event.data ?? {});
 
     // Normalizar IDs: pueden llegar como number desde API o string desde WebSocket
     const sid = String(data?.id ?? "");
