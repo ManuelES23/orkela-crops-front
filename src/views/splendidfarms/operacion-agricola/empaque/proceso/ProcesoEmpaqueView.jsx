@@ -1097,8 +1097,8 @@ export function ProcesoEmpaqueView() {
                 <div>
                   <p className='text-xs font-semibold text-orange-600 dark:text-orange-400 uppercase tracking-wider mb-2 flex items-center gap-1.5'>
                     <span className='inline-block w-2 h-2 bg-orange-500 rounded-full animate-pulse' />
-                    Pendientes de descarga ({salidasPendienteDescargaPiso.length}
-                    )
+                    Pendientes de descarga (
+                    {salidasPendienteDescargaPiso.length})
                   </p>
                   <div className='space-y-2'>
                     {salidasPendienteDescargaPiso.map((salida) => (

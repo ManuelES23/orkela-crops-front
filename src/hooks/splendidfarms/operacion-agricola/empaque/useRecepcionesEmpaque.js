@@ -83,19 +83,16 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
     [temporadaId, entityId],
   );
 
-  const confirmarLlegada = useCallback(
-    async (salidaId) => {
-      const data = await fetchAPI(
-        `${API_BASE}/salidas/${salidaId}/confirmar-llegada`,
-        {
-          method: "POST",
-          headers: { ...contextHeaders, "Content-Type": "application/json" },
-        },
-      );
-      return data;
-    },
-    [],
-  );
+  const confirmarLlegada = useCallback(async (salidaId) => {
+    const data = await fetchAPI(
+      `${API_BASE}/salidas/${salidaId}/confirmar-llegada`,
+      {
+        method: "POST",
+        headers: { ...contextHeaders, "Content-Type": "application/json" },
+      },
+    );
+    return data;
+  }, []);
 
   useEffect(() => {
     fetchRecepciones();

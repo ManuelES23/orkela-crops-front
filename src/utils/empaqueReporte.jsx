@@ -433,19 +433,16 @@ export const generateCierreEmpaqueReport = async ({
           null,
         )
       : Promise.resolve(null),
-    safe(
-      () => {
-        const salidasParams = new URLSearchParams({
-          temporada_id: String(temporada.id),
-        });
-        if (empaque?.id) salidasParams.append("entity_id", String(empaque.id));
-        return fetchAPI(
-          `/splendidfarms/operacion-agricola/empaque/recepciones/salidas-disponibles?${salidasParams}`,
-          { headers: REPORT_CONTEXT_HEADERS },
-        );
-      },
-      null,
-    ),
+    safe(() => {
+      const salidasParams = new URLSearchParams({
+        temporada_id: String(temporada.id),
+      });
+      if (empaque?.id) salidasParams.append("entity_id", String(empaque.id));
+      return fetchAPI(
+        `/splendidfarms/operacion-agricola/empaque/recepciones/salidas-disponibles?${salidasParams}`,
+        { headers: REPORT_CONTEXT_HEADERS },
+      );
+    }, null),
   ]);
 
   // Solo tratamos como sesión vencida cuando casi todas las fuentes críticas fallan.

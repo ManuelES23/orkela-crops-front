@@ -2458,26 +2458,24 @@ export function RecepcionesEmpaqueView() {
     [confirmarLlegada, fetchControl, alert],
   );
 
-  const handleIniciarRecepcionDesdeSalida = useCallback(
-    (salida) => {
-      // Abre el modal en modo salida con la salida pre-seleccionada
-      setSelected(null);
-      setModalOpen(true);
-      // El modal cargará las salidas disponibles (que incluyen pendiente_descarga)
-      // y el operador selecciona la salida. Mostramos un aviso al abrir.
-      setSalidasControl((prev) =>
-        prev.map((s) =>
-          String(s.id) === String(salida.id)
-            ? { ...s, _prefill: true }
-            : s,
-        ),
-      );
-    },
-    [],
-  );
+  const handleIniciarRecepcionDesdeSalida = useCallback((salida) => {
+    // Abre el modal en modo salida con la salida pre-seleccionada
+    setSelected(null);
+    setModalOpen(true);
+    // El modal cargará las salidas disponibles (que incluyen pendiente_descarga)
+    // y el operador selecciona la salida. Mostramos un aviso al abrir.
+    setSalidasControl((prev) =>
+      prev.map((s) =>
+        String(s.id) === String(salida.id) ? { ...s, _prefill: true } : s,
+      ),
+    );
+  }, []);
 
   const salidasEnTransito = useMemo(
-    () => salidasControl.filter((s) => s.status === "en_transito" || s.status === "registrada"),
+    () =>
+      salidasControl.filter(
+        (s) => s.status === "en_transito" || s.status === "registrada",
+      ),
     [salidasControl],
   );
   const salidasPendienteDescarga = useMemo(
@@ -2984,7 +2982,9 @@ export function RecepcionesEmpaqueView() {
                       {salidasPendienteDescarga.length} pendiente(s) de descarga
                     </span>
                   )}
-                  {salidasPendienteDescarga.length > 0 && salidasEnTransito.length > 0 && " · "}
+                  {salidasPendienteDescarga.length > 0 &&
+                    salidasEnTransito.length > 0 &&
+                    " · "}
                   {salidasEnTransito.length > 0 && (
                     <span>{salidasEnTransito.length} en tránsito</span>
                   )}
@@ -3008,7 +3008,9 @@ export function RecepcionesEmpaqueView() {
                 title='Actualizar'
                 aria-label='Actualizar control de camiones'
               >
-                <RefreshCw className={`w-4 h-4 ${loadingControl ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingControl ? "animate-spin" : ""}`}
+                />
               </button>
               {controlExpanded ? (
                 <ChevronDown className='w-4 h-4 text-gray-400' />
@@ -3048,21 +3050,33 @@ export function RecepcionesEmpaqueView() {
                             )}
                           </div>
                           <p className='text-xs text-gray-600 dark:text-gray-300'>
-                            <span className='font-medium'>{salida.productor?.nombre || "—"} {salida.productor?.apellido || ""}</span>
+                            <span className='font-medium'>
+                              {salida.productor?.nombre || "—"}{" "}
+                              {salida.productor?.apellido || ""}
+                            </span>
                             {" · "}
-                            {salida.lote?.nombre || salida.lote?.numeroLote || "—"}
-                            {salida.etapa?.variedad?.nombre && ` · ${salida.etapa.variedad.nombre}`}
-                            {!salida.etapa && salida.variedad?.nombre && ` · ${salida.variedad.nombre}`}
+                            {salida.lote?.nombre ||
+                              salida.lote?.numeroLote ||
+                              "—"}
+                            {salida.etapa?.variedad?.nombre &&
+                              ` · ${salida.etapa.variedad.nombre}`}
+                            {!salida.etapa &&
+                              salida.variedad?.nombre &&
+                              ` · ${salida.variedad.nombre}`}
                           </p>
                           <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-                            {salida.cantidad} uds · {salida.tipoCarga?.nombre || "—"}
+                            {salida.cantidad} uds ·{" "}
+                            {salida.tipoCarga?.nombre || "—"}
                             {salida.vehiculo && ` · ${salida.vehiculo}`}
-                            {salida.fecha && ` · ${String(salida.fecha).split("T")[0]}`}
+                            {salida.fecha &&
+                              ` · ${String(salida.fecha).split("T")[0]}`}
                           </p>
                         </div>
                         <button
                           type='button'
-                          onClick={() => handleIniciarRecepcionDesdeSalida(salida)}
+                          onClick={() =>
+                            handleIniciarRecepcionDesdeSalida(salida)
+                          }
                           className='flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors shrink-0'
                         >
                           <ArrowRight className='w-3.5 h-3.5' />
@@ -3102,16 +3116,26 @@ export function RecepcionesEmpaqueView() {
                             )}
                           </div>
                           <p className='text-xs text-gray-600 dark:text-gray-300'>
-                            <span className='font-medium'>{salida.productor?.nombre || "—"} {salida.productor?.apellido || ""}</span>
+                            <span className='font-medium'>
+                              {salida.productor?.nombre || "—"}{" "}
+                              {salida.productor?.apellido || ""}
+                            </span>
                             {" · "}
-                            {salida.lote?.nombre || salida.lote?.numeroLote || "—"}
-                            {salida.etapa?.variedad?.nombre && ` · ${salida.etapa.variedad.nombre}`}
-                            {!salida.etapa && salida.variedad?.nombre && ` · ${salida.variedad.nombre}`}
+                            {salida.lote?.nombre ||
+                              salida.lote?.numeroLote ||
+                              "—"}
+                            {salida.etapa?.variedad?.nombre &&
+                              ` · ${salida.etapa.variedad.nombre}`}
+                            {!salida.etapa &&
+                              salida.variedad?.nombre &&
+                              ` · ${salida.variedad.nombre}`}
                           </p>
                           <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-                            {salida.cantidad} uds · {salida.tipoCarga?.nombre || "—"}
+                            {salida.cantidad} uds ·{" "}
+                            {salida.tipoCarga?.nombre || "—"}
                             {salida.vehiculo && ` · ${salida.vehiculo}`}
-                            {salida.fecha && ` · ${String(salida.fecha).split("T")[0]}`}
+                            {salida.fecha &&
+                              ` · ${String(salida.fecha).split("T")[0]}`}
                           </p>
                         </div>
                         <button
@@ -3121,7 +3145,9 @@ export function RecepcionesEmpaqueView() {
                           className='flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors shrink-0 disabled:opacity-50'
                         >
                           <Truck className='w-3.5 h-3.5' />
-                          {confirmandoLlegada === salida.id ? "Confirmando..." : "Confirmar Llegada"}
+                          {confirmandoLlegada === salida.id
+                            ? "Confirmando..."
+                            : "Confirmar Llegada"}
                         </button>
                       </div>
                     ))}

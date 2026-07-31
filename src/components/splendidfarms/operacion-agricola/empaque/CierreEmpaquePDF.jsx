@@ -895,9 +895,7 @@ export const CierreEmpaquePDF = ({
                     "—",
                   lote:
                     s?.lote?.nombre ||
-                    (s?.lote?.numeroLote
-                      ? `Lote ${s.lote.numeroLote}`
-                      : "—"),
+                    (s?.lote?.numeroLote ? `Lote ${s.lote.numeroLote}` : "—"),
                   tipoCarga: s?.tipoCarga?.nombre ?? "—",
                   cantidad: String(s?.cantidad ?? "—"),
                   vehiculo: s?.vehiculo ?? "—",
@@ -1369,40 +1367,41 @@ export const CierreEmpaquePDF = ({
                   align: "right",
                 },
               ]}
-              rows={pisoRows.slice(0, 120).map((r) => ({
-                fecha: r.fecha || "—",
-                productor: r.productor,
-                variedad: r.variedad,
-                lote: r.lote,
-                loteEmpaque: r.loteEmpaque,
-                tipoCarga: r.tipoCarga,
-                cantidad: fmtNum(r.cantidad),
-                kg: fmtKg(r.kg),
-              })).concat(
-                salidasPendienteDescarga.map((s) => ({
-                  fecha:
-                    String(
-                      s?.fecha ?? s?.fechaSalida ?? s?.createdAt ?? "",
-                    ).split("T")[0] || "—",
-                  productor: s?.productor
-                    ? `${s.productor.nombre || ""} ${s.productor.apellido || ""}`.trim()
-                    : "—",
-                  variedad:
-                    s?.etapa?.variedad?.nombre ||
-                    s?.variedad?.nombre ||
-                    s?.variedadNombre ||
-                    "—",
-                  lote:
-                    s?.lote?.nombre ||
-                    (s?.lote?.numeroLote
-                      ? `Lote ${s.lote.numeroLote}`
-                      : "—"),
-                  loteEmpaque: "—",
-                  tipoCarga: `${s?.tipoCarga?.nombre ?? "—"} [Pend.Desc.]`,
-                  cantidad: String(s?.cantidad ?? "—"),
-                  kg: "—",
-                })),
-              )}
+              rows={pisoRows
+                .slice(0, 120)
+                .map((r) => ({
+                  fecha: r.fecha || "—",
+                  productor: r.productor,
+                  variedad: r.variedad,
+                  lote: r.lote,
+                  loteEmpaque: r.loteEmpaque,
+                  tipoCarga: r.tipoCarga,
+                  cantidad: fmtNum(r.cantidad),
+                  kg: fmtKg(r.kg),
+                }))
+                .concat(
+                  salidasPendienteDescarga.map((s) => ({
+                    fecha:
+                      String(
+                        s?.fecha ?? s?.fechaSalida ?? s?.createdAt ?? "",
+                      ).split("T")[0] || "—",
+                    productor: s?.productor
+                      ? `${s.productor.nombre || ""} ${s.productor.apellido || ""}`.trim()
+                      : "—",
+                    variedad:
+                      s?.etapa?.variedad?.nombre ||
+                      s?.variedad?.nombre ||
+                      s?.variedadNombre ||
+                      "—",
+                    lote:
+                      s?.lote?.nombre ||
+                      (s?.lote?.numeroLote ? `Lote ${s.lote.numeroLote}` : "—"),
+                    loteEmpaque: "—",
+                    tipoCarga: `${s?.tipoCarga?.nombre ?? "—"} [Pend.Desc.]`,
+                    cantidad: String(s?.cantidad ?? "—"),
+                    kg: "—",
+                  })),
+                )}
               totals={{
                 folios: fmtNum(totalPisoPendienteFolios),
                 cantidad: fmtNum(totalPisoPendienteCajas),
