@@ -184,6 +184,7 @@ const RecepcionFormModal = ({
   onLoadSalidas,
   cultivoId,
   onTipoCargaCreated,
+  prefillSalidaId = null,
 }) => {
   const [mode, setMode] = useState("salida");
   const [formData, setFormData] = useState({
@@ -359,10 +360,19 @@ const RecepcionFormModal = ({
   // Load all available salidas every time the modal opens (backend excludes already received)
   useEffect(() => {
     if (isOpen && onLoadSalidas && mode === "salida") {
-      onLoadSalidas().then((s) => setSalidas(s));
+      onLoadSalidas().then((s) => {
+        setSalidas(s);
+        // Auto-seleccionar si se abrió desde "Iniciar Recepción"
+        if (prefillSalidaId) {
+          const match = s.find(
+            (x) => String(x.id) === String(prefillSalidaId),
+          );
+          if (match) handleSalidaSelect(String(match.id));
+        }
+      });
     }
     if (!isOpen) setSalidas([]);
-  }, [isOpen, onLoadSalidas, mode]);
+  }, [isOpen, onLoadSalidas, mode, prefillSalidaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleModeChange = (newMode) => {
     setMode(newMode);
@@ -2392,6 +2402,7 @@ export function RecepcionesEmpaqueView() {
   const [loadingControl, setLoadingControl] = useState(false);
   const [controlExpanded, setControlExpanded] = useState(true);
   const [confirmandoLlegada, setConfirmandoLlegada] = useState(null);
+  const [prefillSalidaId, setPrefillSalidaId] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -2459,16 +2470,9 @@ export function RecepcionesEmpaqueView() {
   );
 
   const handleIniciarRecepcionDesdeSalida = useCallback((salida) => {
-    // Abre el modal en modo salida con la salida pre-seleccionada
     setSelected(null);
+    setPrefillSalidaId(String(salida.id));
     setModalOpen(true);
-    // El modal cargará las salidas disponibles (que incluyen pendiente_descarga)
-    // y el operador selecciona la salida. Mostramos un aviso al abrir.
-    setSalidasControl((prev) =>
-      prev.map((s) =>
-        String(s.id) === String(salida.id) ? { ...s, _prefill: true } : s,
-      ),
-    );
   }, []);
 
   const salidasEnTransito = useMemo(
@@ -2485,10 +2489,12 @@ export function RecepcionesEmpaqueView() {
 
   const handleCreate = () => {
     setSelected(null);
+    setPrefillSalidaId(null);
     setModalOpen(true);
   };
   const handleEdit = (r) => {
     setSelected(r);
+    setPrefillSalidaId(null);
     setModalOpen(true);
   };
   const handleView = (r) => {
@@ -3528,7 +3534,7 @@ export function RecepcionesEmpaqueView() {
 
       <RecepcionFormModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => { setModalOpen(false); setPrefillSalidaId(null); }}
         recepcion={selected}
         onSave={handleSave}
         entidades={entidades}
@@ -3536,6 +3542,7 @@ export function RecepcionesEmpaqueView() {
         onLoadSalidas={fetchSalidasDisponibles}
         cultivoId={cultivoId}
         onTipoCargaCreated={() => fetchTiposCarga()}
+        prefillSalidaId={prefillSalidaId}
       />
 
       <RecepcionDetailModal
