@@ -1,4 +1,4 @@
-import { useState, Fragment, useCallback, useMemo } from "react";
+import { useState, Fragment, useCallback, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Layers,
@@ -19,8 +19,11 @@ import {
   Leaf,
   RotateCcw,
   Download,
+  Truck,
+  RefreshCw,
 } from "lucide-react";
 import { useProcesoEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { useRecepcionesEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -631,6 +634,63 @@ export function ProcesoEmpaqueView() {
   const [expandedFolios, setExpandedFolios] = useState({});
   const [collapsedConsumidoDays, setCollapsedConsumidoDays] = useState({});
 
+  // ── Estado panel Control de Camiones ──
+  const { fetchSalidasDisponibles, confirmarLlegada } = useRecepcionesEmpaque(
+    temporadaActiva?.id,
+    empaqueActivo?.id,
+  );
+  const [salidasControl, setSalidasControl] = useState([]);
+  const [loadingControl, setLoadingControl] = useState(false);
+  const [controlExpanded, setControlExpanded] = useState(true);
+  const [confirmandoLlegada, setConfirmandoLlegada] = useState(null);
+
+  const fetchControl = useCallback(async () => {
+    if (!temporadaActiva?.id) return;
+    setLoadingControl(true);
+    try {
+      const salidas = await fetchSalidasDisponibles(empaqueActivo?.id);
+      setSalidasControl(salidas);
+    } catch {
+      setSalidasControl([]);
+    } finally {
+      setLoadingControl(false);
+    }
+  }, [temporadaActiva?.id, empaqueActivo?.id, fetchSalidasDisponibles]);
+
+  useEffect(() => {
+    fetchControl();
+  }, [fetchControl]);
+
+  const handleConfirmarLlegadaPiso = useCallback(
+    async (salida) => {
+      setConfirmandoLlegada(salida.id);
+      try {
+        await confirmarLlegada(salida.id);
+        alert.success(
+          `Llegada confirmada: folio ${salida.folioSalida || salida.id}`,
+        );
+        fetchControl();
+      } catch (err) {
+        alert.error(err?.message || "Error al confirmar llegada");
+      } finally {
+        setConfirmandoLlegada(null);
+      }
+    },
+    [confirmarLlegada, fetchControl, alert],
+  );
+
+  const salidasEnTransitoPiso = useMemo(
+    () =>
+      salidasControl.filter(
+        (s) => s.status === "en_transito" || s.status === "registrada",
+      ),
+    [salidasControl],
+  );
+  const salidasPendienteDescargaPiso = useMemo(
+    () => salidasControl.filter((s) => s.status === "pendiente_descarga"),
+    [salidasControl],
+  );
+
   const toggleConsumidoDay = (key) =>
     setCollapsedConsumidoDays((prev) => ({ ...prev, [key]: !prev[key] }));
 
@@ -969,6 +1029,179 @@ export function ProcesoEmpaqueView() {
           />
         </div>
       </Card>
+
+      {/* ═══════ Panel Control de Camiones ═══════ */}
+      {(salidasControl.length > 0 || loadingControl) && (
+        <Card className='overflow-hidden border-l-4 border-l-orange-400 dark:border-l-orange-500'>
+          <button
+            type='button'
+            onClick={() => setControlExpanded((v) => !v)}
+            className='w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+          >
+            <div className='flex items-center gap-3'>
+              <div className='p-2 bg-orange-100 dark:bg-orange-900/40 rounded-lg'>
+                <Truck className='w-5 h-5 text-orange-600 dark:text-orange-400' />
+              </div>
+              <div>
+                <h3 className='text-base font-semibold text-gray-800 dark:text-white'>
+                  Control de Camiones
+                </h3>
+                <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                  {salidasPendienteDescargaPiso.length > 0 && (
+                    <span className='text-orange-600 dark:text-orange-400 font-semibold'>
+                      {salidasPendienteDescargaPiso.length} pendiente(s) de
+                      descarga
+                    </span>
+                  )}
+                  {salidasPendienteDescargaPiso.length > 0 &&
+                    salidasEnTransitoPiso.length > 0 &&
+                    " · "}
+                  {salidasEnTransitoPiso.length > 0 && (
+                    <span>{salidasEnTransitoPiso.length} en tránsito</span>
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className='flex items-center gap-2'>
+              {salidasPendienteDescargaPiso.length > 0 && (
+                <span className='inline-flex items-center justify-center w-6 h-6 bg-orange-500 text-white text-xs font-bold rounded-full'>
+                  {salidasPendienteDescargaPiso.length}
+                </span>
+              )}
+              <button
+                type='button'
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fetchControl();
+                }}
+                disabled={loadingControl}
+                className='p-1.5 text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50'
+                title='Actualizar'
+                aria-label='Actualizar control de camiones'
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingControl ? "animate-spin" : ""}`}
+                />
+              </button>
+              {controlExpanded ? (
+                <ChevronDown className='w-4 h-4 text-gray-400' />
+              ) : (
+                <ChevronRight className='w-4 h-4 text-gray-400' />
+              )}
+            </div>
+          </button>
+
+          {controlExpanded && (
+            <div className='px-5 pb-5 space-y-4'>
+              {salidasPendienteDescargaPiso.length > 0 && (
+                <div>
+                  <p className='text-xs font-semibold text-orange-600 dark:text-orange-400 uppercase tracking-wider mb-2 flex items-center gap-1.5'>
+                    <span className='inline-block w-2 h-2 bg-orange-500 rounded-full animate-pulse' />
+                    Pendientes de descarga ({salidasPendienteDescargaPiso.length}
+                    )
+                  </p>
+                  <div className='space-y-2'>
+                    {salidasPendienteDescargaPiso.map((salida) => (
+                      <div
+                        key={salida.id}
+                        className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg'
+                      >
+                        <div className='flex-1 min-w-0'>
+                          <div className='flex flex-wrap items-center gap-2 mb-1'>
+                            <span className='text-sm font-semibold text-gray-800 dark:text-white font-mono'>
+                              {salida.folioSalida || `#${salida.id}`}
+                            </span>
+                            <span className='px-1.5 py-0.5 text-xs font-medium bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300 rounded-full'>
+                              Pend. Descarga
+                            </span>
+                          </div>
+                          <p className='text-xs text-gray-600 dark:text-gray-300'>
+                            <span className='font-medium'>
+                              {salida.productor?.nombre || "—"}{" "}
+                              {salida.productor?.apellido || ""}
+                            </span>
+                            {" · "}
+                            {salida.lote?.nombre ||
+                              salida.lote?.numeroLote ||
+                              "—"}
+                            {salida.etapa?.variedad?.nombre &&
+                              ` · ${salida.etapa.variedad.nombre}`}
+                            {!salida.etapa &&
+                              salida.variedad?.nombre &&
+                              ` · ${salida.variedad.nombre}`}
+                          </p>
+                          <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                            {salida.cantidad} uds ·{" "}
+                            {salida.tipoCarga?.nombre || "—"}
+                            {salida.vehiculo && ` · ${salida.vehiculo}`}
+                          </p>
+                        </div>
+                        <span className='text-xs text-gray-500 dark:text-gray-400 shrink-0'>
+                          Registrar recepción en la pestaña de Recepciones
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {salidasEnTransitoPiso.length > 0 && (
+                <div>
+                  <p className='text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-2 flex items-center gap-1.5'>
+                    <Truck className='w-3.5 h-3.5' />
+                    En tránsito ({salidasEnTransitoPiso.length})
+                  </p>
+                  <div className='space-y-2'>
+                    {salidasEnTransitoPiso.map((salida) => (
+                      <div
+                        key={salida.id}
+                        className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg'
+                      >
+                        <div className='flex-1 min-w-0'>
+                          <div className='flex flex-wrap items-center gap-2 mb-1'>
+                            <span className='text-sm font-semibold text-gray-800 dark:text-white font-mono'>
+                              {salida.folioSalida || `#${salida.id}`}
+                            </span>
+                            <span className='px-1.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300 rounded-full'>
+                              En Tránsito
+                            </span>
+                          </div>
+                          <p className='text-xs text-gray-600 dark:text-gray-300'>
+                            <span className='font-medium'>
+                              {salida.productor?.nombre || "—"}{" "}
+                              {salida.productor?.apellido || ""}
+                            </span>
+                            {" · "}
+                            {salida.lote?.nombre ||
+                              salida.lote?.numeroLote ||
+                              "—"}
+                          </p>
+                          <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
+                            {salida.cantidad} uds ·{" "}
+                            {salida.tipoCarga?.nombre || "—"}
+                            {salida.vehiculo && ` · ${salida.vehiculo}`}
+                          </p>
+                        </div>
+                        <button
+                          type='button'
+                          onClick={() => handleConfirmarLlegadaPiso(salida)}
+                          disabled={confirmandoLlegada === salida.id}
+                          className='flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors shrink-0 disabled:opacity-50'
+                        >
+                          <Truck className='w-3.5 h-3.5' />
+                          {confirmandoLlegada === salida.id
+                            ? "Confirmando..."
+                            : "Confirmar Llegada"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* ═══════ PISO TABLE (from recepciones) ═══════ */}
       <Card className='overflow-hidden'>

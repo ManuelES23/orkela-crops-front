@@ -557,6 +557,7 @@ export const CierreEmpaquePDF = ({
     totalMuestras,
     promedioCalidad,
     calidadMuestras,
+    salidasPendienteDescarga = [],
   } = data;
 
   const cultivoNombre =
@@ -854,6 +855,56 @@ export const CierreEmpaquePDF = ({
               }}
             />
           </Section>
+
+          {/* Salidas pendientes de descarga (en planta, sin recepción registrada) */}
+          {salidasPendienteDescarga.length > 0 && (
+            <Section
+              title='Pendientes de Descarga'
+              color={COLORS.amber}
+              subtitle={`${salidasPendienteDescarga.length} salida(s) confirmadas en planta sin descargar · ${salidasPendienteDescarga.reduce((s, x) => s + (parseInt(x?.cantidad || 0) || 0), 0)} uds`}
+            >
+              <Table
+                columns={[
+                  { header: "Folio Salida", flex: 1.1, key: "folio" },
+                  { header: "Fecha", flex: 0.9, key: "fecha" },
+                  { header: "Productor", flex: 1.6, key: "productor" },
+                  { header: "Variedad", flex: 1.0, key: "variedad" },
+                  { header: "Lote", flex: 1.0, key: "lote" },
+                  { header: "T. Carga", flex: 1.1, key: "tipoCarga" },
+                  {
+                    header: "Cant.",
+                    flex: 0.7,
+                    key: "cantidad",
+                    align: "right",
+                  },
+                  { header: "Vehículo", flex: 1.0, key: "vehiculo" },
+                ]}
+                rows={salidasPendienteDescarga.map((s) => ({
+                  folio: s?.folioSalida ?? s?.folio_salida ?? `#${s?.id}`,
+                  fecha:
+                    String(
+                      s?.fecha ?? s?.fechaSalida ?? s?.createdAt ?? "",
+                    ).split("T")[0] || "—",
+                  productor: s?.productor
+                    ? `${s.productor.nombre || ""} ${s.productor.apellido || ""}`.trim()
+                    : "—",
+                  variedad:
+                    s?.etapa?.variedad?.nombre ||
+                    s?.variedad?.nombre ||
+                    s?.variedadNombre ||
+                    "—",
+                  lote:
+                    s?.lote?.nombre ||
+                    (s?.lote?.numeroLote
+                      ? `Lote ${s.lote.numeroLote}`
+                      : "—"),
+                  tipoCarga: s?.tipoCarga?.nombre ?? "—",
+                  cantidad: String(s?.cantidad ?? "—"),
+                  vehiculo: s?.vehiculo ?? "—",
+                }))}
+              />
+            </Section>
+          )}
 
           {/* Pipeline de Fruta */}
           {showLavadoPipeline ? (
@@ -1327,7 +1378,31 @@ export const CierreEmpaquePDF = ({
                 tipoCarga: r.tipoCarga,
                 cantidad: fmtNum(r.cantidad),
                 kg: fmtKg(r.kg),
-              }))}
+              })).concat(
+                salidasPendienteDescarga.map((s) => ({
+                  fecha:
+                    String(
+                      s?.fecha ?? s?.fechaSalida ?? s?.createdAt ?? "",
+                    ).split("T")[0] || "—",
+                  productor: s?.productor
+                    ? `${s.productor.nombre || ""} ${s.productor.apellido || ""}`.trim()
+                    : "—",
+                  variedad:
+                    s?.etapa?.variedad?.nombre ||
+                    s?.variedad?.nombre ||
+                    s?.variedadNombre ||
+                    "—",
+                  lote:
+                    s?.lote?.nombre ||
+                    (s?.lote?.numeroLote
+                      ? `Lote ${s.lote.numeroLote}`
+                      : "—"),
+                  loteEmpaque: "—",
+                  tipoCarga: `${s?.tipoCarga?.nombre ?? "—"} [Pend.Desc.]`,
+                  cantidad: String(s?.cantidad ?? "—"),
+                  kg: "—",
+                })),
+              )}
               totals={{
                 folios: fmtNum(totalPisoPendienteFolios),
                 cantidad: fmtNum(totalPisoPendienteCajas),

@@ -182,6 +182,11 @@ const statusConfig = {
     color:
       "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   },
+  pendiente_descarga: {
+    label: "Pend. Descarga",
+    color:
+      "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
+  },
   entregada: {
     label: "Entregada",
     color:

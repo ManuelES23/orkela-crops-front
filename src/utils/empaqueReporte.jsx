@@ -351,6 +351,7 @@ export const generateCierreEmpaqueReport = async ({
     pisoSnapshotDataAll,
     lavadoPendientesApi,
     lavadoPipelineApi,
+    salidasDisponiblesApi,
   ] = await Promise.all([
     safe(
       () => listGet("/splendidfarms/operacion-agricola/empaque/recepciones"),
@@ -432,6 +433,19 @@ export const generateCierreEmpaqueReport = async ({
           null,
         )
       : Promise.resolve(null),
+    safe(
+      () => {
+        const salidasParams = new URLSearchParams({
+          temporada_id: String(temporada.id),
+        });
+        if (empaque?.id) salidasParams.append("entity_id", String(empaque.id));
+        return fetchAPI(
+          `/splendidfarms/operacion-agricola/empaque/recepciones/salidas-disponibles?${salidasParams}`,
+          { headers: REPORT_CONTEXT_HEADERS },
+        );
+      },
+      null,
+    ),
   ]);
 
   // Solo tratamos como sesión vencida cuando casi todas las fuentes críticas fallan.
@@ -606,6 +620,18 @@ export const generateCierreEmpaqueReport = async ({
   const rezagasHistData = filterByProducer(rezagasHistDataAll);
   const ventasRezagaHistData = filterByProducer(ventasRezagaHistDataAll);
   const pisoSnapshotData = filterByProducer(pisoSnapshotDataAll);
+
+  // Salidas pendientes de descarga (ya en planta, sin recepción registrada)
+  const salidasPendienteDescargaAll = Array.isArray(salidasDisponiblesApi?.data)
+    ? salidasDisponiblesApi.data
+    : Array.isArray(salidasDisponiblesApi)
+      ? salidasDisponiblesApi
+      : [];
+  const salidasPendienteDescarga = filterByProducer(
+    salidasPendienteDescargaAll.filter(
+      (s) => (s?.status ?? s?.estatus) === "pendiente_descarga",
+    ),
+  );
 
   const filterByRange = (items, dateKeys) =>
     (items || []).filter((item) =>
@@ -2306,6 +2332,8 @@ export const generateCierreEmpaqueReport = async ({
     totalRecepKgEfectivo,
     totalRecepUds,
     tipoCargaRows,
+    // Salidas pendientes de descarga (en planta, sin recepción registrada)
+    salidasPendienteDescarga,
     // Proceso / pipeline
     procesoStatus,
     pipelineCounts,
