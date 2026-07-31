@@ -3690,9 +3690,22 @@ const EmbarquesEmpaqueView = () => {
     return embarques
       .map((embarque) => {
         const detallesBase = getDetallesFiltrados(embarque);
-        const detallesFiltrados = s
-          ? filterDetallesBySearch(detallesBase, s)
-          : detallesBase;
+
+        // Si el header del embarque ya coincide (manifiesto, folio, cliente, destino…)
+        // mostramos todos sus detalles sin filtrar; de lo contrario filtramos
+        // los pallets por folio de recepción.
+        const matchHeaderSearch =
+          s &&
+          ((embarque.folioEmbarque || "").toLowerCase().includes(s) ||
+            (embarque.manifiesto || "").toLowerCase().includes(s) ||
+            (embarque.cliente || "").toLowerCase().includes(s) ||
+            (embarque.destino || "").toLowerCase().includes(s) ||
+            (embarque.consigneNombre || "").toLowerCase().includes(s));
+
+        const detallesFiltrados =
+          s && !matchHeaderSearch
+            ? filterDetallesBySearch(detallesBase, s)
+            : detallesBase;
         const totalPalletsApi = parseInt(embarque.totalPallets, 10) || 0;
         const totalCajasApi = parseInt(embarque.totalCajas, 10) || 0;
 

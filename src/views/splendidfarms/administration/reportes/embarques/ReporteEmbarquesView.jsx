@@ -300,11 +300,17 @@ const getKilos = (embarque, detalle, pieza) =>
 
 const buildRow = (embarque, detalle = {}, pieza = null) => {
   const source = pieza || detalle || embarque || {};
+  // Para pallets mixtos, cada pieza pertenece al productor de su propio proceso.
+  // Si usamos sólo detalle.productor (snapshot del pallet padre), todas las piezas
+  // quedan atribuidas al mismo productor y se suman cajas de otros productores.
+  const piezaProductor = pieza?.proceso?.productor ?? null;
   const context = {
     ...embarque,
     ...detalle,
     ...pieza,
     detalles: Array.isArray(embarque?.detalles) ? embarque.detalles : [],
+    // Sobreescribir con el productor real de la pieza cuando esté disponible
+    ...(piezaProductor ? { productor: piezaProductor } : {}),
   };
   const fecha = toDay(
     source?.fechaEmbarque ||
