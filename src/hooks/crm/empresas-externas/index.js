@@ -1,0 +1,1 @@
+export { useEmpresasExternas } from "./useEmpresasExternas";

@@ -785,19 +785,17 @@ export function TransferenciasView() {
 
   // Cargar movimientos cuando tengamos los tipos de transferencia
   useEffect(() => {
-    if (transferTypeIds.length > 0) {
+    if (!loadingTypes) {
       fetchMovements({
-        movementTypeIds: transferTypeIds,
+        direction: "transfer",
+        per_page: 500,
         include_details: true,
       }).finally(() => {
         setInitialLoadDone(true);
       });
-    } else if (!loadingTypes && movementTypes.length > 0) {
-      // Si ya cargaron los tipos pero no hay tipo transferencia, marcar como listo
-      setInitialLoadDone(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transferTypeIds.length, loadingTypes]);
+  }, [loadingTypes]);
 
   const handleCreate = () => {
     setSelectedMovement(null);
@@ -967,7 +965,8 @@ export function TransferenciasView() {
       alert.success("Recepción de transferencia realizada correctamente");
       closeReceiveModal();
       fetchMovements({
-        movementTypeIds: transferTypeIds,
+        direction: "transfer",
+        per_page: 500,
         include_details: true,
       });
     } catch (error) {
@@ -1009,7 +1008,8 @@ export function TransferenciasView() {
 
       setModalOpen(false);
       fetchMovements({
-        movementTypeIds: transferTypeIds,
+        direction: "transfer",
+        per_page: 500,
         include_details: true,
       });
     } catch (error) {
@@ -1101,11 +1101,15 @@ export function TransferenciasView() {
   };
 
   const getMovementEnterprise = (movement, entityId, metadataKey = null) => {
-    const metadataEnterprise = metadataKey
-      ? movement?.metadata?.[metadataKey]
-      : null;
-
-    if (metadataEnterprise) return metadataEnterprise;
+    if (metadataKey) {
+      // fetchAPI convierte snake_case → camelCase; buscar ambas variantes
+      const camelKey = metadataKey.replace(/_([a-z])/g, (_, l) =>
+        l.toUpperCase(),
+      );
+      const metadataEnterprise =
+        movement?.metadata?.[camelKey] ?? movement?.metadata?.[metadataKey];
+      if (metadataEnterprise) return metadataEnterprise;
+    }
 
     const entity = accessibleEntities.find(
       (e) => Number(e.id) === Number(entityId),

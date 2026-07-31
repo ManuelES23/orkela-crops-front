@@ -1,0 +1,1 @@
+export { CatalogosCrmView } from "./CatalogosCrmView";

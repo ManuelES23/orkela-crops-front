@@ -1,0 +1,1 @@
+export { EmpresasExternasView } from "./EmpresasExternasView";

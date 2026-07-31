@@ -1,0 +1,1 @@
+export { ProspectosView } from "./ProspectosView";

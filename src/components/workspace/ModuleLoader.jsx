@@ -590,6 +590,135 @@ const REGISTERED_MODULES = {
     })),
   ),
 
+  // ── CRM COMERCIAL (Grupo Espléndido y otras empresas) ──────────
+  "grupoesplendido/crm/prospectos/prospectos": lazy(() =>
+    import("../../views/crm/prospectos/prospectos").then((module) => ({
+      default: module.ProspectosView,
+    })),
+  ),
+  "splendidfarms/crm/prospectos/prospectos": lazy(() =>
+    import("../../views/crm/prospectos/prospectos").then((module) => ({
+      default: module.ProspectosView,
+    })),
+  ),
+  "splendidbyporvenir/crm/prospectos/prospectos": lazy(() =>
+    import("../../views/crm/prospectos/prospectos").then((module) => ({
+      default: module.ProspectosView,
+    })),
+  ),
+  "splendid-logistic/crm/prospectos/prospectos": lazy(() =>
+    import("../../views/crm/prospectos/prospectos").then((module) => ({
+      default: module.ProspectosView,
+    })),
+  ),
+  "canes-agro/crm/prospectos/prospectos": lazy(() =>
+    import("../../views/crm/prospectos/prospectos").then((module) => ({
+      default: module.ProspectosView,
+    })),
+  ),
+
+  // CRM · Clientes
+  "grupoesplendido/crm/clientes/clientes": lazy(() =>
+    import("../../views/crm/clientes/clientes").then((module) => ({
+      default: module.ClientesView,
+    })),
+  ),
+  "splendidfarms/crm/clientes/clientes": lazy(() =>
+    import("../../views/crm/clientes/clientes").then((module) => ({
+      default: module.ClientesView,
+    })),
+  ),
+  "splendidbyporvenir/crm/clientes/clientes": lazy(() =>
+    import("../../views/crm/clientes/clientes").then((module) => ({
+      default: module.ClientesView,
+    })),
+  ),
+  "splendid-logistic/crm/clientes/clientes": lazy(() =>
+    import("../../views/crm/clientes/clientes").then((module) => ({
+      default: module.ClientesView,
+    })),
+  ),
+  "canes-agro/crm/clientes/clientes": lazy(() =>
+    import("../../views/crm/clientes/clientes").then((module) => ({
+      default: module.ClientesView,
+    })),
+  ),
+
+  // CRM · Empresas Externas
+  "grupoesplendido/crm/empresas-externas/empresas-externas": lazy(() =>
+    import("../../views/crm/empresas-externas/empresas-externas").then(
+      (module) => ({ default: module.EmpresasExternasView }),
+    ),
+  ),
+  "splendidfarms/crm/empresas-externas/empresas-externas": lazy(() =>
+    import("../../views/crm/empresas-externas/empresas-externas").then(
+      (module) => ({ default: module.EmpresasExternasView }),
+    ),
+  ),
+  "splendidbyporvenir/crm/empresas-externas/empresas-externas": lazy(() =>
+    import("../../views/crm/empresas-externas/empresas-externas").then(
+      (module) => ({ default: module.EmpresasExternasView }),
+    ),
+  ),
+  "splendid-logistic/crm/empresas-externas/empresas-externas": lazy(() =>
+    import("../../views/crm/empresas-externas/empresas-externas").then(
+      (module) => ({ default: module.EmpresasExternasView }),
+    ),
+  ),
+  "canes-agro/crm/empresas-externas/empresas-externas": lazy(() =>
+    import("../../views/crm/empresas-externas/empresas-externas").then(
+      (module) => ({ default: module.EmpresasExternasView }),
+    ),
+  ),
+
+  // CRM · Actividades
+  "grupoesplendido/crm/actividades/actividades": lazy(() =>
+    import("../../views/crm/actividades/actividades").then((module) => ({
+      default: module.ActividadesView,
+    })),
+  ),
+  "splendidfarms/crm/actividades/actividades": lazy(() =>
+    import("../../views/crm/actividades/actividades").then((module) => ({
+      default: module.ActividadesView,
+    })),
+  ),
+  "splendidbyporvenir/crm/actividades/actividades": lazy(() =>
+    import("../../views/crm/actividades/actividades").then((module) => ({
+      default: module.ActividadesView,
+    })),
+  ),
+  "splendid-logistic/crm/actividades/actividades": lazy(() =>
+    import("../../views/crm/actividades/actividades").then((module) => ({
+      default: module.ActividadesView,
+    })),
+  ),
+  "canes-agro/crm/actividades/actividades": lazy(() =>
+    import("../../views/crm/actividades/actividades").then((module) => ({
+      default: module.ActividadesView,
+    })),
+  ),
+
+  // CRM · Catálogos (Vendedores, Regiones, Zonas, Bodegas)
+  // Una sola vista con pestañas; cada submódulo abre el tab correspondiente.
+  ...Object.fromEntries(
+    [
+      "grupoesplendido",
+      "splendidfarms",
+      "splendidbyporvenir",
+      "splendid-logistic",
+      "canes-agro",
+    ].flatMap((emp) =>
+      ["vendedores", "regiones", "zonas", "bodegas", "productos"].map((sub) => [
+        `${emp}/crm/catalogos/${sub}`,
+        lazy(() =>
+          import("../../views/crm/catalogos/catalogos").then((module) => ({
+            default: module.CatalogosCrmView,
+          })),
+        ),
+      ]),
+    ),
+  ),
+
   // Ejemplo de submódulos personalizados:
   // 'splendidfarms/agricultural/agricola/siembras': lazy(() => import('../../views/splendidfarms/agricultural/siembras')),
 };
