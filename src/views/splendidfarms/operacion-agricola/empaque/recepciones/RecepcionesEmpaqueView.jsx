@@ -364,9 +364,7 @@ const RecepcionFormModal = ({
         setSalidas(s);
         // Auto-seleccionar si se abrió desde "Iniciar Recepción"
         if (prefillSalidaId) {
-          const match = s.find(
-            (x) => String(x.id) === String(prefillSalidaId),
-          );
+          const match = s.find((x) => String(x.id) === String(prefillSalidaId));
           if (match) handleSalidaSelect(String(match.id));
         }
       });
@@ -3534,7 +3532,10 @@ export function RecepcionesEmpaqueView() {
 
       <RecepcionFormModal
         isOpen={modalOpen}
-        onClose={() => { setModalOpen(false); setPrefillSalidaId(null); }}
+        onClose={() => {
+          setModalOpen(false);
+          setPrefillSalidaId(null);
+        }}
         recepcion={selected}
         onSave={handleSave}
         entidades={entidades}
