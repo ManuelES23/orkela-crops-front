@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -18,13 +18,17 @@ import {
   AlertCircle,
   Filter,
   BarChart3,
-  PieChart,
-  MapPin,
+  Activity,
+  Users,
+  DollarSign,
+  Boxes,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
 } from "lucide-react";
 import {
   ResponsiveContainer,
   ComposedChart,
-  AreaChart,
   BarChart,
   PieChart as RePieChart,
   Pie,
@@ -59,43 +63,29 @@ import {
 } from "./SubmoduleDashboards";
 import { getProductionVisibleWeight } from "../../../../../utils/empaqueProductionWeight";
 
-const SUBMODULE_VIEWS = [
-  { key: "general", label: "General", icon: BarChart3, color: "indigo" },
-  {
-    key: "recepciones",
-    label: "Recepciones",
-    icon: PackageOpen,
-    color: "indigo",
-  },
-  { key: "lavado", label: "Lavado", icon: Droplets, color: "blue" },
-  { key: "proceso", label: "Proceso", icon: Layers, color: "purple" },
-  { key: "produccion", label: "Producción", icon: Package, color: "emerald" },
-  { key: "embarques", label: "Embarques", icon: Truck, color: "sky" },
-  { key: "rezaga", label: "Rezaga", icon: Trash2, color: "rose" },
-  {
-    key: "salida-rezaga",
-    label: "Salida Rezaga",
-    icon: ShoppingCart,
-    color: "amber",
-  },
-  { key: "calidad", label: "Calidad", icon: ClipboardCheck, color: "teal" },
-];
+// ──────────────────────────────── helpers ──────────────────────────────────
 
 const fmtNum = (n, dec = 0) =>
   Number(n || 0).toLocaleString("es-MX", {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
   });
-
 const fmtKg = (n) => `${fmtNum(n, 1)} kg`;
 const fmtMoney = (n) =>
   `$${Number(n || 0).toLocaleString("es-MX", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+const fmtPct = (n) =>
+  n === null || n === undefined ? "—" : `${Number(n).toFixed(1)}%`;
 
-const toIsoDay = (value) => (value ? String(value).split("T")[0] : "");
-
+const toIsoDay = (v) => (v ? String(v).split("T")[0] : "");
+const shortDay = (iso) => {
+  const d = toIsoDay(iso);
+  if (!d) return "—";
+  const [, m, day] = d.split("-");
+  return `${day}/${m}`;
+};
 const todayISO = () => {
   const d = new Date();
   const y = d.getFullYear();
@@ -103,31 +93,23 @@ const todayISO = () => {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 };
-
-const getDateValue = (item, fields) => {
-  for (const f of fields) {
-    if (item?.[f]) return item[f];
-  }
-  return null;
+const getPresetDates = (preset) => {
+  const now = new Date();
+  const to = now.toISOString().slice(0, 10);
+  const fromDate = new Date(now);
+  if (preset === "7d") fromDate.setDate(now.getDate() - 6);
+  else if (preset === "30d") fromDate.setDate(now.getDate() - 29);
+  else if (preset === "90d") fromDate.setDate(now.getDate() - 89);
+  else return { from: "", to: "" };
+  return { from: fromDate.toISOString().slice(0, 10), to };
 };
-
-const shortDay = (iso) => {
-  const day = toIsoDay(iso);
-  if (!day) return "—";
-  const [y, m, d] = day.split("-");
-  return `${d}/${m}`;
-};
-
 const normalizeId = (v) =>
   v === null || v === undefined || v === "" ? "" : String(v);
-
-const firstValid = (...values) => {
-  for (const v of values) {
+const firstValid = (...vals) => {
+  for (const v of vals)
     if (v !== null && v !== undefined && String(v).trim() !== "") return v;
-  }
   return null;
 };
-
 const extractOriginMeta = (item) => {
   const productorObj =
     item?.productor ||
@@ -143,7 +125,6 @@ const extractOriginMeta = (item) => {
     item?.recepcion?.zonaCultivo ||
     loteObj?.zonaCultivo ||
     item?.salidaCampo?.zonaCultivo;
-
   const productorId = normalizeId(
     firstValid(item?.productorId, item?.productor_id, productorObj?.id),
   );
@@ -153,7 +134,6 @@ const extractOriginMeta = (item) => {
   const zonaId = normalizeId(
     firstValid(item?.zonaCultivoId, item?.zona_cultivo_id, zonaObj?.id),
   );
-
   const productorName = firstValid(
     productorObj?.nombreCompleto,
     productorObj?.fullName,
@@ -172,7 +152,6 @@ const extractOriginMeta = (item) => {
     zonaObj?.name,
     item?.zonaCultivoNombre,
   );
-
   return {
     productorId,
     productorName:
@@ -184,20 +163,14 @@ const extractOriginMeta = (item) => {
     zonaName: zonaName || (zonaId ? `Zona ${zonaId}` : "Sin zona"),
   };
 };
-
-const normalizePalletName = (value) =>
-  String(value || "")
+const normalizePalletName = (v) =>
+  String(v || "")
     .replace(/\s+/g, " ")
     .trim();
-
-const getPalletUniqueKey = (pallet) => {
-  const numero = normalizePalletName(
-    pallet?.numeroPallet || pallet?.numero_pallet,
-  );
-  if (numero) return numero;
-  return `id:${String(pallet?.id || "sin-id")}`;
+const getPalletUniqueKey = (p) => {
+  const n = normalizePalletName(p?.numeroPallet || p?.numero_pallet);
+  return n || `id:${String(p?.id || "sin-id")}`;
 };
-
 const countUniquePallets = (items, predicate = () => true) => {
   const keys = new Set();
   (items || []).forEach((item) => {
@@ -207,144 +180,106 @@ const countUniquePallets = (items, predicate = () => true) => {
   return keys.size;
 };
 
-const getPresetDates = (preset) => {
-  const now = new Date();
-  const to = now.toISOString().slice(0, 10);
-  const fromDate = new Date(now);
-
-  if (preset === "7d") fromDate.setDate(now.getDate() - 6);
-  else if (preset === "30d") fromDate.setDate(now.getDate() - 29);
-  else if (preset === "90d") fromDate.setDate(now.getDate() - 89);
-  else return { from: "", to: "" };
-
-  return { from: fromDate.toISOString().slice(0, 10), to };
+const getDateValue = (item, fields) => {
+  for (const f of fields) if (item?.[f]) return item[f];
+  return null;
 };
 
-const KpiCard = ({ icon: Icon, label, value, sub, color = "indigo" }) => {
-  const colorMap = {
-    indigo: {
-      bg: "bg-indigo-100 dark:bg-indigo-900/40",
-      text: "text-indigo-600 dark:text-indigo-400",
-      border: "border-indigo-200 dark:border-indigo-800",
-    },
-    emerald: {
-      bg: "bg-emerald-100 dark:bg-emerald-900/40",
-      text: "text-emerald-600 dark:text-emerald-400",
-      border: "border-emerald-200 dark:border-emerald-800",
-    },
-    blue: {
-      bg: "bg-blue-100 dark:bg-blue-900/40",
-      text: "text-blue-600 dark:text-blue-400",
-      border: "border-blue-200 dark:border-blue-800",
-    },
-    purple: {
-      bg: "bg-purple-100 dark:bg-purple-900/40",
-      text: "text-purple-600 dark:text-purple-400",
-      border: "border-purple-200 dark:border-purple-800",
-    },
-    amber: {
-      bg: "bg-amber-100 dark:bg-amber-900/40",
-      text: "text-amber-600 dark:text-amber-400",
-      border: "border-amber-200 dark:border-amber-800",
-    },
-    rose: {
-      bg: "bg-rose-100 dark:bg-rose-900/40",
-      text: "text-rose-600 dark:text-rose-400",
-      border: "border-rose-200 dark:border-rose-800",
-    },
-    sky: {
-      bg: "bg-sky-100 dark:bg-sky-900/40",
-      text: "text-sky-600 dark:text-sky-400",
-      border: "border-sky-200 dark:border-sky-800",
-    },
-    teal: {
-      bg: "bg-teal-100 dark:bg-teal-900/40",
-      text: "text-teal-600 dark:text-teal-400",
-      border: "border-teal-200 dark:border-teal-800",
-    },
-  };
-  const c = colorMap[color] || colorMap.indigo;
+// ──────────────────────────────── constants ────────────────────────────────
+
+const SUBMODULE_VIEWS = [
+  { key: "general", label: "Ejecutivo", icon: BarChart3, color: "indigo" },
+  { key: "recepciones", label: "Recepciones", icon: PackageOpen, color: "indigo" },
+  { key: "lavado", label: "Lavado", icon: Droplets, color: "blue" },
+  { key: "proceso", label: "Proceso", icon: Layers, color: "purple" },
+  { key: "produccion", label: "Producción", icon: Package, color: "emerald" },
+  { key: "embarques", label: "Embarques", icon: Truck, color: "sky" },
+  { key: "rezaga", label: "Rezaga", icon: Trash2, color: "rose" },
+  { key: "salida-rezaga", label: "Salida Rezaga", icon: ShoppingCart, color: "amber" },
+  { key: "calidad", label: "Calidad", icon: ClipboardCheck, color: "teal" },
+];
+
+const PIE_COLORS = [
+  "#6366f1","#10b981","#f59e0b","#ef4444","#0ea5e9",
+  "#8b5cf6","#14b8a6","#f97316","#ec4899","#84cc16",
+];
+
+// ──────────────────────────────── sub-components ───────────────────────────
+
+const KpiCard = ({ icon: Icon, label, value, sub, color = "indigo", trend }) => {
+  const c = {
+    indigo: { bg: "bg-indigo-100 dark:bg-indigo-900/40", text: "text-indigo-600 dark:text-indigo-400", border: "border-indigo-200 dark:border-indigo-800" },
+    emerald: { bg: "bg-emerald-100 dark:bg-emerald-900/40", text: "text-emerald-600 dark:text-emerald-400", border: "border-emerald-200 dark:border-emerald-800" },
+    blue: { bg: "bg-blue-100 dark:bg-blue-900/40", text: "text-blue-600 dark:text-blue-400", border: "border-blue-200 dark:border-blue-800" },
+    purple: { bg: "bg-purple-100 dark:bg-purple-900/40", text: "text-purple-600 dark:text-purple-400", border: "border-purple-200 dark:border-purple-800" },
+    amber: { bg: "bg-amber-100 dark:bg-amber-900/40", text: "text-amber-600 dark:text-amber-400", border: "border-amber-200 dark:border-amber-800" },
+    rose: { bg: "bg-rose-100 dark:bg-rose-900/40", text: "text-rose-600 dark:text-rose-400", border: "border-rose-200 dark:border-rose-800" },
+    sky: { bg: "bg-sky-100 dark:bg-sky-900/40", text: "text-sky-600 dark:text-sky-400", border: "border-sky-200 dark:border-sky-800" },
+    teal: { bg: "bg-teal-100 dark:bg-teal-900/40", text: "text-teal-600 dark:text-teal-400", border: "border-teal-200 dark:border-teal-800" },
+    gray: { bg: "bg-gray-100 dark:bg-gray-700/40", text: "text-gray-600 dark:text-gray-300", border: "border-gray-200 dark:border-gray-700" },
+  }[color] || { bg: "bg-indigo-100 dark:bg-indigo-900/40", text: "text-indigo-600 dark:text-indigo-400", border: "border-indigo-200 dark:border-indigo-800" };
+
   return (
     <Card className={`p-4 ${c.border}`}>
-      <div className='flex items-start gap-3'>
-        <div className={`p-2 rounded-lg ${c.bg}`}>
+      <div className="flex items-start gap-3">
+        <div className={`p-2 rounded-lg ${c.bg} shrink-0`}>
           <Icon className={`w-5 h-5 ${c.text}`} />
         </div>
-        <div className='flex-1 min-w-0'>
-          <p className='text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-            {label}
-          </p>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{label}</p>
           <p className={`text-2xl font-bold ${c.text} truncate`}>{value}</p>
-          {sub && (
-            <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate'>
-              {sub}
-            </p>
-          )}
+          {sub && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{sub}</p>}
         </div>
+        {trend !== undefined && trend !== null && (
+          <div className={`shrink-0 text-xs font-semibold ${trend > 0 ? "text-emerald-600 dark:text-emerald-400" : trend < 0 ? "text-red-500" : "text-gray-400"}`}>
+            {trend > 0 ? <ArrowUpRight className="w-4 h-4" /> : trend < 0 ? <ArrowDownRight className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+          </div>
+        )}
       </div>
     </Card>
   );
 };
 
-const SectionTitle = ({ icon: Icon, title, accent = "indigo" }) => (
-  <div className='flex items-center gap-2 mb-3'>
+const SectionTitle = ({ icon: Icon, title, accent = "indigo", badge }) => (
+  <div className="flex items-center gap-2 mb-3">
     <Icon className={`w-5 h-5 text-${accent}-600 dark:text-${accent}-400`} />
-    <h2 className='text-lg font-semibold text-gray-800 dark:text-white'>
-      {title}
-    </h2>
+    <h2 className="text-lg font-semibold text-gray-800 dark:text-white">{title}</h2>
+    {badge && (
+      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+        {badge}
+      </span>
+    )}
   </div>
 );
 
-const ChartCard = ({ icon: Icon, title, subtitle, children }) => (
-  <Card className='p-4'>
-    <div className='flex items-center gap-2 mb-3'>
-      {Icon ? (
-        <Icon className='w-4 h-4 text-blue-600 dark:text-blue-400' />
-      ) : null}
-      <h3 className='text-sm font-semibold text-gray-800 dark:text-white'>
-        {title}
-      </h3>
+const ChartCard = ({ icon: Icon, title, subtitle, children, className = "" }) => (
+  <Card className={`p-4 ${className}`}>
+    <div className="flex items-center gap-2 mb-1">
+      {Icon && <Icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+      <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{title}</h3>
     </div>
-    {subtitle ? (
-      <p className='text-xs text-gray-500 dark:text-gray-400 mb-3'>
-        {subtitle}
-      </p>
-    ) : null}
+    {subtitle && <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{subtitle}</p>}
     {children}
   </Card>
 );
 
-const BarList = ({ items = [], valueFormatter = (v) => v }) => {
+const BarList = ({ items = [], valueFormatter = (v) => v, colorClass = "from-blue-500 to-indigo-600" }) => {
   const max = Math.max(...items.map((i) => Number(i.value || 0)), 0);
-
-  if (!items.length) {
-    return (
-      <p className='text-sm text-gray-500 dark:text-gray-400 text-center py-4'>
-        Sin datos para los filtros seleccionados
-      </p>
-    );
-  }
-
+  if (!items.length)
+    return <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">Sin datos</p>;
   return (
-    <div className='space-y-2'>
-      {items.map((item) => {
+    <div className="space-y-2">
+      {items.map((item, idx) => {
         const num = Number(item.value || 0);
         const pct = max > 0 ? Math.max((num / max) * 100, 2) : 0;
         return (
-          <div key={item.label}>
-            <div className='flex items-center justify-between text-xs mb-1'>
-              <span className='text-gray-600 dark:text-gray-300'>
-                {item.label}
-              </span>
-              <span className='font-semibold text-gray-900 dark:text-white'>
-                {valueFormatter(num)}
-              </span>
+          <div key={item.label || idx}>
+            <div className="flex items-center justify-between text-xs mb-1">
+              <span className="text-gray-600 dark:text-gray-300 truncate max-w-[60%]">{item.label}</span>
+              <span className="font-semibold text-gray-900 dark:text-white">{valueFormatter(num)}</span>
             </div>
-            <div className='h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden'>
-              <div
-                className='h-full bg-linear-to-r from-blue-500 to-indigo-600 rounded-full'
-                style={{ width: `${pct}%` }}
-              />
+            <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className={`h-full bg-linear-to-r ${colorClass} rounded-full`} style={{ width: `${pct}%` }} />
             </div>
           </div>
         );
@@ -353,174 +288,417 @@ const BarList = ({ items = [], valueFormatter = (v) => v }) => {
   );
 };
 
-export function DashboardEmpaqueView() {
-  return <DashboardEmpaqueInner />;
-}
+const GaugeKpi = ({ label, value, max = 100, color = "emerald", subtitle }) => {
+  const pct = Math.min(Math.max(value ?? 0, 0), max);
+  const colors = {
+    emerald: { bar: "bg-emerald-500", text: "text-emerald-600 dark:text-emerald-400" },
+    rose: { bar: "bg-rose-500", text: "text-rose-600 dark:text-rose-400" },
+    amber: { bar: "bg-amber-500", text: "text-amber-600 dark:text-amber-400" },
+  }[color] || { bar: "bg-blue-500", text: "text-blue-600 dark:text-blue-400" };
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex justify-between items-baseline">
+        <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</p>
+        <p className={`text-xl font-bold ${colors.text}`}>{fmtPct(value)}</p>
+      </div>
+      <div className="h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+        <div className={`h-full ${colors.bar} rounded-full transition-all duration-700`} style={{ width: `${pct}%` }} />
+      </div>
+      {subtitle && <p className="text-xs text-gray-400 dark:text-gray-500">{subtitle}</p>}
+    </div>
+  );
+};
 
-function SharedFilters({
-  presetRange,
-  setPresetRange,
-  filterFrom,
-  setFilterFrom,
-  filterTo,
-  setFilterTo,
-  producerFilter,
-  setProducerFilter,
-  zoneFilter,
-  setZoneFilter,
-  lotFilter,
-  setLotFilter,
+const ProcessStatusBadge = ({ status, count }) => {
+  const statusStyles = {
+    en_proceso:    "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+    cerrado:       "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+    abierto:       "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
+    pendiente:     "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+    completado:    "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
+    lavado:        "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
+    hidrotermico:  "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+    default:       "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+  };
+  const cls = statusStyles[status] || statusStyles.default;
+  return (
+    <div className={`rounded-xl px-4 py-3 text-center ${cls}`}>
+      <p className="text-2xl font-bold">{fmtNum(count)}</p>
+      <p className="text-xs uppercase tracking-wide mt-0.5">{status.replace(/_/g, " ")}</p>
+    </div>
+  );
+};
+
+const SharedFilters = ({
+  presetRange, setPresetRange,
+  filterFrom, setFilterFrom,
+  filterTo, setFilterTo,
+  producerFilter, setProducerFilter,
+  zoneFilter, setZoneFilter,
+  lotFilter, setLotFilter,
   originOptions,
   onClear,
-}) {
-  return (
-    <Card className='p-4'>
-      <div className='flex items-center gap-2 mb-3'>
-        <Filter className='w-4 h-4 text-blue-600 dark:text-blue-400' />
-        <h3 className='text-sm font-semibold text-gray-800 dark:text-white'>
-          Filtros
-        </h3>
+}) => (
+  <Card className="p-4">
+    <div className="flex items-center gap-2 mb-3">
+      <Filter className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+      <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Filtros</h3>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-3">
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Rango rápido</label>
+        <select value={presetRange} onChange={(e) => setPresetRange(e.target.value)} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+          <option value="custom">Personalizado</option>
+          <option value="7d">Últimos 7 días</option>
+          <option value="30d">Últimos 30 días</option>
+          <option value="90d">Últimos 90 días</option>
+        </select>
       </div>
-      <div className='grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-3'>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Rango rápido
-          </label>
-          <select
-            value={presetRange}
-            onChange={(e) => setPresetRange(e.target.value)}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          >
-            <option value='custom'>Personalizado</option>
-            <option value='7d'>Últimos 7 días</option>
-            <option value='30d'>Últimos 30 días</option>
-            <option value='90d'>Últimos 90 días</option>
-          </select>
-        </div>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Desde
-          </label>
-          <input
-            type='date'
-            value={filterFrom}
-            onChange={(e) => {
-              setPresetRange("custom");
-              setFilterFrom(e.target.value);
-            }}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          />
-        </div>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Hasta
-          </label>
-          <input
-            type='date'
-            value={filterTo}
-            onChange={(e) => {
-              setPresetRange("custom");
-              setFilterTo(e.target.value);
-            }}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          />
-        </div>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Productor
-          </label>
-          <select
-            value={producerFilter}
-            onChange={(e) => setProducerFilter(e.target.value)}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          >
-            <option value='all'>Todos</option>
-            {originOptions.producers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Zona
-          </label>
-          <select
-            value={zoneFilter}
-            onChange={(e) => setZoneFilter(e.target.value)}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          >
-            <option value='all'>Todas</option>
-            {originOptions.zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-            Lote
-          </label>
-          <select
-            value={lotFilter}
-            onChange={(e) => setLotFilter(e.target.value)}
-            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-          >
-            <option value='all'>Todos</option>
-            {originOptions.lots.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className='flex items-end'>
-          <button
-            onClick={onClear}
-            className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-          >
-            Limpiar
-          </button>
-        </div>
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Desde</label>
+        <input type="date" value={filterFrom} onChange={(e) => { setPresetRange("custom"); setFilterFrom(e.target.value); }} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" />
       </div>
-    </Card>
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Hasta</label>
+        <input type="date" value={filterTo} onChange={(e) => { setPresetRange("custom"); setFilterTo(e.target.value); }} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Productor</label>
+        <select value={producerFilter} onChange={(e) => setProducerFilter(e.target.value)} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+          <option value="all">Todos</option>
+          {originOptions.producers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Zona</label>
+        <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+          <option value="all">Todas</option>
+          {originOptions.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Lote</label>
+        <select value={lotFilter} onChange={(e) => setLotFilter(e.target.value)} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+          <option value="all">Todos</option>
+          {originOptions.lots.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </div>
+      <div className="flex items-end">
+        <button onClick={onClear} className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          Limpiar
+        </button>
+      </div>
+    </div>
+  </Card>
+);
+
+// ─────────────────────────── Executive Dashboard ────────────────────────────
+
+function ExecutiveDashboard({ kpiData, kpiLoading, kpiError, filterFrom, setFilterFrom, filterTo, setFilterTo, presetRange, setPresetRange, onRefresh }) {
+  const d = kpiData;
+
+  const serieDiaria = useMemo(() => {
+    return (d?.serie_diaria || []).map((row) => ({
+      ...row,
+      label: shortDay(row.fecha),
+    }));
+  }, [d]);
+
+  const topProductores = useMemo(
+    () => (d?.top_productores || []).map((p) => ({ label: p.nombre, value: p.kg, recepciones: p.recepciones })),
+    [d],
   );
+
+  const topVariedades = useMemo(
+    () => (d?.top_variedades || []).map((v) => ({ name: v.nombre, value: v.pallets, kg: v.kg })),
+    [d],
+  );
+
+  const procesoStatus = d?.proceso_status || {};
+
+  if (kpiLoading && !d) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 gap-3">
+        <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
+        <p className="text-gray-500 dark:text-gray-400 text-sm">Cargando métricas ejecutivas...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Filtro de período */}
+      <Card className="p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-indigo-500" />
+            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Período de análisis</span>
+          </div>
+          <div className="flex flex-wrap gap-2 flex-1">
+            {["7d","30d","90d"].map((p) => (
+              <button key={p} onClick={() => setPresetRange(p)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${presetRange === p ? "bg-indigo-600 text-white border-indigo-600" : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"}`}>
+                {p === "7d" ? "7 días" : p === "30d" ? "30 días" : "90 días"}
+              </button>
+            ))}
+            <button onClick={() => setPresetRange("custom")} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${presetRange === "custom" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"}`}>
+              Personalizado
+            </button>
+          </div>
+          {presetRange === "custom" && (
+            <div className="flex gap-2">
+              <input type="date" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {kpiError && (
+        <div className="flex items-center gap-2 p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {kpiError}
+        </div>
+      )}
+
+      {/* ─── Hoy ─── */}
+      <section>
+        <SectionTitle icon={Calendar} title="Hoy" accent="indigo" badge={d?.periodo?.hoy} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <KpiCard icon={PackageOpen} label="Recepciones hoy" value={fmtNum(d?.hoy?.recepciones?.count)} sub={`${fmtKg(d?.hoy?.recepciones?.kg)} recibidos`} color="indigo" />
+          <KpiCard icon={Package} label="Producción hoy" value={`${fmtNum(d?.hoy?.produccion?.pallets)} pallets`} sub={`${fmtNum(d?.hoy?.produccion?.cajas)} cajas · ${fmtKg(d?.hoy?.produccion?.kg)}`} color="emerald" />
+          <KpiCard icon={Truck} label="Embarques hoy" value={`${fmtNum(d?.hoy?.embarques?.count)} embarques`} sub={`${fmtNum(d?.hoy?.embarques?.pallets)} pallets · ${fmtKg(d?.hoy?.embarques?.kg)}`} color="sky" />
+          <KpiCard icon={ShoppingCart} label="Salida rezaga hoy" value={fmtMoney(d?.hoy?.salida_rezaga?.monto)} sub={`${fmtKg(d?.hoy?.salida_rezaga?.kg)} vendidos`} color="amber" />
+        </div>
+      </section>
+
+      {/* ─── Acumulado ─── */}
+      <section>
+        <SectionTitle icon={TrendingUp} title="Acumulado del período" accent="emerald" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <KpiCard icon={PackageOpen} label="Recepciones" value={fmtNum(d?.acumulado?.recepciones?.count)} sub={fmtKg(d?.acumulado?.recepciones?.kg)} color="indigo" />
+          <KpiCard icon={Users} label="Productores" value={fmtNum(d?.acumulado?.recepciones?.productores)} sub="únicos con entrega" color="purple" />
+          <KpiCard icon={Package} label="Pallets producidos" value={fmtNum(d?.acumulado?.produccion?.pallets)} sub={`${fmtNum(d?.acumulado?.produccion?.cajas)} cajas · ${fmtKg(d?.acumulado?.produccion?.kg)}`} color="emerald" />
+          <KpiCard icon={Truck} label="Embarques" value={fmtNum(d?.acumulado?.embarques?.count)} sub={`${fmtNum(d?.acumulado?.embarques?.pallets)} pallets · ${fmtNum(d?.acumulado?.embarques?.manifiestos)} manifiestos`} color="sky" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+          <KpiCard icon={Snowflake} label="En cuarto frío" value={`${fmtNum(d?.cuarto_frio?.pallets)} pallets`} sub={`${fmtNum(d?.cuarto_frio?.cajas)} cajas · ${fmtKg(d?.cuarto_frio?.kg)}`} color="blue" />
+          <KpiCard icon={Boxes} label="Disponible (no emb.)" value={`${fmtNum(d?.disponible?.pallets)} pallets`} sub={`${fmtNum(d?.disponible?.cajas)} cajas`} color="teal" />
+          <KpiCard icon={Trash2} label="Rezaga generada" value={fmtKg(d?.acumulado?.rezaga?.generada_kg)} sub={`${fmtKg(d?.acumulado?.rezaga?.disponible_kg)} pendiente`} color="rose" />
+          <KpiCard icon={DollarSign} label="Ingresos rezaga" value={fmtMoney(d?.acumulado?.salida_rezaga?.monto)} sub={`${fmtKg(d?.acumulado?.salida_rezaga?.kg)} vendidos`} color="amber" />
+        </div>
+      </section>
+
+      {/* ─── KPIs de Eficiencia ─── */}
+      <section>
+        <SectionTitle icon={Activity} title="Indicadores de eficiencia" accent="purple" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="p-5 border border-emerald-200 dark:border-emerald-800">
+            <GaugeKpi
+              label="Rendimiento (Yield)"
+              value={d?.kpis?.yield_pct}
+              color="emerald"
+              subtitle={`${fmtKg(d?.acumulado?.produccion?.kg)} producidos / ${fmtKg(d?.acumulado?.recepciones?.kg)} recibidos`}
+            />
+          </Card>
+          <Card className="p-5 border border-rose-200 dark:border-rose-800">
+            <GaugeKpi
+              label="% Rezaga"
+              value={d?.kpis?.rezaga_pct}
+              color="rose"
+              subtitle={`${fmtKg(d?.acumulado?.rezaga?.generada_kg)} generados vs ${fmtKg(d?.acumulado?.recepciones?.kg)} recibidos`}
+            />
+          </Card>
+          <Card className="p-5 border border-amber-200 dark:border-amber-800">
+            <GaugeKpi
+              label="% Cumple calidad"
+              value={d?.acumulado?.calidad?.promedio_cumple}
+              color="amber"
+              subtitle={`Promedio de ${fmtNum(d?.acumulado?.calidad?.muestreos)} muestreos`}
+            />
+          </Card>
+        </div>
+      </section>
+
+      {/* ─── Serie diaria ─── */}
+      {serieDiaria.length > 0 && (
+        <section>
+          <SectionTitle icon={BarChart3} title="Tendencia diaria" accent="blue" />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <ChartCard icon={PackageOpen} title="Kg Recibidos vs Producidos (diario)" subtitle="Tendencia de flujo de materia">
+              <ResponsiveContainer width="100%" height={220}>
+                <ComposedChart data={serieDiaria} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                  <defs>
+                    <linearGradient id="gradRec" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gradProd" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.5} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} width={55} tickFormatter={(v) => `${(v/1000).toFixed(0)}k`} />
+                  <Tooltip formatter={(v, name) => [`${fmtNum(v,1)} kg`, name]} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Area type="monotone" dataKey="rec_kg" name="Recibido kg" stroke="#6366f1" fill="url(#gradRec)" strokeWidth={2} dot={false} />
+                  <Area type="monotone" dataKey="prod_kg" name="Producido kg" stroke="#10b981" fill="url(#gradProd)" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="rezaga_kg" name="Rezaga kg" stroke="#ef4444" strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard icon={Truck} title="Pallets producidos y embarcados (diario)" subtitle="Flujo de salida de producto terminado">
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={serieDiaria} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.5} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} width={40} />
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="pallets" name="Pallets prod." fill="#10b981" radius={[3,3,0,0]} maxBarSize={24} />
+                  <Bar dataKey="embarque_pallets" name="Pallets emb." fill="#0ea5e9" radius={[3,3,0,0]} maxBarSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+        </section>
+      )}
+
+      {/* ─── Top Productores + Variedades ─── */}
+      <section>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <ChartCard icon={Users} title="Top 10 Productores" subtitle="Por kg recibido en el período">
+            <BarList
+              items={topProductores}
+              valueFormatter={(v) => fmtKg(v)}
+              colorClass="from-indigo-500 to-purple-600"
+            />
+          </ChartCard>
+
+          <ChartCard icon={Package} title="Producción por variedad" subtitle="Pallets empacados por variedad">
+            {topVariedades.length > 0 ? (
+              <ResponsiveContainer width="100%" height={240}>
+                <RePieChart>
+                  <Pie
+                    data={topVariedades}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={90}
+                    paddingAngle={3}
+                    dataKey="value"
+                    nameKey="name"
+                    label={({ name, percent }) => percent > 0.05 ? `${(percent * 100).toFixed(0)}%` : ""}
+                    labelLine={false}
+                  >
+                    {topVariedades.map((_, i) => (
+                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v, name) => [`${fmtNum(v)} pallets`, name]} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </RePieChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">Sin datos de variedades</p>
+            )}
+          </ChartCard>
+        </div>
+      </section>
+
+      {/* ─── Proceso por status ─── */}
+      {Object.keys(procesoStatus).length > 0 && (
+        <section>
+          <SectionTitle icon={Layers} title="Estado del proceso (piso)" accent="purple" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {Object.entries(procesoStatus).map(([status, count]) => (
+              <ProcessStatusBadge key={status} status={status} count={count} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ─── Calidad detalle ─── */}
+      {d?.acumulado?.calidad?.muestreos > 0 && (
+        <section>
+          <SectionTitle icon={ClipboardCheck} title="Calidad" accent="teal" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <KpiCard icon={ClipboardCheck} label="Muestreos realizados" value={fmtNum(d?.acumulado?.calidad?.muestreos)} color="teal" />
+            <KpiCard icon={Activity} label="% Cumple promedio" value={fmtPct(d?.acumulado?.calidad?.promedio_cumple)} color="emerald" />
+            <KpiCard icon={AlertCircle} label="% Defectos promedio" value={fmtPct(d?.acumulado?.calidad?.promedio_defectos)} color="rose" />
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────── Main Component ────────────────────────────────
+
+export function DashboardEmpaqueView() {
+  return <DashboardEmpaqueInner />;
 }
 
 function DashboardEmpaqueInner() {
   const { temporadaActiva } = useTemporadaOA();
   const { empaqueActivo } = useEmpaqueOA();
   const { submodule } = useWorkspace();
+
   const [dashboardView, setDashboardView] = useState("general");
-  const [activeTab, setActiveTab] = useState("resumen");
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [presetRange, setPresetRange] = useState("30d");
   const [producerFilter, setProducerFilter] = useState("all");
   const [zoneFilter, setZoneFilter] = useState("all");
   const [lotFilter, setLotFilter] = useState("all");
-  const [presetRange, setPresetRange] = useState("custom");
 
-  const { metrics, raw, loading, error, refresh } = useDashboardEmpaque(
-    temporadaActiva?.id,
-    empaqueActivo?.id,
-    empaqueActivo,
+  const kpiFilters = useMemo(
+    () => ({ from: filterFrom, to: filterTo }),
+    [filterFrom, filterTo],
   );
 
+  const { kpiData, kpiLoading, kpiError, refreshKpis, metrics, raw, loading, error, refresh } =
+    useDashboardEmpaque(
+      temporadaActiva?.id,
+      empaqueActivo?.id,
+      empaqueActivo,
+      kpiFilters,
+    );
+
+  // Aplicar preset de rango a los filtros
+  useEffect(() => {
+    if (presetRange === "custom") return;
+    const { from, to } = getPresetDates(presetRange);
+    setFilterFrom(from);
+    setFilterTo(to);
+  }, [presetRange]);
+
+  const originOptions = useMemo(() => {
+    const producerMap = new Map();
+    const zoneMap = new Map();
+    const lotMap = new Map();
+    (raw.recepciones || []).forEach((r) => {
+      const meta = extractOriginMeta(r);
+      if (meta.productorId) producerMap.set(meta.productorId, meta.productorName);
+      if (meta.zonaId) zoneMap.set(meta.zonaId, meta.zonaName);
+      if (meta.loteId) lotMap.set(meta.loteId, meta.loteName);
+    });
+    const toArr = (map) =>
+      [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+    return { producers: toArr(producerMap), zones: toArr(zoneMap), lots: toArr(lotMap) };
+  }, [raw.recepciones]);
+
   const productionSnapshot = useMemo(() => {
-    const producciones = raw.producciones || [];
     const hoy = todayISO();
+    const producciones = raw.producciones || [];
     const produccionesHoy = producciones.filter(
-      (p) =>
-        toIsoDay(getDateValue(p, ["fechaProduccion", "fecha", "createdAt"])) ===
-        hoy,
+      (p) => toIsoDay(getDateValue(p, ["fechaProduccion","fecha","createdAt"])) === hoy,
     );
     const enCuartoFrio = producciones.filter(
       (p) => p.status !== "embarcado" && !!p.enCuartoFrio,
     );
-
     return {
       hoyPallets: countUniquePallets(produccionesHoy, (p) => !p.isCola),
       hoyColas: countUniquePallets(produccionesHoy, (p) => p.isCola),
@@ -531,438 +709,51 @@ function DashboardEmpaqueInner() {
     };
   }, [raw.producciones]);
 
-  const lavadoStages = useMemo(
-    () => [
-      {
-        key: "lavando",
-        label: "Lavando",
-        value: metrics.lavado?.lavando ?? 0,
-        color: "blue",
-      },
-      {
-        key: "lavado",
-        label: "Lavado",
-        value: metrics.lavado?.lavado ?? 0,
-        color: "sky",
-      },
-      {
-        key: "hidrotermico",
-        label: "Hidrotérmico",
-        value: metrics.lavado?.hidrotermico ?? 0,
-        color: "amber",
-      },
-      {
-        key: "enfriando",
-        label: "Enfriando",
-        value: metrics.lavado?.enfriando ?? 0,
-        color: "teal",
-      },
-      {
-        key: "listoProduccion",
-        label: "Listo Producción",
-        value: metrics.lavado?.listoProduccion ?? 0,
-        color: "emerald",
-      },
-    ],
-    [metrics.lavado],
-  );
-
-  const processStatuses = useMemo(
-    () => Object.keys(metrics.procesoPorStatus || {}),
-    [metrics.procesoPorStatus],
-  );
-
-  const originOptions = useMemo(() => {
-    const producerMap = new Map();
-    const zoneMap = new Map();
-    const lotMap = new Map();
-
-    (raw.recepciones || []).forEach((r) => {
-      const meta = extractOriginMeta(r);
-      if (meta.productorId)
-        producerMap.set(meta.productorId, meta.productorName);
-      if (meta.zonaId) zoneMap.set(meta.zonaId, meta.zonaName);
-      if (meta.loteId) lotMap.set(meta.loteId, meta.loteName);
-    });
-
-    const toArr = (map) =>
-      [...map.entries()]
-        .map(([id, name]) => ({ id, name }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-
-    return {
-      producers: toArr(producerMap),
-      zones: toArr(zoneMap),
-      lots: toArr(lotMap),
-    };
-  }, [raw.recepciones]);
-
-  const analytics = useMemo(() => {
-    const matchesOrigin = (item) => {
-      const origin = extractOriginMeta(item);
-      if (producerFilter !== "all" && origin.productorId !== producerFilter)
-        return false;
-      if (zoneFilter !== "all" && origin.zonaId !== zoneFilter) return false;
-      if (lotFilter !== "all" && origin.loteId !== lotFilter) return false;
-      return true;
-    };
-
-    const inRange = (iso) => {
-      const day = toIsoDay(iso);
-      if (!day) return false;
-      if (filterFrom && day < filterFrom) return false;
-      if (filterTo && day > filterTo) return false;
-      return true;
-    };
-
-    const recepciones = (raw.recepciones || []).filter(
-      (r) =>
-        matchesOrigin(r) &&
-        inRange(getDateValue(r, ["fechaRecepcion", "fecha", "createdAt"])),
-    );
-    const producciones = (raw.producciones || []).filter(
-      (p) =>
-        matchesOrigin(p) &&
-        inRange(getDateValue(p, ["fechaProduccion", "fecha", "createdAt"])),
-    );
-    const embarques = (raw.embarques || []).filter(
-      (e) =>
-        matchesOrigin(e) &&
-        inRange(getDateValue(e, ["fechaEmbarque", "fecha", "createdAt"])),
-    );
-    const rezagas = (raw.rezagas || []).filter(
-      (r) =>
-        matchesOrigin(r) && inRange(getDateValue(r, ["fecha", "createdAt"])),
-    );
-    const calidad = (raw.calidad || []).filter(
-      (c) =>
-        matchesOrigin(c) &&
-        inRange(getDateValue(c, ["fechaEvaluacion", "fecha", "createdAt"])),
-    );
-
-    const procesos = (raw.procesos || []).filter((p) => {
-      const status = String(p.status || "sin_status");
-      const statusOk = statusFilter === "all" ? true : status === statusFilter;
-      return (
-        statusOk &&
-        matchesOrigin(p) &&
-        inRange(getDateValue(p, ["fecha", "fechaProceso", "createdAt"]))
-      );
-    });
-
-    const procesoByStatus = procesos.reduce((acc, p) => {
-      const s = String(p.status || "sin_status");
-      acc[s] = (acc[s] || 0) + 1;
-      return acc;
-    }, {});
-
-    const dailyMap = {};
-    recepciones.forEach((r) => {
-      const day = toIsoDay(
-        getDateValue(r, ["fechaRecepcion", "fecha", "createdAt"]),
-      );
-      if (!day) return;
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      dailyMap[day].recepciones += 1;
-      dailyMap[day].recepcionKg += Number(
-        r.pesoRecibidoKg || r.peso_recibido_kg || 0,
-      );
-    });
-    const dailyProductionMap = {};
-    producciones.forEach((p) => {
-      const day = toIsoDay(
-        getDateValue(p, ["fechaProduccion", "fecha", "createdAt"]),
-      );
-      if (!day) return;
-      dailyProductionMap[day] = dailyProductionMap[day] || {
-        pallets: new Set(),
-        colas: new Set(),
-      };
-      const key = getPalletUniqueKey(p);
-      if (p.isCola) dailyProductionMap[day].colas.add(key);
-      else dailyProductionMap[day].pallets.add(key);
-
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      dailyMap[day].producidoKg += getProductionVisibleWeight(p);
-    });
-    Object.entries(dailyProductionMap).forEach(([day, aggregate]) => {
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      dailyMap[day].pallets = aggregate.pallets.size;
-    });
-    embarques.forEach((e) => {
-      const day = toIsoDay(
-        getDateValue(e, ["fechaEmbarque", "fecha", "createdAt"]),
-      );
-      if (!day) return;
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      dailyMap[day].embarcadoPallets += Number(
-        e.totalPallets || e.total_pallets || 0,
-      );
-      dailyMap[day].embarcadoKg += Number(
-        e.pesoTotalKg || e.peso_total_kg || 0,
-      );
-    });
-    rezagas.forEach((r) => {
-      const day = toIsoDay(getDateValue(r, ["fecha", "createdAt"]));
-      if (!day) return;
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      dailyMap[day].rezagaKg += Number(r.cantidadKg || r.cantidad_kg || 0);
-    });
-    calidad.forEach((c) => {
-      const day = toIsoDay(
-        getDateValue(c, ["fechaEvaluacion", "fecha", "createdAt"]),
-      );
-      if (!day) return;
-      dailyMap[day] = dailyMap[day] || {
-        day,
-        recepciones: 0,
-        recepcionKg: 0,
-        pallets: 0,
-        producidoKg: 0,
-        embarcadoPallets: 0,
-        embarcadoKg: 0,
-        rezagaKg: 0,
-        calidadCumple: null,
-      };
-      const val = Number(c.porcentajeCumple || c.porcentaje_cumple || 0);
-      if (dailyMap[day].calidadCumple === null)
-        dailyMap[day].calidadCumple = val;
-      else
-        dailyMap[day].calidadCumple = (dailyMap[day].calidadCumple + val) / 2;
-    });
-
-    const dailySeries = Object.values(dailyMap)
-      .sort((a, b) => a.day.localeCompare(b.day))
-      .map((d) => ({
-        ...d,
-        dayLabel: shortDay(d.day),
-        calidadCumple: d.calidadCumple ?? 0,
-      }))
-      .slice(-31);
-
-    const topProducersMap = new Map();
-    recepciones.forEach((r) => {
-      const o = extractOriginMeta(r);
-      const key = o.productorId || "sin_productor";
-      const prev = topProducersMap.get(key) || {
-        label: o.productorName,
-        recepciones: 0,
-        kg: 0,
-      };
-      prev.recepciones += 1;
-      prev.kg += Number(r.pesoRecibidoKg || r.peso_recibido_kg || 0);
-      topProducersMap.set(key, prev);
-    });
-    const topZonesMap = new Map();
-    recepciones.forEach((r) => {
-      const o = extractOriginMeta(r);
-      const key = o.zonaId || "sin_zona";
-      const prev = topZonesMap.get(key) || {
-        label: o.zonaName,
-        recepciones: 0,
-        kg: 0,
-      };
-      prev.recepciones += 1;
-      prev.kg += Number(r.pesoRecibidoKg || r.peso_recibido_kg || 0);
-      topZonesMap.set(key, prev);
-    });
-    const topLotsMap = new Map();
-    recepciones.forEach((r) => {
-      const o = extractOriginMeta(r);
-      const key = o.loteId || "sin_lote";
-      const prev = topLotsMap.get(key) || {
-        label: o.loteName,
-        recepciones: 0,
-        kg: 0,
-      };
-      prev.recepciones += 1;
-      prev.kg += Number(r.pesoRecibidoKg || r.peso_recibido_kg || 0);
-      topLotsMap.set(key, prev);
-    });
-
-    const toTopArr = (map) =>
-      [...map.values()]
-        .sort((a, b) => b.kg - a.kg)
-        .slice(0, 10)
-        .map((i) => ({ ...i, label: i.label || "Sin dato" }));
-
-    const processDistribution = Object.entries(procesoByStatus).map(
-      ([name, value]) => ({
-        name: name.replace(/_/g, " "),
-        value,
-      }),
-    );
-
-    const avgCalidad =
-      calidad.length > 0
-        ? calidad.reduce(
-            (acc, c) =>
-              acc + Number(c.porcentajeCumple || c.porcentaje_cumple || 0),
-            0,
-          ) / calidad.length
-        : 0;
-
-    return {
-      totals: {
-        recepciones: recepciones.length,
-        pallets: countUniquePallets(producciones, (p) => !p.isCola),
-        colas: countUniquePallets(producciones, (p) => p.isCola),
-        embarques: embarques.length,
-        rezagaKg: rezagas.reduce(
-          (acc, r) => acc + Number(r.cantidadKg || r.cantidad_kg || 0),
-          0,
-        ),
-        producidoKg: producciones.reduce(
-          (acc, p) => acc + getProductionVisibleWeight(p),
-          0,
-        ),
-        calidadPromedio: avgCalidad,
-      },
-      procesoByStatus,
-      processDistribution,
-      dailySeries,
-      topProducers: toTopArr(topProducersMap),
-      topZones: toTopArr(topZonesMap),
-      topLots: toTopArr(topLotsMap),
-    };
-  }, [
-    raw,
-    filterFrom,
-    filterTo,
-    statusFilter,
-    producerFilter,
-    zoneFilter,
-    lotFilter,
-  ]);
-
-  useEffect(() => {
-    if (presetRange === "custom") return;
-    const { from, to } = getPresetDates(presetRange);
-    setFilterFrom(from);
-    setFilterTo(to);
-  }, [presetRange]);
-
   if (!temporadaActiva) {
     return (
-      <div className='container mx-auto px-4 md:px-6 py-6'>
-        <Card className='p-12 text-center'>
-          <Calendar className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
-          <p className='text-gray-500 dark:text-gray-400'>
-            Selecciona una temporada para ver el dashboard de empaque
-          </p>
+      <div className="container mx-auto px-4 md:px-6 py-6">
+        <Card className="p-12 text-center">
+          <Calendar className="w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50" />
+          <p className="text-gray-500 dark:text-gray-400">Selecciona una temporada para ver el dashboard de empaque</p>
         </Card>
       </div>
     );
   }
 
-  if (loading && !metrics?.recepciones) {
-    return <LoadingScreen message='Cargando métricas de empaque...' />;
-  }
+  const isGeneralLoading = loading && !raw.recepciones?.length;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className='container mx-auto px-4 md:px-6 py-6 space-y-6'
-    >
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="container mx-auto px-4 md:px-6 py-6 space-y-6">
       {/* Header */}
-      <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
-        <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/25'>
-            <DynamicIcon
-              name={submodule?.icon || "LayoutDashboard"}
-              className='w-8 h-8 text-white'
-            />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="p-3 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/25">
+            <DynamicIcon name={submodule?.icon || "LayoutDashboard"} className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-              {submodule?.name || "Dashboard de Empaque"}
-            </h1>
-            <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              Temporada:{" "}
-              <span className='font-semibold'>
-                {temporadaActiva?.nombre || "—"}
-              </span>{" "}
-              · Planta:{" "}
-              <span className='font-semibold'>
-                {empaqueActivo?.name || "Todas"}
-              </span>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{submodule?.name || "Dashboard de Empaque"}</h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
+              Temporada: <span className="font-semibold">{temporadaActiva?.nombre || "—"}</span>{" "}
+              · Planta: <span className="font-semibold">{empaqueActivo?.name || "Todas"}</span>
             </p>
           </div>
         </div>
         <button
-          onClick={refresh}
-          disabled={loading}
-          className='inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition disabled:opacity-50'
+          onClick={dashboardView === "general" ? refreshKpis : refresh}
+          disabled={kpiLoading || loading}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-4 h-4 ${kpiLoading || loading ? "animate-spin" : ""}`} />
           Actualizar
         </button>
       </div>
 
-      {error && (
-        <div className='flex items-center gap-2 p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm'>
-          <AlertCircle className='w-4 h-4' />
-          {error}
-        </div>
-      )}
-
-      {/* Selector de vista por submódulo */}
-      <Card className='p-3 border border-gray-200 dark:border-gray-700'>
-        <p className='text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1.5'>
-          <Filter className='w-3.5 h-3.5' /> Vista del dashboard
+      {/* Navegación de submódulos */}
+      <Card className="p-3 border border-gray-200 dark:border-gray-700">
+        <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1.5">
+          <Filter className="w-3.5 h-3.5" /> Vista
         </p>
-        <div className='flex flex-wrap gap-2'>
+        <div className="flex flex-wrap gap-2">
           {SUBMODULE_VIEWS.map((v) => {
             const Icon = v.icon;
             const active = dashboardView === v.key;
@@ -976,7 +767,7 @@ function DashboardEmpaqueInner() {
                     : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
                 }`}
               >
-                <Icon className='w-4 h-4' />
+                <Icon className="w-4 h-4" />
                 {v.label}
               </button>
             );
@@ -984,779 +775,82 @@ function DashboardEmpaqueInner() {
         </div>
       </Card>
 
-      {dashboardView !== "general" ? (
-        <>
-          {/* Filtros compartidos para vistas de submódulo */}
-          <SharedFilters
-            presetRange={presetRange}
-            setPresetRange={setPresetRange}
-            filterFrom={filterFrom}
-            setFilterFrom={setFilterFrom}
-            filterTo={filterTo}
-            setFilterTo={setFilterTo}
-            producerFilter={producerFilter}
-            setProducerFilter={setProducerFilter}
-            zoneFilter={zoneFilter}
-            setZoneFilter={setZoneFilter}
-            lotFilter={lotFilter}
-            setLotFilter={setLotFilter}
-            originOptions={originOptions}
-            onClear={() => {
-              setPresetRange("custom");
-              setFilterFrom("");
-              setFilterTo("");
-              setProducerFilter("all");
-              setZoneFilter("all");
-              setLotFilter("all");
-            }}
-          />
+      {/* ── Vista Ejecutiva ── */}
+      {dashboardView === "general" && (
+        <ExecutiveDashboard
+          kpiData={kpiData}
+          kpiLoading={kpiLoading}
+          kpiError={kpiError}
+          filterFrom={filterFrom}
+          setFilterFrom={setFilterFrom}
+          filterTo={filterTo}
+          setFilterTo={setFilterTo}
+          presetRange={presetRange}
+          setPresetRange={setPresetRange}
+          onRefresh={refreshKpis}
+        />
+      )}
 
-          {dashboardView === "recepciones" && (
-            <RecepcionesDashboard
-              raw={raw}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "lavado" && <LavadoDashboard metrics={metrics} />}
-          {dashboardView === "proceso" && (
-            <ProcesoDashboard
-              raw={raw}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "produccion" && (
-            <ProduccionDashboard
-              raw={raw}
-              metrics={metrics}
-              snapshot={productionSnapshot}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "embarques" && (
-            <EmbarquesDashboard
-              raw={raw}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "rezaga" && (
-            <RezagaDashboard
-              raw={raw}
-              metrics={metrics}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "salida-rezaga" && (
-            <SalidaRezagaDashboard
-              raw={raw}
-              metrics={metrics}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-          {dashboardView === "calidad" && (
-            <CalidadDashboard
-              raw={raw}
-              metrics={metrics}
-              filters={{
-                filterFrom,
-                filterTo,
-                producerFilter,
-                zoneFilter,
-                lotFilter,
-              }}
-            />
-          )}
-        </>
-      ) : (
+      {/* ── Vistas de Submódulo ── */}
+      {dashboardView !== "general" && (
         <>
-          <Card className='p-2 border border-gray-200 dark:border-gray-700'>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-              <button
-                onClick={() => setActiveTab("resumen")}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                  activeTab === "resumen"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                Resumen general
-              </button>
-              <button
-                onClick={() => setActiveTab("analitica")}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                  activeTab === "analitica"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                Analítica y filtros
-              </button>
+          {error && (
+            <div className="flex items-center gap-2 p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm">
+              <AlertCircle className="w-4 h-4" />
+              {error}
             </div>
-          </Card>
+          )}
 
-          {activeTab === "resumen" ? (
-            <>
-              {/* HOY */}
-              <section>
-                <SectionTitle icon={Calendar} title='Hoy' accent='indigo' />
-                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-                  <KpiCard
-                    icon={PackageOpen}
-                    label='Recepciones'
-                    value={fmtNum(metrics.recepciones?.hoy?.count)}
-                    sub={`${fmtKg(metrics.recepciones?.hoy?.pesoKg)} · ${fmtNum(metrics.recepciones?.hoy?.cantidad)} uds`}
-                    color='indigo'
-                  />
-                  <KpiCard
-                    icon={Package}
-                    label='Producción'
-                    value={`${fmtNum(productionSnapshot.hoyPallets)} pallets`}
-                    sub={`${fmtNum(productionSnapshot.hoyColas)} colas · ${fmtNum(metrics.produccion?.hoy?.cajas)} cajas · ${fmtKg(metrics.produccion?.hoy?.pesoKg)}`}
-                    color='emerald'
-                  />
-                  <KpiCard
-                    icon={Truck}
-                    label='Embarques'
-                    value={`${fmtNum(metrics.embarques?.hoy?.pallets)} pallets`}
-                    sub={`${metrics.embarques?.hoy?.count || 0} embarques · ${metrics.embarques?.hoy?.manifiestos || 0} manifiestos`}
-                    color='blue'
-                  />
-                  <KpiCard
-                    icon={ShoppingCart}
-                    label='Salida de Rezaga'
-                    value={fmtMoney(metrics.rezaga?.hoy?.montoVenta)}
-                    sub={`${fmtKg(metrics.rezaga?.hoy?.vendidaKg)} vendidos`}
-                    color='amber'
-                  />
-                </div>
-              </section>
-
-              {/* TEMPORADA */}
-              <section>
-                <SectionTitle
-                  icon={TrendingUp}
-                  title='Temporada'
-                  accent='emerald'
-                />
-                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-                  <KpiCard
-                    icon={PackageOpen}
-                    label='Recepciones'
-                    value={fmtNum(metrics.recepciones?.temporada?.count)}
-                    sub={fmtKg(metrics.recepciones?.temporada?.pesoKg)}
-                    color='indigo'
-                  />
-                  <KpiCard
-                    icon={Hash}
-                    label='Productores'
-                    value={fmtNum(metrics.recepciones?.temporada?.productores)}
-                    sub='únicos en temporada'
-                    color='purple'
-                  />
-                  <KpiCard
-                    icon={Package}
-                    label='Pallets producidos'
-                    value={fmtNum(productionSnapshot.temporadaPallets)}
-                    sub={`${fmtNum(productionSnapshot.temporadaColas)} colas · ${fmtNum(metrics.produccion?.temporada?.cajas)} cajas`}
-                    color='emerald'
-                  />
-                  <KpiCard
-                    icon={Weight}
-                    label='Peso producido'
-                    value={fmtKg(metrics.produccion?.temporada?.pesoKg)}
-                    sub='báscula si existe; estimado si no'
-                    color='teal'
-                  />
-                  <KpiCard
-                    icon={Truck}
-                    label='Embarcado'
-                    value={`${fmtNum(metrics.embarques?.temporada?.pallets)} pallets`}
-                    sub={`${metrics.embarques?.temporada?.count || 0} embarques · ${metrics.embarques?.temporada?.manifiestos || 0} manifiestos`}
-                    color='blue'
-                  />
-                  <KpiCard
-                    icon={Snowflake}
-                    label='En Cuarto Frío'
-                    value={`${fmtNum(productionSnapshot.enCuartoFrioPallets)} pallets`}
-                    sub={`${fmtNum(productionSnapshot.enCuartoFrioColas)} colas · snapshot actual`}
-                    color='sky'
-                  />
-                  <KpiCard
-                    icon={Trash2}
-                    label='Rezaga generada'
-                    value={fmtKg(metrics.rezaga?.generadaTotalKg)}
-                    sub={`${fmtKg(metrics.rezaga?.enAlmacenKg)} pendientes`}
-                    color='rose'
-                  />
-                  <KpiCard
-                    icon={ClipboardCheck}
-                    label='% Cumple promedio'
-                    value={
-                      metrics.calidad?.promedioCumple !== null &&
-                      metrics.calidad?.promedioCumple !== undefined
-                        ? `${metrics.calidad.promedioCumple.toFixed(1)}%`
-                        : "—"
-                    }
-                    sub={`${metrics.calidad?.muestreosTemporada || 0} muestreos · ${metrics.calidad?.muestrasTomadas || 0} muestras`}
-                    color='amber'
-                  />
-                </div>
-              </section>
-
-              {/* PIPELINE LAVADO */}
-              <section>
-                <SectionTitle
-                  icon={Droplets}
-                  title='Pipeline de Lavado'
-                  accent='blue'
-                />
-                <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
-                  {lavadoStages.map((s) => (
-                    <KpiCard
-                      key={s.key}
-                      icon={Droplets}
-                      label={s.label}
-                      value={fmtNum(s.value)}
-                      color={s.color}
-                    />
-                  ))}
-                  <KpiCard
-                    icon={AlertCircle}
-                    label='Pendientes'
-                    value={fmtNum(metrics.lavado?.pendientes)}
-                    sub='sin lavado iniciado'
-                    color='rose'
-                  />
-                </div>
-              </section>
-
-              {/* PROCESO */}
-              <section>
-                <SectionTitle
-                  icon={Layers}
-                  title='Proceso (Piso) — por estado'
-                  accent='purple'
-                />
-                <Card className='p-4'>
-                  {Object.keys(metrics.procesoPorStatus || {}).length === 0 ? (
-                    <p className='text-sm text-gray-500 dark:text-gray-400 text-center py-4'>
-                      Sin registros de proceso en la temporada
-                    </p>
-                  ) : (
-                    <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'>
-                      {Object.entries(metrics.procesoPorStatus).map(
-                        ([k, v]) => (
-                          <div
-                            key={k}
-                            className='border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-center'
-                          >
-                            <p className='text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400'>
-                              {k.replace(/_/g, " ")}
-                            </p>
-                            <p className='text-2xl font-bold text-gray-900 dark:text-white mt-1'>
-                              {fmtNum(v)}
-                            </p>
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  )}
-                </Card>
-              </section>
-
-              {/* REZAGA */}
-              <section>
-                <SectionTitle icon={Trash2} title='Rezaga' accent='rose' />
-                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-                  <KpiCard
-                    icon={Trash2}
-                    label='Generada'
-                    value={fmtKg(metrics.rezaga?.generadaTotalKg)}
-                    color='rose'
-                  />
-                  <KpiCard
-                    icon={ShoppingCart}
-                    label='Vendida'
-                    value={fmtKg(metrics.rezaga?.vendidaTotalKg)}
-                    color='amber'
-                  />
-                  <KpiCard
-                    icon={Package}
-                    label='En Almacén'
-                    value={fmtKg(metrics.rezaga?.enAlmacenKg)}
-                    sub='pendiente venta'
-                    color='purple'
-                  />
-                  <KpiCard
-                    icon={ShoppingCart}
-                    label='Monto venta total'
-                    value={fmtMoney(metrics.rezaga?.ventaTotalMonto)}
-                    color='emerald'
-                  />
-                </div>
-              </section>
-            </>
+          {isGeneralLoading ? (
+            <LoadingScreen message="Cargando datos del submódulo..." />
           ) : (
             <>
-              <section>
-                <SectionTitle
-                  icon={Filter}
-                  title='Filtros de análisis'
-                  accent='blue'
-                />
-                <Card className='p-4'>
-                  <div className='grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-3'>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Rango rápido
-                      </label>
-                      <select
-                        value={presetRange}
-                        onChange={(e) => setPresetRange(e.target.value)}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      >
-                        <option value='custom'>Personalizado</option>
-                        <option value='7d'>Últimos 7 días</option>
-                        <option value='30d'>Últimos 30 días</option>
-                        <option value='90d'>Últimos 90 días</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Fecha desde
-                      </label>
-                      <input
-                        type='date'
-                        value={filterFrom}
-                        onChange={(e) => {
-                          setPresetRange("custom");
-                          setFilterFrom(e.target.value);
-                        }}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      />
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Fecha hasta
-                      </label>
-                      <input
-                        type='date'
-                        value={filterTo}
-                        onChange={(e) => {
-                          setPresetRange("custom");
-                          setFilterTo(e.target.value);
-                        }}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      />
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Productor
-                      </label>
-                      <select
-                        value={producerFilter}
-                        onChange={(e) => setProducerFilter(e.target.value)}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      >
-                        <option value='all'>Todos</option>
-                        {originOptions.producers.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Zona
-                      </label>
-                      <select
-                        value={zoneFilter}
-                        onChange={(e) => setZoneFilter(e.target.value)}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      >
-                        <option value='all'>Todas</option>
-                        {originOptions.zones.map((z) => (
-                          <option key={z.id} value={z.id}>
-                            {z.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Lote
-                      </label>
-                      <select
-                        value={lotFilter}
-                        onChange={(e) => setLotFilter(e.target.value)}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      >
-                        <option value='all'>Todos</option>
-                        {originOptions.lots.map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1'>
-                        Estado de proceso
-                      </label>
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'
-                      >
-                        <option value='all'>Todos</option>
-                        {processStatuses.map((s) => (
-                          <option key={s} value={s}>
-                            {s.replace(/_/g, " ")}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className='flex items-end'>
-                      <button
-                        onClick={() => {
-                          setPresetRange("custom");
-                          setFilterFrom("");
-                          setFilterTo("");
-                          setStatusFilter("all");
-                          setProducerFilter("all");
-                          setZoneFilter("all");
-                          setLotFilter("all");
-                        }}
-                        className='w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-                      >
-                        Limpiar filtros
-                      </button>
-                    </div>
-                  </div>
-                </Card>
-              </section>
+              <SharedFilters
+                presetRange={presetRange}
+                setPresetRange={setPresetRange}
+                filterFrom={filterFrom}
+                setFilterFrom={setFilterFrom}
+                filterTo={filterTo}
+                setFilterTo={setFilterTo}
+                producerFilter={producerFilter}
+                setProducerFilter={setProducerFilter}
+                zoneFilter={zoneFilter}
+                setZoneFilter={setZoneFilter}
+                lotFilter={lotFilter}
+                setLotFilter={setLotFilter}
+                originOptions={originOptions}
+                onClear={() => {
+                  setPresetRange("custom");
+                  setFilterFrom("");
+                  setFilterTo("");
+                  setProducerFilter("all");
+                  setZoneFilter("all");
+                  setLotFilter("all");
+                }}
+              />
 
-              <section>
-                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-                  <KpiCard
-                    icon={PackageOpen}
-                    label='Recepciones'
-                    value={fmtNum(analytics.totals.recepciones)}
-                    sub='en rango y filtros'
-                    color='indigo'
-                  />
-                  <KpiCard
-                    icon={Weight}
-                    label='Producción kg'
-                    value={fmtKg(analytics.totals.producidoKg)}
-                    sub='peso neto producido'
-                    color='emerald'
-                  />
-                  <KpiCard
-                    icon={Truck}
-                    label='Embarques'
-                    value={fmtNum(analytics.totals.embarques)}
-                    sub={`${fmtNum(analytics.totals.pallets)} pallets · ${fmtNum(analytics.totals.colas)} colas`}
-                    color='blue'
-                  />
-                  <KpiCard
-                    icon={ClipboardCheck}
-                    label='Calidad promedio'
-                    value={`${fmtNum(analytics.totals.calidadPromedio, 1)}%`}
-                    sub={fmtKg(analytics.totals.rezagaKg)}
-                    color='amber'
-                  />
-                </div>
-              </section>
-
-              <section>
-                <div className='grid grid-cols-1 xl:grid-cols-2 gap-4'>
-                  <ChartCard
-                    icon={BarChart3}
-                    title='Producción diaria vs Recepciones y Embarques'
-                    subtitle='Serie temporal diaria (kg/pallets)'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <ComposedChart data={analytics.dailySeries}>
-                          <CartesianGrid
-                            strokeDasharray='3 3'
-                            stroke='#e5e7eb'
-                          />
-                          <XAxis dataKey='dayLabel' tick={{ fontSize: 11 }} />
-                          <YAxis yAxisId='left' tick={{ fontSize: 11 }} />
-                          <YAxis
-                            yAxisId='right'
-                            orientation='right'
-                            tick={{ fontSize: 11 }}
-                          />
-                          <Tooltip />
-                          <Legend />
-                          <Bar
-                            yAxisId='left'
-                            dataKey='recepciones'
-                            name='Recepciones'
-                            fill='#2563eb'
-                            radius={[4, 4, 0, 0]}
-                          />
-                          <Line
-                            yAxisId='right'
-                            type='monotone'
-                            dataKey='producidoKg'
-                            name='Producido kg'
-                            stroke='#16a34a'
-                            strokeWidth={2}
-                            dot={false}
-                          />
-                          <Line
-                            yAxisId='left'
-                            type='monotone'
-                            dataKey='embarcadoPallets'
-                            name='Embarcado pallets'
-                            stroke='#f59e0b'
-                            strokeWidth={2}
-                            dot={false}
-                          />
-                        </ComposedChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-
-                  <ChartCard
-                    icon={PieChart}
-                    title='Proceso por estado'
-                    subtitle='Distribución de registros en proceso'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <RePieChart>
-                          <Tooltip />
-                          <Legend />
-                          <Pie
-                            data={analytics.processDistribution}
-                            dataKey='value'
-                            nameKey='name'
-                            cx='50%'
-                            cy='50%'
-                            outerRadius={110}
-                            label
-                          >
-                            {analytics.processDistribution.map((entry, idx) => {
-                              const colors = [
-                                "#2563eb",
-                                "#16a34a",
-                                "#f59e0b",
-                                "#e11d48",
-                                "#7c3aed",
-                                "#0891b2",
-                              ];
-                              return (
-                                <Cell
-                                  key={`${entry.name}-${idx}`}
-                                  fill={colors[idx % colors.length]}
-                                />
-                              );
-                            })}
-                          </Pie>
-                        </RePieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-
-                  <ChartCard
-                    icon={TrendingUp}
-                    title='Rezaga y Calidad por día'
-                    subtitle='Comparativo diario de rezaga (kg) y % calidad'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <AreaChart data={analytics.dailySeries}>
-                          <CartesianGrid
-                            strokeDasharray='3 3'
-                            stroke='#e5e7eb'
-                          />
-                          <XAxis dataKey='dayLabel' tick={{ fontSize: 11 }} />
-                          <YAxis yAxisId='left' tick={{ fontSize: 11 }} />
-                          <YAxis
-                            yAxisId='right'
-                            orientation='right'
-                            tick={{ fontSize: 11 }}
-                            domain={[0, 100]}
-                          />
-                          <Tooltip />
-                          <Legend />
-                          <Area
-                            yAxisId='left'
-                            type='monotone'
-                            dataKey='rezagaKg'
-                            name='Rezaga kg'
-                            stroke='#e11d48'
-                            fill='#fecdd3'
-                            fillOpacity={0.55}
-                          />
-                          <Line
-                            yAxisId='right'
-                            type='monotone'
-                            dataKey='calidadCumple'
-                            name='% Calidad'
-                            stroke='#0ea5e9'
-                            strokeWidth={2}
-                            dot={false}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-
-                  <ChartCard
-                    icon={BarChart3}
-                    title='Top Productores por recepción'
-                    subtitle='kg recibidos en el rango seleccionado'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <BarChart
-                          data={analytics.topProducers}
-                          layout='vertical'
-                          margin={{ left: 15, right: 15 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray='3 3'
-                            stroke='#e5e7eb'
-                          />
-                          <XAxis type='number' tick={{ fontSize: 11 }} />
-                          <YAxis
-                            type='category'
-                            dataKey='label'
-                            width={130}
-                            tick={{ fontSize: 11 }}
-                          />
-                          <Tooltip />
-                          <Legend />
-                          <Bar
-                            dataKey='kg'
-                            name='kg recibidos'
-                            fill='#2563eb'
-                            radius={[0, 6, 6, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-                </div>
-              </section>
-
-              <section>
-                <div className='grid grid-cols-1 xl:grid-cols-2 gap-4'>
-                  <ChartCard
-                    icon={MapPin}
-                    title='Top Zonas por recepción'
-                    subtitle='kg recibidos por zona'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <BarChart
-                          data={analytics.topZones}
-                          layout='vertical'
-                          margin={{ left: 15, right: 15 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray='3 3'
-                            stroke='#e5e7eb'
-                          />
-                          <XAxis type='number' tick={{ fontSize: 11 }} />
-                          <YAxis
-                            type='category'
-                            dataKey='label'
-                            width={130}
-                            tick={{ fontSize: 11 }}
-                          />
-                          <Tooltip />
-                          <Legend />
-                          <Bar
-                            dataKey='kg'
-                            name='kg recibidos'
-                            fill='#0ea5e9'
-                            radius={[0, 6, 6, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-
-                  <ChartCard
-                    icon={Hash}
-                    title='Top Lotes por recepción'
-                    subtitle='kg recibidos por lote'
-                  >
-                    <div className='h-80'>
-                      <ResponsiveContainer width='100%' height='100%'>
-                        <BarChart
-                          data={analytics.topLots}
-                          layout='vertical'
-                          margin={{ left: 15, right: 15 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray='3 3'
-                            stroke='#e5e7eb'
-                          />
-                          <XAxis type='number' tick={{ fontSize: 11 }} />
-                          <YAxis
-                            type='category'
-                            dataKey='label'
-                            width={130}
-                            tick={{ fontSize: 11 }}
-                          />
-                          <Tooltip />
-                          <Legend />
-                          <Bar
-                            dataKey='kg'
-                            name='kg recibidos'
-                            fill='#7c3aed'
-                            radius={[0, 6, 6, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </ChartCard>
-                </div>
-              </section>
+              {dashboardView === "recepciones" && (
+                <RecepcionesDashboard raw={raw} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "lavado" && <LavadoDashboard metrics={metrics} />}
+              {dashboardView === "proceso" && (
+                <ProcesoDashboard raw={raw} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "produccion" && (
+                <ProduccionDashboard raw={raw} metrics={metrics} snapshot={productionSnapshot} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "embarques" && (
+                <EmbarquesDashboard raw={raw} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "rezaga" && (
+                <RezagaDashboard raw={raw} metrics={metrics} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "salida-rezaga" && (
+                <SalidaRezagaDashboard raw={raw} metrics={metrics} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
+              {dashboardView === "calidad" && (
+                <CalidadDashboard raw={raw} metrics={metrics} filters={{ filterFrom, filterTo, producerFilter, zoneFilter, lotFilter }} />
+              )}
             </>
           )}
         </>
@@ -1764,5 +858,3 @@ function DashboardEmpaqueInner() {
     </motion.div>
   );
 }
-
-export default DashboardEmpaqueView;

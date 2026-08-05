@@ -43,10 +43,25 @@ const isLavadoAccessError = (err) => {
 };
 
 /**
- * Hook agregador para el dashboard de Empaque.
- * Consulta los endpoints existentes de cada submódulo y construye métricas.
+ * Hook para el dashboard de Empaque.
+ *
+ * - kpiData: datos del endpoint dedicado /dashboard/kpis (agregados en servidor).
+ *   Usar para el panel ejecutivo.
+ * - metrics / raw: cálculos en frontend desde los endpoints por módulo.
+ *   Usar para las vistas de submódulo.
  */
-export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
+export const useDashboardEmpaque = (
+  temporadaId,
+  entityId,
+  empaque = null,
+  kpiFilters = {},
+) => {
+  // ── Estado KPIs del servidor ─────────────────────────────────────────
+  const [kpiData, setKpiData] = useState(null);
+  const [kpiLoading, setKpiLoading] = useState(false);
+  const [kpiError, setKpiError] = useState(null);
+
+  // ── Estado raw (por módulo) ──────────────────────────────────────────
   const [data, setData] = useState({
     recepciones: [],
     procesos: [],
@@ -60,6 +75,30 @@ export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // ── fetchKpis: llama al endpoint dedicado ────────────────────────────
+  const fetchKpis = useCallback(async () => {
+    if (!temporadaId) return;
+    setKpiLoading(true);
+    setKpiError(null);
+    try {
+      const params = new URLSearchParams({ temporada_id: String(temporadaId) });
+      if (entityId) params.append("entity_id", String(entityId));
+      if (kpiFilters.from) params.append("from", kpiFilters.from);
+      if (kpiFilters.to) params.append("to", kpiFilters.to);
+
+      const res = await fetchAPI(
+        `${BASE}/dashboard/kpis?${params.toString()}`,
+        { headers: contextHeaders },
+      );
+      setKpiData(res?.data ?? null);
+    } catch (err) {
+      console.error("Error cargando KPIs de empaque:", err);
+      setKpiError(err?.message || "Error al cargar KPIs");
+    } finally {
+      setKpiLoading(false);
+    }
+  }, [temporadaId, entityId, kpiFilters.from, kpiFilters.to]);
 
   const fetchAll = useCallback(async () => {
     if (!temporadaId) return;
@@ -133,6 +172,10 @@ export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
       setLoading(false);
     }
   }, [temporadaId, entityId, empaque]);
+
+  useEffect(() => {
+    fetchKpis();
+  }, [fetchKpis]);
 
   useEffect(() => {
     fetchAll();
@@ -295,11 +338,23 @@ export const useDashboardEmpaque = (temporadaId, entityId, empaque = null) => {
     };
   }, [data]);
 
+  const refreshAll = useCallback(() => {
+    fetchKpis();
+    fetchAll();
+  }, [fetchKpis, fetchAll]);
+
   return {
+    // KPIs del servidor (para dashboard ejecutivo)
+    kpiData,
+    kpiLoading,
+    kpiError,
+    refreshKpis: fetchKpis,
+
+    // Datos raw y métricas frontend (para submódulos)
     metrics,
     raw: data,
     loading,
     error,
-    refresh: fetchAll,
+    refresh: refreshAll,
   };
 };

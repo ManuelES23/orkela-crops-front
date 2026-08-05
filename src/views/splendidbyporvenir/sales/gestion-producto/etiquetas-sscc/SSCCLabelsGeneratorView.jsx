@@ -400,7 +400,7 @@ const SSCCPrintModal = ({ labels, onClose, onMarkPrinted }) => {
 
 export function SSCCLabelsGeneratorView() {
   const alert = useAlert();
-  const { confirmDelete, confirmAction } = useConfirm();
+  const { confirm, confirmDelete } = useConfirm();
   const {
     labels,
     importPreview,
@@ -413,6 +413,7 @@ export function SSCCLabelsGeneratorView() {
     createManual,
     markPrinted,
     deleteLabel,
+    deleteManifest,
   } = useSsccLabels();
 
   const [file, setFile] = useState(null);
@@ -458,17 +459,22 @@ export function SSCCLabelsGeneratorView() {
     const groups = new Map();
 
     labels.forEach((item) => {
-      const lote = String(item.lote || "SIN LOTE / MANIFIESTO").trim();
-      if (!groups.has(lote)) {
-        groups.set(lote, []);
+      const loteValue = String(item?.lote || "").trim();
+      const groupKey = loteValue === "" ? "__SIN_LOTE__" : loteValue;
+
+      if (!groups.has(groupKey)) {
+        groups.set(groupKey, {
+          key: groupKey,
+          displayLote: loteValue || "SIN LOTE / MANIFIESTO",
+          loteValue: loteValue || null,
+          items: [],
+        });
       }
-      groups.get(lote).push(item);
+
+      groups.get(groupKey).items.push(item);
     });
 
-    return Array.from(groups.entries()).map(([lote, items]) => ({
-      lote,
-      items,
-    }));
+    return Array.from(groups.values());
   }, [labels]);
 
   const loadLabels = useCallback(
@@ -759,6 +765,47 @@ export function SSCCLabelsGeneratorView() {
     [alert, confirmDelete, deleteLabel],
   );
 
+  const handleDeleteManifest = useCallback(
+    async (group) => {
+      const manifestName = group.displayLote;
+      const confirmed = await confirm({
+        title: "Eliminar manifiesto/lote",
+        message: `Se eliminarán ${group.items.length} etiqueta${group.items.length !== 1 ? "s" : ""} del manifiesto/lote "${manifestName}". Esta acción no se puede deshacer.`,
+        confirmText: "Eliminar todo",
+        cancelText: "Cancelar",
+        type: "danger",
+      });
+      if (!confirmed) return;
+
+      try {
+        const result = await deleteManifest(group.loteValue);
+        const deleted = Number(result?.data?.deleted || 0);
+        const groupIds = new Set(group.items.map((item) => item.id));
+
+        setSelectedIds((prev) => prev.filter((id) => !groupIds.has(id)));
+
+        await loadLabels({ searchValue: search, batchCodeValue: batchCode });
+
+        if (deleted > 0) {
+          alert.success(
+            `Se eliminaron ${deleted} etiquetas del manifiesto/lote ${manifestName}.`,
+          );
+          return;
+        }
+
+        alert.warning(
+          `No se encontraron etiquetas activas para el manifiesto/lote ${manifestName}.`,
+        );
+      } catch (error) {
+        alert.error(
+          error.message ||
+            "No se pudieron eliminar las etiquetas del manifiesto/lote.",
+        );
+      }
+    },
+    [alert, batchCode, confirm, deleteManifest, loadLabels, search],
+  );
+
   const handleMarkPrinted = useCallback(async () => {
     if (selectedIds.length === 0) {
       alert.warning(
@@ -767,9 +814,13 @@ export function SSCCLabelsGeneratorView() {
       return;
     }
 
-    const confirmed = await confirmAction(
-      `Se marcaran ${selectedIds.length} etiquetas como impresas. ¿Deseas continuar?`,
-    );
+    const confirmed = await confirm({
+      title: "Marcar como impresas",
+      message: `Se marcarán ${selectedIds.length} etiqueta${selectedIds.length !== 1 ? "s" : ""} como impresas. ¿Deseas continuar?`,
+      confirmText: "Marcar impresas",
+      cancelText: "Cancelar",
+      type: "warning",
+    });
     if (!confirmed) return;
 
     try {
@@ -779,7 +830,7 @@ export function SSCCLabelsGeneratorView() {
     } catch (error) {
       alert.error(error.message || "No fue posible marcar las etiquetas.");
     }
-  }, [alert, confirmAction, markPrinted, selectedIds]);
+  }, [alert, confirm, markPrinted, selectedIds]);
 
   return (
     <div className='min-h-[calc(100vh-8rem)] bg-gray-50 p-4 dark:bg-gray-900 sm:p-6'>
@@ -1254,7 +1305,7 @@ export function SSCCLabelsGeneratorView() {
               </div>
 
               {labelsGroupedByLote.map((group) => {
-                const isCollapsed = !!collapsedLoteGroups[group.lote];
+                const isCollapsed = !!collapsedLoteGroups[group.key];
                 const groupIds = group.items.map((item) => item.id);
                 const selectedCount = groupIds.filter((id) =>
                   selectedIds.includes(id),
@@ -1262,7 +1313,7 @@ export function SSCCLabelsGeneratorView() {
 
                 return (
                   <div
-                    key={`group-${group.lote}`}
+                    key={`group-${group.key}`}
                     className='overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700'
                   >
                     <button
@@ -1270,7 +1321,7 @@ export function SSCCLabelsGeneratorView() {
                       onClick={() =>
                         setCollapsedLoteGroups((prev) => ({
                           ...prev,
-                          [group.lote]: !prev[group.lote],
+                          [group.key]: !prev[group.key],
                         }))
                       }
                       className='w-full bg-gray-50 px-4 py-3 text-left hover:bg-gray-100 dark:bg-gray-700/40 dark:hover:bg-gray-700/70'
@@ -1284,7 +1335,7 @@ export function SSCCLabelsGeneratorView() {
                           )}
                           <div>
                             <p className='text-sm font-semibold text-gray-800 dark:text-white'>
-                              Lote / Manifiesto: {group.lote}
+                              Lote / Manifiesto: {group.displayLote}
                             </p>
                             <p className='text-xs text-gray-500 dark:text-gray-400'>
                               {group.items.length} registro
@@ -1304,15 +1355,27 @@ export function SSCCLabelsGeneratorView() {
                     {!isCollapsed && (
                       <div className='border-t border-gray-200 p-3 dark:border-gray-700'>
                         <div className='mb-2'>
-                          <button
-                            type='button'
-                            onClick={() => toggleLoteSelection(group.items)}
-                            className='rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700'
-                          >
-                            {selectedCount === group.items.length
-                              ? "Quitar selección del lote"
-                              : "Seleccionar todo el lote"}
-                          </button>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <button
+                              type='button'
+                              onClick={() => toggleLoteSelection(group.items)}
+                              className='rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700'
+                            >
+                              {selectedCount === group.items.length
+                                ? "Quitar selección del lote"
+                                : "Seleccionar todo el lote"}
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() => handleDeleteManifest(group)}
+                              className='inline-flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/30'
+                              title='Eliminar todo el manifiesto'
+                              aria-label='Eliminar todo el manifiesto'
+                            >
+                              <Trash2 className='h-3.5 w-3.5' />
+                              Eliminar manifiesto
+                            </button>
+                          </div>
                         </div>
 
                         <div className='overflow-x-auto'>

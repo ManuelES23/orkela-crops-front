@@ -1,1 +1,1 @@
-export { default as DashboardEmpaqueView } from "./DashboardEmpaqueView";
+export { DashboardEmpaqueView } from "./DashboardEmpaqueView";

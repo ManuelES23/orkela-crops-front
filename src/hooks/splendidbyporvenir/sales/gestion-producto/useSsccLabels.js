@@ -247,6 +247,30 @@ export const useSsccLabels = () => {
     return result;
   }, []);
 
+  const deleteManifest = useCallback(async (lote) => {
+    const result = await fetchAPI(`${BASE_URL}/eliminar-manifiesto`, {
+      method: "POST",
+      headers: contextHeaders,
+      body: JSON.stringify({ lote: lote ?? null }),
+    });
+
+    const normalizedLote = String(lote || "").trim();
+
+    setLabels((prev) =>
+      prev.filter((item) => {
+        const itemLote = String(item?.lote || "").trim();
+
+        if (normalizedLote === "") {
+          return itemLote !== "";
+        }
+
+        return itemLote !== normalizedLote;
+      }),
+    );
+
+    return result;
+  }, []);
+
   return {
     labels,
     importPreview,
@@ -259,6 +283,7 @@ export const useSsccLabels = () => {
     createManual,
     markPrinted,
     deleteLabel,
+    deleteManifest,
   };
 };
 
