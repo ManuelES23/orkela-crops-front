@@ -437,7 +437,7 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
                   )}
                   {activeSubTab === "sinPlan" && (
                     <span className='shrink-0 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-lg text-xs'>
-                      Requiere planificaciÃ³n
+                      Requiere Planeacion
                     </span>
                   )}
                   {activeSubTab === "sembradas" && (
@@ -1010,7 +1010,7 @@ export function PlanSiembraView() {
       <Card className='p-1.5 w-fit'>
         <div className='flex gap-1'>
           {[
-            { key: "planificacion", label: "PlanificaciÃ³n", icon: Calendar },
+            { key: "planificacion", label: "Planificacion", icon: Calendar },
             { key: "seguimiento", label: "Seguimiento", icon: Clock },
           ].map((tab) => (
             <button
