@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
@@ -15,6 +15,10 @@ import {
   Clock,
   AlertCircle,
   X,
+  SlidersHorizontal,
+  Search,
+  Users,
+  TreePine,
 } from "lucide-react";
 import { useEtapas } from "../../../../../hooks/splendidfarms/operacion-agricola/agricola";
 import { useLotesSimple } from "../../../../../hooks/splendidfarms/operacion-agricola/agricola";
@@ -28,9 +32,9 @@ import {
 } from "../../../../../components/sistema";
 import EtapaFormModal from "../../../../../components/splendidfarms/operacion-agricola/EtapaFormModal";
 
-/* ─── helpers de fecha (globales para los sub-componentes) ─── */
+/* â”€â”€â”€ helpers de fecha (globales para los sub-componentes) â”€â”€â”€ */
 const fmtDate = (dateStr) => {
-  if (!dateStr) return "—";
+  if (!dateStr) return "â€”";
   const raw = String(dateStr).split("T")[0];
   const d = new Date(raw + "T00:00:00");
   return d.toLocaleDateString("es-MX", {
@@ -41,7 +45,7 @@ const fmtDate = (dateStr) => {
 };
 
 const fmtDateShort = (dateStr) => {
-  if (!dateStr) return "—";
+  if (!dateStr) return "â€”";
   const raw = String(dateStr).split("T")[0];
   const d = new Date(raw + "T00:00:00");
   return d.toLocaleDateString("es-MX", {
@@ -50,15 +54,40 @@ const fmtDateShort = (dateStr) => {
   });
 };
 
-/* ────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Modal Registrar Siembra
-   ──────────────────────────────────────── */
-const RegistrarSiembraModal = ({ isOpen, onClose, etapa, onSave }) => {
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const RegistrarSiembraModal = ({
+  isOpen,
+  onClose,
+  etapa,
+  onSave,
+  isEdit = false,
+}) => {
   const [formData, setFormData] = useState({
     fechaSiembraReal: new Date().toISOString().split("T")[0],
     fechaCosechaProyectada: "",
   });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !etapa) return;
+    if (isEdit) {
+      setFormData({
+        fechaSiembraReal: etapa.fechaSiembraReal
+          ? String(etapa.fechaSiembraReal).split("T")[0]
+          : new Date().toISOString().split("T")[0],
+        fechaCosechaProyectada: etapa.fechaCosechaProyectada
+          ? String(etapa.fechaCosechaProyectada).split("T")[0]
+          : "",
+      });
+    } else {
+      setFormData({
+        fechaSiembraReal: new Date().toISOString().split("T")[0],
+        fechaCosechaProyectada: "",
+      });
+    }
+  }, [isOpen, etapa, isEdit]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,7 +114,7 @@ const RegistrarSiembraModal = ({ isOpen, onClose, etapa, onSave }) => {
       >
         <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-green-50 to-green-100 dark:from-gray-800 dark:to-gray-700'>
           <h2 className='text-xl font-bold text-gray-800 dark:text-white'>
-            Registrar Siembra
+            {isEdit ? "Editar Siembra" : "Registrar Siembra"}
           </h2>
           <button
             onClick={onClose}
@@ -119,7 +148,9 @@ const RegistrarSiembraModal = ({ isOpen, onClose, etapa, onSave }) => {
                 <span className='text-gray-500'>Variedad:</span>
                 <span className='font-medium text-emerald-600'>
                   {etapa.variedad.nombre}
-                  {etapa.tipoVariedad ? ` — ${etapa.tipoVariedad.nombre}` : ""}
+                  {etapa.tipoVariedad
+                    ? ` â€” ${etapa.tipoVariedad.nombre}`
+                    : ""}
                 </span>
               </div>
             )}
@@ -172,7 +203,13 @@ const RegistrarSiembraModal = ({ isOpen, onClose, etapa, onSave }) => {
             disabled={saving}
             className='px-6 py-2.5 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg font-medium disabled:opacity-50 shadow-lg shadow-green-600/20'
           >
-            {saving ? "Registrando..." : "Registrar Siembra"}
+            {saving
+              ? isEdit
+                ? "Actualizando..."
+                : "Registrando..."
+              : isEdit
+                ? "Actualizar Siembra"
+                : "Registrar Siembra"}
           </button>
         </div>
       </motion.div>
@@ -180,12 +217,14 @@ const RegistrarSiembraModal = ({ isOpen, onClose, etapa, onSave }) => {
   );
 };
 
-/* ────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Tab Seguimiento de Siembra
-   ──────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
   const alertCtx = useAlert();
+  const { confirmDelete } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedEtapa, setSelectedEtapa] = useState(null);
   const [activeSubTab, setActiveSubTab] = useState("pendientes");
 
@@ -205,6 +244,27 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
   const handleSaveSiembra = async (etapaId, data) => {
     await updateEtapa(etapaId, data);
     alertCtx.success("Siembra registrada exitosamente");
+  };
+
+  const handleEditSiembra = async (etapaId, data) => {
+    await updateEtapa(etapaId, data);
+    alertCtx.success("Siembra actualizada exitosamente");
+  };
+
+  const handleDeleteSiembra = async (etapa) => {
+    const confirmed = await confirmDelete(
+      `Â¿Eliminar el registro de siembra de "${etapa.nombre}"? Las fechas de siembra real y cosecha proyectada serÃ¡n borradas.`,
+    );
+    if (!confirmed) return;
+    try {
+      await updateEtapa(etapa.id, {
+        fechaSiembraReal: null,
+        fechaCosechaProyectada: null,
+      });
+      alertCtx.success("Registro de siembra eliminado");
+    } catch {
+      alertCtx.error("Error al eliminar el registro de siembra");
+    }
   };
 
   const subTabs = [
@@ -289,7 +349,7 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
             {activeSubTab === "pendientes"
               ? "No hay etapas pendientes de siembra"
               : activeSubTab === "sembradas"
-                ? "No hay etapas sembradas aún"
+                ? "No hay etapas sembradas aÃºn"
                 : "Todas las etapas tienen plan asignado"}
           </p>
         </Card>
@@ -325,13 +385,13 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
                     </div>
                     <div className='flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400'>
                       <span>{etapa.lote?.nombre || "Sin lote"}</span>
-                      <span>·</span>
+                      <span>Â·</span>
                       <span className='text-violet-600 dark:text-violet-400 font-medium'>
                         {etapa.superficie} ha
                       </span>
                       {etapa.variedad && (
                         <>
-                          <span>·</span>
+                          <span>Â·</span>
                           <span className='inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400'>
                             <Sprout className='w-3 h-3' />
                             {etapa.variedad.nombre}
@@ -345,7 +405,7 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
                         <span>
                           Plan: {fmtDate(etapa.fechaSiembraEstimada)}
                           {etapa.fechaCosechaEstimada &&
-                            ` → ${fmtDate(etapa.fechaCosechaEstimada)}`}
+                            ` â†’ ${fmtDate(etapa.fechaCosechaEstimada)}`}
                         </span>
                       </div>
                     )}
@@ -377,37 +437,59 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
                   )}
                   {activeSubTab === "sinPlan" && (
                     <span className='shrink-0 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-lg text-xs'>
-                      Requiere planificación
+                      Requiere planificaciÃ³n
                     </span>
                   )}
-                  {activeSubTab === "sembradas" &&
-                    etapa.fechaCosechaProyectada &&
-                    (() => {
-                      const today = new Date();
-                      today.setHours(0, 0, 0, 0);
-                      const raw = String(etapa.fechaCosechaProyectada).split(
-                        "T",
-                      )[0];
-                      const cosecha = new Date(raw + "T00:00:00");
-                      const diffDays = Math.ceil((cosecha - today) / 86400000);
-                      if (diffDays < 0)
-                        return (
-                          <span className='text-xs text-red-500 font-medium shrink-0'>
-                            Vencida hace {Math.abs(diffDays)} días
-                          </span>
-                        );
-                      if (diffDays <= 7)
-                        return (
-                          <span className='text-xs text-amber-500 font-medium shrink-0'>
-                            En {diffDays} días
-                          </span>
-                        );
-                      return (
-                        <span className='text-xs text-gray-400 shrink-0'>
-                          En {diffDays} días
-                        </span>
-                      );
-                    })()}
+                  {activeSubTab === "sembradas" && (
+                    <div className='flex items-center gap-2 shrink-0'>
+                      {etapa.fechaCosechaProyectada &&
+                        (() => {
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const raw = String(
+                            etapa.fechaCosechaProyectada,
+                          ).split("T")[0];
+                          const cosecha = new Date(raw + "T00:00:00");
+                          const diffDays = Math.ceil(
+                            (cosecha - today) / 86400000,
+                          );
+                          if (diffDays < 0)
+                            return (
+                              <span className='text-xs text-red-500 font-medium'>
+                                Vencida hace {Math.abs(diffDays)} dÃ­as
+                              </span>
+                            );
+                          if (diffDays <= 7)
+                            return (
+                              <span className='text-xs text-amber-500 font-medium'>
+                                En {diffDays} dÃ­as
+                              </span>
+                            );
+                          return (
+                            <span className='text-xs text-gray-400'>
+                              En {diffDays} dÃ­as
+                            </span>
+                          );
+                        })()}
+                      <button
+                        onClick={() => {
+                          setSelectedEtapa(etapa);
+                          setEditModalOpen(true);
+                        }}
+                        title='Editar siembra'
+                        className='p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors'
+                      >
+                        <Edit className='w-4 h-4' />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteSiembra(etapa)}
+                        title='Eliminar registro de siembra'
+                        className='p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors'
+                      >
+                        <Trash2 className='w-4 h-4' />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </Card>
             </motion.div>
@@ -421,13 +503,152 @@ const TabSeguimiento = ({ etapas, loading: etapasLoading, updateEtapa }) => {
         etapa={selectedEtapa}
         onSave={handleSaveSiembra}
       />
+
+      <RegistrarSiembraModal
+        isOpen={editModalOpen}
+        onClose={() => {
+          setEditModalOpen(false);
+          setSelectedEtapa(null);
+        }}
+        etapa={selectedEtapa}
+        onSave={handleEditSiembra}
+        isEdit
+      />
     </div>
   );
 };
 
-/* ═══════════════════════════════════════════
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Tabla compacta de etapas (agrupaciones por productor/zona)
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const EtapaTableCompact = ({ etapas, showLote = false, onEdit, onDelete }) => (
+  <div className='overflow-x-auto'>
+    <table className='w-full text-sm'>
+      <thead>
+        <tr className='bg-gray-50 dark:bg-gray-700/50'>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Etapa
+          </th>
+          {showLote && (
+            <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+              Lote
+            </th>
+          )}
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Superficie
+          </th>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Variedad
+          </th>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Tipo
+          </th>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Siembra Est.
+          </th>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Cosecha Est.
+          </th>
+          <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Estado
+          </th>
+          <th className='text-right px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
+            Acciones
+          </th>
+        </tr>
+      </thead>
+      <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
+        {etapas.map((etapa) => (
+          <tr
+            key={etapa.id}
+            className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
+          >
+            <td className='px-4 py-3'>
+              <span className='font-medium text-gray-900 dark:text-white'>
+                {etapa.nombre}
+              </span>
+              <span className='ml-2 text-xs font-mono text-gray-400'>
+                {etapa.codigo}
+              </span>
+            </td>
+            {showLote && (
+              <td className='px-4 py-3 text-sm text-gray-600 dark:text-gray-300'>
+                {etapa.lote?.nombre || "â€”"}
+              </td>
+            )}
+            <td className='px-4 py-3 text-violet-600 dark:text-violet-400 font-medium'>
+              {etapa.superficie} ha
+            </td>
+            <td className='px-4 py-3'>
+              {etapa.variedad ? (
+                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'>
+                  <Sprout className='w-3 h-3' />
+                  {etapa.variedad.nombre}
+                </span>
+              ) : (
+                <span className='text-gray-400 text-xs'>â€”</span>
+              )}
+            </td>
+            <td className='px-4 py-3'>
+              {etapa.tipoVariedad ? (
+                <span className='inline-flex px-2 py-0.5 rounded-full text-xs bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300'>
+                  {etapa.tipoVariedad.nombre}
+                </span>
+              ) : (
+                <span className='text-gray-400 text-xs'>â€”</span>
+              )}
+            </td>
+            <td className='px-4 py-3 text-xs text-gray-600 dark:text-gray-300'>
+              {fmtDateShort(etapa.fechaSiembraEstimada)}
+            </td>
+            <td className='px-4 py-3 text-xs text-gray-600 dark:text-gray-300'>
+              {fmtDateShort(etapa.fechaCosechaEstimada)}
+            </td>
+            <td className='px-4 py-3'>
+              {etapa.fechaSiembraReal ? (
+                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'>
+                  <CheckCircle2 className='w-3 h-3' />
+                  Sembrada
+                </span>
+              ) : etapa.fechaSiembraEstimada ? (
+                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'>
+                  <Calendar className='w-3 h-3' />
+                  Planificada
+                </span>
+              ) : (
+                <span className='inline-flex px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'>
+                  Sin plan
+                </span>
+              )}
+            </td>
+            <td className='px-4 py-3 text-right'>
+              <div className='flex items-center justify-end gap-1'>
+                <button
+                  onClick={() => onEdit(etapa)}
+                  className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg text-blue-600 transition-colors'
+                  title='Editar'
+                >
+                  <Edit className='w-4 h-4' />
+                </button>
+                <button
+                  onClick={() => onDelete(etapa)}
+                  className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-red-600 transition-colors'
+                  title='Eliminar'
+                >
+                  <Trash2 className='w-4 h-4' />
+                </button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    VISTA PRINCIPAL - PLAN DE SIEMBRA
-   ═══════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 export function PlanSiembraView() {
   const {
     etapas,
@@ -448,11 +669,94 @@ export function PlanSiembraView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [preselectedLote, setPreselectedLote] = useState(null);
+  const [expandedProductores, setExpandedProductores] = useState({});
+  const [expandedZonas, setExpandedZonas] = useState({});
   const [expandedLotes, setExpandedLotes] = useState({});
+  const [filters, setFilters] = useState({
+    search: "",
+    productorId: "",
+    zonaCultivoId: "",
+    variedadId: "",
+  });
+  const [showFilters, setShowFilters] = useState(false);
 
   const cultivoId = temporadaActiva?.cultivoId || temporadaActiva?.cultivo?.id;
 
-  // Estadísticas
+  // Opciones para selects de filtros (derivadas de los datos)
+  const filterOptions = useMemo(() => {
+    const productores = new Map();
+    const zonas = new Map();
+    const variedades = new Map();
+    etapas.forEach((e) => {
+      if (e.lote?.productor) {
+        const p = e.lote.productor;
+        productores.set(p.id, {
+          id: p.id,
+          nombre: [p.nombre, p.apellido].filter(Boolean).join(" "),
+        });
+      }
+      if (e.lote?.zonaCultivo) {
+        zonas.set(e.lote.zonaCultivo.id, e.lote.zonaCultivo);
+      }
+      if (e.variedad) {
+        variedades.set(e.variedad.id, e.variedad);
+      }
+    });
+    return {
+      productores: [...productores.values()].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre),
+      ),
+      zonas: [...zonas.values()].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre),
+      ),
+      variedades: [...variedades.values()].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre),
+      ),
+    };
+  }, [etapas]);
+
+  const hasActiveFilters = Object.values(filters).some((v) => v !== "");
+
+  const clearFilters = () =>
+    setFilters({
+      search: "",
+      productorId: "",
+      zonaCultivoId: "",
+      variedadId: "",
+    });
+
+  // Etapas filtradas segÃºn criterios activos
+  const filteredEtapas = useMemo(() => {
+    return etapas.filter((e) => {
+      if (filters.search) {
+        const s = filters.search.toLowerCase();
+        if (
+          !e.nombre?.toLowerCase().includes(s) &&
+          !e.codigo?.toLowerCase().includes(s) &&
+          !e.lote?.nombre?.toLowerCase().includes(s)
+        )
+          return false;
+      }
+      if (
+        filters.productorId &&
+        String(e.lote?.productor?.id) !== String(filters.productorId)
+      )
+        return false;
+      if (
+        filters.zonaCultivoId &&
+        String(e.lote?.zonaCultivo?.id) !== String(filters.zonaCultivoId)
+      )
+        return false;
+      if (
+        filters.variedadId &&
+        String(e.variedad?.id) !== String(filters.variedadId)
+      )
+        return false;
+      return true;
+    });
+  }, [etapas, filters]);
+
+  // EstadÃ­sticas (siempre sobre el total real, no filtrado)
   const stats = useMemo(() => {
     const totalHectareas = etapas.reduce(
       (sum, e) => sum + parseFloat(e.superficie || 0),
@@ -476,45 +780,121 @@ export function PlanSiembraView() {
     };
   }, [etapas, lotes]);
 
-  // Agrupar etapas por lote, incluyendo lotes sin etapas
-  const loteGroups = useMemo(() => {
+  // JerarquÃ­a: Productor â†’ Zona de Cultivo â†’ Lote â†’ Etapas
+  const hierarchyGroups = useMemo(() => {
     const etapasByLote = {};
-    etapas.forEach((e) => {
+    filteredEtapas.forEach((e) => {
       const loteId = e.loteId || e.lote?.id;
       if (!etapasByLote[loteId]) etapasByLote[loteId] = [];
       etapasByLote[loteId].push(e);
     });
 
-    return lotes.map((lote) => {
-      const loteEtapas = etapasByLote[lote.id] || [];
+    const productorMap = new Map();
+    const lotesToShow = hasActiveFilters
+      ? lotes.filter((l) => !!etapasByLote[l.id])
+      : lotes;
+
+    lotesToShow.forEach((lote) => {
+      const p = lote.productor;
+      const z = lote.zonaCultivo;
+      const pKey = p?.id ?? "sin-productor";
+      const zKey = `${pKey}|${z?.id ?? "sin-zona"}`;
+
+      if (!productorMap.has(pKey)) {
+        productorMap.set(pKey, {
+          id: pKey,
+          nombre: p
+            ? [p.nombre, p.apellido].filter(Boolean).join(" ")
+            : "Sin productor",
+          zonas: new Map(),
+          hectareas: 0,
+          etapasCount: 0,
+        });
+      }
+      const pGroup = productorMap.get(pKey);
+
+      if (!pGroup.zonas.has(zKey)) {
+        pGroup.zonas.set(zKey, {
+          id: zKey,
+          nombre: z?.nombre ?? "Sin zona de cultivo",
+          lotes: [],
+          hectareas: 0,
+          etapasCount: 0,
+        });
+      }
+      const zGroup = pGroup.zonas.get(zKey);
+
+      const loteEtapas = (etapasByLote[lote.id] || []).sort(
+        (a, b) => (a.orden || 0) - (b.orden || 0),
+      );
       const supAsignada = loteEtapas.reduce(
         (sum, e) => sum + parseFloat(e.superficie || 0),
         0,
       );
       const supTotal = parseFloat(lote.superficie || 0);
-      const porcentaje = supTotal > 0 ? (supAsignada / supTotal) * 100 : 0;
+      const porcentaje =
+        supTotal > 0 ? Math.min((supAsignada / supTotal) * 100, 100) : 0;
 
-      return {
+      zGroup.lotes.push({
         lote,
-        etapas: loteEtapas.sort((a, b) => (a.orden || 0) - (b.orden || 0)),
+        etapas: loteEtapas,
         supAsignada,
         supTotal,
-        porcentaje: Math.min(porcentaje, 100),
-      };
+        porcentaje,
+      });
+      zGroup.hectareas += supAsignada;
+      zGroup.etapasCount += loteEtapas.length;
+      pGroup.hectareas += supAsignada;
+      pGroup.etapasCount += loteEtapas.length;
     });
-  }, [lotes, etapas]);
 
-  const toggleLote = (loteId) => {
+    return [...productorMap.values()]
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+      .map((p) => ({
+        ...p,
+        zonas: [...p.zonas.values()]
+          .sort((a, b) => a.nombre.localeCompare(b.nombre))
+          .map((z) => ({
+            ...z,
+            lotes: z.lotes.sort((a, b) =>
+              (a.lote.nombre || "").localeCompare(b.lote.nombre || ""),
+            ),
+          })),
+      }));
+  }, [lotes, filteredEtapas, hasActiveFilters]);
+
+  const toggleProductor = (id) =>
+    setExpandedProductores((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const toggleZona = (id) =>
+    setExpandedZonas((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const toggleLote = (loteId) =>
     setExpandedLotes((prev) => ({ ...prev, [loteId]: !prev[loteId] }));
-  };
 
   const expandAll = () => {
-    const all = {};
-    lotes.forEach((l) => (all[l.id] = true));
-    setExpandedLotes(all);
+    const allP = {};
+    const allZ = {};
+    const allL = {};
+    hierarchyGroups.forEach((p) => {
+      allP[p.id] = true;
+      p.zonas.forEach((z) => {
+        allZ[z.id] = true;
+        z.lotes.forEach(({ lote }) => {
+          allL[lote.id] = true;
+        });
+      });
+    });
+    setExpandedProductores(allP);
+    setExpandedZonas(allZ);
+    setExpandedLotes(allL);
   };
 
-  const collapseAll = () => setExpandedLotes({});
+  const collapseAll = () => {
+    setExpandedProductores({});
+    setExpandedZonas({});
+    setExpandedLotes({});
+  };
 
   const handleCreateForLote = (loteId) => {
     setSelected(null);
@@ -564,7 +944,7 @@ export function PlanSiembraView() {
   };
 
   const formatDateShort = (dateStr) => {
-    if (!dateStr) return "—";
+    if (!dateStr) return "â€”";
     const raw = String(dateStr).split("T")[0];
     const d = new Date(raw + "T00:00:00");
     return d.toLocaleDateString("es-MX", {
@@ -593,26 +973,44 @@ export function PlanSiembraView() {
               {submodule?.name || "Plan de Siembra"}
             </h1>
             <p className='text-gray-600 dark:text-gray-400 mt-1'>
-              {temporadaActiva?.nombre || "Temporada activa"} —{" "}
+              {temporadaActiva?.nombre || "Temporada activa"} â€”{" "}
               {temporadaActiva?.cultivo?.nombre || "Cultivo"}
             </p>
           </div>
         </div>
 
-        <button
-          onClick={handleCreate}
-          className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-lime-600 to-lime-700 hover:from-lime-700 hover:to-lime-800 text-white rounded-xl shadow-lg shadow-lime-600/20 transition-all hover:shadow-xl hover:shadow-lime-600/30 hover:-translate-y-0.5'
-        >
-          <Plus className='w-5 h-5' />
-          Nueva Etapa
-        </button>
+        <div className='flex items-center gap-2'>
+          <button
+            onClick={() => setShowFilters((v) => !v)}
+            className={`flex items-center gap-2 px-4 py-3 rounded-xl border font-medium text-sm transition-all ${
+              showFilters || hasActiveFilters
+                ? "bg-lime-50 dark:bg-lime-900/30 border-lime-300 dark:border-lime-700 text-lime-700 dark:text-lime-400"
+                : "bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+            }`}
+          >
+            <SlidersHorizontal className='w-4 h-4' />
+            Filtros
+            {hasActiveFilters && (
+              <span className='w-5 h-5 rounded-full bg-lime-600 text-white text-xs flex items-center justify-center'>
+                {Object.values(filters).filter((v) => v !== "").length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={handleCreate}
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-lime-600 to-lime-700 hover:from-lime-700 hover:to-lime-800 text-white rounded-xl shadow-lg shadow-lime-600/20 transition-all hover:shadow-xl hover:shadow-lime-600/30 hover:-translate-y-0.5'
+          >
+            <Plus className='w-5 h-5' />
+            Nueva Etapa
+          </button>
+        </div>
       </div>
 
       {/* Tabs principales */}
       <Card className='p-1.5 w-fit'>
         <div className='flex gap-1'>
           {[
-            { key: "planificacion", label: "Planificación", icon: Calendar },
+            { key: "planificacion", label: "PlanificaciÃ³n", icon: Calendar },
             { key: "seguimiento", label: "Seguimiento", icon: Clock },
           ].map((tab) => (
             <button
@@ -631,7 +1029,98 @@ export function PlanSiembraView() {
         </div>
       </Card>
 
-      {/* ─── Tab: Planificación ─── */}
+      {/* Barra de filtros */}
+      <AnimatePresence>
+        {showFilters && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className='overflow-hidden'
+          >
+            <Card className='p-4'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
+                <div className='relative'>
+                  <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+                  <input
+                    type='text'
+                    placeholder='Buscar por nombre, cÃ³digo o lote...'
+                    value={filters.search}
+                    onChange={(e) =>
+                      setFilters((p) => ({ ...p, search: e.target.value }))
+                    }
+                    className='w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-lime-500'
+                  />
+                </div>
+                <select
+                  value={filters.productorId}
+                  onChange={(e) =>
+                    setFilters((p) => ({ ...p, productorId: e.target.value }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-lime-500'
+                >
+                  <option value=''>Todos los productores</option>
+                  {filterOptions.productores.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filters.zonaCultivoId}
+                  onChange={(e) =>
+                    setFilters((p) => ({
+                      ...p,
+                      zonaCultivoId: e.target.value,
+                    }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-lime-500'
+                >
+                  <option value=''>Todas las zonas de cultivo</option>
+                  {filterOptions.zonas.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.nombre}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filters.variedadId}
+                  onChange={(e) =>
+                    setFilters((p) => ({ ...p, variedadId: e.target.value }))
+                  }
+                  className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-lime-500'
+                >
+                  <option value=''>Todas las variedades</option>
+                  {filterOptions.variedades.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {hasActiveFilters && (
+                <div className='mt-3 flex items-center gap-3 text-xs'>
+                  <span className='text-gray-500 dark:text-gray-400'>
+                    Mostrando{" "}
+                    <strong className='text-gray-900 dark:text-white'>
+                      {filteredEtapas.length}
+                    </strong>{" "}
+                    de <strong>{etapas.length}</strong> etapas
+                  </span>
+                  <button
+                    onClick={clearFilters}
+                    className='flex items-center gap-1 px-2 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-md hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors'
+                  >
+                    <X className='w-3 h-3' /> Limpiar filtros
+                  </button>
+                </div>
+              )}
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* â”€â”€â”€ Tab: PlanificaciÃ³n â”€â”€â”€ */}
       {mainTab === "planificacion" && (
         <div className='space-y-6'>
           <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
@@ -654,7 +1143,7 @@ export function PlanSiembraView() {
               <p className='text-2xl font-bold text-gray-900 dark:text-white'>
                 {stats.totalHectareas}
               </p>
-              <p className='text-xs text-gray-500'>Hectáreas totales</p>
+              <p className='text-xs text-gray-500'>HectÃ¡reas totales</p>
             </Card>
             <Card className='p-4 text-center'>
               <CheckCircle2 className='w-5 h-5 mx-auto mb-1 text-green-500' />
@@ -701,8 +1190,8 @@ export function PlanSiembraView() {
             </Card>
           )}
 
-          {/* Controles expandir/colapsar */}
-          {loteGroups.length > 0 && (
+          {/* Expandir / Colapsar */}
+          {hierarchyGroups.length > 0 && (
             <div className='flex gap-3'>
               <button
                 onClick={expandAll}
@@ -720,246 +1209,267 @@ export function PlanSiembraView() {
             </div>
           )}
 
-          {/* Lotes con acordeón */}
-          {loteGroups.length === 0 ? (
+          {/* JerarquÃ­a: Productor â†’ Zona de Cultivo â†’ Lote */}
+          {hierarchyGroups.length === 0 ? (
             <Card className='p-12 text-center'>
               <MapPin className='w-12 h-12 mx-auto mb-4 text-gray-400 opacity-50' />
               <p className='text-gray-500 dark:text-gray-400'>
-                No hay lotes asignados a esta temporada
+                {hasActiveFilters
+                  ? "Sin resultados para los filtros aplicados"
+                  : "No hay lotes asignados a esta temporada"}
               </p>
+              {hasActiveFilters && (
+                <button
+                  onClick={clearFilters}
+                  className='mt-2 text-sm text-lime-600 hover:underline'
+                >
+                  Limpiar filtros
+                </button>
+              )}
             </Card>
           ) : (
-            <div className='space-y-3'>
-              {loteGroups.map(
-                ({
-                  lote,
-                  etapas: loteEtapas,
-                  supAsignada,
-                  supTotal,
-                  porcentaje,
-                }) => {
-                  const isExpanded = expandedLotes[lote.id];
+            <div className='space-y-2'>
+              {hierarchyGroups.map((productor) => {
+                const isPExpanded = expandedProductores[productor.id];
+                return (
+                  <Card key={productor.id} className='overflow-hidden'>
+                    {/* â”€â”€ Header Productor â”€â”€ */}
+                    <button
+                      onClick={() => toggleProductor(productor.id)}
+                      className='w-full flex items-center gap-3 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors text-left'
+                    >
+                      {isPExpanded ? (
+                        <ChevronDown className='w-4 h-4 text-blue-500 shrink-0' />
+                      ) : (
+                        <ChevronRight className='w-4 h-4 text-blue-500 shrink-0' />
+                      )}
+                      <div className='p-1.5 bg-blue-100 dark:bg-blue-900/40 rounded-md shrink-0'>
+                        <Users className='w-4 h-4 text-blue-600 dark:text-blue-400' />
+                      </div>
+                      <div className='flex-1 min-w-0'>
+                        <span className='font-semibold text-gray-900 dark:text-white'>
+                          {productor.nombre}
+                        </span>
+                        <span className='ml-3 text-xs text-blue-600 dark:text-blue-400'>
+                          {productor.zonas.length} zona
+                          {productor.zonas.length !== 1 ? "s" : ""} Â·{" "}
+                          {productor.etapasCount} etapas Â·{" "}
+                          {productor.hectareas.toFixed(2)} ha
+                        </span>
+                      </div>
+                    </button>
 
-                  return (
-                    <Card key={lote.id} className='overflow-hidden'>
-                      {/* Header del lote (clickable) */}
-                      <button
-                        onClick={() => toggleLote(lote.id)}
-                        className='w-full flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left'
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className='w-5 h-5 text-gray-400 shrink-0' />
-                        ) : (
-                          <ChevronRight className='w-5 h-5 text-gray-400 shrink-0' />
-                        )}
+                    {/* â”€â”€ Zonas de cultivo â”€â”€ */}
+                    <AnimatePresence>
+                      {isPExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className='overflow-hidden'
+                        >
+                          <div className='border-t border-blue-100 dark:border-blue-800 divide-y divide-gray-100 dark:divide-gray-700'>
+                            {productor.zonas.map((zona) => {
+                              const isZExpanded = expandedZonas[zona.id];
+                              return (
+                                <div key={zona.id}>
+                                  {/* â”€â”€ Header Zona â”€â”€ */}
+                                  <button
+                                    onClick={() => toggleZona(zona.id)}
+                                    className='w-full flex items-center gap-3 pl-8 pr-4 py-2.5 bg-teal-50 dark:bg-teal-900/10 hover:bg-teal-100 dark:hover:bg-teal-900/20 transition-colors text-left'
+                                  >
+                                    {isZExpanded ? (
+                                      <ChevronDown className='w-3.5 h-3.5 text-teal-500 shrink-0' />
+                                    ) : (
+                                      <ChevronRight className='w-3.5 h-3.5 text-teal-500 shrink-0' />
+                                    )}
+                                    <div className='p-1 bg-teal-100 dark:bg-teal-900/40 rounded-md shrink-0'>
+                                      <TreePine className='w-3.5 h-3.5 text-teal-600 dark:text-teal-400' />
+                                    </div>
+                                    <div className='flex-1 min-w-0'>
+                                      <span className='font-medium text-gray-900 dark:text-white text-sm'>
+                                        {zona.nombre}
+                                      </span>
+                                      <span className='ml-3 text-xs text-teal-600 dark:text-teal-400'>
+                                        {zona.lotes.length} lote
+                                        {zona.lotes.length !== 1
+                                          ? "s"
+                                          : ""} Â· {zona.etapasCount} etapas Â·{" "}
+                                        {zona.hectareas.toFixed(2)} ha
+                                      </span>
+                                    </div>
+                                  </button>
 
-                        <div className='flex-1 min-w-0'>
-                          <div className='flex items-center gap-2'>
-                            <h3 className='font-semibold text-gray-900 dark:text-white'>
-                              {lote.nombre}
-                            </h3>
-                            <span className='text-xs font-mono text-gray-400'>
-                              {lote.codigo}
-                            </span>
-                            <span className='text-sm text-violet-600 dark:text-violet-400 font-medium'>
-                              {loteEtapas.length} etapas
-                            </span>
-                          </div>
+                                  {/* â”€â”€ Lotes â”€â”€ */}
+                                  <AnimatePresence>
+                                    {isZExpanded && (
+                                      <motion.div
+                                        initial={{ height: 0, opacity: 0 }}
+                                        animate={{ height: "auto", opacity: 1 }}
+                                        exit={{ height: 0, opacity: 0 }}
+                                        transition={{ duration: 0.15 }}
+                                        className='overflow-hidden'
+                                      >
+                                        <div className='pl-4 py-2 space-y-1.5 bg-gray-50 dark:bg-gray-800/50'>
+                                          {zona.lotes.map(
+                                            ({
+                                              lote,
+                                              etapas: loteEtapas,
+                                              supAsignada,
+                                              supTotal,
+                                              porcentaje,
+                                            }) => {
+                                              const isLExpanded =
+                                                expandedLotes[lote.id];
+                                              return (
+                                                <div
+                                                  key={lote.id}
+                                                  className='bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden'
+                                                >
+                                                  {/* â”€â”€ Header Lote â”€â”€ */}
+                                                  <button
+                                                    onClick={() =>
+                                                      toggleLote(lote.id)
+                                                    }
+                                                    className='w-full flex items-center gap-3 pl-8 pr-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left'
+                                                  >
+                                                    {isLExpanded ? (
+                                                      <ChevronDown className='w-4 h-4 text-gray-400 shrink-0' />
+                                                    ) : (
+                                                      <ChevronRight className='w-4 h-4 text-gray-400 shrink-0' />
+                                                    )}
+                                                    <div className='flex-1 min-w-0'>
+                                                      <div className='flex items-center gap-2'>
+                                                        <span className='font-semibold text-gray-900 dark:text-white text-sm'>
+                                                          {lote.nombre}
+                                                        </span>
+                                                        <span className='text-xs font-mono text-gray-400'>
+                                                          {lote.codigo}
+                                                        </span>
+                                                        <span className='text-xs text-violet-600 dark:text-violet-400 font-medium'>
+                                                          {loteEtapas.length}{" "}
+                                                          etapas
+                                                        </span>
+                                                      </div>
+                                                      <div className='mt-1.5 flex items-center gap-3'>
+                                                        <div className='flex-1 h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden'>
+                                                          <div
+                                                            className={`h-full rounded-full transition-all ${
+                                                              porcentaje >= 100
+                                                                ? "bg-green-500"
+                                                                : porcentaje >=
+                                                                    50
+                                                                  ? "bg-lime-500"
+                                                                  : "bg-amber-500"
+                                                            }`}
+                                                            style={{
+                                                              width: `${porcentaje}%`,
+                                                            }}
+                                                          />
+                                                        </div>
+                                                        <span className='text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap'>
+                                                          {supAsignada.toFixed(
+                                                            2,
+                                                          )}{" "}
+                                                          /{" "}
+                                                          {supTotal.toFixed(2)}{" "}
+                                                          ha (
+                                                          {porcentaje.toFixed(
+                                                            0,
+                                                          )}
+                                                          %)
+                                                        </span>
+                                                      </div>
+                                                    </div>
+                                                  </button>
 
-                          {/* Barra de progreso */}
-                          <div className='mt-2 flex items-center gap-3'>
-                            <div className='flex-1 h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden'>
-                              <div
-                                className={`h-full rounded-full transition-all ${
-                                  porcentaje >= 100
-                                    ? "bg-green-500"
-                                    : porcentaje >= 50
-                                      ? "bg-lime-500"
-                                      : "bg-amber-500"
-                                }`}
-                                style={{ width: `${porcentaje}%` }}
-                              />
-                            </div>
-                            <span className='text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap'>
-                              {supAsignada.toFixed(2)} / {supTotal.toFixed(2)}{" "}
-                              ha ({porcentaje.toFixed(0)}%)
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-
-                      {/* Contenido expandido */}
-                      <AnimatePresence>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className='overflow-hidden'
-                          >
-                            <div className='border-t border-gray-200 dark:border-gray-700'>
-                              {/* Tabla de etapas */}
-                              {loteEtapas.length > 0 ? (
-                                <div className='overflow-x-auto'>
-                                  <table className='w-full text-sm'>
-                                    <thead>
-                                      <tr className='bg-gray-50 dark:bg-gray-700/50'>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Etapa
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Superficie
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Variedad
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Tipo
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Siembra Est.
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Cosecha Est.
-                                        </th>
-                                        <th className='text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Estado
-                                        </th>
-                                        <th className='text-right px-4 py-2 text-gray-600 dark:text-gray-300 font-medium'>
-                                          Acciones
-                                        </th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className='divide-y divide-gray-100 dark:divide-gray-700'>
-                                      {loteEtapas.map((etapa) => (
-                                        <tr
-                                          key={etapa.id}
-                                          className='hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                                        >
-                                          <td className='px-4 py-3'>
-                                            <div>
-                                              <span className='font-medium text-gray-900 dark:text-white'>
-                                                {etapa.nombre}
-                                              </span>
-                                              <span className='ml-2 text-xs font-mono text-gray-400'>
-                                                {etapa.codigo}
-                                              </span>
-                                            </div>
-                                          </td>
-                                          <td className='px-4 py-3 text-violet-600 dark:text-violet-400 font-medium'>
-                                            {etapa.superficie} ha
-                                          </td>
-                                          <td className='px-4 py-3'>
-                                            {etapa.variedad ? (
-                                              <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'>
-                                                <Sprout className='w-3 h-3' />
-                                                {etapa.variedad.nombre}
-                                              </span>
-                                            ) : (
-                                              <span className='text-gray-400 text-xs'>
-                                                —
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className='px-4 py-3'>
-                                            {etapa.tipoVariedad ? (
-                                              <span className='inline-flex px-2 py-0.5 rounded-full text-xs bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300'>
-                                                {etapa.tipoVariedad.nombre}
-                                              </span>
-                                            ) : (
-                                              <span className='text-gray-400 text-xs'>
-                                                —
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className='px-4 py-3 text-xs text-gray-600 dark:text-gray-300'>
-                                            {formatDateShort(
-                                              etapa.fechaSiembraEstimada,
-                                            )}
-                                          </td>
-                                          <td className='px-4 py-3 text-xs text-gray-600 dark:text-gray-300'>
-                                            {formatDateShort(
-                                              etapa.fechaCosechaEstimada,
-                                            )}
-                                          </td>
-                                          <td className='px-4 py-3'>
-                                            {etapa.fechaSiembraReal ? (
-                                              <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'>
-                                                <CheckCircle2 className='w-3 h-3' />
-                                                Sembrada
-                                              </span>
-                                            ) : etapa.fechaSiembraEstimada ? (
-                                              <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'>
-                                                <Calendar className='w-3 h-3' />
-                                                Planificada
-                                              </span>
-                                            ) : (
-                                              <span className='inline-flex px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'>
-                                                Sin plan
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className='px-4 py-3 text-right'>
-                                            <div className='flex items-center justify-end gap-1'>
-                                              <button
-                                                onClick={() =>
-                                                  handleEdit(etapa)
-                                                }
-                                                className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg text-blue-600 transition-colors'
-                                                title='Editar'
-                                              >
-                                                <Edit className='w-4 h-4' />
-                                              </button>
-                                              <button
-                                                onClick={() =>
-                                                  handleDelete(etapa)
-                                                }
-                                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-red-600 transition-colors'
-                                                title='Eliminar'
-                                              >
-                                                <Trash2 className='w-4 h-4' />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
+                                                  {/* â”€â”€ Contenido Lote â”€â”€ */}
+                                                  <AnimatePresence>
+                                                    {isLExpanded && (
+                                                      <motion.div
+                                                        initial={{
+                                                          height: 0,
+                                                          opacity: 0,
+                                                        }}
+                                                        animate={{
+                                                          height: "auto",
+                                                          opacity: 1,
+                                                        }}
+                                                        exit={{
+                                                          height: 0,
+                                                          opacity: 0,
+                                                        }}
+                                                        transition={{
+                                                          duration: 0.15,
+                                                        }}
+                                                        className='overflow-hidden'
+                                                      >
+                                                        <div className='border-t border-gray-200 dark:border-gray-700'>
+                                                          {loteEtapas.length >
+                                                          0 ? (
+                                                            <EtapaTableCompact
+                                                              etapas={
+                                                                loteEtapas
+                                                              }
+                                                              onEdit={
+                                                                handleEdit
+                                                              }
+                                                              onDelete={
+                                                                handleDelete
+                                                              }
+                                                            />
+                                                          ) : (
+                                                            <div className='px-4 py-6 text-center text-sm text-gray-400'>
+                                                              Sin etapas
+                                                              asignadas
+                                                            </div>
+                                                          )}
+                                                          <div className='px-4 py-2.5 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-700'>
+                                                            <button
+                                                              onClick={() =>
+                                                                handleCreateForLote(
+                                                                  lote.id,
+                                                                )
+                                                              }
+                                                              className='flex items-center gap-1.5 text-sm text-lime-600 hover:text-lime-700 dark:text-lime-400 font-medium transition-colors'
+                                                            >
+                                                              <Plus className='w-4 h-4' />
+                                                              Agregar etapa a{" "}
+                                                              {lote.nombre}
+                                                            </button>
+                                                          </div>
+                                                        </div>
+                                                      </motion.div>
+                                                    )}
+                                                  </AnimatePresence>
+                                                </div>
+                                              );
+                                            },
+                                          )}
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
                                 </div>
-                              ) : (
-                                <div className='px-4 py-6 text-center text-sm text-gray-400'>
-                                  Sin etapas asignadas
-                                </div>
-                              )}
-
-                              {/* Botón agregar etapa al lote */}
-                              <div className='px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-700'>
-                                <button
-                                  onClick={() => handleCreateForLote(lote.id)}
-                                  className='flex items-center gap-1.5 text-sm text-lime-600 hover:text-lime-700 dark:text-lime-400 font-medium transition-colors'
-                                >
-                                  <Plus className='w-4 h-4' />
-                                  Agregar etapa a {lote.nombre}
-                                </button>
-                              </div>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </Card>
-                  );
-                },
-              )}
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
-      {/* ─── Tab: Seguimiento ─── */}
+      {/* â”€â”€â”€ Tab: Seguimiento â”€â”€â”€ */}
       {mainTab === "seguimiento" && (
         <TabSeguimiento
-          etapas={etapas}
+          etapas={filteredEtapas}
           loading={loading}
           updateEtapa={updateEtapa}
         />
