@@ -46,6 +46,136 @@ const formatFecha = (value) => {
   });
 };
 
+// "hace 2 días", "hace 5 minutos", "justo ahora"... sin dependencias externas.
+const UNIDADES_RELATIVAS = [
+  { limite: 60, divisor: 1, singular: "segundo", plural: "segundos" },
+  { limite: 3600, divisor: 60, singular: "minuto", plural: "minutos" },
+  { limite: 86400, divisor: 3600, singular: "hora", plural: "horas" },
+  { limite: 604800, divisor: 86400, singular: "día", plural: "días" },
+  { limite: 2629800, divisor: 604800, singular: "semana", plural: "semanas" },
+  { limite: 31557600, divisor: 2629800, singular: "mes", plural: "meses" },
+  { limite: Infinity, divisor: 31557600, singular: "año", plural: "años" },
+];
+
+const formatFechaRelativa = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+
+  const diffMs = Date.now() - d.getTime();
+  const diffSegundos = Math.round(diffMs / 1000);
+
+  if (diffSegundos < 10) return "justo ahora";
+  if (diffSegundos < 0) return "en un momento"; // reloj del server ligeramente adelantado
+
+  const unidad = UNIDADES_RELATIVAS.find((u) => diffSegundos < u.limite);
+  const cantidad = Math.floor(diffSegundos / unidad.divisor);
+  const etiqueta = cantidad === 1 ? unidad.singular : unidad.plural;
+  return `hace ${cantidad} ${etiqueta}`;
+};
+
+const LONGITUD_TRUNCADA = 160;
+
+/**
+ * Un ítem del timeline. Mantiene su propio estado de "expandido" para
+ * truncar descripciones largas sin tener que levantar un mapa de estado
+ * en el padre por cada actividad.
+ */
+const ActividadTimelineItem = ({ actividad: a, onEdit, onDelete }) => {
+  const [expandido, setExpandido] = useState(false);
+
+  const tipo = TIPO_MAP[a.tipo] || TIPO_MAP.nota;
+  const Icon = tipo.icon;
+  const colorCls = COLOR_CLASSES[tipo.color] || COLOR_CLASSES.gray;
+
+  const descripcion = a.descripcion || "";
+  const esLarga = descripcion.length > LONGITUD_TRUNCADA;
+  const descripcionMostrada =
+    esLarga && !expandido
+      ? `${descripcion.slice(0, LONGITUD_TRUNCADA).trimEnd()}…`
+      : descripcion;
+
+  return (
+    <motion.li
+      initial={{ opacity: 0, x: -8 }}
+      animate={{ opacity: 1, x: 0 }}
+      className='mb-6 ml-6 last:mb-0'
+    >
+      <span
+        className={`absolute -left-3.5 flex items-center justify-center w-7 h-7 rounded-full ring-4 ring-white dark:ring-gray-800 ${colorCls}`}
+      >
+        <Icon className='w-3.5 h-3.5' />
+      </span>
+      <div className='group rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
+        <div className='flex items-start justify-between gap-3'>
+          <div className='flex-1 min-w-0'>
+            <div className='flex items-center gap-2 flex-wrap'>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full ${colorCls}`}
+              >
+                {tipo.label}
+              </span>
+              <time
+                className='text-xs text-gray-500 dark:text-gray-400 cursor-default'
+                title={formatFecha(a.fecha_actividad)}
+              >
+                {formatFechaRelativa(a.fecha_actividad)}
+              </time>
+            </div>
+            <p className='text-sm text-gray-900 dark:text-white mt-2 whitespace-pre-wrap wrap-break-word'>
+              {descripcionMostrada}
+            </p>
+            {esLarga && (
+              <button
+                type='button'
+                onClick={() => setExpandido((prev) => !prev)}
+                className='text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline mt-1'
+              >
+                {expandido ? "Ver menos" : "Ver más"}
+              </button>
+            )}
+            {a.resultado && (
+              <p className='text-sm text-gray-600 dark:text-gray-300 mt-1.5 pl-3 border-l-2 border-emerald-400'>
+                {a.resultado}
+              </p>
+            )}
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-gray-500 dark:text-gray-400'>
+              {a.vendedor?.nombre && (
+                <span className='flex items-center gap-1'>
+                  <UserCheck className='w-3.5 h-3.5' />
+                  {a.vendedor.nombre}
+                </span>
+              )}
+              {a.duracion_minutos != null && (
+                <span className='flex items-center gap-1'>
+                  <Clock className='w-3.5 h-3.5' />
+                  {a.duracion_minutos} min
+                </span>
+              )}
+            </div>
+          </div>
+          <div className='flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity'>
+            <button
+              onClick={() => onEdit(a)}
+              className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 transition-colors'
+              title='Editar'
+            >
+              <Edit className='w-4 h-4' />
+            </button>
+            <button
+              onClick={() => onDelete(a)}
+              className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 transition-colors'
+              title='Eliminar'
+            >
+              <Trash2 className='w-4 h-4' />
+            </button>
+          </div>
+        </div>
+      </div>
+    </motion.li>
+  );
+};
+
 /**
  * ActividadesTimelineModal
  * Modal con timeline vertical de actividades comerciales de una entidad
@@ -196,80 +326,14 @@ export const ActividadesTimelineModal = ({
             ) : (
               <div className='p-6'>
                 <ol className='relative border-l border-gray-200 dark:border-gray-700 ml-3'>
-                  {actividades.map((a) => {
-                    const tipo = TIPO_MAP[a.tipo] || TIPO_MAP.nota;
-                    const Icon = tipo.icon;
-                    const colorCls =
-                      COLOR_CLASSES[tipo.color] || COLOR_CLASSES.gray;
-                    return (
-                      <motion.li
-                        key={a.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className='mb-6 ml-6 last:mb-0'
-                      >
-                        <span
-                          className={`absolute -left-3.5 flex items-center justify-center w-7 h-7 rounded-full ring-4 ring-white dark:ring-gray-800 ${colorCls}`}
-                        >
-                          <Icon className='w-3.5 h-3.5' />
-                        </span>
-                        <div className='group rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'>
-                          <div className='flex items-start justify-between gap-3'>
-                            <div className='flex-1 min-w-0'>
-                              <div className='flex items-center gap-2 flex-wrap'>
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full ${colorCls}`}
-                                >
-                                  {tipo.label}
-                                </span>
-                                <time className='text-xs text-gray-500 dark:text-gray-400'>
-                                  {formatFecha(a.fecha_actividad)}
-                                </time>
-                              </div>
-                              <p className='text-sm text-gray-900 dark:text-white mt-2 whitespace-pre-wrap wrap-break-word'>
-                                {a.descripcion}
-                              </p>
-                              {a.resultado && (
-                                <p className='text-sm text-gray-600 dark:text-gray-300 mt-1.5 pl-3 border-l-2 border-emerald-400'>
-                                  {a.resultado}
-                                </p>
-                              )}
-                              <div className='flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-gray-500 dark:text-gray-400'>
-                                {a.vendedor?.nombre && (
-                                  <span className='flex items-center gap-1'>
-                                    <UserCheck className='w-3.5 h-3.5' />
-                                    {a.vendedor.nombre}
-                                  </span>
-                                )}
-                                {a.duracion_minutos != null && (
-                                  <span className='flex items-center gap-1'>
-                                    <Clock className='w-3.5 h-3.5' />
-                                    {a.duracion_minutos} min
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className='flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity'>
-                              <button
-                                onClick={() => handleEdit(a)}
-                                className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 transition-colors'
-                                title='Editar'
-                              >
-                                <Edit className='w-4 h-4' />
-                              </button>
-                              <button
-                                onClick={() => handleDelete(a)}
-                                className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 transition-colors'
-                                title='Eliminar'
-                              >
-                                <Trash2 className='w-4 h-4' />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </motion.li>
-                    );
-                  })}
+                  {actividades.map((a) => (
+                    <ActividadTimelineItem
+                      key={a.id}
+                      actividad={a}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
                 </ol>
               </div>
             )}
