@@ -197,6 +197,18 @@ const REGISTERED_MODULES = {
     ),
   ),
 
+  // Submódulos - Splendid Farms / Activos Fijos (módulo propio)
+  "splendidfarms/inventario/activos-fijos/activos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.FixedAssetsView }),
+    ),
+  ),
+  "splendidfarms/inventario/activos-fijos/tipos-activo": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.AssetCategoriesView }),
+    ),
+  ),
+
   // Submódulos - Splendid Farms / Inventario / Operaciones
   "splendidfarms/inventario/operaciones/entradas": lazy(() =>
     import("../../views/splendidfarms/inventory/operaciones/entradas").then(
@@ -306,6 +318,17 @@ const REGISTERED_MODULES = {
   "splendidbyporvenir/inventario/catalogos/tipos-carga": lazy(() =>
     import("../../views/splendidfarms/inventario/catalogos/tipos-carga").then(
       (module) => ({ default: module.TiposCargaView }),
+    ),
+  ),
+  // Activos Fijos (módulo propio)
+  "splendidbyporvenir/inventario/activos-fijos/activos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.FixedAssetsView }),
+    ),
+  ),
+  "splendidbyporvenir/inventario/activos-fijos/tipos-activo": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.AssetCategoriesView }),
     ),
   ),
   // Operaciones
@@ -588,6 +611,18 @@ const REGISTERED_MODULES = {
     import("../../views/grupoesplendido/rh").then((module) => ({
       default: module.IncidenciasView,
     })),
+  ),
+
+  // Grupo Espléndido / Inventario / Activos Fijos (reutiliza la vista de SF)
+  "grupoesplendido/inventario/activos-fijos/activos": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.FixedAssetsView }),
+    ),
+  ),
+  "grupoesplendido/inventario/activos-fijos/tipos-activo": lazy(() =>
+    import("../../views/splendidfarms/inventory/catalogos/activos-fijos").then(
+      (module) => ({ default: module.AssetCategoriesView }),
+    ),
   ),
 
   // ── CRM COMERCIAL (Grupo Espléndido y otras empresas) ──────────

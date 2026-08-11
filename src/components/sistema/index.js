@@ -10,6 +10,7 @@ export { default as Badge } from "./common/Badge";
 export { default as IconContainer } from "./common/IconContainer";
 export { default as LoadingScreen } from "./common/LoadingScreen";
 export { default as SearchBar } from "./common/SearchBar";
+export { default as SearchableSelect } from "./common/SearchableSelect";
 
 // Componentes principales
 export { DynamicIcon, commonAppIcons } from "./DynamicIcon";
