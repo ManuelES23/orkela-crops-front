@@ -1,14 +1,8 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
-  Activity,
-  Phone,
-  MessageCircle,
-  Mail,
-  MapPin,
-  Users,
-  StickyNote,
   Calendar,
   Clock,
   UserCheck,
@@ -16,22 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-/**
- * Tipos de actividad soportados (coinciden con el enum del backend).
- */
-export const TIPOS_ACTIVIDAD = [
-  { value: "llamada", label: "Llamada", icon: Phone, color: "blue" },
-  {
-    value: "whatsapp",
-    label: "WhatsApp",
-    icon: MessageCircle,
-    color: "emerald",
-  },
-  { value: "correo", label: "Correo", icon: Mail, color: "indigo" },
-  { value: "visita", label: "Visita", icon: MapPin, color: "amber" },
-  { value: "reunion", label: "Reunión", icon: Users, color: "purple" },
-  { value: "nota", label: "Nota", icon: StickyNote, color: "gray" },
-];
+import { TIPOS_ACTIVIDAD } from "./tipos";
 
 /** Convierte un ISO/date string a formato datetime-local (YYYY-MM-DDTHH:mm). */
 const toDatetimeLocal = (value) => {
@@ -158,7 +137,7 @@ export const ActividadFormModal = ({
       ? "border-red-500 dark:border-red-500"
       : "border-gray-300 dark:border-gray-600";
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
         <motion.div
@@ -370,7 +349,8 @@ export const ActividadFormModal = ({
           </div>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 

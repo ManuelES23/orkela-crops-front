@@ -15,7 +15,8 @@ import { useActividades } from "../../../hooks/crm/actividades/useActividades";
 import { useCrmCatalogos } from "../../../hooks/crm/useCrmCatalogos";
 import { useAlert } from "../../../contexts/AlertContext";
 import { useConfirm } from "../../../contexts/ConfirmContext";
-import { ActividadFormModal, TIPOS_ACTIVIDAD } from "./ActividadFormModal";
+import { ActividadFormModal } from "./ActividadFormModal";
+import { TIPOS_ACTIVIDAD } from "./tipos";
 
 const TIPO_MAP = TIPOS_ACTIVIDAD.reduce((acc, t) => {
   acc[t.value] = t;
