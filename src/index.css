@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Acento de marca del CRM Comercial — ver docs/superpowers/specs/2026-08-12-crm-prospectos-redesign-design.md */
+@theme {
+  --color-crm-start: #1a6bff;
+  --color-crm-end: #00d4ff;
+}
+
 /* Dark mode via class selector */
 @custom-variant dark (&:where(.dark, .dark *));
 
