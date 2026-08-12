@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { UserPlus } from "lucide-react";
+import { UserPlus, AlertCircle, RefreshCw, Plus } from "lucide-react";
 
 import { ESTATUS_COLORS, ESTATUS_LABELS } from "./estatus";
 
@@ -14,6 +14,10 @@ export const ProspectoListaCompacta = ({
   selectedId,
   onSelect,
   loading,
+  error = null,
+  hasActiveFilters = false,
+  onRetry,
+  onCreate,
   pagination,
   onPageChange,
 }) => {
@@ -33,6 +37,28 @@ export const ProspectoListaCompacta = ({
     );
   }
 
+  if (error) {
+    return (
+      <div className='p-10 text-center'>
+        <AlertCircle className='w-10 h-10 text-red-300 dark:text-red-700 mx-auto mb-3' />
+        <p className='text-sm font-medium text-gray-500 dark:text-gray-400'>
+          No se pudieron cargar los prospectos
+        </p>
+        <p className='text-xs text-gray-400 dark:text-gray-500 mt-1'>{error}</p>
+        {onRetry && (
+          <button
+            type='button'
+            onClick={onRetry}
+            className='mt-4 inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-sm font-medium mx-auto'
+          >
+            <RefreshCw className='w-4 h-4' />
+            Reintentar
+          </button>
+        )}
+      </div>
+    );
+  }
+
   if (prospectos.length === 0) {
     return (
       <div className='p-10 text-center'>
@@ -41,8 +67,20 @@ export const ProspectoListaCompacta = ({
           Sin prospectos
         </p>
         <p className='text-xs text-gray-400 dark:text-gray-500 mt-1'>
-          Ajusta los filtros o crea uno nuevo
+          {hasActiveFilters
+            ? "Ajusta los filtros para ver más resultados"
+            : "Aún no hay prospectos registrados"}
         </p>
+        {!hasActiveFilters && onCreate && (
+          <button
+            type='button'
+            onClick={onCreate}
+            className='mt-4 inline-flex items-center gap-2 px-4 py-2 bg-linear-to-r from-crm-start to-crm-end text-white rounded-lg shadow-lg shadow-crm-start/20 transition-all hover:shadow-xl hover:shadow-crm-start/30 hover:-translate-y-0.5 text-sm font-medium mx-auto'
+          >
+            <Plus className='w-4 h-4' />
+            Nuevo Prospecto
+          </button>
+        )}
       </div>
     );
   }

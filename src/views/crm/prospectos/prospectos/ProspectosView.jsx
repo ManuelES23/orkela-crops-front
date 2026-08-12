@@ -27,6 +27,7 @@ export function ProspectosView() {
     prospectos,
     pagination,
     loading,
+    error,
     fetchProspectos,
     createProspecto,
     updateProspecto,
@@ -133,8 +134,14 @@ export function ProspectosView() {
 
   const handleSave = useCallback(
     async (payload) => {
+      if (modalMode === "edit" && !selectedProspecto) {
+        alert.error(
+          "Este prospecto ya no está disponible; cierra el formulario e inténtalo de nuevo.",
+        );
+        return;
+      }
       try {
-        if (modalMode === "edit" && selectedProspecto) {
+        if (modalMode === "edit") {
           await updateProspecto(selectedProspecto.id, payload);
           alert.success("Prospecto actualizado correctamente");
         } else {
@@ -172,6 +179,12 @@ export function ProspectosView() {
 
   const handleAsignarSave = useCallback(
     async (vendedorId) => {
+      if (!selectedProspecto) {
+        alert.error(
+          "Este prospecto ya no está disponible; cierra el formulario e inténtalo de nuevo.",
+        );
+        return;
+      }
       try {
         await asignarVendedor(selectedProspecto.id, vendedorId);
         alert.success("Vendedor asignado correctamente");
@@ -287,6 +300,12 @@ export function ProspectosView() {
               selectedId={selectedId}
               onSelect={handleSelect}
               loading={loading}
+              error={error}
+              hasActiveFilters={Boolean(
+                search || filtroEstatus || filtroVendedor || filtroRegion,
+              )}
+              onRetry={() => fetchProspectos()}
+              onCreate={handleCreate}
               pagination={pagination}
               onPageChange={(page) => fetchProspectos({ page })}
             />

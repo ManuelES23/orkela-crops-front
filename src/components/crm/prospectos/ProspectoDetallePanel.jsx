@@ -229,23 +229,23 @@ export const ProspectoDetallePanel = ({
           </dl>
         )}
 
-        {tabActiva === "actividades" && (
+        <div className={tabActiva === "actividades" ? "" : "hidden"}>
           <ActividadTimelineList
             entidadTipo='prospecto'
             entidadId={prospecto.id}
             entidadNombre={prospecto.nombre}
             activo={tabActiva === "actividades"}
           />
-        )}
+        </div>
 
-        {tabActiva === "contactos" && (
+        <div className={tabActiva === "contactos" ? "" : "hidden"}>
           <ContactosList
             entidadTipo='prospecto'
             entidadId={prospecto.id}
             entidadNombre={prospecto.nombre}
             activo={tabActiva === "contactos"}
           />
-        )}
+        </div>
       </div>
     </div>
   );
