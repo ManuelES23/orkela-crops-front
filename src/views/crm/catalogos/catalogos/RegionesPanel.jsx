@@ -99,7 +99,7 @@ export function RegionesPanel() {
           </button>
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5'
+            className='flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end text-white rounded-xl shadow-lg shadow-crm-catalogos-start/20 transition-all hover:shadow-xl hover:shadow-crm-catalogos-start/30 hover:-translate-y-0.5'
           >
             <Plus className='w-5 h-5' />
             Nueva Región
@@ -127,7 +127,7 @@ export function RegionesPanel() {
             {!search && (
               <button
                 onClick={handleCreate}
-                className='mt-4 inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all mx-auto'
+                className='mt-4 inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end text-white rounded-xl shadow-lg shadow-crm-catalogos-start/20 transition-all hover:shadow-xl hover:shadow-crm-catalogos-start/30 mx-auto'
               >
                 <Plus className='w-5 h-5' />
                 Nueva Región
@@ -160,7 +160,7 @@ export function RegionesPanel() {
                   >
                     <td className='py-3 px-4'>
                       <div className='flex items-center gap-2'>
-                        <MapPin className='w-4 h-4 text-blue-500' />
+                        <MapPin className='w-4 h-4 text-crm-catalogos-start' />
                         <span className='font-medium text-gray-900 dark:text-white'>
                           {r.nombre}
                         </span>
