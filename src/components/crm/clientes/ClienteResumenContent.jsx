@@ -132,7 +132,7 @@ export const ClienteResumenContent = ({
       {/* Contacto */}
       <div className='rounded-xl border border-gray-200 dark:border-gray-700 p-4'>
         <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2'>
-          <UserCheck className='w-4 h-4 text-crm-start' />
+          <UserCheck className='w-4 h-4 text-crm-start dark:text-crm-end' />
           Datos de contacto
         </h3>
         <div className='grid grid-cols-1 gap-3 text-sm'>
@@ -161,7 +161,7 @@ export const ClienteResumenContent = ({
       <div className='rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden'>
         <div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40'>
           <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2'>
-            <TrendingUp className='w-4 h-4 text-crm-start' />
+            <TrendingUp className='w-4 h-4 text-crm-start dark:text-crm-end' />
             Oportunidades recientes
           </h3>
         </div>
@@ -206,7 +206,7 @@ export const ClienteResumenContent = ({
       <div className='rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden'>
         <div className='px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40'>
           <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2'>
-            <Activity className='w-4 h-4 text-crm-start' />
+            <Activity className='w-4 h-4 text-crm-start dark:text-crm-end' />
             Actividades recientes
           </h3>
         </div>

@@ -214,7 +214,7 @@ export const ProspectoFormModal = ({
           {/* Encabezado */}
           <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-crm-start to-crm-end'>
             <h2 className='text-2xl font-bold text-white'>
-              {prospecto ? "Editar Prospecto" : "Nuevo Prospecto"}
+              {prospecto ? `Editar: ${prospecto.nombre}` : "Nuevo Prospecto"}
             </h2>
             <button
               onClick={handleClose}
@@ -226,7 +226,7 @@ export const ProspectoFormModal = ({
           </div>
 
           {/* Contenido */}
-          <div className='p-6 overflow-y-auto flex-1 space-y-5'>
+          <div className='p-6 overflow-y-auto flex-1'>
             <form
               id='prospecto-form'
               onSubmit={handleSubmit}

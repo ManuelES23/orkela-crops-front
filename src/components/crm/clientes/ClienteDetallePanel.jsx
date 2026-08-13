@@ -202,6 +202,7 @@ export const ClienteDetallePanel = ({
 
         <div className={tabActiva === "resumen" ? "" : "hidden"}>
           <ClienteResumenContent
+            key={cliente.id}
             cliente={cliente}
             fetchResumen={fetchResumen}
             activo={tabActiva === "resumen"}

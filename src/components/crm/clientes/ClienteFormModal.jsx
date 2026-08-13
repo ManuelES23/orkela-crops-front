@@ -141,7 +141,7 @@ export const ClienteFormModal = ({
           {/* Encabezado */}
           <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-crm-start to-crm-end'>
             <h2 className='text-2xl font-bold text-white'>
-              {cliente ? "Editar Cliente" : "Nuevo Cliente"}
+              {cliente ? `Editar: ${cliente.nombre}` : "Nuevo Cliente"}
             </h2>
             <button
               onClick={handleClose}
