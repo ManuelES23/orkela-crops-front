@@ -1,0 +1,81 @@
+<h2>¿Qué tan fuerte debe verse el acento de color propio del CRM?</h2>
+<p class="subtitle">Mismo panel (header + tabs + botón + badge activo), dos intensidades de la paleta #1A6BFF / #00D4FF. Arriba claro, abajo oscuro.</p>
+
+<style>
+  .vs-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .vs-mode-label { font-size: 9px; letter-spacing: .05em; color: #8b949e; text-transform: uppercase; margin: 6px 0 2px 2px; }
+  .vs { font-family: system-ui, sans-serif; font-size: 11px; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; }
+  .vs-light { background: #ffffff; color: #1f2937; border-color: #e5e7eb; }
+  .vs-dark { background: #0d1117; color: #e6edf3; border-color: #30363d; }
+
+  /* Opción 1: gradiente vibrante */
+  .g-header { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg,#1A6BFF,#00D4FF); }
+  .g-header .t { color: white; font-weight: 700; font-size: 13px; }
+  .g-btn { background: white; color: #1A6BFF; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+  .g-tabs { display: flex; gap: 14px; padding: 8px 12px; border-bottom: 1px solid inherit; }
+  .g-tab { font-size: 10px; color: #8b949e; padding-bottom: 6px; }
+  .g-tab.active { font-weight: 700; border-bottom: 2px solid; border-image: linear-gradient(90deg,#1A6BFF,#00D4FF) 1; color: #1A6BFF; }
+  .vs-dark .g-tab.active { color: #00D4FF; }
+  .g-badge { background: linear-gradient(90deg,#1A6BFF,#00D4FF); color: white; padding: 3px 9px; border-radius: 99px; font-size: 9px; font-weight: 700; display: inline-block; margin: 10px 12px; }
+
+  /* Opción 2: acento sutil */
+  .s-header { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid inherit; }
+  .s-header .t { font-weight: 700; font-size: 13px; }
+  .s-btn { background: #1A6BFF; color: white; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+  .s-tabs { display: flex; gap: 14px; padding: 8px 12px; border-bottom: 1px solid inherit; }
+  .s-tab { font-size: 10px; color: #8b949e; padding-bottom: 6px; }
+  .s-tab.active { font-weight: 700; color: #1A6BFF; border-bottom: 2px solid #1A6BFF; }
+  .vs-dark .s-tab.active { color: #00D4FF; border-bottom-color: #00D4FF; }
+  .s-badge { background: #e8f0ff; color: #1A6BFF; padding: 3px 9px; border-radius: 99px; font-size: 9px; font-weight: 700; display: inline-block; margin: 10px 12px; }
+  .vs-dark .s-badge { background: #10233d; color: #6fb3ff; }
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="gradiente" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="vs-wrap">
+        <div class="vs-mode-label">Claro</div>
+        <div class="vs vs-light">
+          <div class="g-header"><span class="t">Prospectos</span><span class="g-btn">+ Nuevo</span></div>
+          <div class="g-tabs"><span class="g-tab active">Info</span><span class="g-tab">Actividades</span><span class="g-tab">Contactos</span></div>
+          <span class="g-badge">Calificado</span>
+        </div>
+        <div class="vs-mode-label">Oscuro</div>
+        <div class="vs vs-dark">
+          <div class="g-header"><span class="t">Prospectos</span><span class="g-btn">+ Nuevo</span></div>
+          <div class="g-tabs"><span class="g-tab active">Info</span><span class="g-tab">Actividades</span><span class="g-tab">Contactos</span></div>
+          <span class="g-badge">Calificado</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Gradiente vibrante</h3>
+      <p>El header y elementos clave usan el degradado #1A6BFF→#00D4FF completo. Se nota de inmediato que "esto es el CRM" apenas entras. Más personalidad, más protagonismo del color.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="sutil" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="vs-wrap">
+        <div class="vs-mode-label">Claro</div>
+        <div class="vs vs-light">
+          <div class="s-header"><span class="t">Prospectos</span><span class="s-btn">+ Nuevo</span></div>
+          <div class="s-tabs"><span class="s-tab active">Info</span><span class="s-tab">Actividades</span><span class="s-tab">Contactos</span></div>
+          <span class="s-badge">Calificado</span>
+        </div>
+        <div class="vs-mode-label">Oscuro</div>
+        <div class="vs vs-dark">
+          <div class="s-header"><span class="t">Prospectos</span><span class="s-btn">+ Nuevo</span></div>
+          <div class="s-tabs"><span class="s-tab active">Info</span><span class="s-tab">Actividades</span><span class="s-tab">Contactos</span></div>
+          <span class="s-badge">Calificado</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Acento sutil</h3>
+      <p>El degradado se reserva para acentos puntuales (logo del módulo, algún ícono destacado); el resto usa #1A6BFF sólido igual que cualquier azul de acción, solo que ligeramente distinto al blue-600 genérico. Más discreto, menos riesgo de sentirse "cargado".</p>
+    </div>
+  </div>
+
+</div>

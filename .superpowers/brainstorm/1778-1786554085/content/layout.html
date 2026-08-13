@@ -1,0 +1,106 @@
+<h2>¿Qué dirección de layout se siente menos "genérica" para Prospectos?</h2>
+<p class="subtitle">Las 3 mantienen dark mode, colores CRM propios y datos reales de la vista actual — cambia la estructura de la página.</p>
+
+<style>
+  .wf { font-family: system-ui, sans-serif; font-size: 11px; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; background: #0d1117; color: #c9d1d9; }
+  .wf * { box-sizing: border-box; }
+  .wf-header { padding: 10px 12px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
+  .wf-title { font-weight: 700; font-size: 13px; color: #e6edf3; }
+  .wf-btn { background: #1A6BFF; color: white; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; }
+  .wf-kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 10px 12px; }
+  .wf-kpi { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 8px; }
+  .wf-kpi .n { font-size: 15px; font-weight: 700; color: #00D4FF; }
+  .wf-kpi .l { color: #8b949e; font-size: 9px; }
+  .wf-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #21262d; }
+  .wf-avatar { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg,#1A6BFF,#00D4FF); flex-shrink: 0; }
+  .wf-badge { padding: 2px 7px; border-radius: 99px; font-size: 9px; font-weight: 600; }
+  .b-nuevo { background: #1f3a5f; color: #6fb3ff; }
+  .b-calif { background: #123b2c; color: #4ade80; }
+  .b-segui { background: #3a2a5c; color: #c4a2ff; }
+  .wf-body { flex: 1; color: #e6edf3; font-weight: 500; }
+  .wf-sub { color: #8b949e; font-size: 9px; }
+  .wf-cards { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; padding: 10px 12px; }
+  .wf-card { background: #161b22; border: 1px solid #30363d; border-left: 3px solid #1A6BFF; border-radius: 8px; padding: 8px; }
+  .wf-card-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; }
+  .wf-split { display: flex; height: 230px; }
+  .wf-list-col { width: 45%; border-right: 1px solid #30363d; overflow: hidden; }
+  .wf-detail-col { flex: 1; padding: 10px 12px; }
+  .wf-tabs { display: flex; gap: 12px; border-bottom: 1px solid #30363d; margin-bottom: 8px; padding-bottom: 6px; }
+  .wf-tab { font-size: 10px; color: #8b949e; }
+  .wf-tab.active { color: #00D4FF; font-weight: 700; border-bottom: 2px solid #00D4FF; padding-bottom: 6px; margin-bottom: -7px; }
+  .wf-field { margin-bottom: 6px; }
+  .wf-field .k { color: #8b949e; font-size: 9px; }
+  .wf-field .v { color: #e6edf3; font-size: 11px; }
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="wf">
+        <div class="wf-header"><span class="wf-title">Prospectos</span><span class="wf-btn">+ Nuevo</span></div>
+        <div class="wf-kpis">
+          <div class="wf-kpi"><div class="n">128</div><div class="l">ACTIVOS</div></div>
+          <div class="wf-kpi"><div class="n">24</div><div class="l">NUEVOS/SEM</div></div>
+          <div class="wf-kpi"><div class="n">32%</div><div class="l">CONVERSIÓN</div></div>
+          <div class="wf-kpi"><div class="n">7</div><div class="l">SIN CONTACTAR</div></div>
+        </div>
+        <div class="wf-row"><div class="wf-avatar"></div><div class="wf-body">Grupo Alimentario del Norte<div class="wf-sub">Juan Pérez · Sinaloa</div></div><span class="wf-badge b-nuevo">Nuevo</span></div>
+        <div class="wf-row"><div class="wf-avatar"></div><div class="wf-body">Distribuidora Vega<div class="wf-sub">Ana Ruiz · Sonora</div></div><span class="wf-badge b-segui">En seguimiento</span></div>
+        <div class="wf-row"><div class="wf-avatar"></div><div class="wf-body">Comercial Reyna</div><span class="wf-badge b-calif">Calificado</span></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Tabla evolucionada</h3>
+      <p>Mismo esqueleto de lista, pero con KPIs arriba, avatares/iniciales, badges más grandes y jerarquía tipográfica clara. Menor riesgo, cambio más incremental.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="wf">
+        <div class="wf-header"><span class="wf-title">Prospectos</span><span class="wf-btn">+ Nuevo</span></div>
+        <div class="wf-kpis">
+          <div class="wf-kpi"><div class="n">128</div><div class="l">ACTIVOS</div></div>
+          <div class="wf-kpi"><div class="n">32%</div><div class="l">CONVERSIÓN</div></div>
+        </div>
+        <div class="wf-cards">
+          <div class="wf-card"><div class="wf-card-top"><span>Grupo Alimentario</span><span class="wf-badge b-nuevo">Nuevo</span></div><div class="wf-sub">Juan Pérez · Sinaloa</div></div>
+          <div class="wf-card"><div class="wf-card-top"><span>Distribuidora Vega</span><span class="wf-badge b-segui">Seguim.</span></div><div class="wf-sub">Ana Ruiz · Sonora</div></div>
+          <div class="wf-card"><div class="wf-card-top"><span>Comercial Reyna</span><span class="wf-badge b-calif">Calificado</span></div><div class="wf-sub">Luis Cano · Chih.</div></div>
+          <div class="wf-card"><div class="wf-card-top"><span>Agropecuaria Sur</span><span class="wf-badge b-nuevo">Nuevo</span></div><div class="wf-sub">Ana Ruiz · Sinaloa</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Grid de tarjetas</h3>
+      <p>Reemplaza la tabla por un grid de tarjetas tipo pipeline (look SaaS moderno, similar a HubSpot/Zoho). Más visual, pero menos denso en pantalla para vendedores que revisan muchos registros.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="wf">
+        <div class="wf-header"><span class="wf-title">Prospectos</span><span class="wf-btn">+ Nuevo</span></div>
+        <div class="wf-split">
+          <div class="wf-list-col">
+            <div class="wf-row" style="background:#161b22"><div class="wf-avatar"></div><div class="wf-body">Grupo Alimentario<div class="wf-sub">Nuevo</div></div></div>
+            <div class="wf-row"><div class="wf-avatar"></div><div class="wf-body">Distribuidora Vega<div class="wf-sub">Seguimiento</div></div></div>
+            <div class="wf-row"><div class="wf-avatar"></div><div class="wf-body">Comercial Reyna<div class="wf-sub">Calificado</div></div></div>
+          </div>
+          <div class="wf-detail-col">
+            <div class="wf-tabs"><span class="wf-tab active">Info</span><span class="wf-tab">Actividades</span><span class="wf-tab">Oportunidades</span></div>
+            <div class="wf-field"><div class="k">EMPRESA</div><div class="v">Grupo Alimentario del Norte</div></div>
+            <div class="wf-field"><div class="k">VENDEDOR</div><div class="v">Juan Pérez</div></div>
+            <div class="wf-field"><div class="k">REGIÓN</div><div class="v">Sinaloa</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C · Lista + panel lateral</h3>
+      <p>Tabla compacta a la izquierda, ficha del prospecto siempre visible a la derecha (tabs Info/Actividades/Oportunidades), sin salir a un modal. Es lo que el plan original pedía como "vista de detalle con tabs".</p>
+    </div>
+  </div>
+
+</div>
