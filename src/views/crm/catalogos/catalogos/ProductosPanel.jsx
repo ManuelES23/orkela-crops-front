@@ -248,7 +248,7 @@ export function ProductosPanel() {
                       </div>
                     </td>
                     <td className='py-3 px-4 text-sm'>
-                      <span className='inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'>
+                      <span className='inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'>
                         {UNIDAD_LABEL[p.unidad_medida] || p.unidad_medida}
                       </span>
                     </td>

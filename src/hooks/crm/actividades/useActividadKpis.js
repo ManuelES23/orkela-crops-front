@@ -24,7 +24,12 @@ const esHoy = (actividad) => {
 const esEstaSemana = (actividad) => {
   if (!actividad.fecha_actividad) return false;
   const fecha = new Date(actividad.fecha_actividad).getTime();
-  return !isNaN(fecha) && Date.now() - fecha <= SIETE_DIAS_MS;
+  if (isNaN(fecha)) return false;
+  const diff = Date.now() - fecha;
+  // fecha_actividad admite fechas futuras (ej. una visita agendada) — solo
+  // cuenta como "esta semana" lo ya ocurrido en los últimos 7 días, no
+  // cualquier actividad agendada a futuro (diff negativo).
+  return diff >= 0 && diff <= SIETE_DIAS_MS;
 };
 
 /**

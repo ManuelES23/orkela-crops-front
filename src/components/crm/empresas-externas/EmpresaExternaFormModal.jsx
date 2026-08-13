@@ -132,105 +132,106 @@ export const EmpresaExternaFormModal = ({
           </div>
 
           {/* Contenido */}
-          <form
-            onSubmit={handleSubmit}
-            className='p-6 overflow-y-auto flex-1'
-          >
-          <div className='rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Razón social <span className='text-red-500'>*</span>
-              </label>
-              <div className='relative'>
-                <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                  <Building2 className='w-5 h-5 text-gray-400' />
-                </div>
-                <input
-                  name='razon_social'
-                  type='text'
-                  autoFocus
-                  value={formulario.razon_social}
-                  onChange={handleChange}
-                  placeholder='Nombre legal de la empresa'
-                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("razon_social")}`}
-                />
-              </div>
-              {errores.razon_social && (
-                <p className='mt-1.5 text-sm text-red-500'>
-                  {errores.razon_social}
-                </p>
-              )}
-            </div>
-
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-              <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                  RFC
-                </label>
-                <div className='relative'>
-                  <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                    <FileText className='w-5 h-5 text-gray-400' />
+          <div className='p-6 overflow-y-auto flex-1'>
+            <form onSubmit={handleSubmit}>
+              <div className='rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    Razón social <span className='text-red-500'>*</span>
+                  </label>
+                  <div className='relative'>
+                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                      <Building2 className='w-5 h-5 text-gray-400' />
+                    </div>
+                    <input
+                      name='razon_social'
+                      type='text'
+                      autoFocus
+                      value={formulario.razon_social}
+                      onChange={handleChange}
+                      placeholder='Nombre legal de la empresa'
+                      className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("razon_social")}`}
+                    />
                   </div>
-                  <input
-                    name='rfc'
-                    type='text'
-                    maxLength={13}
-                    value={formulario.rfc}
-                    onChange={handleChange}
-                    placeholder='XAXX010101000'
-                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white uppercase ${errClass("rfc")}`}
-                  />
+                  {errores.razon_social && (
+                    <p className='mt-1.5 text-sm text-red-500'>
+                      {errores.razon_social}
+                    </p>
+                  )}
                 </div>
-                {errores.rfc && (
-                  <p className='mt-1.5 text-sm text-red-500'>{errores.rfc}</p>
-                )}
-              </div>
 
-              <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                  Industria
-                </label>
-                <div className='relative'>
-                  <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                    <Briefcase className='w-5 h-5 text-gray-400' />
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      RFC
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <FileText className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <input
+                        name='rfc'
+                        type='text'
+                        maxLength={13}
+                        value={formulario.rfc}
+                        onChange={handleChange}
+                        placeholder='XAXX010101000'
+                        className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white uppercase ${errClass("rfc")}`}
+                      />
+                    </div>
+                    {errores.rfc && (
+                      <p className='mt-1.5 text-sm text-red-500'>
+                        {errores.rfc}
+                      </p>
+                    )}
                   </div>
-                  <input
-                    name='industria'
-                    type='text'
-                    value={formulario.industria}
-                    onChange={handleChange}
-                    placeholder='Ej: Alimentos, Agroindustria'
-                    className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white'
-                  />
-                </div>
-              </div>
-            </div>
 
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Sitio web
-              </label>
-              <div className='relative'>
-                <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                  <Globe className='w-5 h-5 text-gray-400' />
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Industria
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <Briefcase className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <input
+                        name='industria'
+                        type='text'
+                        value={formulario.industria}
+                        onChange={handleChange}
+                        placeholder='Ej: Alimentos, Agroindustria'
+                        className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                      />
+                    </div>
+                  </div>
                 </div>
-                <input
-                  name='sitio_web'
-                  type='url'
-                  value={formulario.sitio_web}
-                  onChange={handleChange}
-                  placeholder='https://empresa.com'
-                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("sitio_web")}`}
-                />
+
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    Sitio web
+                  </label>
+                  <div className='relative'>
+                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                      <Globe className='w-5 h-5 text-gray-400' />
+                    </div>
+                    <input
+                      name='sitio_web'
+                      type='url'
+                      value={formulario.sitio_web}
+                      onChange={handleChange}
+                      placeholder='https://empresa.com'
+                      className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-externas-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("sitio_web")}`}
+                    />
+                  </div>
+                  {errores.sitio_web && (
+                    <p className='mt-1.5 text-sm text-red-500'>
+                      {errores.sitio_web}
+                    </p>
+                  )}
+                </div>
               </div>
-              {errores.sitio_web && (
-                <p className='mt-1.5 text-sm text-red-500'>
-                  {errores.sitio_web}
-                </p>
-              )}
-            </div>
+            </form>
           </div>
-          </form>
 
           {/* Footer */}
           <div className='flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50'>

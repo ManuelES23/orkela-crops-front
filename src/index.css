@@ -15,13 +15,18 @@
   --color-crm-externas-start: #7c3aed;
   --color-crm-externas-end: #d946ef;
 
-  /* Actividades: feed de actividad (ámbar → naranja) */
-  --color-crm-actividades-start: #f59e0b;
-  --color-crm-actividades-end: #f97316;
+  /* Actividades: feed de actividad (ámbar → naranja).
+     Un tono más oscuro que el "ámbar 500" inicial — con texto blanco
+     encima (botones, headers de modal) el 500 no pasaba WCAG AA (~2.2:1);
+     amber-700/orange-700 sí (~4.5:1+). */
+  --color-crm-actividades-start: #b45309;
+  --color-crm-actividades-end: #c2410c;
 
-  /* Catálogos: datos estructurados (teal → esmeralda) */
-  --color-crm-catalogos-start: #0d9488;
-  --color-crm-catalogos-end: #10b981;
+  /* Catálogos: datos estructurados (teal → esmeralda).
+     Mismo ajuste que Actividades: teal-700/emerald-700 en vez de
+     teal-600/emerald-500 para pasar contraste AA con texto blanco. */
+  --color-crm-catalogos-start: #0f766e;
+  --color-crm-catalogos-end: #047857;
 }
 
 /* Dark mode via class selector */
