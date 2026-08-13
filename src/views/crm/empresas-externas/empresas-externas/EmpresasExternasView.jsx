@@ -1,18 +1,8 @@
 import { useState, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  Building2,
-  Users2,
-  Activity,
-  Globe,
-  RefreshCw,
-  FileText,
-} from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 import { useEmpresasExternas } from "../../../../hooks/crm/empresas-externas/useEmpresasExternas";
+import { useEmpresaExternaKpis } from "../../../../hooks/crm/empresas-externas/useEmpresaExternaKpis";
 import { useAlert } from "../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
@@ -22,10 +12,20 @@ import {
   DynamicIcon,
   LoadingScreen,
 } from "../../../../components/sistema";
-import { EmpresaExternaFormModal } from "../../../../components/crm/empresas-externas";
-import { ContactosModal } from "../../../../components/crm/contactos";
-import { ActividadesTimelineModal } from "../../../../components/crm/actividades";
+import {
+  EmpresaExternaFormModal,
+  EmpresasExternasKpiHeader,
+  EmpresaExternaListaCompacta,
+  EmpresaExternaDetallePanel,
+} from "../../../../components/crm/empresas-externas";
 
+/**
+ * EmpresasExternasView
+ * Layout lista+panel lateral, mismo patrón que Prospectos/Clientes, con el
+ * acento de marca propio de Empresas Externas (crm-externas-start/end).
+ * Sin filtros de estatus/vendedor/región (la entidad no los tiene) — solo
+ * búsqueda libre.
+ */
 export function EmpresasExternasView() {
   const { submodule } = useWorkspace();
   const { confirmDelete } = useConfirm();
@@ -35,17 +35,20 @@ export function EmpresasExternasView() {
     empresas,
     pagination,
     loading,
+    error,
     fetchEmpresas,
     createEmpresa,
     updateEmpresa,
     deleteEmpresa,
   } = useEmpresasExternas();
 
+  const kpis = useEmpresaExternaKpis(empresas);
+
   const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [contactosOpen, setContactosOpen] = useState(false);
-  const [actividadesOpen, setActividadesOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [modalMode, setModalMode] = useState("create"); // 'create' | 'edit'
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -58,45 +61,56 @@ export function EmpresasExternasView() {
     );
   }, [empresas, search]);
 
+  const selectedEmpresa = useMemo(
+    () => empresas.find((e) => String(e.id) === String(selectedId)) || null,
+    [empresas, selectedId],
+  );
+
+  // ── Handlers ─────────────────────────────────────────────
+  const handleSelect = useCallback((e) => {
+    setSelectedId(e.id);
+    setMobilePanelOpen(true);
+  }, []);
+
   const handleCreate = useCallback(() => {
-    setSelected(null);
+    setModalMode("create");
     setModalOpen(true);
   }, []);
 
-  const handleEdit = useCallback((e) => {
-    setSelected(e);
+  const handleEditSelected = useCallback(() => {
+    setModalMode("edit");
     setModalOpen(true);
-  }, []);
-
-  const handleContactos = useCallback((e) => {
-    setSelected(e);
-    setContactosOpen(true);
-  }, []);
-
-  const handleActividades = useCallback((e) => {
-    setSelected(e);
-    setActividadesOpen(true);
   }, []);
 
   const handleDelete = useCallback(
     async (empresa) => {
-      const ok = await confirmDelete(empresa.razon_social);
-      if (!ok) return;
+      const confirmed = await confirmDelete(empresa.razon_social);
+      if (!confirmed) return;
       try {
         await deleteEmpresa(empresa.id);
         alert.success("Empresa externa eliminada correctamente");
+        if (String(empresa.id) === String(selectedId)) {
+          setSelectedId(null);
+          setMobilePanelOpen(false);
+        }
       } catch (err) {
         alert.error(err.message || "Error al eliminar la empresa");
       }
     },
-    [confirmDelete, deleteEmpresa, alert],
+    [confirmDelete, deleteEmpresa, alert, selectedId],
   );
 
   const handleSave = useCallback(
     async (payload) => {
+      if (modalMode === "edit" && !selectedEmpresa) {
+        alert.error(
+          "Esta empresa ya no está disponible; cierra el formulario e inténtalo de nuevo.",
+        );
+        return;
+      }
       try {
-        if (selected) {
-          await updateEmpresa(selected.id, payload);
+        if (modalMode === "edit") {
+          await updateEmpresa(selectedEmpresa.id, payload);
           alert.success("Empresa actualizada correctamente");
         } else {
           await createEmpresa(payload);
@@ -108,7 +122,7 @@ export function EmpresasExternasView() {
         throw err;
       }
     },
-    [selected, updateEmpresa, createEmpresa, alert],
+    [modalMode, selectedEmpresa, updateEmpresa, createEmpresa, alert],
   );
 
   if (loading && empresas.length === 0) {
@@ -116,11 +130,11 @@ export function EmpresasExternasView() {
   }
 
   return (
-    <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+    <div className='container mx-auto px-4 md:px-6 py-6 space-y-4'>
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-crm-externas-start to-crm-externas-end rounded-xl shadow-lg shadow-crm-externas-start/25'>
             <DynamicIcon
               name={submodule?.icon || "Building2"}
               className='w-8 h-8 text-white'
@@ -147,13 +161,15 @@ export function EmpresasExternasView() {
           </button>
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-crm-externas-start to-crm-externas-end text-white rounded-xl shadow-lg shadow-crm-externas-start/20 transition-all hover:shadow-xl hover:shadow-crm-externas-start/30 hover:-translate-y-0.5'
           >
             <Plus className='w-5 h-5' />
             Nueva Empresa
           </button>
         </div>
       </div>
+
+      <EmpresasExternasKpiHeader kpis={kpis} />
 
       {/* Toolbar */}
       <Card className='p-4'>
@@ -164,188 +180,51 @@ export function EmpresasExternasView() {
         />
       </Card>
 
-      {/* Tabla */}
-      <Card>
-        {filtered.length === 0 ? (
-          <div className='p-12 text-center'>
-            <Building2 className='w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4' />
-            <h3 className='text-lg font-medium text-gray-500 dark:text-gray-400'>
-              {search
-                ? "No se encontraron empresas con esos criterios"
-                : "No hay empresas externas registradas"}
-            </h3>
-            {!search && (
-              <button
-                onClick={handleCreate}
-                className='mt-4 inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all mx-auto'
-              >
-                <Plus className='w-5 h-5' />
-                Nueva Empresa
-              </button>
-            )}
+      {/* Cuerpo: lista + panel (desktop, ≥lg) */}
+      <Card className='p-0 overflow-hidden'>
+        <div className='flex flex-col lg:flex-row lg:h-[calc(100vh-360px)] lg:min-h-[420px]'>
+          <div className='lg:w-[38%] lg:border-r border-gray-200 dark:border-gray-700 lg:overflow-hidden'>
+            <EmpresaExternaListaCompacta
+              empresas={filtered}
+              selectedId={selectedId}
+              onSelect={handleSelect}
+              loading={loading}
+              error={error}
+              hasActiveFilters={Boolean(search)}
+              onRetry={() => fetchEmpresas()}
+              onCreate={handleCreate}
+              pagination={pagination}
+              onPageChange={(page) => fetchEmpresas({ page })}
+            />
           </div>
-        ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full'>
-              <thead>
-                <tr className='border-b border-gray-200 dark:border-gray-700'>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Empresa
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    RFC
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Industria
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Sitio web
-                  </th>
-                  <th className='text-center py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Contactos
-                  </th>
-                  <th className='text-right py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((e) => (
-                  <motion.tr
-                    key={e.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                  >
-                    <td className='py-3 px-4'>
-                      <div className='flex items-center gap-2'>
-                        <Building2 className='w-4 h-4 text-blue-500' />
-                        <span className='font-medium text-gray-900 dark:text-white'>
-                          {e.razon_social}
-                        </span>
-                      </div>
-                    </td>
-                    <td className='py-3 px-4 text-sm text-gray-700 dark:text-gray-300 font-mono'>
-                      {e.rfc || "—"}
-                    </td>
-                    <td className='py-3 px-4 text-sm text-gray-700 dark:text-gray-300'>
-                      {e.industria || "—"}
-                    </td>
-                    <td className='py-3 px-4 text-sm'>
-                      {e.sitio_web ? (
-                        <a
-                          href={
-                            e.sitio_web.startsWith("http")
-                              ? e.sitio_web
-                              : `https://${e.sitio_web}`
-                          }
-                          target='_blank'
-                          rel='noopener noreferrer'
-                          className='flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline'
-                        >
-                          <Globe className='w-3.5 h-3.5' />
-                          {e.sitio_web}
-                        </a>
-                      ) : (
-                        <span className='text-gray-400'>—</span>
-                      )}
-                    </td>
-                    <td className='py-3 px-4 text-center'>
-                      <span className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300'>
-                        <Users2 className='w-3 h-3' />
-                        {e.contactos?.length ?? 0}
-                      </span>
-                    </td>
-                    <td className='py-3 px-4'>
-                      <div className='flex justify-end gap-2'>
-                        <button
-                          onClick={() => handleContactos(e)}
-                          className='p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 rounded-lg text-indigo-600 dark:text-indigo-400 transition-colors'
-                          title='Contactos'
-                        >
-                          <Users2 className='w-4 h-4' />
-                        </button>
-                        <button
-                          onClick={() => handleActividades(e)}
-                          className='p-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg text-emerald-600 dark:text-emerald-400 transition-colors'
-                          title='Actividades'
-                        >
-                          <Activity className='w-4 h-4' />
-                        </button>
-                        <button
-                          onClick={() => handleEdit(e)}
-                          className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 transition-colors'
-                          title='Editar'
-                        >
-                          <Edit className='w-4 h-4' />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(e)}
-                          className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 transition-colors'
-                          title='Eliminar'
-                        >
-                          <Trash2 className='w-4 h-4' />
-                        </button>
-                      </div>
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
+          <div className='hidden lg:block lg:flex-1 lg:overflow-hidden'>
+            <EmpresaExternaDetallePanel
+              empresa={selectedEmpresa}
+              onEdit={handleEditSelected}
+              onDelete={handleDelete}
+            />
           </div>
-        )}
-
-        {pagination.lastPage > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700'>
-            <span className='text-sm text-gray-500 dark:text-gray-400'>
-              Página {pagination.currentPage} de {pagination.lastPage}
-            </span>
-            <div className='flex gap-2'>
-              <button
-                disabled={pagination.currentPage <= 1}
-                onClick={() =>
-                  fetchEmpresas({ page: pagination.currentPage - 1 })
-                }
-                className='px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-40'
-              >
-                Anterior
-              </button>
-              <button
-                disabled={pagination.currentPage >= pagination.lastPage}
-                onClick={() =>
-                  fetchEmpresas({ page: pagination.currentPage + 1 })
-                }
-                className='px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-40'
-              >
-                Siguiente
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
       </Card>
 
-      {/* Modales */}
+      {/* Panel como slide-over de pantalla completa en mobile (<lg) */}
+      {mobilePanelOpen && selectedEmpresa && (
+        <div className='fixed inset-0 z-30 lg:hidden bg-white dark:bg-gray-800'>
+          <EmpresaExternaDetallePanel
+            empresa={selectedEmpresa}
+            onEdit={handleEditSelected}
+            onDelete={handleDelete}
+            onClose={() => setMobilePanelOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Modal */}
       <EmpresaExternaFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
-        empresa={selected}
-      />
-
-      <ContactosModal
-        isOpen={contactosOpen}
-        onClose={() => setContactosOpen(false)}
-        entidadTipo='empresa_externa'
-        entidadId={selected?.id}
-        entidadNombre={selected?.razon_social}
-      />
-
-      <ActividadesTimelineModal
-        isOpen={actividadesOpen}
-        onClose={() => setActividadesOpen(false)}
-        entidadTipo='empresa_externa'
-        entidadId={selected?.id}
-        entidadNombre={selected?.razon_social}
+        empresa={modalMode === "edit" ? selectedEmpresa : null}
       />
     </div>
   );
