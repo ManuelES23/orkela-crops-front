@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { useActividades } from "../../../../hooks/crm/actividades/useActividades";
+import { useActividadKpis } from "../../../../hooks/crm/actividades/useActividadKpis";
 import { useCrmCatalogos } from "../../../../hooks/crm/useCrmCatalogos";
 import { useAlert } from "../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../contexts/ConfirmContext";
@@ -23,6 +24,7 @@ import {
 } from "../../../../components/sistema";
 import {
   ActividadFormModal,
+  ActividadesKpiHeader,
   TIPOS_ACTIVIDAD,
 } from "../../../../components/crm/actividades";
 
@@ -76,6 +78,7 @@ export function ActividadesView() {
     updateActividad,
     deleteActividad,
   } = useActividades();
+  const kpis = useActividadKpis(actividades);
   const { vendedores } = useCrmCatalogos({
     cargarVendedores: true,
     cargarRegiones: false,
@@ -163,7 +166,7 @@ export function ActividadesView() {
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-crm-actividades-start to-crm-actividades-end rounded-xl shadow-lg shadow-crm-actividades-start/25'>
             <DynamicIcon
               name={submodule?.icon || "Activity"}
               className='w-8 h-8 text-white'
@@ -189,6 +192,8 @@ export function ActividadesView() {
         </button>
       </div>
 
+      <ActividadesKpiHeader kpis={kpis} />
+
       {/* Toolbar */}
       <Card className='p-4'>
         <div className='flex flex-col md:flex-row gap-3'>
@@ -206,7 +211,7 @@ export function ActividadesView() {
             <select
               value={tipoFiltro}
               onChange={(e) => handleTipo(e.target.value)}
-              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
+              className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-actividades-start focus:border-transparent dark:bg-gray-700 dark:text-white'
             >
               <option value=''>Todos los tipos</option>
               {TIPOS_ACTIVIDAD.map((t) => (

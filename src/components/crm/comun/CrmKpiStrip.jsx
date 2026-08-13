@@ -5,12 +5,22 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 /**
  * CrmKpiStrip
  * Franja de indicadores colapsable, 100% presentacional — recibe las
- * tarjetas ya armadas (label, valor, icon) y solo se encarga del layout,
- * el degradado de marca y el colapso/expansión. Generalización de
- * ProspectosKpiHeader (piloto de Prospectos) para que la 2ª vista que
- * necesita esta franja (Clientes) no tenga que copiar el archivo.
+ * tarjetas ya armadas (label, valor, icon) y solo se encarga del layout y
+ * el colapso/expansión. Generalización de ProspectosKpiHeader (piloto de
+ * Prospectos) para que cada submódulo del CRM la reutilice sin copiar el
+ * archivo.
+ *
+ * `iconGradientClassName` recibe las clases completas de Tailwind del
+ * degradado del chip de ícono (ej. `"from-crm-start to-crm-end"`) — no se
+ * construye dinámicamente porque Tailwind necesita ver el nombre de clase
+ * literal en el código fuente para generarla. Cada submódulo tiene su
+ * propio acento de marca (ver src/index.css); el default apunta al de
+ * Prospectos/Clientes para no tocar esos dos wrappers ya existentes.
  */
-export const CrmKpiStrip = ({ tarjetas }) => {
+export const CrmKpiStrip = ({
+  tarjetas,
+  iconGradientClassName = "from-crm-start to-crm-end",
+}) => {
   const [colapsado, setColapsado] = useState(false);
 
   return (
@@ -43,7 +53,9 @@ export const CrmKpiStrip = ({ tarjetas }) => {
                   key={label}
                   className='rounded-lg border border-gray-200 dark:border-gray-700 p-3 flex items-center gap-3'
                 >
-                  <div className='p-2 rounded-lg bg-linear-to-br from-crm-start to-crm-end shrink-0'>
+                  <div
+                    className={`p-2 rounded-lg bg-linear-to-br ${iconGradientClassName} shrink-0`}
+                  >
                     <Icon className='w-4 h-4 text-white' />
                   </div>
                   <div className='min-w-0'>
