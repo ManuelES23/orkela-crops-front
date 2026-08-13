@@ -1,0 +1,1 @@
+export { CrmKpiStrip } from "./CrmKpiStrip";

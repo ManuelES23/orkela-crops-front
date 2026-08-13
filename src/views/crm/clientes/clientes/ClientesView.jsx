@@ -1,22 +1,8 @@
 import { useState, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  Users,
-  Users2,
-  Activity,
-  Eye,
-  Mail,
-  Phone,
-  RefreshCw,
-  ToggleRight,
-  ToggleLeft,
-  PauseCircle,
-} from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 import { useClientes } from "../../../../hooks/crm/clientes/useClientes";
+import { useClienteKpis } from "../../../../hooks/crm/clientes/useClienteKpis";
 import { useCrmCatalogos } from "../../../../hooks/crm/useCrmCatalogos";
 import { useVendedorAsignado } from "../../../../hooks/crm/useVendedorAsignado";
 import { useAlert } from "../../../../contexts/AlertContext";
@@ -30,30 +16,15 @@ import {
 } from "../../../../components/sistema";
 import {
   ClienteFormModal,
-  ClienteResumenModal,
+  ClientesKpiHeader,
+  ClienteListaCompacta,
+  ClienteDetallePanel,
+  ESTATUS_LABELS,
 } from "../../../../components/crm/clientes";
-import { ContactosModal } from "../../../../components/crm/contactos";
-import { ActividadesTimelineModal } from "../../../../components/crm/actividades";
-
-const ESTATUS_META = {
-  activo: {
-    label: "Activo",
-    className:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
-    Icon: ToggleRight,
-  },
-  inactivo: {
-    label: "Inactivo",
-    className: "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400",
-    Icon: ToggleLeft,
-  },
-  suspendido: {
-    label: "Suspendido",
-    className:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
-    Icon: PauseCircle,
-  },
-};
+// AsignarVendedorModal es genérico (Prospecto/Cliente): su prop de entidad
+// se sigue llamando `prospecto` internamente, no se renombra en este plan
+// (está fuera de alcance modificar este componente compartido).
+import { AsignarVendedorModal } from "../../../../components/crm/prospectos";
 
 export function ClientesView() {
   const { submodule } = useWorkspace();
@@ -64,12 +35,16 @@ export function ClientesView() {
     clientes,
     pagination,
     loading,
+    error,
     fetchClientes,
     fetchResumen,
     createCliente,
     updateCliente,
     deleteCliente,
+    asignarVendedor,
   } = useClientes();
+
+  const kpis = useClienteKpis(clientes);
 
   // Refresco transversal cuando se (re)asigna un vendedor en el CRM.
   useVendedorAsignado(
@@ -92,12 +67,13 @@ export function ClientesView() {
   const [filtroEstatus, setFiltroEstatus] = useState("");
   const [filtroVendedor, setFiltroVendedor] = useState("");
   const [filtroRegion, setFiltroRegion] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [resumenOpen, setResumenOpen] = useState(false);
-  const [contactosOpen, setContactosOpen] = useState(false);
-  const [actividadesOpen, setActividadesOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [modalMode, setModalMode] = useState("create"); // 'create' | 'edit'
+  const [asignarOpen, setAsignarOpen] = useState(false);
 
+  // ── Filtrado ─────────────────────────────────────────────
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return clientes.filter((c) => {
@@ -121,78 +97,99 @@ export function ClientesView() {
     });
   }, [clientes, search, filtroEstatus, filtroVendedor, filtroRegion]);
 
-  const nombreVendedor = useCallback(
-    (id) => vendedores.find((v) => String(v.id) === String(id))?.nombre || "—",
-    [vendedores],
+  const selectedCliente = useMemo(
+    () => clientes.find((c) => String(c.id) === String(selectedId)) || null,
+    [clientes, selectedId],
   );
 
-  const nombreRegion = useCallback(
-    (id) => regiones.find((r) => String(r.id) === String(id))?.nombre || "—",
-    [regiones],
-  );
+  // ── Handlers ─────────────────────────────────────────────
+  const handleSelect = useCallback((c) => {
+    setSelectedId(c.id);
+    setMobilePanelOpen(true);
+  }, []);
 
-  const handleCreate = () => {
-    setSelected(null);
+  const handleCreate = useCallback(() => {
+    setModalMode("create");
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleEdit = (cliente) => {
-    setSelected(cliente);
+  const handleEditSelected = useCallback(() => {
+    setModalMode("edit");
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleVerResumen = (cliente) => {
-    setSelected(cliente);
-    setResumenOpen(true);
-  };
-
-  const handleContactos = (cliente) => {
-    setSelected(cliente);
-    setContactosOpen(true);
-  };
-
-  const handleActividades = (cliente) => {
-    setSelected(cliente);
-    setActividadesOpen(true);
-  };
-
-  const handleDelete = async (cliente) => {
-    const confirmed = await confirmDelete(cliente.nombre);
-    if (!confirmed) return;
-    try {
-      await deleteCliente(cliente.id);
-      alert.success("Cliente eliminado correctamente");
-    } catch (err) {
-      alert.error(err.message || "Error al eliminar el cliente");
-    }
-  };
-
-  const handleSave = async (payload) => {
-    try {
-      if (selected) {
-        await updateCliente(selected.id, payload);
-        alert.success("Cliente actualizado correctamente");
-      } else {
-        await createCliente(payload);
-        alert.success("Cliente creado correctamente");
+  const handleDelete = useCallback(
+    async (cliente) => {
+      const confirmed = await confirmDelete(cliente.nombre);
+      if (!confirmed) return;
+      try {
+        await deleteCliente(cliente.id);
+        alert.success("Cliente eliminado correctamente");
+        if (String(cliente.id) === String(selectedId)) {
+          setSelectedId(null);
+          setMobilePanelOpen(false);
+        }
+      } catch (err) {
+        alert.error(err.message || "Error al eliminar el cliente");
       }
-      setModalOpen(false);
-    } catch (err) {
-      alert.error(err.message || "Error al guardar el cliente");
-      throw err;
-    }
-  };
+    },
+    [confirmDelete, deleteCliente, alert, selectedId],
+  );
+
+  const handleSave = useCallback(
+    async (payload) => {
+      if (modalMode === "edit" && !selectedCliente) {
+        alert.error(
+          "Este cliente ya no está disponible; cierra el formulario e inténtalo de nuevo.",
+        );
+        return;
+      }
+      try {
+        if (modalMode === "edit") {
+          await updateCliente(selectedCliente.id, payload);
+          alert.success("Cliente actualizado correctamente");
+        } else {
+          await createCliente(payload);
+          alert.success("Cliente creado correctamente");
+        }
+        setModalOpen(false);
+      } catch (err) {
+        alert.error(err.message || "Error al guardar el cliente");
+        throw err;
+      }
+    },
+    [modalMode, selectedCliente, updateCliente, createCliente, alert],
+  );
+
+  const handleAsignarSave = useCallback(
+    async (vendedorId) => {
+      if (!selectedCliente) {
+        alert.error(
+          "Este cliente ya no está disponible; cierra el formulario e inténtalo de nuevo.",
+        );
+        return;
+      }
+      try {
+        await asignarVendedor(selectedCliente.id, vendedorId);
+        alert.success("Vendedor asignado correctamente");
+      } catch (err) {
+        alert.error(err.message || "Error al asignar vendedor");
+        throw err;
+      }
+    },
+    [selectedCliente, asignarVendedor, alert],
+  );
 
   if (loading && clientes.length === 0) {
     return <LoadingScreen message='Cargando clientes...' />;
   }
 
   return (
-    <div className='container mx-auto px-4 md:px-6 py-6 space-y-6'>
+    <div className='container mx-auto px-4 md:px-6 py-6 space-y-4'>
       {/* Header */}
       <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4'>
         <div className='flex items-center gap-4'>
-          <div className='p-3 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25'>
+          <div className='p-3 bg-linear-to-br from-crm-start to-crm-end rounded-xl shadow-lg shadow-crm-start/25'>
             <DynamicIcon
               name={submodule?.icon || "Users"}
               className='w-8 h-8 text-white'
@@ -219,13 +216,15 @@ export function ClientesView() {
           </button>
           <button
             onClick={handleCreate}
-            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5'
+            className='flex items-center gap-2 px-6 py-3 bg-linear-to-r from-crm-start to-crm-end text-white rounded-xl shadow-lg shadow-crm-start/20 transition-all hover:shadow-xl hover:shadow-crm-start/30 hover:-translate-y-0.5'
           >
             <Plus className='w-5 h-5' />
             Nuevo Cliente
           </button>
         </div>
       </div>
+
+      <ClientesKpiHeader kpis={kpis} />
 
       {/* Toolbar */}
       <Card className='p-4'>
@@ -243,9 +242,9 @@ export function ClientesView() {
             className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'
           >
             <option value=''>Todos los estatus</option>
-            {Object.entries(ESTATUS_META).map(([k, v]) => (
+            {Object.entries(ESTATUS_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
-                {v.label}
+                {v}
               </option>
             ))}
           </select>
@@ -276,224 +275,72 @@ export function ClientesView() {
         </div>
       </Card>
 
-      {/* Tabla */}
-      <Card>
-        {filtered.length === 0 ? (
-          <div className='p-12 text-center'>
-            <Users className='w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4' />
-            <h3 className='text-lg font-medium text-gray-500 dark:text-gray-400'>
-              {search || filtroEstatus || filtroVendedor || filtroRegion
-                ? "No se encontraron clientes con esos filtros"
-                : "No hay clientes registrados"}
-            </h3>
-            {!search && !filtroEstatus && !filtroVendedor && !filtroRegion && (
-              <button
-                onClick={handleCreate}
-                className='mt-4 inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all mx-auto'
-              >
-                <Plus className='w-5 h-5' />
-                Nuevo Cliente
-              </button>
-            )}
+      {/* Cuerpo: lista + panel (desktop, ≥lg) */}
+      <Card className='p-0 overflow-hidden'>
+        <div className='flex flex-col lg:flex-row lg:h-[calc(100vh-360px)] lg:min-h-[420px]'>
+          <div className='lg:w-[38%] lg:border-r border-gray-200 dark:border-gray-700 lg:overflow-hidden'>
+            <ClienteListaCompacta
+              clientes={filtered}
+              selectedId={selectedId}
+              onSelect={handleSelect}
+              loading={loading}
+              error={error}
+              hasActiveFilters={Boolean(
+                search || filtroEstatus || filtroVendedor || filtroRegion,
+              )}
+              onRetry={() => fetchClientes()}
+              onCreate={handleCreate}
+              pagination={pagination}
+              onPageChange={(page) => fetchClientes({ page })}
+            />
           </div>
-        ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full'>
-              <thead>
-                <tr className='border-b border-gray-200 dark:border-gray-700'>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Cliente
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Contacto
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Vendedor
-                  </th>
-                  <th className='text-left py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Región
-                  </th>
-                  <th className='text-center py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Estatus
-                  </th>
-                  <th className='text-right py-3 px-4 font-medium text-gray-600 dark:text-gray-400'>
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((c) => {
-                  const meta = ESTATUS_META[c.estatus] || ESTATUS_META.inactivo;
-                  const StatusIcon = meta.Icon;
-                  return (
-                    <motion.tr
-                      key={c.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className='border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors'
-                    >
-                      <td className='py-3 px-4'>
-                        <div className='flex items-center gap-2'>
-                          <Users className='w-4 h-4 text-blue-500' />
-                          <div>
-                            <p className='font-medium text-gray-900 dark:text-white'>
-                              {c.nombre}
-                            </p>
-                            {c.rfc && (
-                              <p className='text-xs text-gray-500 dark:text-gray-400 font-mono'>
-                                {c.rfc}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className='py-3 px-4'>
-                        <div className='space-y-1 text-sm'>
-                          {c.email && (
-                            <div className='flex items-center gap-1.5 text-gray-600 dark:text-gray-300'>
-                              <Mail className='w-3.5 h-3.5' />
-                              <a
-                                href={`mailto:${c.email}`}
-                                className='hover:text-blue-600 dark:hover:text-blue-400'
-                              >
-                                {c.email}
-                              </a>
-                            </div>
-                          )}
-                          {c.telefono && (
-                            <div className='flex items-center gap-1.5 text-gray-600 dark:text-gray-300'>
-                              <Phone className='w-3.5 h-3.5' />
-                              {c.telefono}
-                            </div>
-                          )}
-                          {!c.email && !c.telefono && (
-                            <span className='text-xs text-gray-400 dark:text-gray-500'>
-                              Sin contacto
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className='py-3 px-4 text-sm text-gray-700 dark:text-gray-300'>
-                        {c.vendedor?.nombre || nombreVendedor(c.vendedor_id)}
-                      </td>
-                      <td className='py-3 px-4 text-sm text-gray-700 dark:text-gray-300'>
-                        {c.region?.nombre || nombreRegion(c.region_id)}
-                      </td>
-                      <td className='py-3 px-4 text-center'>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${meta.className}`}
-                        >
-                          <StatusIcon className='w-3 h-3' />
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className='py-3 px-4'>
-                        <div className='flex justify-end gap-2'>
-                          <button
-                            onClick={() => handleVerResumen(c)}
-                            className='p-1.5 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-lg text-purple-600 dark:text-purple-400 transition-colors'
-                            title='Ver resumen'
-                          >
-                            <Eye className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleContactos(c)}
-                            className='p-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 rounded-lg text-indigo-600 dark:text-indigo-400 transition-colors'
-                            title='Contactos'
-                          >
-                            <Users2 className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleActividades(c)}
-                            className='p-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 rounded-lg text-emerald-600 dark:text-emerald-400 transition-colors'
-                            title='Actividades'
-                          >
-                            <Activity className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleEdit(c)}
-                            className='p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400 transition-colors'
-                            title='Editar'
-                          >
-                            <Edit className='w-4 h-4' />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(c)}
-                            className='p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-red-600 dark:text-red-400 transition-colors'
-                            title='Eliminar'
-                          >
-                            <Trash2 className='w-4 h-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className='hidden lg:block lg:flex-1 lg:overflow-hidden'>
+            <ClienteDetallePanel
+              cliente={selectedCliente}
+              vendedores={vendedores}
+              regiones={regiones}
+              fetchResumen={fetchResumen}
+              onEdit={handleEditSelected}
+              onAsignarVendedor={() => setAsignarOpen(true)}
+              onDelete={handleDelete}
+            />
           </div>
-        )}
-
-        {pagination.lastPage > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700'>
-            <span className='text-sm text-gray-500 dark:text-gray-400'>
-              Página {pagination.currentPage} de {pagination.lastPage}
-            </span>
-            <div className='flex gap-2'>
-              <button
-                disabled={pagination.currentPage <= 1}
-                onClick={() =>
-                  fetchClientes({ page: pagination.currentPage - 1 })
-                }
-                className='px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-40'
-              >
-                Anterior
-              </button>
-              <button
-                disabled={pagination.currentPage >= pagination.lastPage}
-                onClick={() =>
-                  fetchClientes({ page: pagination.currentPage + 1 })
-                }
-                className='px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-40'
-              >
-                Siguiente
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
       </Card>
+
+      {/* Panel como slide-over de pantalla completa en mobile (<lg) */}
+      {mobilePanelOpen && selectedCliente && (
+        <div className='fixed inset-0 z-30 lg:hidden bg-white dark:bg-gray-800'>
+          <ClienteDetallePanel
+            cliente={selectedCliente}
+            vendedores={vendedores}
+            regiones={regiones}
+            fetchResumen={fetchResumen}
+            onEdit={handleEditSelected}
+            onAsignarVendedor={() => setAsignarOpen(true)}
+            onDelete={handleDelete}
+            onClose={() => setMobilePanelOpen(false)}
+          />
+        </div>
+      )}
 
       {/* Modales */}
       <ClienteFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
-        cliente={selected}
+        cliente={modalMode === "edit" ? selectedCliente : null}
         vendedores={vendedores}
         regiones={regiones}
       />
 
-      <ClienteResumenModal
-        isOpen={resumenOpen}
-        onClose={() => setResumenOpen(false)}
-        cliente={selected}
-        fetchResumen={fetchResumen}
-      />
-
-      <ContactosModal
-        isOpen={contactosOpen}
-        onClose={() => setContactosOpen(false)}
-        entidadTipo='cliente'
-        entidadId={selected?.id}
-        entidadNombre={selected?.nombre}
-      />
-
-      <ActividadesTimelineModal
-        isOpen={actividadesOpen}
-        onClose={() => setActividadesOpen(false)}
-        entidadTipo='cliente'
-        entidadId={selected?.id}
-        entidadNombre={selected?.nombre}
+      <AsignarVendedorModal
+        isOpen={asignarOpen}
+        onClose={() => setAsignarOpen(false)}
+        onSave={handleAsignarSave}
+        prospecto={selectedCliente}
+        vendedores={vendedores}
+        entidadLabel='Cliente'
       />
     </div>
   );

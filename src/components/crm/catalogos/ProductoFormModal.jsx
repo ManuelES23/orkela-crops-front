@@ -92,13 +92,13 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
           exit={{ opacity: 0, scale: 0.95 }}
           className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col'
         >
-          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-700'>
-            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end'>
+            <h2 className='text-2xl font-bold text-white'>
               {producto ? "Editar Producto" : "Nuevo Producto"}
             </h2>
             <button
               onClick={onClose}
-              className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              className='p-2 hover:bg-white/20 rounded-lg transition-colors text-white/90 hover:text-white'
               aria-label='Cerrar'
             >
               <X className='w-6 h-6' />
@@ -122,7 +122,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
                   value={form.nombre}
                   onChange={handleChange}
                   placeholder='Ej: Fertilizante orgánico 20kg'
-                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${
+                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white ${
                     errores.nombre
                       ? "border-red-500 dark:border-red-500"
                       : "border-gray-300 dark:border-gray-600"
@@ -152,7 +152,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
                     value={form.precio}
                     onChange={handleChange}
                     placeholder='0.00'
-                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${
+                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white ${
                       errores.precio
                         ? "border-red-500 dark:border-red-500"
                         : "border-gray-300 dark:border-gray-600"
@@ -174,7 +174,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
                   name='unidad_medida'
                   value={form.unidad_medida}
                   onChange={handleChange}
-                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
+                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white'
                 >
                   {UNIDADES.map((u) => (
                     <option key={u.value} value={u.value}>
@@ -200,7 +200,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
                   onChange={handleChange}
                   rows={3}
                   placeholder='Detalle opcional del producto o servicio...'
-                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none'
+                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white resize-none'
                 />
               </div>
             </div>
@@ -212,7 +212,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
                 name='activo'
                 checked={form.activo}
                 onChange={handleChange}
-                className='w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                className='w-4 h-4 rounded border-gray-300 text-crm-catalogos-start focus:ring-crm-catalogos-start'
               />
               <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                 Producto activo
@@ -231,7 +231,7 @@ export const ProductoFormModal = ({ isOpen, onClose, onSave, producto }) => {
               <button
                 type='submit'
                 disabled={guardando}
-                className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+                className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-crm-catalogos-start/20 hover:shadow-xl hover:shadow-crm-catalogos-start/30'
               >
                 {guardando && <Loader2 className='w-4 h-4 animate-spin' />}
                 {guardando ? "Guardando..." : producto ? "Actualizar" : "Crear"}

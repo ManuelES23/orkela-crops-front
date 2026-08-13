@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/* Acentos de marca por submódulo del CRM Comercial — ver
+   docs/superpowers/specs/2026-08-12-crm-prospectos-redesign-design.md.
+   Cada submódulo tiene su propio degradado para evitar que todo el CRM
+   se vea monocromático azul (Prospectos/Clientes comparten identidad de
+   "pipeline comercial"; Empresas Externas, Actividades y Catálogos son
+   dominios distintos y llevan su propio color). */
+@theme {
+  /* Prospectos + Clientes: pipeline comercial (azul → cian) */
+  --color-crm-start: #1a6bff;
+  --color-crm-end: #00d4ff;
+
+  /* Empresas Externas: relaciones externas (violeta → fucsia) */
+  --color-crm-externas-start: #7c3aed;
+  --color-crm-externas-end: #d946ef;
+
+  /* Actividades: feed de actividad (ámbar → naranja).
+     Un tono más oscuro que el "ámbar 500" inicial — con texto blanco
+     encima (botones, headers de modal) el 500 no pasaba WCAG AA (~2.2:1);
+     amber-700/orange-700 sí (~4.5:1+). */
+  --color-crm-actividades-start: #b45309;
+  --color-crm-actividades-end: #c2410c;
+
+  /* Catálogos: datos estructurados (teal → esmeralda).
+     Mismo ajuste que Actividades: teal-700/emerald-700 en vez de
+     teal-600/emerald-500 para pasar contraste AA con texto blanco. */
+  --color-crm-catalogos-start: #0f766e;
+  --color-crm-catalogos-end: #047857;
+}
+
 /* Dark mode via class selector */
 @custom-variant dark (&:where(.dark, .dark *));
 

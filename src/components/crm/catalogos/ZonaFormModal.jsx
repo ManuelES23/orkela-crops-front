@@ -77,13 +77,13 @@ export const ZonaFormModal = ({
           exit={{ opacity: 0, scale: 0.95 }}
           className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col'
         >
-          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-700'>
-            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end'>
+            <h2 className='text-2xl font-bold text-white'>
               {zona ? "Editar Zona" : "Nueva Zona"}
             </h2>
             <button
               onClick={onClose}
-              className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              className='p-2 hover:bg-white/20 rounded-lg transition-colors text-white/90 hover:text-white'
               aria-label='Cerrar'
             >
               <X className='w-6 h-6' />
@@ -103,7 +103,7 @@ export const ZonaFormModal = ({
                   name='region_id'
                   value={formulario.region_id}
                   onChange={handleChange}
-                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("region_id")}`}
+                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("region_id")}`}
                 >
                   <option value=''>Seleccionar región...</option>
                   {regiones.map((r) => (
@@ -134,7 +134,7 @@ export const ZonaFormModal = ({
                   value={formulario.nombre}
                   onChange={handleChange}
                   placeholder='Ej: Zona Costa'
-                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("nombre")}`}
+                  className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-catalogos-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("nombre")}`}
                 />
               </div>
               {errores.nombre && (
@@ -154,7 +154,7 @@ export const ZonaFormModal = ({
               <button
                 type='submit'
                 disabled={guardando}
-                className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+                className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-crm-catalogos-start to-crm-catalogos-end text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-crm-catalogos-start/20 hover:shadow-xl hover:shadow-crm-catalogos-start/30'
               >
                 {guardando && <Loader2 className='w-4 h-4 animate-spin' />}
                 {guardando ? "Guardando..." : zona ? "Actualizar" : "Crear"}
