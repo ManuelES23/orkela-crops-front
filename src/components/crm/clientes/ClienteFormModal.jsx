@@ -14,8 +14,12 @@ import {
 
 /**
  * ClienteFormModal
- * Modal de creación/edición de clientes. Sigue el patrón estándar Sentinel:
- * AnimatePresence + iconos absolutos en inputs + validación local por campo.
+ * Modal de alta/edición de cliente. Con solo 8 campos, una sola tarjeta
+ * es suficiente — dividirlo en secciones sería ruido visual
+ * desproporcionado al contenido (ver spec
+ * 2026-08-13-crm-clientes-y-modales-redesign-design.md). Header y botón
+ * de submit con degradado de marca (crm-start → crm-end); mismos campos
+ * y validaciones que la versión anterior.
  */
 export const ClienteFormModal = ({
   isOpen,
@@ -135,13 +139,13 @@ export const ClienteFormModal = ({
           className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]'
         >
           {/* Encabezado */}
-          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-700'>
-            <h2 className='text-2xl font-bold text-gray-800 dark:text-white'>
+          <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-crm-start to-crm-end'>
+            <h2 className='text-2xl font-bold text-white'>
               {cliente ? "Editar Cliente" : "Nuevo Cliente"}
             </h2>
             <button
               onClick={handleClose}
-              className='p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-colors text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              className='p-2 hover:bg-white/20 rounded-lg transition-colors text-white/90 hover:text-white'
               aria-label='Cerrar'
             >
               <X className='w-6 h-6' />
@@ -150,185 +154,183 @@ export const ClienteFormModal = ({
 
           {/* Contenido */}
           <div className='p-6 overflow-y-auto flex-1'>
-            <form
-              id='cliente-form'
-              onSubmit={handleSubmit}
-              className='space-y-5'
-            >
-              <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                  Nombre <span className='text-red-500'>*</span>
-                </label>
-                <div className='relative'>
-                  <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                    <User className='w-5 h-5 text-gray-400' />
-                  </div>
-                  <input
-                    name='nombre'
-                    type='text'
-                    autoFocus
-                    value={formulario.nombre}
-                    onChange={handleChange}
-                    placeholder='Razón social o nombre completo'
-                    className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("nombre")}`}
-                  />
-                </div>
-                {errores.nombre && (
-                  <p className='mt-1.5 text-sm text-red-500'>
-                    {errores.nombre}
-                  </p>
-                )}
-              </div>
-
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <form id='cliente-form' onSubmit={handleSubmit}>
+              <div className='rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4'>
                 <div>
                   <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Email
+                    Nombre <span className='text-red-500'>*</span>
                   </label>
                   <div className='relative'>
                     <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                      <Mail className='w-5 h-5 text-gray-400' />
+                      <User className='w-5 h-5 text-gray-400' />
                     </div>
                     <input
-                      name='email'
-                      type='email'
-                      value={formulario.email}
+                      name='nombre'
+                      type='text'
+                      autoFocus
+                      value={formulario.nombre}
                       onChange={handleChange}
-                      placeholder='cliente@empresa.com'
-                      className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("email")}`}
+                      placeholder='Razón social o nombre completo'
+                      className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("nombre")}`}
                     />
                   </div>
-                  {errores.email && (
+                  {errores.nombre && (
                     <p className='mt-1.5 text-sm text-red-500'>
-                      {errores.email}
+                      {errores.nombre}
                     </p>
                   )}
                 </div>
 
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Teléfono
-                  </label>
-                  <div className='relative'>
-                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                      <Phone className='w-5 h-5 text-gray-400' />
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Email
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <Mail className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <input
+                        name='email'
+                        type='email'
+                        value={formulario.email}
+                        onChange={handleChange}
+                        placeholder='cliente@empresa.com'
+                        className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white ${errClass("email")}`}
+                      />
                     </div>
-                    <input
-                      name='telefono'
-                      type='text'
-                      value={formulario.telefono}
+                    {errores.email && (
+                      <p className='mt-1.5 text-sm text-red-500'>
+                        {errores.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Teléfono
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <Phone className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <input
+                        name='telefono'
+                        type='text'
+                        value={formulario.telefono}
+                        onChange={handleChange}
+                        placeholder='Ej: 55 1234 5678'
+                        className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      RFC
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <FileText className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <input
+                        name='rfc'
+                        type='text'
+                        maxLength={13}
+                        value={formulario.rfc}
+                        onChange={handleChange}
+                        placeholder='XAXX010101000'
+                        className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white uppercase ${errClass("rfc")}`}
+                      />
+                    </div>
+                    {errores.rfc && (
+                      <p className='mt-1.5 text-sm text-red-500'>{errores.rfc}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Estatus
+                    </label>
+                    <select
+                      name='estatus'
+                      value={formulario.estatus}
                       onChange={handleChange}
-                      placeholder='Ej: 55 1234 5678'
-                      className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
-                    />
+                      className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                    >
+                      {estatusList.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Vendedor
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <UserCheck className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <select
+                        name='vendedor_id'
+                        value={formulario.vendedor_id ?? ""}
+                        onChange={handleChange}
+                        className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                      >
+                        <option value=''>— Sin asignar —</option>
+                        {vendedores.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.nombre || v.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      Región
+                    </label>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+                        <MapPin className='w-5 h-5 text-gray-400' />
+                      </div>
+                      <select
+                        name='region_id'
+                        value={formulario.region_id ?? ""}
+                        onChange={handleChange}
+                        className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                      >
+                        <option value=''>— Ninguna —</option>
+                        {regiones.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.nombre || r.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    RFC
+                  <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    <StickyNote className='w-4 h-4 text-gray-400' />
+                    Notas
                   </label>
-                  <div className='relative'>
-                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                      <FileText className='w-5 h-5 text-gray-400' />
-                    </div>
-                    <input
-                      name='rfc'
-                      type='text'
-                      maxLength={13}
-                      value={formulario.rfc}
-                      onChange={handleChange}
-                      placeholder='XAXX010101000'
-                      className={`w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white uppercase ${errClass("rfc")}`}
-                    />
-                  </div>
-                  {errores.rfc && (
-                    <p className='mt-1.5 text-sm text-red-500'>{errores.rfc}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Estatus
-                  </label>
-                  <select
-                    name='estatus'
-                    value={formulario.estatus}
+                  <textarea
+                    name='notas'
+                    rows={3}
+                    value={formulario.notas}
                     onChange={handleChange}
-                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
-                  >
-                    {estatusList.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder='Observaciones internas...'
+                    className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-crm-start focus:border-transparent dark:bg-gray-700 dark:text-white'
+                  />
                 </div>
-              </div>
-
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Vendedor
-                  </label>
-                  <div className='relative'>
-                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                      <UserCheck className='w-5 h-5 text-gray-400' />
-                    </div>
-                    <select
-                      name='vendedor_id'
-                      value={formulario.vendedor_id ?? ""}
-                      onChange={handleChange}
-                      className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
-                    >
-                      <option value=''>— Sin asignar —</option>
-                      {vendedores.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.nombre || v.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Región
-                  </label>
-                  <div className='relative'>
-                    <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                      <MapPin className='w-5 h-5 text-gray-400' />
-                    </div>
-                    <select
-                      name='region_id'
-                      value={formulario.region_id ?? ""}
-                      onChange={handleChange}
-                      className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
-                    >
-                      <option value=''>— Ninguna —</option>
-                      {regiones.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.nombre || r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                  <StickyNote className='w-4 h-4 text-gray-400' />
-                  Notas
-                </label>
-                <textarea
-                  name='notas'
-                  rows={3}
-                  value={formulario.notas}
-                  onChange={handleChange}
-                  placeholder='Observaciones internas...'
-                  className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white'
-                />
               </div>
             </form>
           </div>
@@ -347,7 +349,7 @@ export const ClienteFormModal = ({
               type='submit'
               form='cliente-form'
               disabled={guardando}
-              className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-blue-600/20'
+              className='inline-flex items-center gap-2 px-6 py-2.5 bg-linear-to-r from-crm-start to-crm-end text-white rounded-lg transition-all font-medium disabled:opacity-50 shadow-lg shadow-crm-start/20 hover:shadow-xl hover:shadow-crm-start/30'
             >
               {guardando && <Loader2 className='w-4 h-4 animate-spin' />}
               {guardando ? "Guardando..." : cliente ? "Actualizar" : "Crear"}
