@@ -15,6 +15,7 @@ import {
   MapPin,
   Calendar,
   Printer,
+  ScanFace,
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import {
@@ -39,6 +40,7 @@ import {
   downloadContractPdf,
   downloadContractDocx,
 } from "../../../../utils/sfContractDocument";
+import { FaceEnrollModal } from "../../../../components/splendidfarms/administration/personal/FaceEnrollModal";
 
 // ─────────────────────────────────────────────────────────────────────
 // Modal: Formulario de Empleado
@@ -1405,6 +1407,8 @@ const EmpleadosSfView = () => {
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [showCredentialBatchModal, setShowCredentialBatchModal] =
     useState(false);
+  const [faceModalEmployee, setFaceModalEmployee] = useState(null);
+  const [onlyUnenrolled, setOnlyUnenrolled] = useState(false);
 
   const fetchList = useCallback(() => {
     if (!enterpriseId) return;
@@ -1512,8 +1516,18 @@ const EmpleadosSfView = () => {
     [employees, selectedEmployeeIds],
   );
 
+  // Filtro client-side "Sin biometría" — no dispara recarga al servidor.
+  const visibleEmployees = useMemo(
+    () =>
+      onlyUnenrolled
+        ? employees.filter((e) => !(e.hasFaceTemplate ?? e.has_face_template))
+        : employees,
+    [employees, onlyUnenrolled],
+  );
+
   const isAllSelected =
-    employees.length > 0 && selectedEmployeeIds.length === employees.length;
+    visibleEmployees.length > 0 &&
+    visibleEmployees.every((emp) => selectedEmployeeIds.includes(emp.id));
 
   const toggleSelectEmployee = (employeeId) => {
     setSelectedEmployeeIds((prev) =>
@@ -1525,10 +1539,13 @@ const EmpleadosSfView = () => {
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
-      setSelectedEmployeeIds([]);
+      const visibleIds = new Set(visibleEmployees.map((emp) => emp.id));
+      setSelectedEmployeeIds((prev) => prev.filter((id) => !visibleIds.has(id)));
       return;
     }
-    setSelectedEmployeeIds(employees.map((emp) => emp.id));
+    setSelectedEmployeeIds((prev) =>
+      Array.from(new Set([...prev, ...visibleEmployees.map((emp) => emp.id)])),
+    );
   };
 
   if (!enterpriseId) {
@@ -1663,6 +1680,16 @@ const EmpleadosSfView = () => {
             <option value='on_leave'>En licencia</option>
             <option value='terminated'>Baja</option>
           </select>
+          <label className='flex items-center gap-2 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm cursor-pointer select-none'>
+            <input
+              type='checkbox'
+              checked={onlyUnenrolled}
+              onChange={(e) => setOnlyUnenrolled(e.target.checked)}
+              className='rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500'
+            />
+            <ScanFace className='w-4 h-4' />
+            Sin biometría
+          </label>
           <Button
             variant='outline'
             icon={IdCard}
@@ -1675,20 +1702,20 @@ const EmpleadosSfView = () => {
       </Card>
 
       {/* Tabla */}
-      {employees.length === 0 ? (
+      {visibleEmployees.length === 0 ? (
         <Card className='p-12 text-center'>
           <Users className='w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600' />
           <h3 className='text-base font-medium text-gray-900 dark:text-gray-100 mb-1'>
-            {search || typeFilter || statusFilter
+            {search || typeFilter || statusFilter || onlyUnenrolled
               ? "Sin resultados"
               : "No hay empleados"}
           </h3>
           <p className='text-sm text-gray-500 dark:text-gray-400 mb-4'>
-            {search || typeFilter || statusFilter
+            {search || typeFilter || statusFilter || onlyUnenrolled
               ? "Ajusta los filtros para ver más resultados."
               : "Comienza dando de alta a tu primer empleado."}
           </p>
-          {!search && !typeFilter && !statusFilter && (
+          {!search && !typeFilter && !statusFilter && !onlyUnenrolled && (
             <Button
               onClick={() => {
                 setEditingEmployee(null);
@@ -1741,7 +1768,7 @@ const EmpleadosSfView = () => {
                 </tr>
               </thead>
               <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                {employees.map((emp) => (
+                {visibleEmployees.map((emp) => (
                   <tr
                     key={emp.id}
                     className='hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors'
@@ -1836,6 +1863,22 @@ const EmpleadosSfView = () => {
                           <FileText className='w-4 h-4' />
                         </button>
                         <button
+                          onClick={() => setFaceModalEmployee(emp)}
+                          className={`p-1.5 rounded-lg transition-colors ${
+                            emp.hasFaceTemplate || emp.has_face_template
+                              ? "text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20"
+                              : "text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          }`}
+                          title={
+                            emp.hasFaceTemplate || emp.has_face_template
+                              ? "Biometría enrolada — click para gestionar"
+                              : "Sin biometría — click para enrolar"
+                          }
+                          aria-label='Biometría facial'
+                        >
+                          <ScanFace className='w-4 h-4' />
+                        </button>
+                        <button
                           onClick={() => {
                             setEditingEmployee(emp);
                             setShowForm(true);
@@ -1918,6 +1961,13 @@ const EmpleadosSfView = () => {
         onClose={() => setShowCredentialBatchModal(false)}
         employees={selectedEmployees}
         enterpriseName={workspace?.enterprise?.name}
+      />
+
+      <FaceEnrollModal
+        isOpen={!!faceModalEmployee}
+        employee={faceModalEmployee}
+        onClose={() => setFaceModalEmployee(null)}
+        onEnrolled={fetchList}
       />
     </motion.div>
   );
