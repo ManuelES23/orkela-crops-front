@@ -1904,34 +1904,39 @@ const EmpleadosSfView = () => {
               </tbody>
             </table>
           </div>
+        </Card>
+      )}
 
-          {/* Paginación */}
-          {pagination && pagination.lastPage > 1 && (
-            <div className='flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/20'>
-              <span className='text-sm text-gray-600 dark:text-gray-400'>
-                Página {pagination.currentPage} de {pagination.lastPage} ·{" "}
-                {pagination.total} registros
-              </span>
-              <div className='flex gap-2'>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Anterior
-                </Button>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  disabled={page >= pagination.lastPage}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Siguiente
-                </Button>
-              </div>
+      {/* Paginación — ligada al estado de paginación del servidor, no al
+          conteo de `visibleEmployees` (filtrado client-side de "sin
+          biometría"), para que no desaparezca cuando el filtro deja la
+          página actual sin resultados visibles. */}
+      {pagination && pagination.lastPage > 1 && (
+        <Card className='overflow-hidden'>
+          <div className='flex items-center justify-between px-4 py-3 bg-gray-50/50 dark:bg-gray-700/20'>
+            <span className='text-sm text-gray-600 dark:text-gray-400'>
+              Página {pagination.currentPage} de {pagination.lastPage} ·{" "}
+              {pagination.total} registros
+            </span>
+            <div className='flex gap-2'>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </Button>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={page >= pagination.lastPage}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Siguiente
+              </Button>
             </div>
-          )}
+          </div>
         </Card>
       )}
 

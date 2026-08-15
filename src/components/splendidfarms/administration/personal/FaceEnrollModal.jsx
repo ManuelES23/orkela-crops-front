@@ -32,35 +32,55 @@ export const FaceEnrollModal = ({ isOpen, employee, onClose, onEnrolled }) => {
     }
   }, []);
 
-  const startCamera = useCallback(async () => {
-    setCameraError(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-      });
-      streamRef.current = stream;
-      if (videoRef.current) videoRef.current.srcObject = stream;
-    } catch {
-      setCameraError(
-        "No se pudo acceder a la cámara. Revisa permisos del navegador o usa la opción de subir archivo.",
-      );
-    }
-  }, []);
-
+  // La adquisición del stream vive directamente en el efecto (en vez de en un
+  // useCallback aparte) para que la asignación a setCameraError ocurra sólo
+  // dentro del .then()/.catch() de la promesa — nunca de forma síncrona en
+  // el cuerpo del efecto (react-hooks/set-state-in-effect) — y para que la
+  // función de limpieza pueda marcar la petición como cancelada (`aborted`)
+  // si el modal se cierra mientras el permiso del navegador sigue pendiente.
+  // No hay otros call sites de la adquisición de cámara fuera de este efecto.
   useEffect(() => {
-    if (isOpen && source === "camera" && !photoBlob) startCamera();
-    return () => stopCamera();
-  }, [isOpen, source, photoBlob, startCamera, stopCamera]);
+    if (!(isOpen && source === "camera" && !photoBlob)) return undefined;
+    const controller = new AbortController();
+    navigator.mediaDevices
+      .getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      })
+      .then((stream) => {
+        if (controller.signal.aborted) {
+          // El modal se cerró (o cambiaron las condiciones) mientras el
+          // permiso del navegador seguía pendiente: no dejar el stream vivo
+          // sin referencia — pararlo de inmediato.
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+        setCameraError(null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCameraError(
+            "No se pudo acceder a la cámara. Revisa permisos del navegador o usa la opción de subir archivo.",
+          );
+        }
+      });
+    return () => {
+      controller.abort();
+      stopCamera();
+    };
+  }, [isOpen, source, photoBlob, stopCamera]);
 
   const capturePhoto = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
     canvas.toBlob(
       (blob) => {
+        if (!blob) return;
         setPhotoBlob(blob);
         setPhotoPreview(URL.createObjectURL(blob));
         stopCamera();
