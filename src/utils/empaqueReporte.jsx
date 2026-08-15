@@ -241,10 +241,12 @@ export const generateCierreEmpaqueReport = async ({
   temporada,
   empaque,
   producerId = null,
+  varietyId = null,
   empresaLogoUrl = null,
   sentinelLogoUrl = null,
   reportTitle = "Cierre del Día · Empaque",
   metaProducerName = null,
+  metaVarietyName = null,
   filePrefix = "cierre-empaque",
 }) => {
   await ensureBrowserBuffer();
@@ -466,6 +468,7 @@ export const generateCierreEmpaqueReport = async ({
 
   const selectedProducerId = producerId ? String(producerId) : null;
   const selectedProducerNameNormalized = normalizeText(metaProducerName || "");
+  const selectedVarietyId = varietyId ? String(varietyId) : null;
 
   const matchesProducerName = (value) => {
     if (!selectedProducerNameNormalized) return false;
@@ -604,19 +607,137 @@ export const generateCierreEmpaqueReport = async ({
     return names.some((name) => matchesProducerName(name));
   };
 
-  const recepcionesData = filterByProducer(recepcionesDataAll);
-  const procesosData = filterByProducer(procesosDataAll);
-  const produccionesData = filterByProducer(produccionesDataAll);
-  const embarquesData = filterByProducer(embarquesDataAll);
-  const rezagasData = filterByProducer(rezagasDataAll);
-  const ventasRezagaData = filterByProducer(ventasRezagaDataAll);
-  const calidadData = filterByProducer(calidadDataAll);
-  const recepcionesHistData = filterByProducer(recepcionesHistDataAll);
-  const procesosHistData = filterByProducer(procesosHistDataAll);
-  const produccionesHistData = filterByProducer(produccionesHistDataAll);
-  const rezagasHistData = filterByProducer(rezagasHistDataAll);
-  const ventasRezagaHistData = filterByProducer(ventasRezagaHistDataAll);
-  const pisoSnapshotData = filterByProducer(pisoSnapshotDataAll);
+  // Variedad: mismo criterio de búsqueda anidada que resolveProducerIds, más el
+  // caso de que la variedad venga vía etapa (etapa.variedad_id) en vez de directa
+  // (así viaja en salidas de campo / recepciones ligadas a una etapa).
+  const resolveVariedadIds = (item) => {
+    const ids = [
+      item?.variedadId,
+      item?.variedad_id,
+      item?.variedad?.id,
+      item?.etapa?.variedadId,
+      item?.etapa?.variedad_id,
+      item?.etapa?.variedad?.id,
+      item?.proceso?.variedadId,
+      item?.proceso?.variedad_id,
+      item?.proceso?.variedad?.id,
+      item?.proceso?.etapa?.variedadId,
+      item?.proceso?.etapa?.variedad_id,
+      item?.proceso?.etapa?.variedad?.id,
+      item?.recepcion?.variedadId,
+      item?.recepcion?.variedad_id,
+      item?.recepcion?.variedad?.id,
+      item?.recepcion?.etapa?.variedadId,
+      item?.recepcion?.etapa?.variedad_id,
+      item?.recepcion?.etapa?.variedad?.id,
+      item?.salidaCampo?.variedadId,
+      item?.salidaCampo?.variedad_id,
+      item?.salidaCampo?.variedad?.id,
+      item?.salidaCampo?.etapa?.variedadId,
+      item?.salidaCampo?.etapa?.variedad_id,
+      item?.salidaCampo?.etapa?.variedad?.id,
+      item?.recepcion?.salidaCampo?.variedadId,
+      item?.recepcion?.salidaCampo?.variedad_id,
+      item?.recepcion?.salidaCampo?.variedad?.id,
+      item?.recepcion?.salidaCampo?.etapa?.variedadId,
+      item?.recepcion?.salidaCampo?.etapa?.variedad_id,
+      item?.recepcion?.salidaCampo?.etapa?.variedad?.id,
+      item?.proceso?.recepcion?.salidaCampo?.variedadId,
+      item?.proceso?.recepcion?.salidaCampo?.variedad_id,
+      item?.proceso?.recepcion?.salidaCampo?.variedad?.id,
+      item?.proceso?.recepcion?.salidaCampo?.etapa?.variedadId,
+      item?.proceso?.recepcion?.salidaCampo?.etapa?.variedad_id,
+      item?.proceso?.recepcion?.salidaCampo?.etapa?.variedad?.id,
+      item?.rezaga?.proceso?.variedadId,
+      item?.rezaga?.proceso?.variedad_id,
+      item?.rezaga?.proceso?.variedad?.id,
+      item?.rezaga?.proceso?.etapa?.variedadId,
+      item?.rezaga?.proceso?.etapa?.variedad_id,
+      item?.rezaga?.proceso?.etapa?.variedad?.id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.variedadId,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.variedad_id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.variedad?.id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.etapa?.variedadId,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.etapa?.variedad_id,
+      item?.rezaga?.proceso?.recepcion?.salidaCampo?.etapa?.variedad?.id,
+      // Embarques: variedad puede venir en producción directa
+      ...(Array.isArray(item?.detalles)
+        ? item.detalles.flatMap((detalle) => [
+            detalle?.variedadId,
+            detalle?.variedad_id,
+            detalle?.variedad?.id,
+            detalle?.proceso?.variedadId,
+            detalle?.proceso?.variedad_id,
+            detalle?.proceso?.variedad?.id,
+            detalle?.proceso?.etapa?.variedadId,
+            detalle?.proceso?.etapa?.variedad_id,
+            detalle?.proceso?.etapa?.variedad?.id,
+            detalle?.proceso?.recepcion?.salidaCampo?.variedadId,
+            detalle?.proceso?.recepcion?.salidaCampo?.variedad_id,
+            detalle?.proceso?.recepcion?.salidaCampo?.variedad?.id,
+            detalle?.proceso?.recepcion?.salidaCampo?.etapa?.variedadId,
+            detalle?.proceso?.recepcion?.salidaCampo?.etapa?.variedad_id,
+            detalle?.proceso?.recepcion?.salidaCampo?.etapa?.variedad?.id,
+            detalle?.produccion?.proceso?.variedadId,
+            detalle?.produccion?.proceso?.variedad_id,
+            detalle?.produccion?.proceso?.variedad?.id,
+            detalle?.produccion?.proceso?.etapa?.variedadId,
+            detalle?.produccion?.proceso?.etapa?.variedad_id,
+            detalle?.produccion?.proceso?.etapa?.variedad?.id,
+            // Embarques mixtos: variedad por subdetalle de producción
+            ...(Array.isArray(detalle?.produccion?.detalles)
+              ? detalle.produccion.detalles.flatMap((sub) => [
+                  sub?.proceso?.variedadId,
+                  sub?.proceso?.variedad_id,
+                  sub?.proceso?.variedad?.id,
+                  sub?.proceso?.etapa?.variedadId,
+                  sub?.proceso?.etapa?.variedad_id,
+                  sub?.proceso?.etapa?.variedad?.id,
+                ])
+              : []),
+          ])
+        : []),
+    ]
+      .filter((v) => v !== null && v !== undefined && v !== "")
+      .map((v) => String(v));
+
+    return Array.from(new Set(ids));
+  };
+
+  const filterByVariedad = (items) => {
+    if (!selectedVarietyId) return items || [];
+    return (items || []).filter((item) =>
+      resolveVariedadIds(item).includes(selectedVarietyId),
+    );
+  };
+
+  const matchesSelectedVariedad = (item) => {
+    if (!selectedVarietyId) return true;
+    return resolveVariedadIds(item).includes(selectedVarietyId);
+  };
+
+  const filterByProducerAndVariedad = (items) =>
+    filterByVariedad(filterByProducer(items));
+
+  const recepcionesData = filterByProducerAndVariedad(recepcionesDataAll);
+  const procesosData = filterByProducerAndVariedad(procesosDataAll);
+  const produccionesData = filterByProducerAndVariedad(produccionesDataAll);
+  const embarquesData = filterByProducerAndVariedad(embarquesDataAll);
+  const rezagasData = filterByProducerAndVariedad(rezagasDataAll);
+  const ventasRezagaData = filterByProducerAndVariedad(ventasRezagaDataAll);
+  const calidadData = filterByProducerAndVariedad(calidadDataAll);
+  const recepcionesHistData = filterByProducerAndVariedad(
+    recepcionesHistDataAll,
+  );
+  const procesosHistData = filterByProducerAndVariedad(procesosHistDataAll);
+  const produccionesHistData = filterByProducerAndVariedad(
+    produccionesHistDataAll,
+  );
+  const rezagasHistData = filterByProducerAndVariedad(rezagasHistDataAll);
+  const ventasRezagaHistData = filterByProducerAndVariedad(
+    ventasRezagaHistDataAll,
+  );
+  const pisoSnapshotData = filterByProducerAndVariedad(pisoSnapshotDataAll);
 
   // Salidas pendientes de descarga (ya en planta, sin recepción registrada)
   const salidasPendienteDescargaAll = Array.isArray(salidasDisponiblesApi?.data)
@@ -624,7 +745,7 @@ export const generateCierreEmpaqueReport = async ({
     : Array.isArray(salidasDisponiblesApi)
       ? salidasDisponiblesApi
       : [];
-  const salidasPendienteDescarga = filterByProducer(
+  const salidasPendienteDescarga = filterByProducerAndVariedad(
     salidasPendienteDescargaAll.filter(
       (s) => (s?.status ?? s?.estatus) === "pendiente_descarga",
     ),
@@ -1187,7 +1308,7 @@ export const generateCierreEmpaqueReport = async ({
   // Prioridad: usar exactamente los mismos datos de endpoints del módulo Lavado
   // para que el PDF coincida con la pantalla operativa.
   const lavadoPendientesBackend = Array.isArray(lavadoPendientesApi?.data)
-    ? filterByProducer(lavadoPendientesApi.data)
+    ? filterByProducerAndVariedad(lavadoPendientesApi.data)
     : null;
 
   if (lavadoPendientesBackend) {
@@ -1202,24 +1323,24 @@ export const generateCierreEmpaqueReport = async ({
   if (pipelineBackend && typeof pipelineBackend === "object") {
     pipelineFiltrado = {
       lavado: Array.isArray(pipelineBackend?.lavado)
-        ? filterByProducer(pipelineBackend.lavado)
+        ? filterByProducerAndVariedad(pipelineBackend.lavado)
         : [],
       enfriando: Array.isArray(pipelineBackend?.enfriando)
-        ? filterByProducer(pipelineBackend.enfriando)
+        ? filterByProducerAndVariedad(pipelineBackend.enfriando)
         : [],
       listo_produccion: Array.isArray(
         pipelineBackend?.listoProduccion ?? pipelineBackend?.listo_produccion,
       )
-        ? filterByProducer(
+        ? filterByProducerAndVariedad(
             pipelineBackend?.listoProduccion ??
               pipelineBackend?.listo_produccion,
           )
         : [],
       hidrotermico: Array.isArray(pipelineBackend?.hidrotermico)
-        ? filterByProducer(pipelineBackend.hidrotermico)
+        ? filterByProducerAndVariedad(pipelineBackend.hidrotermico)
         : [],
       lavando: Array.isArray(pipelineBackend?.lavando)
-        ? filterByProducer(pipelineBackend.lavando)
+        ? filterByProducerAndVariedad(pipelineBackend.lavando)
         : [],
     };
   }
@@ -1833,8 +1954,8 @@ export const generateCierreEmpaqueReport = async ({
               ),
             );
 
-        const detallesConProductor = detallesFiltrados.filter((d) =>
-          matchesSelectedProducer(d),
+        const detallesConProductor = detallesFiltrados.filter(
+          (d) => matchesSelectedProducer(d) && matchesSelectedVariedad(d),
         );
 
         return detallesConProductor.map((d, i) => ({
@@ -2048,7 +2169,10 @@ export const generateCierreEmpaqueReport = async ({
       const subDetalles = Array.isArray(prod.detalles) ? prod.detalles : [];
       if (subDetalles.length > 0) {
         const subRows = subDetalles
-          .filter((sub) => matchesSelectedProducer(sub))
+          .filter(
+            (sub) =>
+              matchesSelectedProducer(sub) && matchesSelectedVariedad(sub),
+          )
           .map((sub) => ({
             fecha: baseFecha,
             manifiesto: e.manifiesto || "—",
@@ -2078,7 +2202,10 @@ export const generateCierreEmpaqueReport = async ({
         }
       }
 
-      if (!matchesSelectedProducer({ detalles: [d] })) {
+      if (
+        !matchesSelectedProducer({ detalles: [d] }) ||
+        !matchesSelectedVariedad({ detalles: [d] })
+      ) {
         return [];
       }
 
@@ -2401,6 +2528,7 @@ export const generateCierreEmpaqueReport = async ({
       generatedAt={new Date()}
       reportTitle={reportTitle}
       metaProducerName={metaProducerName}
+      metaVarietyName={metaVarietyName}
       data={reportData}
     />,
   ).toBlob();
@@ -2429,6 +2557,7 @@ export const generateKardexEmpaqueReport = async ({
   temporada,
   empaque,
   producer,
+  variety = null,
   empresaLogoUrl = null,
   sentinelLogoUrl = null,
 }) => {
@@ -2449,10 +2578,12 @@ export const generateKardexEmpaqueReport = async ({
     temporada,
     empaque,
     producerId: producer.id,
+    varietyId: variety?.id || null,
     empresaLogoUrl,
     sentinelLogoUrl,
     reportTitle: "Kardex · Empaque",
     metaProducerName: producerName || "—",
+    metaVarietyName: variety?.nombre || null,
     filePrefix: "kardex-empaque",
   });
 };

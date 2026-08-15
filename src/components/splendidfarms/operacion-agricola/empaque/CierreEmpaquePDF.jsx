@@ -498,6 +498,7 @@ export const CierreEmpaquePDF = ({
   generatedAt,
   reportTitle = "Cierre del Día · Empaque",
   metaProducerName = null,
+  metaVarietyName = null,
   data,
 }) => {
   const {
@@ -711,6 +712,12 @@ export const CierreEmpaquePDF = ({
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>Productor</Text>
               <Text style={styles.metaValue}>{metaProducerName}</Text>
+            </View>
+          ) : null}
+          {metaVarietyName ? (
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Variedad</Text>
+              <Text style={styles.metaValue}>{metaVarietyName}</Text>
             </View>
           ) : null}
           <View style={styles.metaItem}>

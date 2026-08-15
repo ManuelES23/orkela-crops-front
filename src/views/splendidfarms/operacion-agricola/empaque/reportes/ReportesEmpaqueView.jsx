@@ -83,8 +83,10 @@ export function ReportesEmpaqueView() {
   const [preview, setPreview] = useState(null); // { url, fileName, label, title }
 
   const [producers, setProducers] = useState([]);
+  const [varieties, setVarieties] = useState([]);
   const [kardexFilters, setKardexFilters] = useState({
     producerId: "",
+    varietyId: "",
     dateFrom: "",
     dateTo: new Date().toISOString().split("T")[0],
   });
@@ -142,6 +144,9 @@ export function ReportesEmpaqueView() {
       if (producers.length === 0) {
         fetchProducers();
       }
+      if (varieties.length === 0) {
+        fetchVarieties();
+      }
     }
   };
 
@@ -183,8 +188,52 @@ export function ReportesEmpaqueView() {
     }
   };
 
+  const fetchVarieties = async () => {
+    const cultivoId =
+      temporadaActiva?.cultivo?.id ||
+      temporadaActiva?.cultivoId ||
+      temporadaActiva?.cultivo_id ||
+      null;
+
+    if (!cultivoId) {
+      setVarieties([]);
+      return;
+    }
+
+    try {
+      const result = await fetchAPI(
+        `/splendidfarms/operacion-agricola/agricola/catalogos/variedades?cultivo_id=${cultivoId}`,
+        {
+          headers: empaqueHeaders,
+        },
+      );
+      const list = Array.isArray(result?.data?.data)
+        ? result.data.data
+        : Array.isArray(result?.data)
+          ? result.data
+          : Array.isArray(result)
+            ? result
+            : [];
+
+      setVarieties(list);
+
+      if (
+        kardexFilters.varietyId &&
+        !list.some((v) => String(v.id) === String(kardexFilters.varietyId))
+      ) {
+        setKardexFilters((prev) => ({ ...prev, varietyId: "" }));
+      }
+    } catch (err) {
+      setVarieties([]);
+      alert.error(err?.message || "No se pudieron cargar las variedades");
+    }
+  };
+
   const getSelectedProducer = () =>
     producers.find((p) => String(p.id) === String(kardexFilters.producerId));
+
+  const getSelectedVariety = () =>
+    varieties.find((v) => String(v.id) === String(kardexFilters.varietyId));
 
   const handlePrintKardex = async () => {
     const producer = getSelectedProducer();
@@ -236,16 +285,21 @@ export function ReportesEmpaqueView() {
         // continuar sin logo de Sentinel
       }
 
+      const variety = getSelectedVariety();
       const label = `Kardex del ${effectiveFrom} al ${kardexFilters.dateTo}`;
       const producerFullName =
         `${producer?.nombre || ""} ${producer?.apellido || ""}`.trim();
+      const labelSuffix = [producerFullName || "Productor", variety?.nombre]
+        .filter(Boolean)
+        .join(" · ");
       const result = await generateKardexEmpaqueReport({
         from: effectiveFrom,
         to: kardexFilters.dateTo,
-        label: `${label} · ${producerFullName || "Productor"}`,
+        label: `${label} · ${labelSuffix}`,
         temporada: temporadaActiva,
         empaque: empaqueActivo,
         producer,
+        variety,
         empresaLogoUrl,
         sentinelLogoUrl,
       });
@@ -477,7 +531,7 @@ export function ReportesEmpaqueView() {
                   <div>
                     <h3 className='font-semibold'>Generar Kardex de Empaque</h3>
                     <p className='text-xs text-purple-100'>
-                      Selecciona productor y rango de fechas
+                      Selecciona productor, variedad (opcional) y rango de fechas
                     </p>
                   </div>
                 </div>
@@ -511,6 +565,29 @@ export function ReportesEmpaqueView() {
                       <option key={p.id} value={p.id}>
                         {p.nombre}
                         {p.apellido ? ` ${p.apellido}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>
+                    Variedad
+                  </label>
+                  <select
+                    value={kardexFilters.varietyId}
+                    onChange={(e) =>
+                      setKardexFilters((prev) => ({
+                        ...prev,
+                        varietyId: e.target.value,
+                      }))
+                    }
+                    className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm'
+                  >
+                    <option value=''>Todas las variedades</option>
+                    {varieties.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.nombre}
                       </option>
                     ))}
                   </select>
