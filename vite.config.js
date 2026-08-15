@@ -81,6 +81,17 @@ export default defineConfig({
               },
             },
           },
+          {
+            urlPattern: /\/models\/.*/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "face-models-cache",
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 90, // 90 días — los pesos no cambian salvo upgrade de model_version
+              },
+            },
+          },
         ],
       },
     }),
