@@ -66,7 +66,8 @@ function eyeAspectRatio(eyePoints) {
  * como en una foto impresa/pantalla).
  */
 export function createBlinkDetector() {
-  let framesSinceLowEAR = null;
+  let state = "open"; // "open" | "closing" | "disqualified"
+  let lowStreakFrames = 0;
   let blinked = false;
 
   return {
@@ -77,23 +78,36 @@ export function createBlinkDetector() {
       const leftEAR = eyeAspectRatio(LEFT_EYE.map((i) => points[i]));
       const rightEAR = eyeAspectRatio(RIGHT_EYE.map((i) => points[i]));
       const avgEAR = (leftEAR + rightEAR) / 2;
+      const eyesLow = avgEAR < EAR_THRESHOLD;
 
-      if (avgEAR < EAR_THRESHOLD) {
-        framesSinceLowEAR = 0;
-      } else if (framesSinceLowEAR !== null) {
-        framesSinceLowEAR += 1;
-        if (framesSinceLowEAR <= BLINK_WINDOW_FRAMES) {
-          blinked = true;
-        } else {
-          framesSinceLowEAR = null;
+      if (eyesLow) {
+        if (state === "open") {
+          state = "closing";
+          lowStreakFrames = 1;
+        } else if (state === "closing") {
+          lowStreakFrames += 1;
+          if (lowStreakFrames > BLINK_WINDOW_FRAMES) {
+            // Closed too long to be a natural blink — disqualify this closure.
+            state = "disqualified";
+          }
         }
+        // state === "disqualified": stays disqualified while eyes remain low.
+      } else {
+        // Eyes are open this frame.
+        if (state === "closing") {
+          // Reopened within the window after a genuine closure — real blink.
+          blinked = true;
+        }
+        state = "open";
+        lowStreakFrames = 0;
       }
     },
     hasBlinked() {
       return blinked;
     },
     reset() {
-      framesSinceLowEAR = null;
+      state = "open";
+      lowStreakFrames = 0;
       blinked = false;
     },
   };
