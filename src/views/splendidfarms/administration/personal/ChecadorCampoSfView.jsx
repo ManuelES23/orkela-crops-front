@@ -1,0 +1,374 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Camera,
+  CheckCircle,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  WifiOff,
+  Wifi,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+import { useWorkspace } from "../../../../contexts/WorkspaceContext";
+import { useAlert } from "../../../../contexts/AlertContext";
+import { useSfFieldChecks } from "../../../../hooks/splendidfarms/administration/personal";
+import { createBlinkDetector } from "../../../../services/faceMatcher";
+import { getCrewPackage } from "../../../../services/fieldChecksDB";
+
+// Escaneo de viveza: un parpadeo real es una transición (EAR baja y vuelve a subir)
+// observable solo a través de múltiples frames en el tiempo — un solo frame nunca
+// puede producirla. Se usa un loop autoprogramado con setTimeout (no setInterval,
+// para no apilar llamadas de inferencia ML superpuestas si una tarda más que el
+// intervalo) que alimenta el detector de parpadeo frame a frame hasta confirmar
+// viveza o agotar el tiempo máximo.
+const MAX_SCAN_DURATION_MS = 6000;
+const SCAN_FRAME_INTERVAL_MS = 150;
+
+/**
+ * Checador de campo — captura biométrica desde el celular del capataz.
+ * Funciona offline: el match ocurre en el dispositivo, el evento se encola
+ * y se sincroniza (con revalidación en servidor) al recuperar señal.
+ */
+export const ChecadorCampoSfView = () => {
+  const { enterprise } = useWorkspace();
+  const enterpriseId = enterprise?.id;
+  const alert = useAlert();
+  const {
+    modelsReady,
+    crewReady,
+    pendingCount,
+    isOnline,
+    downloadCrewPackage,
+    recognize,
+    enqueueLocalCheck,
+    syncPending,
+  } = useSfFieldChecks(enterpriseId);
+
+  const [type, setType] = useState("check_in");
+  const [result, setResult] = useState(null); // { name, success, message }
+  const [scanning, setScanning] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [crewNames, setCrewNames] = useState({});
+
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const blinkDetectorRef = useRef(createBlinkDetector());
+  // { cancelled: boolean } mientras un loop de escaneo (handleScan) está activo;
+  // null cuando no hay ninguno corriendo.
+  const scanControlRef = useRef(null);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (scanControlRef.current) {
+      scanControlRef.current.cancelled = true;
+      scanControlRef.current = null;
+      // Si había un scan activo, esta cancelación puede venir de un desmontaje real
+      // (donde este setState es un no-op seguro en React 18+) O de una recreación de
+      // este efecto en un componente TODAVÍA MONTADO (ej. antes del fix del churn de
+      // AlertContext, cada toast/auto-dismiss re-ejecutaba este cleanup). En ese
+      // segundo caso, sin esto, `scanning` se quedaba en `true` para siempre — el
+      // botón "Checar" atascado deshabilitado con spinner, sin feedback, y el scan en
+      // curso del capataz descartado en silencio. Resetear aquí es seguro en ambos
+      // casos.
+      setScanning(false);
+    }
+  }, []);
+
+  // Reasigna el stream ya adquirido al elemento <video> cada vez que (re)aparece en
+  // el DOM. Necesario porque el <video> vive dentro de la rama "camera" de
+  // AnimatePresence (keyed on `result`): al confirmarse un resultado, esa rama se
+  // desmonta por completo (React limpia videoRef.current a null) aunque el
+  // MediaStream siga vivo en streamRef.current — no se detiene, sólo deja de tener
+  // dónde pintarse. Al volver a "Siguiente", monta un <video> NUEVO sin srcObject.
+  // Se usa un callback ref (no un useEffect keyed on [result]) porque AnimatePresence
+  // usa `mode="wait"`: el nuevo hijo ("camera") se monta en el DOM recién DESPUÉS de
+  // que la animación de salida del hijo anterior ("result") termina — un ciclo de
+  // render distinto y posterior a aquel en el que `result` cambió de valor. Un
+  // useEffect con deps [result] se dispararía en el momento del cambio de estado,
+  // cuando el <video> nuevo AÚN NO EXISTE en el DOM (videoRef.current seguiría null),
+  // y no se volvería a ejecutar cuando el nodo real aparece más tarde. El callback ref
+  // en cambio se invoca exactamente cuando React adjunta/desprende el nodo real del
+  // DOM, sin importar cuándo ocurra eso — y corre en fase de commit (antes de paint),
+  // así que no hay frame visible en negro.
+  const attachVideoRef = useCallback((node) => {
+    videoRef.current = node;
+    if (node && streamRef.current && node.srcObject !== streamRef.current) {
+      node.srcObject = streamRef.current;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!modelsReady) return undefined;
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } })
+      .then((stream) => {
+        if (controller.signal.aborted) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      })
+      .catch(() => {
+        if (!cancelled) alert.error("No se pudo acceder a la cámara. Revisa permisos del navegador.");
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      stopCamera();
+    };
+  }, [modelsReady, stopCamera, alert]);
+
+  useEffect(() => {
+    if (!crewReady) return;
+    getCrewPackage().then((employees) => {
+      const map = {};
+      employees.forEach((e) => { map[e.id] = e.fullName; });
+      setCrewNames(map);
+    });
+  }, [crewReady]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (pendingCount > 0 && isOnline) {
+        syncPending();
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [pendingCount, isOnline, syncPending]);
+
+  const captureFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.85));
+  };
+
+  // Loop de escaneo autoprogramado: recognize() → feed() → hasBlinked() en cada
+  // frame, hasta confirmar parpadeo real (viveza) o agotar MAX_SCAN_DURATION_MS.
+  // Cada tick se agenda con setTimeout SOLO después de que el tick anterior
+  // (incluida la llamada async a recognize()) resolvió, para no apilar
+  // inferencias ML superpuestas si un frame tarda más que el intervalo.
+  const handleScan = () => {
+    // scanControlRef.current se comprueba además de `scanning` (estado de React,
+    // sujeto a batching/re-render) porque es una ref: se actualiza de forma
+    // síncrona e inmediata, así que también bloquea un segundo loop concurrente
+    // si handleScan se invoca dos veces antes de que React repinte el botón
+    // deshabilitado (doble tap, doble evento, etc.).
+    if (!modelsReady || !crewReady || scanning || result || scanControlRef.current) return;
+    setScanning(true);
+    blinkDetectorRef.current.reset();
+
+    const control = { cancelled: false };
+    scanControlRef.current = control;
+    const startedAt = Date.now();
+
+    // Única forma de liberar scanControlRef: se llama en cada punto de salida real
+    // del loop (timeout, !photoBlob, o fin del tail de éxito) — nunca antes de que
+    // el tail termine. Mientras la ref siga apuntando a `control`, stopCamera()
+    // puede seguir alcanzándolo y marcarlo cancelled si la vista se cierra a medio
+    // tail (después del parpadeo pero antes de terminar captura/persistencia).
+    const finish = () => {
+      if (scanControlRef.current === control) scanControlRef.current = null;
+    };
+
+    const tick = async () => {
+      if (control.cancelled) return; // vista cerrada/desmontada o cámara detenida
+
+      if (Date.now() - startedAt > MAX_SCAN_DURATION_MS) {
+        finish();
+        if (!control.cancelled) {
+          setResult({
+            success: false,
+            message: "No se detectó parpadeo. Intenta de nuevo con buena iluminación, de frente a la cámara.",
+          });
+          setScanning(false);
+        }
+        return;
+      }
+
+      const match = await recognize(videoRef.current);
+      if (control.cancelled) return; // pudo cancelarse mientras recognize() estaba en vuelo
+
+      if (match) {
+        blinkDetectorRef.current.feed(match.landmarks);
+
+        if (blinkDetectorRef.current.hasBlinked()) {
+          // Viveza confirmada. OJO: NO liberar scanControlRef aquí todavía —
+          // captureFrame()/enqueueLocalCheck() (persistencia del chequeo, tarda
+          // decenas/cientos de ms) deben poder completarse SIEMPRE, incluso si la
+          // vista se desmonta durante este tail, porque perder un chequeo ya
+          // confirmado biométricamente viola el principio "nunca se pierde el
+          // evento" del diseño. Mientras scanControlRef siga apuntando a `control`,
+          // stopCamera() puede marcarlo cancelled; solo las actualizaciones de UI
+          // (setResult/setScanning) quedan condicionadas a `!control.cancelled` —
+          // la persistencia corre incondicionalmente.
+          const photoBlob = await captureFrame();
+          if (!photoBlob) {
+            finish();
+            if (!control.cancelled) setScanning(false);
+            return;
+          }
+
+          if (!match.confident) {
+            await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
+            if (!control.cancelled) {
+              setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
+            }
+          } else {
+            await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
+            if (!control.cancelled) {
+              setResult({
+                success: true,
+                name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
+                message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
+              });
+            }
+          }
+
+          if (isOnline) syncPending();
+          finish();
+          if (!control.cancelled) setScanning(false);
+          return;
+        }
+      }
+
+      setTimeout(tick, SCAN_FRAME_INTERVAL_MS);
+    };
+
+    tick();
+  };
+
+  const handleDownloadCrewPackage = async () => {
+    try {
+      await downloadCrewPackage();
+    } catch (err) {
+      console.error("Error downloading crew package:", err);
+      alert.error("No se pudo descargar el padrón de cuadrilla. Verifica tu conexión e intenta de nuevo.");
+    }
+  };
+
+  const handleManualSync = async () => {
+    setSyncing(true);
+    try {
+      const { synced, failed } = await syncPending();
+      if (failed > 0) {
+        alert.error(`${synced} sincronizados, ${failed} con error — se reintentará`);
+      } else {
+        alert.success(`${synced} chequeos sincronizados`);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-linear-to-br from-slate-900 via-blue-900 to-slate-900 flex flex-col">
+      <div className="flex items-center justify-between px-6 py-4 text-white">
+        <div className="flex items-center gap-2">
+          {isOnline ? <Wifi size={18} className="text-green-400" /> : <WifiOff size={18} className="text-red-400" />}
+          <span className="text-sm">{isOnline ? "Conectado" : "Sin conexión"}</span>
+        </div>
+        <button
+          onClick={handleManualSync}
+          disabled={syncing || pendingCount === 0}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 rounded-lg text-sm"
+        >
+          {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+          Sincronizar ({pendingCount})
+        </button>
+      </div>
+
+      <div className="px-6 pb-4">
+        <div className="flex bg-white/10 backdrop-blur rounded-2xl p-2">
+          <button
+            onClick={() => setType("check_in")}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl transition-all ${type === "check_in" ? "bg-blue-500 text-white" : "text-white/70"}`}
+          >
+            <LogIn size={20} /> Entrada
+          </button>
+          <button
+            onClick={() => setType("check_out")}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl transition-all ${type === "check_out" ? "bg-orange-500 text-white" : "text-white/70"}`}
+          >
+            <LogOut size={20} /> Salida
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-center justify-center px-6 pb-6">
+        <AnimatePresence mode="wait">
+          {result ? (
+            <motion.div
+              key="result"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-white/10 backdrop-blur-lg rounded-3xl p-10 text-center max-w-md w-full"
+            >
+              <div className={`w-24 h-24 rounded-full mx-auto mb-6 flex items-center justify-center ${result.success ? "bg-green-500" : "bg-amber-500"}`}>
+                {result.success ? <CheckCircle size={48} className="text-white" /> : <AlertCircle size={48} className="text-white" />}
+              </div>
+              {result.name && <h2 className="text-2xl font-bold text-white mb-2">{result.name}</h2>}
+              <p className="text-blue-200">{result.message}</p>
+              <button
+                onClick={() => setResult(null)}
+                className="mt-6 px-6 py-3 bg-white/20 hover:bg-white/30 rounded-xl text-white transition-colors"
+              >
+                Siguiente
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div key="camera" className="relative w-full max-w-md aspect-[3/4] bg-black rounded-3xl overflow-hidden">
+              <video ref={attachVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+              {!modelsReady && (
+                <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">
+                  <Loader2 size={40} className="animate-spin" />
+                  <p>Cargando modelo de reconocimiento…</p>
+                </div>
+              )}
+              {modelsReady && !crewReady && (
+                <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3 px-6 text-center">
+                  <Camera size={40} />
+                  <p>No hay padrón de cuadrilla descargado.</p>
+                  <button
+                    onClick={handleDownloadCrewPackage}
+                    disabled={!isOnline || !enterpriseId}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-lg"
+                  >
+                    Descargar cuadrilla
+                  </button>
+                </div>
+              )}
+              {modelsReady && crewReady && (
+                <button
+                  onClick={handleScan}
+                  disabled={scanning}
+                  className="absolute bottom-4 left-1/2 -translate-x-1/2 px-8 py-4 bg-white/90 hover:bg-white disabled:opacity-60 rounded-full font-semibold text-slate-900 flex items-center gap-2"
+                >
+                  {scanning ? <Loader2 size={20} className="animate-spin" /> : <Camera size={20} />}
+                  {scanning ? "Verificando…" : "Checar"}
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+export default ChecadorCampoSfView;

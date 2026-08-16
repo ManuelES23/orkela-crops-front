@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import { authAPI, setAuthToken, removeAuthToken } from "../services/api";
 import { STORAGE_KEYS } from "../config/api.config";
+import { clearCrewPackage } from "../services/fieldChecksDB";
 
 // Contexto de autenticación
 const AuthContext = createContext();
@@ -137,6 +138,15 @@ export function AuthProvider({ children }) {
       removeAuthToken();
       // Limpiar sessionStorage para que la cortina de bienvenida se muestre de nuevo
       sessionStorage.clear();
+      // Limpiar el padrón de cuadrilla y embeddings cacheados del checador de campo
+      // (IndexedDB) — en un dispositivo compartido, no deben sobrevivir el logout ni
+      // quedar disponibles para que un usuario distinto sincronice checks pendientes
+      // mal atribuidos. No debe bloquear el logout si falla (best-effort).
+      try {
+        await clearCrewPackage();
+      } catch (error) {
+        console.error("Error clearing crew package on logout:", error);
+      }
       dispatch({ type: "LOGOUT" });
     }
   };
