@@ -3,6 +3,13 @@ import { fetchAPI } from "../../../../services/api";
 
 const REVIEWABLE_STATUSES = ["low_confidence", "mismatch", "no_template"];
 
+const getContextHeaders = () => ({
+  "X-Enterprise-Slug": "splendidfarms",
+  "X-Application-Slug": "administration",
+  "X-Module-Slug": "personal",
+  "X-Submodule-Slug": "revision-asistencia",
+});
+
 /**
  * Bandeja de revisión RH: lista los chequeos de campo pendientes de
  * resolución humana y expone aprobar/rechazar (con reasignación opcional de
@@ -23,6 +30,7 @@ export const useSfAttendanceReview = (enterpriseId) => {
         REVIEWABLE_STATUSES.map((status) =>
           fetchAPI(
             `/splendidfarms/administration/personal/field-checks?enterprise_id=${enterpriseId}&verification_status=${status}&per_page=100`,
+            { headers: getContextHeaders() },
           ),
         ),
       );
@@ -45,6 +53,7 @@ export const useSfAttendanceReview = (enterpriseId) => {
         `/splendidfarms/administration/personal/field-checks/${checkId}/review`,
         {
           method: "POST",
+          headers: getContextHeaders(),
           body: JSON.stringify({
             decision,
             ...(sfEmployeeId !== undefined ? { sfEmployeeId } : {}),
