@@ -1,0 +1,269 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Camera,
+  CheckCircle,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  WifiOff,
+  Wifi,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+import { useWorkspace } from "../../../../contexts/WorkspaceContext";
+import { useAlert } from "../../../../contexts/AlertContext";
+import { useSfFieldChecks } from "../../../../hooks/splendidfarms/administration/personal";
+import { createBlinkDetector } from "../../../../services/faceMatcher";
+import { getCrewPackage } from "../../../../services/fieldChecksDB";
+
+/**
+ * Checador de campo — captura biométrica desde el celular del capataz.
+ * Funciona offline: el match ocurre en el dispositivo, el evento se encola
+ * y se sincroniza (con revalidación en servidor) al recuperar señal.
+ */
+export const ChecadorCampoSfView = () => {
+  const { enterprise } = useWorkspace();
+  const enterpriseId = enterprise?.id;
+  const alert = useAlert();
+  const {
+    modelsReady,
+    crewReady,
+    pendingCount,
+    isOnline,
+    downloadCrewPackage,
+    recognize,
+    enqueueLocalCheck,
+    syncPending,
+  } = useSfFieldChecks(enterpriseId);
+
+  const [type, setType] = useState("check_in");
+  const [result, setResult] = useState(null); // { name, success, message }
+  const [scanning, setScanning] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [crewNames, setCrewNames] = useState({});
+
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const blinkDetectorRef = useRef(createBlinkDetector());
+  const scanIntervalRef = useRef(null);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!modelsReady) return undefined;
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } })
+      .then((stream) => {
+        if (controller.signal.aborted) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      })
+      .catch(() => {
+        if (!cancelled) alert.error("No se pudo acceder a la cámara. Revisa permisos del navegador.");
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      stopCamera();
+    };
+  }, [modelsReady, stopCamera, alert]);
+
+  useEffect(() => {
+    if (!crewReady) return;
+    getCrewPackage().then((employees) => {
+      const map = {};
+      employees.forEach((e) => { map[e.id] = e.fullName; });
+      setCrewNames(map);
+    });
+  }, [crewReady]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (pendingCount > 0 && isOnline) {
+        syncPending();
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [pendingCount, isOnline, syncPending]);
+
+  const captureFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.85));
+  };
+
+  const handleScan = async () => {
+    if (!modelsReady || !crewReady || scanning || result) return;
+    setScanning(true);
+    blinkDetectorRef.current.reset();
+
+    try {
+      const match = await recognize(videoRef.current);
+      if (!match) {
+        setScanning(false);
+        return; // sin rostro detectado aún, seguir intentando
+      }
+
+      blinkDetectorRef.current.feed(match.landmarks);
+      if (!blinkDetectorRef.current.hasBlinked()) {
+        setScanning(false);
+        return; // esperando parpadeo de viveza
+      }
+
+      const photoBlob = await captureFrame();
+      if (!photoBlob) {
+        setScanning(false);
+        return;
+      }
+
+      if (!match.confident) {
+        await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
+        setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
+      } else {
+        await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
+        setResult({
+          success: true,
+          name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
+          message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
+        });
+      }
+
+      if (isOnline) syncPending();
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleManualSync = async () => {
+    setSyncing(true);
+    try {
+      const { synced, failed } = await syncPending();
+      if (failed > 0) {
+        alert.error(`${synced} sincronizados, ${failed} con error — se reintentará`);
+      } else {
+        alert.success(`${synced} chequeos sincronizados`);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-linear-to-br from-slate-900 via-blue-900 to-slate-900 flex flex-col">
+      <div className="flex items-center justify-between px-6 py-4 text-white">
+        <div className="flex items-center gap-2">
+          {isOnline ? <Wifi size={18} className="text-green-400" /> : <WifiOff size={18} className="text-red-400" />}
+          <span className="text-sm">{isOnline ? "Conectado" : "Sin conexión"}</span>
+        </div>
+        <button
+          onClick={handleManualSync}
+          disabled={syncing || pendingCount === 0}
+          className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 rounded-lg text-sm"
+        >
+          {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+          Sincronizar ({pendingCount})
+        </button>
+      </div>
+
+      <div className="px-6 pb-4">
+        <div className="flex bg-white/10 backdrop-blur rounded-2xl p-2">
+          <button
+            onClick={() => setType("check_in")}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl transition-all ${type === "check_in" ? "bg-blue-500 text-white" : "text-white/70"}`}
+          >
+            <LogIn size={20} /> Entrada
+          </button>
+          <button
+            onClick={() => setType("check_out")}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl transition-all ${type === "check_out" ? "bg-orange-500 text-white" : "text-white/70"}`}
+          >
+            <LogOut size={20} /> Salida
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-center justify-center px-6 pb-6">
+        <AnimatePresence mode="wait">
+          {result ? (
+            <motion.div
+              key="result"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-white/10 backdrop-blur-lg rounded-3xl p-10 text-center max-w-md w-full"
+            >
+              <div className={`w-24 h-24 rounded-full mx-auto mb-6 flex items-center justify-center ${result.success ? "bg-green-500" : "bg-amber-500"}`}>
+                {result.success ? <CheckCircle size={48} className="text-white" /> : <AlertCircle size={48} className="text-white" />}
+              </div>
+              {result.name && <h2 className="text-2xl font-bold text-white mb-2">{result.name}</h2>}
+              <p className="text-blue-200">{result.message}</p>
+              <button
+                onClick={() => setResult(null)}
+                className="mt-6 px-6 py-3 bg-white/20 hover:bg-white/30 rounded-xl text-white transition-colors"
+              >
+                Siguiente
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div key="camera" className="relative w-full max-w-md aspect-[3/4] bg-black rounded-3xl overflow-hidden">
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+              {!modelsReady && (
+                <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">
+                  <Loader2 size={40} className="animate-spin" />
+                  <p>Cargando modelo de reconocimiento…</p>
+                </div>
+              )}
+              {modelsReady && !crewReady && (
+                <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3 px-6 text-center">
+                  <Camera size={40} />
+                  <p>No hay padrón de cuadrilla descargado.</p>
+                  <button
+                    onClick={downloadCrewPackage}
+                    disabled={!isOnline}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-lg"
+                  >
+                    Descargar cuadrilla
+                  </button>
+                </div>
+              )}
+              {modelsReady && crewReady && (
+                <button
+                  onClick={handleScan}
+                  disabled={scanning}
+                  className="absolute bottom-4 left-1/2 -translate-x-1/2 px-8 py-4 bg-white/90 hover:bg-white disabled:opacity-60 rounded-full font-semibold text-slate-900 flex items-center gap-2"
+                >
+                  {scanning ? <Loader2 size={20} className="animate-spin" /> : <Camera size={20} />}
+                  {scanning ? "Verificando…" : "Checar"}
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+export default ChecadorCampoSfView;
