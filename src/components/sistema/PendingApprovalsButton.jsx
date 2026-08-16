@@ -13,6 +13,7 @@ import {
   Check,
 } from "lucide-react";
 import { usePendingApprovals } from "../../hooks";
+import { useWorkspace } from "../../contexts/WorkspaceContext";
 
 /**
  * Botón de pendientes por aprobar para la barra superior
@@ -22,6 +23,7 @@ export const PendingApprovalsButton = ({ className = "" }) => {
   const [isOpen, setIsOpen] = useState(false);
   const panelRef = useRef(null);
   const navigate = useNavigate();
+  const { enterprise } = useWorkspace();
 
   const {
     summary,
@@ -61,6 +63,7 @@ export const PendingApprovalsButton = ({ className = "" }) => {
     incidents: AlertCircle,
     purchase_orders: FileText,
     inventory_movements: ClipboardCheck,
+    field_check_review: ShieldCheck,
   };
 
   const TYPE_COLORS = {
@@ -68,11 +71,13 @@ export const PendingApprovalsButton = ({ className = "" }) => {
     incidents: "text-amber-600",
     purchase_orders: "text-blue-600",
     inventory_movements: "text-purple-600",
+    field_check_review: "text-indigo-600",
   };
 
   const MODULE_LABELS = {
     "grupoesplendido/rh": "RH",
     "splendidfarms/inventario": "Inventario",
+    administration: "Administración",
   };
 
   const SCOPE_LABELS = {
@@ -178,7 +183,18 @@ export const PendingApprovalsButton = ({ className = "" }) => {
                     return (
                       <div
                         key={process.code}
-                        onClick={() => handleNavigate()}
+                        onClick={() => {
+                          if (
+                            process.route &&
+                            process.route !== "/profile?tab=approvals" &&
+                            enterprise?.slug
+                          ) {
+                            navigate(`/${enterprise.slug}${process.route}`);
+                            setIsOpen(false);
+                            return;
+                          }
+                          handleNavigate();
+                        }}
                         className='flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors group'
                       >
                         <div
