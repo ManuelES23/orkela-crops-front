@@ -47,7 +47,13 @@ export function findBestMatch(descriptor, crewPackage) {
 const LEFT_EYE = [36, 37, 38, 39, 40, 41];
 const RIGHT_EYE = [42, 43, 44, 45, 46, 47];
 const EAR_THRESHOLD = 0.22;
-const BLINK_WINDOW_FRAMES = 15;
+// Ventana de descalificación en tiempo real (reloj de pared), NO en cantidad de frames.
+// El consumidor real (ChecadorCampoSfView) alimenta feed() a una cadencia efectiva de
+// ~350-750ms/frame (SCAN_FRAME_INTERVAL_MS=150 + costo real de la inferencia SSD
+// MobileNet en un teléfono), muy lejos de los ~33ms/frame que asumiría un conteo de
+// frames calibrado a 30fps. Un umbral basado en frames queda indefinido respecto a la
+// cadencia real de muestreo; uno basado en tiempo real no depende de ella en absoluto.
+const BLINK_WINDOW_MS = 500; // parpadeos naturales duran ~100-400ms; margen generoso
 
 function distance(p1, p2) {
   return Math.hypot(p1.x - p2.x, p1.y - p2.y);
@@ -62,12 +68,12 @@ function eyeAspectRatio(eyePoints) {
 
 /**
  * Detector de parpadeo: acumula EAR por frame; confirma viveza si el EAR cae bajo el umbral
- * y vuelve a subir dentro de una ventana de frames (parpadeo real, no ojos cerrados sostenidos
- * como en una foto impresa/pantalla).
+ * y vuelve a subir dentro de una ventana de TIEMPO REAL (parpadeo real, no ojos cerrados
+ * sostenidos como en una foto impresa/pantalla). Independiente de la cadencia de feed().
  */
 export function createBlinkDetector() {
   let state = "open"; // "open" | "closing" | "disqualified"
-  let lowStreakFrames = 0;
+  let closingStartedAt = null;
   let blinked = false;
 
   return {
@@ -83,23 +89,24 @@ export function createBlinkDetector() {
       if (eyesLow) {
         if (state === "open") {
           state = "closing";
-          lowStreakFrames = 1;
+          closingStartedAt = Date.now();
         } else if (state === "closing") {
-          lowStreakFrames += 1;
-          if (lowStreakFrames > BLINK_WINDOW_FRAMES) {
-            // Closed too long to be a natural blink — disqualify this closure.
+          if (Date.now() - closingStartedAt > BLINK_WINDOW_MS) {
+            // Cerrados por más tiempo real del que permite un parpadeo natural —
+            // descalifica este cierre, sin importar cuántos/pocos frames se hayan
+            // alimentado durante ese lapso.
             state = "disqualified";
           }
         }
-        // state === "disqualified": stays disqualified while eyes remain low.
+        // state === "disqualified": se mantiene mientras los ojos sigan bajos.
       } else {
-        // Eyes are open this frame.
+        // Ojos abiertos en este frame.
         if (state === "closing") {
-          // Reopened within the window after a genuine closure — real blink.
+          // Reabrió dentro de la ventana tras un cierre genuino — parpadeo real.
           blinked = true;
         }
         state = "open";
-        lowStreakFrames = 0;
+        closingStartedAt = null;
       }
     },
     hasBlinked() {
@@ -107,7 +114,7 @@ export function createBlinkDetector() {
     },
     reset() {
       state = "open";
-      lowStreakFrames = 0;
+      closingStartedAt = null;
       blinked = false;
     },
   };
