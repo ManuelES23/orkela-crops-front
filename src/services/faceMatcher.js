@@ -101,7 +101,10 @@ export function createBlinkDetector() {
         // state === "disqualified": se mantiene mientras los ojos sigan bajos.
       } else {
         // Ojos abiertos en este frame.
-        if (state === "closing") {
+        if (
+          state === "closing" &&
+          Date.now() - closingStartedAt <= BLINK_WINDOW_MS
+        ) {
           // Reabrió dentro de la ventana tras un cierre genuino — parpadeo real.
           blinked = true;
         }
