@@ -162,6 +162,11 @@ const REGISTERED_MODULES = {
       (module) => ({ default: module.ChecadorCampoSfView }),
     ),
   ),
+  "splendidfarms/administration/personal/revision-asistencia": lazy(() =>
+    import("../../views/splendidfarms/administration/personal").then(
+      (module) => ({ default: module.RevisionAsistenciaSfView }),
+    ),
+  ),
 
   // Panel de Administración - Logs
   "admin/logs": lazy(() =>
