@@ -10,6 +10,7 @@ import {
   Camera,
   ScanLine,
   Briefcase,
+  ScanFace,
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
@@ -352,6 +353,26 @@ const AsistenciaSfView = () => {
         className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${c.cls}`}
       >
         {c.label}
+      </span>
+    );
+  };
+
+  const sourceDeviceBadge = (value) => {
+    if (!value) {
+      return <span className='text-gray-400'>—</span>;
+    }
+
+    if (value === "field_biometric") {
+      return (
+        <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400'>
+          <ScanFace className='w-3 h-3' /> Biométrico campo
+        </span>
+      );
+    }
+
+    return (
+      <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'>
+        Excel
       </span>
     );
   };
@@ -754,8 +775,8 @@ const AsistenciaSfView = () => {
                     <td className='px-4 py-3 text-sm'>
                       {statusBadge(record.status)}
                     </td>
-                    <td className='px-4 py-3 text-sm text-gray-600 dark:text-gray-400'>
-                      {record.sourceDevice || record.source_device || "—"}
+                    <td className='px-4 py-3 text-sm'>
+                      {sourceDeviceBadge(record.sourceDevice || record.source_device)}
                     </td>
                   </tr>
                 );
