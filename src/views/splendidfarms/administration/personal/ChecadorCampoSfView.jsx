@@ -144,10 +144,13 @@ export const ChecadorCampoSfView = () => {
     scanControlRef.current = control;
     const startedAt = Date.now();
 
+    // Única forma de liberar scanControlRef: se llama en cada punto de salida real
+    // del loop (timeout, !photoBlob, o fin del tail de éxito) — nunca antes de que
+    // el tail termine. Mientras la ref siga apuntando a `control`, stopCamera()
+    // puede seguir alcanzándolo y marcarlo cancelled si la vista se cierra a medio
+    // tail (después del parpadeo pero antes de terminar captura/persistencia).
     const finish = () => {
-      // Solo limpiar la referencia si sigue siendo este loop (no uno posterior).
       if (scanControlRef.current === control) scanControlRef.current = null;
-      setScanning(false);
     };
 
     const tick = async () => {
@@ -155,10 +158,13 @@ export const ChecadorCampoSfView = () => {
 
       if (Date.now() - startedAt > MAX_SCAN_DURATION_MS) {
         finish();
-        setResult({
-          success: false,
-          message: "No se detectó parpadeo. Intenta de nuevo con buena iluminación, de frente a la cámara.",
-        });
+        if (!control.cancelled) {
+          setResult({
+            success: false,
+            message: "No se detectó parpadeo. Intenta de nuevo con buena iluminación, de frente a la cámara.",
+          });
+          setScanning(false);
+        }
         return;
       }
 
@@ -169,32 +175,41 @@ export const ChecadorCampoSfView = () => {
         blinkDetectorRef.current.feed(match.landmarks);
 
         if (blinkDetectorRef.current.hasBlinked()) {
-          // Viveza confirmada: dejar de agendar más ticks y completar el chequeo.
-          if (scanControlRef.current === control) scanControlRef.current = null;
-
+          // Viveza confirmada. OJO: NO liberar scanControlRef aquí todavía —
+          // captureFrame()/enqueueLocalCheck() (persistencia del chequeo, tarda
+          // decenas/cientos de ms) deben poder completarse SIEMPRE, incluso si la
+          // vista se desmonta durante este tail, porque perder un chequeo ya
+          // confirmado biométricamente viola el principio "nunca se pierde el
+          // evento" del diseño. Mientras scanControlRef siga apuntando a `control`,
+          // stopCamera() puede marcarlo cancelled; solo las actualizaciones de UI
+          // (setResult/setScanning) quedan condicionadas a `!control.cancelled` —
+          // la persistencia corre incondicionalmente.
           const photoBlob = await captureFrame();
-          if (control.cancelled) return;
           if (!photoBlob) {
-            setScanning(false);
+            finish();
+            if (!control.cancelled) setScanning(false);
             return;
           }
 
           if (!match.confident) {
             await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
-            if (control.cancelled) return;
-            setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
+            if (!control.cancelled) {
+              setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
+            }
           } else {
             await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
-            if (control.cancelled) return;
-            setResult({
-              success: true,
-              name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
-              message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
-            });
+            if (!control.cancelled) {
+              setResult({
+                success: true,
+                name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
+                message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
+              });
+            }
           }
 
           if (isOnline) syncPending();
-          setScanning(false);
+          finish();
+          if (!control.cancelled) setScanning(false);
           return;
         }
       }
