@@ -138,9 +138,9 @@ const ReviewCard = ({ check, employeeOptions, onApprove, onReject }) => {
           url={`/splendidfarms/administration/personal/field-checks/${check.id}/evidence-photo`}
           alt='Foto de evidencia'
         />
-        {employee?.id && (
+        {(selectedEmployeeId || employee?.id) && (
           <ProtectedThumb
-            url={`/splendidfarms/administration/personal/empleados/${employee.id}/face-template/photo`}
+            url={`/splendidfarms/administration/personal/empleados/${selectedEmployeeId || employee.id}/face-template/photo`}
             alt='Foto de referencia'
           />
         )}
@@ -208,20 +208,24 @@ const RevisionAsistenciaSfView = () => {
   }));
 
   const handleApprove = async (checkId, sfEmployeeId) => {
-    const response = await review(checkId, "approve", sfEmployeeId);
-    if (response.success) {
-      alert.success("Chequeo aprobado y consolidado en asistencia.");
-    } else {
-      alert.error(response.message || "No se pudo aprobar el chequeo.");
+    try {
+      const response = await review(checkId, "approve", sfEmployeeId);
+      if (response.success) {
+        alert.success("Chequeo aprobado y consolidado en asistencia.");
+      }
+    } catch (err) {
+      alert.error(err.message || "No se pudo aprobar el chequeo.");
     }
   };
 
   const handleReject = async (checkId) => {
-    const response = await review(checkId, "reject");
-    if (response.success) {
-      alert.success("Chequeo rechazado.");
-    } else {
-      alert.error(response.message || "No se pudo rechazar el chequeo.");
+    try {
+      const response = await review(checkId, "reject");
+      if (response.success) {
+        alert.success("Chequeo rechazado.");
+      }
+    } catch (err) {
+      alert.error(err.message || "No se pudo rechazar el chequeo.");
     }
   };
 
