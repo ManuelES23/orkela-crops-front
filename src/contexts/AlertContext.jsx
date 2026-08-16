@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from "lucide-react";
 
@@ -97,10 +97,19 @@ export const AlertProvider = ({ children }) => {
     [showAlert],
   );
 
+  // Memoizado: sin esto, AlertProvider crea un objeto `value` nuevo en cada render
+  // (y re-renderiza en CADA toast que aparece en toda la app, y de nuevo ~5s después
+  // al auto-descartarse). Cualquier consumidor que liste `useAlert()` en un array de
+  // dependencias (ej. ChecadorCampoSfView) vería ese efecto re-ejecutarse en cada
+  // toast ajeno a él. Las funciones ya son estables (useCallback), así que memoizar
+  // el objeto contenedor es suficiente.
+  const value = useMemo(
+    () => ({ showAlert, success, error, warning, info, removeAlert }),
+    [showAlert, success, error, warning, info, removeAlert],
+  );
+
   return (
-    <AlertContext.Provider
-      value={{ showAlert, success, error, warning, info, removeAlert }}
-    >
+    <AlertContext.Provider value={value}>
       {children}
 
       {/* Alert Container */}
