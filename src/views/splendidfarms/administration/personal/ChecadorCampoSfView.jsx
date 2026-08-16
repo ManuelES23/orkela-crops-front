@@ -17,6 +17,15 @@ import { useSfFieldChecks } from "../../../../hooks/splendidfarms/administration
 import { createBlinkDetector } from "../../../../services/faceMatcher";
 import { getCrewPackage } from "../../../../services/fieldChecksDB";
 
+// Escaneo de viveza: un parpadeo real es una transición (EAR baja y vuelve a subir)
+// observable solo a través de múltiples frames en el tiempo — un solo frame nunca
+// puede producirla. Se usa un loop autoprogramado con setTimeout (no setInterval,
+// para no apilar llamadas de inferencia ML superpuestas si una tarda más que el
+// intervalo) que alimenta el detector de parpadeo frame a frame hasta confirmar
+// viveza o agotar el tiempo máximo.
+const MAX_SCAN_DURATION_MS = 6000;
+const SCAN_FRAME_INTERVAL_MS = 150;
+
 /**
  * Checador de campo — captura biométrica desde el celular del capataz.
  * Funciona offline: el match ocurre en el dispositivo, el evento se encola
@@ -46,16 +55,18 @@ export const ChecadorCampoSfView = () => {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const blinkDetectorRef = useRef(createBlinkDetector());
-  const scanIntervalRef = useRef(null);
+  // { cancelled: boolean } mientras un loop de escaneo (handleScan) está activo;
+  // null cuando no hay ninguno corriendo.
+  const scanControlRef = useRef(null);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-    if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
-      scanIntervalRef.current = null;
+    if (scanControlRef.current) {
+      scanControlRef.current.cancelled = true;
+      scanControlRef.current = null;
     }
   }, []);
 
@@ -114,46 +125,84 @@ export const ChecadorCampoSfView = () => {
     return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.85));
   };
 
-  const handleScan = async () => {
-    if (!modelsReady || !crewReady || scanning || result) return;
+  // Loop de escaneo autoprogramado: recognize() → feed() → hasBlinked() en cada
+  // frame, hasta confirmar parpadeo real (viveza) o agotar MAX_SCAN_DURATION_MS.
+  // Cada tick se agenda con setTimeout SOLO después de que el tick anterior
+  // (incluida la llamada async a recognize()) resolvió, para no apilar
+  // inferencias ML superpuestas si un frame tarda más que el intervalo.
+  const handleScan = () => {
+    // scanControlRef.current se comprueba además de `scanning` (estado de React,
+    // sujeto a batching/re-render) porque es una ref: se actualiza de forma
+    // síncrona e inmediata, así que también bloquea un segundo loop concurrente
+    // si handleScan se invoca dos veces antes de que React repinte el botón
+    // deshabilitado (doble tap, doble evento, etc.).
+    if (!modelsReady || !crewReady || scanning || result || scanControlRef.current) return;
     setScanning(true);
     blinkDetectorRef.current.reset();
 
-    try {
-      const match = await recognize(videoRef.current);
-      if (!match) {
-        setScanning(false);
-        return; // sin rostro detectado aún, seguir intentando
-      }
+    const control = { cancelled: false };
+    scanControlRef.current = control;
+    const startedAt = Date.now();
 
-      blinkDetectorRef.current.feed(match.landmarks);
-      if (!blinkDetectorRef.current.hasBlinked()) {
-        setScanning(false);
-        return; // esperando parpadeo de viveza
-      }
+    const finish = () => {
+      // Solo limpiar la referencia si sigue siendo este loop (no uno posterior).
+      if (scanControlRef.current === control) scanControlRef.current = null;
+      setScanning(false);
+    };
 
-      const photoBlob = await captureFrame();
-      if (!photoBlob) {
-        setScanning(false);
+    const tick = async () => {
+      if (control.cancelled) return; // vista cerrada/desmontada o cámara detenida
+
+      if (Date.now() - startedAt > MAX_SCAN_DURATION_MS) {
+        finish();
+        setResult({
+          success: false,
+          message: "No se detectó parpadeo. Intenta de nuevo con buena iluminación, de frente a la cámara.",
+        });
         return;
       }
 
-      if (!match.confident) {
-        await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
-        setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
-      } else {
-        await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
-        setResult({
-          success: true,
-          name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
-          message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
-        });
+      const match = await recognize(videoRef.current);
+      if (control.cancelled) return; // pudo cancelarse mientras recognize() estaba en vuelo
+
+      if (match) {
+        blinkDetectorRef.current.feed(match.landmarks);
+
+        if (blinkDetectorRef.current.hasBlinked()) {
+          // Viveza confirmada: dejar de agendar más ticks y completar el chequeo.
+          if (scanControlRef.current === control) scanControlRef.current = null;
+
+          const photoBlob = await captureFrame();
+          if (control.cancelled) return;
+          if (!photoBlob) {
+            setScanning(false);
+            return;
+          }
+
+          if (!match.confident) {
+            await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
+            if (control.cancelled) return;
+            setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
+          } else {
+            await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
+            if (control.cancelled) return;
+            setResult({
+              success: true,
+              name: crewNames[match.employeeId] || `Empleado #${match.employeeId}`,
+              message: type === "check_in" ? "Entrada registrada" : "Salida registrada",
+            });
+          }
+
+          if (isOnline) syncPending();
+          setScanning(false);
+          return;
+        }
       }
 
-      if (isOnline) syncPending();
-    } finally {
-      setScanning(false);
-    }
+      setTimeout(tick, SCAN_FRAME_INTERVAL_MS);
+    };
+
+    tick();
   };
 
   const handleManualSync = async () => {
