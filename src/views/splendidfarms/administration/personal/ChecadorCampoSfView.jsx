@@ -67,6 +67,38 @@ export const ChecadorCampoSfView = () => {
     if (scanControlRef.current) {
       scanControlRef.current.cancelled = true;
       scanControlRef.current = null;
+      // Si había un scan activo, esta cancelación puede venir de un desmontaje real
+      // (donde este setState es un no-op seguro en React 18+) O de una recreación de
+      // este efecto en un componente TODAVÍA MONTADO (ej. antes del fix del churn de
+      // AlertContext, cada toast/auto-dismiss re-ejecutaba este cleanup). En ese
+      // segundo caso, sin esto, `scanning` se quedaba en `true` para siempre — el
+      // botón "Checar" atascado deshabilitado con spinner, sin feedback, y el scan en
+      // curso del capataz descartado en silencio. Resetear aquí es seguro en ambos
+      // casos.
+      setScanning(false);
+    }
+  }, []);
+
+  // Reasigna el stream ya adquirido al elemento <video> cada vez que (re)aparece en
+  // el DOM. Necesario porque el <video> vive dentro de la rama "camera" de
+  // AnimatePresence (keyed on `result`): al confirmarse un resultado, esa rama se
+  // desmonta por completo (React limpia videoRef.current a null) aunque el
+  // MediaStream siga vivo en streamRef.current — no se detiene, sólo deja de tener
+  // dónde pintarse. Al volver a "Siguiente", monta un <video> NUEVO sin srcObject.
+  // Se usa un callback ref (no un useEffect keyed on [result]) porque AnimatePresence
+  // usa `mode="wait"`: el nuevo hijo ("camera") se monta en el DOM recién DESPUÉS de
+  // que la animación de salida del hijo anterior ("result") termina — un ciclo de
+  // render distinto y posterior a aquel en el que `result` cambió de valor. Un
+  // useEffect con deps [result] se dispararía en el momento del cambio de estado,
+  // cuando el <video> nuevo AÚN NO EXISTE en el DOM (videoRef.current seguiría null),
+  // y no se volvería a ejecutar cuando el nodo real aparece más tarde. El callback ref
+  // en cambio se invoca exactamente cuando React adjunta/desprende el nodo real del
+  // DOM, sin importar cuándo ocurra eso — y corre en fase de commit (antes de paint),
+  // así que no hay frame visible en negro.
+  const attachVideoRef = useCallback((node) => {
+    videoRef.current = node;
+    if (node && streamRef.current && node.srcObject !== streamRef.current) {
+      node.srcObject = streamRef.current;
     }
   }, []);
 
@@ -220,6 +252,15 @@ export const ChecadorCampoSfView = () => {
     tick();
   };
 
+  const handleDownloadCrewPackage = async () => {
+    try {
+      await downloadCrewPackage();
+    } catch (err) {
+      console.error("Error downloading crew package:", err);
+      alert.error("No se pudo descargar el padrón de cuadrilla. Verifica tu conexión e intenta de nuevo.");
+    }
+  };
+
   const handleManualSync = async () => {
     setSyncing(true);
     try {
@@ -292,7 +333,7 @@ export const ChecadorCampoSfView = () => {
             </motion.div>
           ) : (
             <motion.div key="camera" className="relative w-full max-w-md aspect-[3/4] bg-black rounded-3xl overflow-hidden">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+              <video ref={attachVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               {!modelsReady && (
                 <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">
                   <Loader2 size={40} className="animate-spin" />
@@ -304,8 +345,8 @@ export const ChecadorCampoSfView = () => {
                   <Camera size={40} />
                   <p>No hay padrón de cuadrilla descargado.</p>
                   <button
-                    onClick={downloadCrewPackage}
-                    disabled={!isOnline}
+                    onClick={handleDownloadCrewPackage}
+                    disabled={!isOnline || !enterpriseId}
                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-lg"
                   >
                     Descargar cuadrilla
