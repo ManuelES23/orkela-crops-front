@@ -1,5 +1,14 @@
 import { useCallback, useState } from "react";
 import { fetchAPI } from "../../../../services/api";
+import { useModuleChannel } from "../../../sistema/useEcho";
+
+// Mismo canal/convención que el resto de hooks de este directorio (X-Enterprise-Slug
+// hardcodeado a "splendidfarms" — precedente ya establecido, ver useSfFieldChecks.js).
+const CHANNEL_CONFIG = {
+  enterprise: "splendidfarms",
+  application: "administration",
+  module: "personal",
+};
 
 const BASE_URL = "/splendidfarms/administration/personal/asistencia";
 
@@ -15,6 +24,35 @@ export const useSfAttendance = () => {
   const [positionAssignments, setPositionAssignments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [assigning, setAssigning] = useState(false);
+
+  // El checador de campo consolida asistencia de forma asíncrona (job en cola /
+  // aprobación de RH) — sin esto, el usuario tendría que refrescar la página a mano
+  // para ver un chequeo recién confirmado. El payload llega en snake_case (Eloquent
+  // toArray() crudo, sin pasar por fetchAPI); esta vista ya lee cada campo con el
+  // fallback camelCase||snake_case existente, así que se mezcla tal cual, sin convertir.
+  const handleRealtimeEvent = useCallback((event) => {
+    const { action, data } = event;
+
+    switch (action) {
+      case "created":
+        setRecords((prev) => {
+          if (prev.find((r) => r.id === data.id)) return prev;
+          return [data, ...prev];
+        });
+        break;
+
+      case "updated":
+        setRecords((prev) =>
+          prev.map((r) => (r.id === data.id ? { ...r, ...data } : r)),
+        );
+        break;
+
+      default:
+        break;
+    }
+  }, []);
+
+  useModuleChannel(CHANNEL_CONFIG, "sf-attendance-record.updated", handleRealtimeEvent);
 
   const loadRecords = useCallback(async (params = {}) => {
     try {
