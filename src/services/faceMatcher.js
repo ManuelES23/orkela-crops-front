@@ -75,6 +75,9 @@ export function createBlinkDetector() {
   let state = "open"; // "open" | "closing" | "disqualified"
   let closingStartedAt = null;
   let blinked = false;
+  // Solo para el overlay de diagnóstico temporal en ChecadorCampoSfView — no afecta
+  // la lógica de viveza. Quitar junto con el overlay una vez calibrado en campo.
+  let lastEAR = null;
 
   return {
     feed(landmarks) {
@@ -84,6 +87,7 @@ export function createBlinkDetector() {
       const leftEAR = eyeAspectRatio(LEFT_EYE.map((i) => points[i]));
       const rightEAR = eyeAspectRatio(RIGHT_EYE.map((i) => points[i]));
       const avgEAR = (leftEAR + rightEAR) / 2;
+      lastEAR = avgEAR;
       const eyesLow = avgEAR < EAR_THRESHOLD;
 
       if (eyesLow) {
@@ -119,6 +123,11 @@ export function createBlinkDetector() {
       state = "open";
       closingStartedAt = null;
       blinked = false;
+      lastEAR = null;
+    },
+    // Diagnóstico temporal — ver comentario junto a `lastEAR`.
+    debugInfo() {
+      return { state, lastEAR };
     },
   };
 }

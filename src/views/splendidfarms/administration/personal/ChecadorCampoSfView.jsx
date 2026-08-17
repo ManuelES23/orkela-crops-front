@@ -59,6 +59,9 @@ export const ChecadorCampoSfView = () => {
   // "environment" (trasera, para verificar a otra persona) es el default — nunca
   // cambia el comportamiento existente para quien no toque el botón de cambiar cámara.
   const [facingMode, setFacingMode] = useState("environment");
+  // Overlay de diagnóstico TEMPORAL para calibrar viveza en campo — quitar junto con
+  // debugInfo() de faceMatcher.js una vez resuelto. No afecta la lógica del checador.
+  const [debugInfo, setDebugInfo] = useState(null);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -187,6 +190,12 @@ export const ChecadorCampoSfView = () => {
     if (!modelsReady || !crewReady || scanning || result || scanControlRef.current) return;
     setScanning(true);
     blinkDetectorRef.current.reset();
+    // Contadores de diagnóstico temporal (ver debugInfo más abajo) — reinician en
+    // cada intento, viven en el closure del intento actual (no en una ref/estado
+    // compartido) para no arrastrar conteos de un intento previo.
+    let tickCount = 0;
+    let faceDetectedCount = 0;
+    setDebugInfo({ ticks: 0, facesDetected: 0, state: "open", lastEAR: null });
 
     const control = { cancelled: false };
     scanControlRef.current = control;
@@ -219,8 +228,19 @@ export const ChecadorCampoSfView = () => {
       const match = await recognize(videoRef.current);
       if (control.cancelled) return; // pudo cancelarse mientras recognize() estaba en vuelo
 
+      tickCount += 1;
+      if (match) faceDetectedCount += 1;
+
       if (match) {
         blinkDetectorRef.current.feed(match.landmarks);
+
+        if (!control.cancelled) {
+          setDebugInfo({
+            ticks: tickCount,
+            facesDetected: faceDetectedCount,
+            ...blinkDetectorRef.current.debugInfo(),
+          });
+        }
 
         if (blinkDetectorRef.current.hasBlinked()) {
           // Viveza confirmada. OJO: NO liberar scanControlRef aquí todavía —
@@ -260,6 +280,10 @@ export const ChecadorCampoSfView = () => {
           if (!control.cancelled) setScanning(false);
           return;
         }
+      } else if (!control.cancelled) {
+        // Sin rostro detectado este frame: sigue mostrando el conteo de intentos
+        // para que se note en el overlay si nunca se detecta ningún rostro.
+        setDebugInfo({ ticks: tickCount, facesDetected: faceDetectedCount, state: null, lastEAR: null });
       }
 
       setTimeout(tick, SCAN_FRAME_INTERVAL_MS);
@@ -360,6 +384,12 @@ export const ChecadorCampoSfView = () => {
                 >
                   <SwitchCamera size={20} />
                 </button>
+              )}
+              {debugInfo && (
+                <div className="absolute top-4 left-4 px-3 py-2 bg-black/60 backdrop-blur rounded-lg text-white text-xs font-mono leading-relaxed pointer-events-none">
+                  <div>intentos: {debugInfo.ticks} · rostro visto: {debugInfo.facesDetected}</div>
+                  <div>estado: {debugInfo.state ?? "—"} · EAR: {debugInfo.lastEAR != null ? debugInfo.lastEAR.toFixed(3) : "—"}</div>
+                </div>
               )}
               {!modelsReady && (
                 <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">
