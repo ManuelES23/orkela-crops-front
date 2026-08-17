@@ -11,6 +11,7 @@ import {
   Wifi,
   Loader2,
   AlertCircle,
+  Users,
 } from "lucide-react";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 import { useAlert } from "../../../../contexts/AlertContext";
@@ -68,6 +69,7 @@ export const ChecadorCampoSfView = () => {
   const [result, setResult] = useState(null); // { name, success, message }
   const [scanning, setScanning] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [refreshingCrew, setRefreshingCrew] = useState(false);
   const [crewNames, setCrewNames] = useState({});
   // "environment" (trasera, para verificar a otra persona) es el default — nunca
   // cambia el comportamiento existente para quien no toque el botón de cambiar cámara.
@@ -324,6 +326,24 @@ export const ChecadorCampoSfView = () => {
     }
   };
 
+  // Botón manual: el padrón (rostros de la cuadrilla) se descarga una sola vez al
+  // abrir esta vista (ver efecto en useSfFieldChecks) — si se enrola/actualiza a un
+  // empleado con la vista ya abierta, se queda con el padrón viejo hasta que algo
+  // fuerce una descarga nueva. Antes la única salida era un F5 completo; esto le da
+  // al capataz una forma explícita de refrescar sin perder el estado de la cámara.
+  const handleRefreshCrew = async () => {
+    setRefreshingCrew(true);
+    try {
+      await downloadCrewPackage();
+      alert.success("Padrón de cuadrilla actualizado");
+    } catch (err) {
+      console.error("Error refreshing crew package:", err);
+      alert.error("No se pudo actualizar el padrón. Verifica tu conexión e intenta de nuevo.");
+    } finally {
+      setRefreshingCrew(false);
+    }
+  };
+
   const handleManualSync = async () => {
     setSyncing(true);
     try {
@@ -345,14 +365,25 @@ export const ChecadorCampoSfView = () => {
           {isOnline ? <Wifi size={18} className="text-green-400" /> : <WifiOff size={18} className="text-red-400" />}
           <span className="text-sm">{isOnline ? "Conectado" : "Sin conexión"}</span>
         </div>
-        <button
-          onClick={handleManualSync}
-          disabled={syncing || pendingCount === 0}
-          className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 rounded-lg text-sm"
-        >
-          {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-          Sincronizar ({pendingCount})
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRefreshCrew}
+            disabled={refreshingCrew || !isOnline || !enterpriseId}
+            title="Descarga de nuevo el padrón de cuadrilla — hazlo tras enrolar o actualizar la foto de un empleado con esta pantalla ya abierta"
+            className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 rounded-lg text-sm"
+          >
+            {refreshingCrew ? <Loader2 size={16} className="animate-spin" /> : <Users size={16} />}
+            Padrón
+          </button>
+          <button
+            onClick={handleManualSync}
+            disabled={syncing || pendingCount === 0}
+            className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 rounded-lg text-sm"
+          >
+            {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+            Sincronizar ({pendingCount})
+          </button>
+        </div>
       </div>
 
       <div className="px-6 pb-4">
