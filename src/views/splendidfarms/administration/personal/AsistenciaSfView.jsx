@@ -243,12 +243,25 @@ const AsistenciaSfView = () => {
 
   const formatTime = useCallback((value) => {
     if (!value) return "—";
-    // Extraer solo la parte de hora del ISO string sin conversión de timezone
-    // "2026-04-01T08:59:00.000000Z" → "08:59"
+    // Los campos datetime del backend (check_in/check_out/assigned_at) se
+    // serializan siempre en UTC ("...Z") sin importar app.timezone —
+    // comportamiento propio de Carbon al convertir a JSON, no configurable
+    // por el valor de app.timezone. Antes se extraían los dígitos crudos del
+    // ISO string asumiendo que ya venían en hora local — eso funcionaba solo
+    // porque app.timezone era UTC (no-op). Desde que se corrigió a
+    // America/Mazatlan, esos dígitos crudos quedan 7h adelantados; hay que
+    // parsear como fecha real y convertir a la zona del navegador (Mazatlan).
     if (typeof value === "string" && value.includes("T")) {
-      return value.split("T")[1].slice(0, 5);
+      const date = new Date(value);
+      if (!Number.isNaN(date.getTime())) {
+        return date.toLocaleTimeString("es-MX", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      }
     }
-    // Si es solo "HH:mm:ss" o "HH:mm"
+    // Si es solo "HH:mm:ss" o "HH:mm" (sin fecha, no hay timezone que convertir)
     if (typeof value === "string" && value.includes(":")) {
       return value.slice(0, 5);
     }
