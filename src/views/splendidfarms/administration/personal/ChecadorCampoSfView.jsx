@@ -31,6 +31,19 @@ import { getCrewPackage } from "../../../../services/fieldChecksDB";
 const MAX_SCAN_DURATION_MS = 8000;
 const SCAN_FRAME_INTERVAL_MS = 150;
 
+// DESACTIVADO TEMPORALMENTE (2026-08-16): diagnóstico de campo en un dispositivo real
+// mostró que el EAR (relación de aspecto del ojo) de "ojos abiertos" y "ojos cerrados
+// sostenidos 3s" se traslapan casi por completo en cámaras selfie típicas (~0.28-0.30
+// en ambos casos) — la señal no distingue de forma confiable en la práctica, así que
+// subir el umbral no es seguro (dejaría de filtrar nada). Con esto en `false`, el
+// chequeo NO exige parpadeo — el servidor sigue revalidando el rostro desde la foto
+// de evidencia en cada sync (nunca confía en el cliente), así que reconocer a la
+// persona equivocada se sigue detectando; lo único que se pierde es la defensa contra
+// "foto impresa de la persona correcta". Reactivar una vez que se mejore la señal de
+// viveza (mayor resolución de captura, otro método) — no quitar este flag sin
+// reemplazar la protección que da.
+const LIVENESS_CHECK_ENABLED = false;
+
 /**
  * Checador de campo — captura biométrica desde el celular del capataz.
  * Funciona offline: el match ocurre en el dispositivo, el evento se encola
@@ -59,9 +72,6 @@ export const ChecadorCampoSfView = () => {
   // "environment" (trasera, para verificar a otra persona) es el default — nunca
   // cambia el comportamiento existente para quien no toque el botón de cambiar cámara.
   const [facingMode, setFacingMode] = useState("environment");
-  // Overlay de diagnóstico TEMPORAL para calibrar viveza en campo — quitar junto con
-  // debugInfo() de faceMatcher.js una vez resuelto. No afecta la lógica del checador.
-  const [debugInfo, setDebugInfo] = useState(null);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -69,6 +79,9 @@ export const ChecadorCampoSfView = () => {
   // { cancelled: boolean } mientras un loop de escaneo (handleScan) está activo;
   // null cuando no hay ninguno corriendo.
   const scanControlRef = useRef(null);
+  // Última ubicación conocida — mejor esfuerzo, nunca bloquea ni retrasa el chequeo.
+  // Se lee en el momento de encolar (enqueueLocalCheck), no se espera a que resuelva.
+  const locationRef = useRef({ latitude: null, longitude: null });
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -148,6 +161,31 @@ export const ChecadorCampoSfView = () => {
     setFacingMode((m) => (m === "environment" ? "user" : "environment"));
   };
 
+  // Mejor esfuerzo: si el navegador no soporta geolocalización, o el capataz niega el
+  // permiso, o el GPS tarda/falla, el chequeo se sigue guardando igual con
+  // latitude/longitude en null (igual que hoy) — nunca bloquea ni condiciona el
+  // registro de asistencia. watchPosition (no una sola lectura) porque entrada y
+  // salida pueden ser horas distintas, posiblemente en otra zona del terreno.
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return undefined;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        locationRef.current = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+      },
+      () => {
+        // Permiso denegado o error de GPS — no es un error del checador, se ignora
+        // en silencio y el chequeo sigue su curso sin ubicación.
+      },
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 },
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, []);
+
   useEffect(() => {
     if (!crewReady) return;
     getCrewPackage().then((employees) => {
@@ -190,13 +228,6 @@ export const ChecadorCampoSfView = () => {
     if (!modelsReady || !crewReady || scanning || result || scanControlRef.current) return;
     setScanning(true);
     blinkDetectorRef.current.reset();
-    // Contadores de diagnóstico temporal (ver debugInfo más abajo) — reinician en
-    // cada intento, viven en el closure del intento actual (no en una ref/estado
-    // compartido) para no arrastrar conteos de un intento previo.
-    let tickCount = 0;
-    let faceDetectedCount = 0;
-    let minEAR = null;
-    setDebugInfo({ ticks: 0, facesDetected: 0, state: "open", lastEAR: null, minEAR: null });
 
     const control = { cancelled: false };
     scanControlRef.current = control;
@@ -219,7 +250,7 @@ export const ChecadorCampoSfView = () => {
         if (!control.cancelled) {
           setResult({
             success: false,
-            message: "No se detectó parpadeo. Intenta de nuevo con buena iluminación, de frente a la cámara.",
+            message: "No se detectó ningún rostro. Intenta de nuevo con buena iluminación, de frente a la cámara.",
           });
           setScanning(false);
         }
@@ -229,26 +260,14 @@ export const ChecadorCampoSfView = () => {
       const match = await recognize(videoRef.current);
       if (control.cancelled) return; // pudo cancelarse mientras recognize() estaba en vuelo
 
-      tickCount += 1;
-      if (match) faceDetectedCount += 1;
-
       if (match) {
         blinkDetectorRef.current.feed(match.landmarks);
-        const frameDebug = blinkDetectorRef.current.debugInfo();
-        if (frameDebug.lastEAR != null && (minEAR === null || frameDebug.lastEAR < minEAR)) {
-          minEAR = frameDebug.lastEAR;
-        }
 
-        if (!control.cancelled) {
-          setDebugInfo({
-            ticks: tickCount,
-            facesDetected: faceDetectedCount,
-            minEAR,
-            ...frameDebug,
-          });
-        }
-
-        if (blinkDetectorRef.current.hasBlinked()) {
+        // LIVENESS_CHECK_ENABLED en false (ver comentario junto a la constante):
+        // se procede con el primer rostro+candidato encontrado, sin exigir
+        // hasBlinked(). blinkDetectorRef.current.feed() se sigue llamando arriba
+        // porque no tiene costo y deja el detector listo para cuando se reactive.
+        if (LIVENESS_CHECK_ENABLED ? blinkDetectorRef.current.hasBlinked() : true) {
           // Viveza confirmada. OJO: NO liberar scanControlRef aquí todavía —
           // captureFrame()/enqueueLocalCheck() (persistencia del chequeo, tarda
           // decenas/cientos de ms) deben poder completarse SIEMPRE, incluso si la
@@ -265,13 +284,15 @@ export const ChecadorCampoSfView = () => {
             return;
           }
 
+          const { latitude, longitude } = locationRef.current;
+
           if (!match.confident) {
-            await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true });
+            await enqueueLocalCheck({ sfEmployeeId: null, type, photoBlob, clientConfidence: match.distance, manualOverride: true, latitude, longitude });
             if (!control.cancelled) {
               setResult({ success: false, message: "No se reconoció con confianza suficiente. Se guardó como pendiente de revisión." });
             }
           } else {
-            await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance });
+            await enqueueLocalCheck({ sfEmployeeId: match.employeeId, type, photoBlob, clientConfidence: match.distance, latitude, longitude });
             if (!control.cancelled) {
               setResult({
                 success: true,
@@ -286,10 +307,6 @@ export const ChecadorCampoSfView = () => {
           if (!control.cancelled) setScanning(false);
           return;
         }
-      } else if (!control.cancelled) {
-        // Sin rostro detectado este frame: sigue mostrando el conteo de intentos
-        // para que se note en el overlay si nunca se detecta ningún rostro.
-        setDebugInfo({ ticks: tickCount, facesDetected: faceDetectedCount, minEAR, state: null, lastEAR: null });
       }
 
       setTimeout(tick, SCAN_FRAME_INTERVAL_MS);
@@ -390,13 +407,6 @@ export const ChecadorCampoSfView = () => {
                 >
                   <SwitchCamera size={20} />
                 </button>
-              )}
-              {debugInfo && (
-                <div className="absolute top-4 left-4 px-3 py-2 bg-black/60 backdrop-blur rounded-lg text-white text-xs font-mono leading-relaxed pointer-events-none">
-                  <div>intentos: {debugInfo.ticks} · rostro visto: {debugInfo.facesDetected}</div>
-                  <div>estado: {debugInfo.state ?? "—"} · EAR: {debugInfo.lastEAR != null ? debugInfo.lastEAR.toFixed(3) : "—"}</div>
-                  <div>EAR mínimo del intento: {debugInfo.minEAR != null ? debugInfo.minEAR.toFixed(3) : "—"} (umbral: 0.220)</div>
-                </div>
               )}
               {!modelsReady && (
                 <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">

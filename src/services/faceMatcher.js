@@ -46,6 +46,13 @@ export function findBestMatch(descriptor, crewPackage) {
 // Índices de landmarks del ojo izquierdo/derecho (esquema de 68 puntos, dlib/ibug)
 const LEFT_EYE = [36, 37, 38, 39, 40, 41];
 const RIGHT_EYE = [42, 43, 44, 45, 46, 47];
+// EAR_THRESHOLD (2026-08-16): diagnóstico de campo en un dispositivo real mostró
+// que el EAR de "ojos abiertos" y "ojos cerrados sostenidos 3s" se traslapan casi
+// por completo en cámaras selfie típicas (~0.28-0.30 en ambos casos) — este umbral,
+// sin más datos de campo, no distingue de forma confiable. Por eso
+// LIVENESS_CHECK_ENABLED está en `false` en ChecadorCampoSfView.jsx (que es quien
+// consume createBlinkDetector). El código de detección se deja intacto para
+// reactivarse una vez que haya una señal de viveza que sí discrimine en la práctica.
 const EAR_THRESHOLD = 0.22;
 // Ventana de descalificación en tiempo real (reloj de pared), NO en cantidad de frames.
 // El consumidor real (ChecadorCampoSfView) alimenta feed() a una cadencia efectiva de
@@ -75,9 +82,6 @@ export function createBlinkDetector() {
   let state = "open"; // "open" | "closing" | "disqualified"
   let closingStartedAt = null;
   let blinked = false;
-  // Solo para el overlay de diagnóstico temporal en ChecadorCampoSfView — no afecta
-  // la lógica de viveza. Quitar junto con el overlay una vez calibrado en campo.
-  let lastEAR = null;
 
   return {
     feed(landmarks) {
@@ -87,7 +91,6 @@ export function createBlinkDetector() {
       const leftEAR = eyeAspectRatio(LEFT_EYE.map((i) => points[i]));
       const rightEAR = eyeAspectRatio(RIGHT_EYE.map((i) => points[i]));
       const avgEAR = (leftEAR + rightEAR) / 2;
-      lastEAR = avgEAR;
       const eyesLow = avgEAR < EAR_THRESHOLD;
 
       if (eyesLow) {
@@ -123,11 +126,6 @@ export function createBlinkDetector() {
       state = "open";
       closingStartedAt = null;
       blinked = false;
-      lastEAR = null;
-    },
-    // Diagnóstico temporal — ver comentario junto a `lastEAR`.
-    debugInfo() {
-      return { state, lastEAR };
     },
   };
 }
