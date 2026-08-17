@@ -6,6 +6,7 @@ import {
   LogIn,
   LogOut,
   RefreshCw,
+  SwitchCamera,
   WifiOff,
   Wifi,
   Loader2,
@@ -23,7 +24,11 @@ import { getCrewPackage } from "../../../../services/fieldChecksDB";
 // para no apilar llamadas de inferencia ML superpuestas si una tarda más que el
 // intervalo) que alimenta el detector de parpadeo frame a frame hasta confirmar
 // viveza o agotar el tiempo máximo.
-const MAX_SCAN_DURATION_MS = 6000;
+// 8s (no 6s): más margen para confirmar el parpadeo antes de rendirse y mandar a
+// reintentar desde cero — sin afectar la seguridad anti-fraude (eso lo define
+// BLINK_WINDOW_MS en faceMatcher.js, que no cambia). Un intento exitoso sigue
+// confirmando en 1-2s igual que antes; esto solo da más aire al caso que batalla.
+const MAX_SCAN_DURATION_MS = 8000;
 const SCAN_FRAME_INTERVAL_MS = 150;
 
 /**
@@ -51,6 +56,9 @@ export const ChecadorCampoSfView = () => {
   const [scanning, setScanning] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [crewNames, setCrewNames] = useState({});
+  // "environment" (trasera, para verificar a otra persona) es el default — nunca
+  // cambia el comportamiento existente para quien no toque el botón de cambiar cámara.
+  const [facingMode, setFacingMode] = useState("environment");
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -102,6 +110,10 @@ export const ChecadorCampoSfView = () => {
     }
   }, []);
 
+  // `facingMode` como dependencia: cambiar de cámara reusa exactamente el mismo
+  // ciclo adquirir→limpiar de este efecto (cleanup llama a stopCamera(), que ya
+  // detiene el stream y cancela cualquier scan en curso de forma segura), en vez
+  // de un mecanismo de cambio de cámara separado.
   useEffect(() => {
     if (!modelsReady) return undefined;
 
@@ -109,7 +121,7 @@ export const ChecadorCampoSfView = () => {
     const controller = new AbortController();
 
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } })
+      .getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } } })
       .then((stream) => {
         if (controller.signal.aborted) {
           stream.getTracks().forEach((t) => t.stop());
@@ -127,7 +139,11 @@ export const ChecadorCampoSfView = () => {
       controller.abort();
       stopCamera();
     };
-  }, [modelsReady, stopCamera, alert]);
+  }, [modelsReady, facingMode, stopCamera, alert]);
+
+  const handleToggleCamera = () => {
+    setFacingMode((m) => (m === "environment" ? "user" : "environment"));
+  };
 
   useEffect(() => {
     if (!crewReady) return;
@@ -334,6 +350,17 @@ export const ChecadorCampoSfView = () => {
           ) : (
             <motion.div key="camera" className="relative w-full max-w-md aspect-[3/4] bg-black rounded-3xl overflow-hidden">
               <video ref={attachVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+              {modelsReady && (
+                <button
+                  onClick={handleToggleCamera}
+                  disabled={scanning}
+                  aria-label="Cambiar cámara"
+                  title="Cambiar cámara"
+                  className="absolute top-4 right-4 p-2.5 bg-black/40 hover:bg-black/60 disabled:opacity-40 rounded-full text-white backdrop-blur transition-colors"
+                >
+                  <SwitchCamera size={20} />
+                </button>
+              )}
               {!modelsReady && (
                 <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-white gap-3">
                   <Loader2 size={40} className="animate-spin" />
