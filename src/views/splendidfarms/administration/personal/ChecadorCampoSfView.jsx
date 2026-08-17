@@ -195,7 +195,8 @@ export const ChecadorCampoSfView = () => {
     // compartido) para no arrastrar conteos de un intento previo.
     let tickCount = 0;
     let faceDetectedCount = 0;
-    setDebugInfo({ ticks: 0, facesDetected: 0, state: "open", lastEAR: null });
+    let minEAR = null;
+    setDebugInfo({ ticks: 0, facesDetected: 0, state: "open", lastEAR: null, minEAR: null });
 
     const control = { cancelled: false };
     scanControlRef.current = control;
@@ -233,12 +234,17 @@ export const ChecadorCampoSfView = () => {
 
       if (match) {
         blinkDetectorRef.current.feed(match.landmarks);
+        const frameDebug = blinkDetectorRef.current.debugInfo();
+        if (frameDebug.lastEAR != null && (minEAR === null || frameDebug.lastEAR < minEAR)) {
+          minEAR = frameDebug.lastEAR;
+        }
 
         if (!control.cancelled) {
           setDebugInfo({
             ticks: tickCount,
             facesDetected: faceDetectedCount,
-            ...blinkDetectorRef.current.debugInfo(),
+            minEAR,
+            ...frameDebug,
           });
         }
 
@@ -283,7 +289,7 @@ export const ChecadorCampoSfView = () => {
       } else if (!control.cancelled) {
         // Sin rostro detectado este frame: sigue mostrando el conteo de intentos
         // para que se note en el overlay si nunca se detecta ningún rostro.
-        setDebugInfo({ ticks: tickCount, facesDetected: faceDetectedCount, state: null, lastEAR: null });
+        setDebugInfo({ ticks: tickCount, facesDetected: faceDetectedCount, minEAR, state: null, lastEAR: null });
       }
 
       setTimeout(tick, SCAN_FRAME_INTERVAL_MS);
@@ -389,6 +395,7 @@ export const ChecadorCampoSfView = () => {
                 <div className="absolute top-4 left-4 px-3 py-2 bg-black/60 backdrop-blur rounded-lg text-white text-xs font-mono leading-relaxed pointer-events-none">
                   <div>intentos: {debugInfo.ticks} · rostro visto: {debugInfo.facesDetected}</div>
                   <div>estado: {debugInfo.state ?? "—"} · EAR: {debugInfo.lastEAR != null ? debugInfo.lastEAR.toFixed(3) : "—"}</div>
+                  <div>EAR mínimo del intento: {debugInfo.minEAR != null ? debugInfo.minEAR.toFixed(3) : "—"} (umbral: 0.220)</div>
                 </div>
               )}
               {!modelsReady && (
