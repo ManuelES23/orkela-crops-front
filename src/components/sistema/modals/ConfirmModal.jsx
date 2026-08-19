@@ -72,7 +72,7 @@ const ConfirmModal = ({
       isOpen={isOpen}
       onRequestClose={onClose}
       className='modal-content'
-      overlayClassName='modal-overlay'
+      overlayClassName='modal-overlay confirm-modal-overlay'
       closeTimeoutMS={200}
     >
       <AnimatePresence>

@@ -25,6 +25,16 @@
   overflow-y: auto;
 }
 
+/* ConfirmModal se monta una sola vez en la raíz de la app (ConfirmProvider en
+   main.jsx), así que su portal de react-modal siempre queda primero en el DOM.
+   Con el mismo z-index que .modal-overlay, cualquier Modal de una vista que se
+   monte después (y por lo tanto quede más abajo en el DOM) le ganaría el empate
+   de apilamiento y lo taparía. Se le da un z-index mayor para que la confirmación
+   siempre quede por encima, sin importar el orden de montaje. */
+.confirm-modal-overlay {
+  z-index: 1100;
+}
+
 /* Transiciones de entrada/salida */
 .ReactModal__Overlay {
   opacity: 0;
