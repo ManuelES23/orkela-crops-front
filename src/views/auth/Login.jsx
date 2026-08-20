@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useAlert } from "../../contexts/AlertContext";
 import { Mail, Lock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { ThemeToggle } from "../../components/sistema";
+import { brand } from "../../brand.config";
 
 /**
  * Página de Login
@@ -136,15 +137,15 @@ const Login = () => {
             <div className='relative z-10 flex flex-col items-center'>
               <div className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible animate-in zoom-in duration-300 delay-200'>
                 <img
-                  src='/img/logos/icono-logo.blanco.png'
-                  alt='Logo Sentinel 3.0'
+                  src={brand.logoUrl}
+                  alt={`Logo ${brand.name}`}
                   className='w-40 h-40 object-contain'
                   style={{ transform: "scale(2)" }}
                 />
               </div>
-              <h1 className='text-3xl font-bold mb-2'>SENTINEL</h1>
+              <h1 className='text-3xl font-bold mb-2'>{brand.shortName}</h1>
               <p className='text-blue-100 text-center'>
-                Sistema de Gestión Empresarial
+                {brand.tagline}
               </p>
             </div>
           </div>

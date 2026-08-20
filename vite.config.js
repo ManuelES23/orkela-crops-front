@@ -1,10 +1,12 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -15,10 +17,10 @@ export default defineConfig({
         "img/logos/pwa-icon-512.png",
       ],
       manifest: {
-        name: "SENTINEL 3.0",
-        short_name: "SENTINEL",
-        description: "Sistema de gestión empresarial SENTINEL 3.0",
-        theme_color: "#1d4ed8",
+        name: env.VITE_APP_NAME || "SENTINEL 3.0",
+        short_name: env.VITE_APP_SHORT_NAME || "SENTINEL",
+        description: env.VITE_APP_DESCRIPTION || "Sistema de gestión empresarial SENTINEL 3.0",
+        theme_color: env.VITE_BRAND_PRIMARY_COLOR || "#1d4ed8",
         background_color: "#0f172a",
         display: "standalone",
         orientation: "any",
@@ -96,4 +98,5 @@ export default defineConfig({
       },
     }),
   ],
+  };
 });

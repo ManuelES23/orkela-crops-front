@@ -20,6 +20,7 @@ import {
   ClipboardCheck,
   ArrowRightLeft,
 } from "lucide-react";
+import { brand } from "../../brand.config";
 
 const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
   const menuItems = [
@@ -119,14 +120,14 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                 >
                   <div className='bg-blue-500 p-2 rounded-lg overflow-visible'>
                     <img
-                      src='/img/logos/icono-logo.blanco.png'
-                      alt='Sentinel'
+                      src={brand.logoUrl}
+                      alt={brand.name}
                       className='w-6 h-6 object-contain'
                       style={{ transform: "scale(3.5)" }}
                     />
                   </div>
                   <div>
-                    <h1 className='font-bold text-lg'>SENTINEL</h1>
+                    <h1 className='font-bold text-lg'>{brand.shortName}</h1>
                     <p className='text-xs text-blue-300'>Panel Admin</p>
                   </div>
                 </motion.div>

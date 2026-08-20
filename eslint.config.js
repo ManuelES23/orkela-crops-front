@@ -34,4 +34,12 @@ export default defineConfig([
       'react/jsx-uses-vars': 'error',
     },
   },
+  {
+    // vite.config.js corre en Node (no en el navegador) — necesita globals
+    // de Node (ej. `process`) para leer variables de entorno con loadEnv().
+    files: ['vite.config.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])
