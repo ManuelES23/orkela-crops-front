@@ -653,13 +653,13 @@ const UserHierarchicalPermissionsModal = ({
       {isOpen && (
         <div className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl mx-auto overflow-hidden max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'>
           {/* Header */}
-          <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 shrink-0'>
+          <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-brand-50 to-brand-100/50 dark:from-gray-800 dark:to-gray-700 shrink-0'>
             <div className='flex items-center gap-3'>
-              <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg'>
+              <div className='w-12 h-12 bg-linear-to-br from-brand-500 to-brand-600 rounded-full flex items-center justify-center text-white font-bold text-lg'>
                 {user.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
               <div>
-                <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
+                <h2 className='font-display text-xl font-semibold text-gray-900 dark:text-white'>
                   Permisos de {user.name}
                 </h2>
                 <p className='text-sm text-gray-500 dark:text-gray-400'>
@@ -669,7 +669,8 @@ const UserHierarchicalPermissionsModal = ({
             </div>
             <button
               onClick={handleClose}
-              className='p-2 hover:bg-white/60 rounded-lg transition-all'
+              className='p-2 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500'
+              aria-label='Cerrar'
             >
               <X className='w-5 h-5 text-gray-600 dark:text-gray-400' />
             </button>
@@ -715,7 +716,7 @@ const UserHierarchicalPermissionsModal = ({
             {/* Loading State */}
             {loading ? (
               <div className='flex flex-col items-center justify-center py-12'>
-                <Loader2 className='w-10 h-10 text-blue-600 animate-spin mb-4' />
+                <Loader2 className='w-10 h-10 text-brand-600 animate-spin mb-4' />
                 <p className='text-gray-600 dark:text-gray-400'>
                   Cargando permisos...
                 </p>
@@ -725,12 +726,12 @@ const UserHierarchicalPermissionsModal = ({
                 {/* Header de sección */}
                 <div className='flex items-center justify-between mb-4'>
                   <h3 className='text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
-                    <Shield className='w-5 h-5 text-blue-600' />
+                    <Shield className='w-5 h-5 text-brand-600' />
                     Jerarquía de Accesos
                   </h3>
                   <button
                     onClick={loadUserPermissions}
-                    className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-colors'
+                    className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-brand-600 transition-colors'
                   >
                     <RefreshCw className='w-4 h-4' />
                     Recargar
@@ -807,20 +808,20 @@ const UserHierarchicalPermissionsModal = ({
 
           {/* Barra de progreso */}
           {saving && (
-            <div className='px-6 py-3 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800 shrink-0'>
+            <div className='px-6 py-3 bg-brand-50 dark:bg-brand-900/20 border-b border-brand-200 dark:border-brand-800 shrink-0'>
               <div className='flex items-center gap-3'>
                 <div className='flex-1'>
                   <div className='flex items-center justify-between mb-1'>
-                    <span className='text-xs font-medium text-blue-700 dark:text-blue-400'>
+                    <span className='text-xs font-medium text-brand-700 dark:text-brand-400'>
                       Guardando permisos...
                     </span>
-                    <span className='text-xs font-semibold text-blue-600 dark:text-blue-300'>
+                    <span className='text-xs font-semibold text-brand-600 dark:text-brand-300'>
                       {progress}%
                     </span>
                   </div>
-                  <div className='w-full h-2 bg-blue-200 dark:bg-blue-800 rounded-full overflow-hidden'>
+                  <div className='w-full h-2 bg-brand-200 dark:bg-brand-800 rounded-full overflow-hidden'>
                     <div
-                      className='h-full bg-linear-to-r from-blue-500 to-blue-600 transition-all duration-300'
+                      className='h-full bg-linear-to-r from-brand-500 to-brand-600 transition-all duration-300'
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -842,14 +843,14 @@ const UserHierarchicalPermissionsModal = ({
               <div className='flex gap-3'>
                 <button
                   onClick={handleClose}
-                  className='px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium'
+                  className='px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-gray-400'
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saving || !hasPendingChanges()}
-                  className='flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                  className='flex items-center gap-2 px-4 py-2 bg-linear-to-r from-brand-500 to-brand-600 text-white rounded-lg shadow-lg shadow-brand-500/20 hover:shadow-xl hover:shadow-brand-500/30 transition-shadow font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800'
                 >
                   {saving ? (
                     <>

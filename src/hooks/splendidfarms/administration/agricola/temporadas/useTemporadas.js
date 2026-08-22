@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
 /**
  * Hook personalizado para gestionar temporadas
@@ -23,7 +24,7 @@ export const useTemporadas = () => {
     const headers = {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "temporadas",

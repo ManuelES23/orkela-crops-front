@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
 
 // Mismo canal/convención que el resto de hooks de este directorio (X-Enterprise-Slug
 // hardcodeado a "splendidfarms" — precedente ya establecido, ver useSfFieldChecks.js).
 const CHANNEL_CONFIG = {
-  enterprise: "splendidfarms",
+  enterprise: getCurrentEnterpriseSlug(),
   application: "administration",
   module: "personal",
 };
@@ -13,7 +13,7 @@ const CHANNEL_CONFIG = {
 const BASE_URL = "/splendidfarms/administration/personal/asistencia";
 
 const getContextHeaders = () => ({
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "administration",
   "X-Module-Slug": "personal",
   "X-Submodule-Slug": "asistencia",

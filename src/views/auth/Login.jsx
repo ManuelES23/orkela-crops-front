@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAlert } from "../../contexts/AlertContext";
 import { Mail, Lock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
@@ -7,14 +8,30 @@ import { ThemeToggle } from "../../components/sistema";
 import { brand } from "../../brand.config";
 
 /**
- * Página de Login
- * Diseño profesional con validación y animaciones
+ * Página de Login — split-screen orgánico-editorial.
+ * Panel izquierdo: identidad de marca sobre degradado con formas orgánicas
+ * flotantes. Panel derecho: formulario. En mobile el panel izquierdo colapsa
+ * a una franja compacta.
  */
+
+const formStagger = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+  },
+};
+
+const formItem = {
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
+};
+
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, isAuthenticated, loading: authLoading, user } = useAuth();
   const alert = useAlert();
+  const prefersReducedMotion = useReducedMotion();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -105,216 +122,234 @@ const Login = () => {
 
   if (authLoading) {
     return (
-      <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
-        <Loader2 className='w-12 h-12 text-blue-600 animate-spin' />
+      <div className='min-h-screen flex items-center justify-center bg-brand-50 dark:bg-gray-900'>
+        <Loader2 className='w-12 h-12 text-brand-600 animate-spin' />
       </div>
     );
   }
 
+  // Amplitud del flotado de las formas orgánicas — nulo si el usuario pide
+  // menos movimiento.
+  const blobFloat = prefersReducedMotion
+    ? {}
+    : {
+        animate: { x: [0, 18, -10, 0], y: [0, -14, 10, 0] },
+        transition: { duration: 16, repeat: Infinity, ease: "easeInOut" },
+      };
+  const blobFloatSlow = prefersReducedMotion
+    ? {}
+    : {
+        animate: { x: [0, -14, 12, 0], y: [0, 12, -10, 0] },
+        transition: { duration: 20, repeat: Infinity, ease: "easeInOut" },
+      };
+
   return (
-    <div className='min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 p-4'>
-      {/* Theme Toggle */}
-      <div className='absolute top-4 right-4 z-20'>
-        <ThemeToggle />
+    <div className='min-h-screen grid grid-cols-1 lg:grid-cols-[42%_1fr] bg-white dark:bg-gray-900 font-sans'>
+      {/* Panel de marca */}
+      <div className='relative overflow-hidden h-48 lg:h-auto bg-linear-to-br from-brand-700 via-brand-800 to-brand-900 flex items-center justify-center px-6 py-10 lg:py-16'>
+        <motion.div
+          {...blobFloat}
+          className='absolute -top-16 -left-20 w-72 h-72 opacity-30'
+          style={{
+            background: "var(--color-brand-600)",
+            borderRadius: "42% 58% 65% 35% / 45% 40% 60% 55%",
+          }}
+        />
+        <motion.div
+          {...blobFloatSlow}
+          className='absolute -bottom-16 -right-14 w-56 h-56 opacity-20'
+          style={{
+            background: "var(--color-brand-400)",
+            borderRadius: "58% 42% 35% 65% / 55% 60% 40% 45%",
+          }}
+        />
+
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className='relative z-10 flex flex-col items-center text-center max-w-xs'
+        >
+          <img
+            src={brand.logoLightUrl}
+            alt={brand.name}
+            className='w-32 lg:w-44 object-contain mb-4 lg:mb-6'
+          />
+          <p className='hidden lg:block text-white/80 text-[15px] leading-relaxed'>
+            {brand.tagline}
+          </p>
+        </motion.div>
       </div>
 
-      {/* Decoración de fondo */}
-      <div className='absolute inset-0 overflow-hidden pointer-events-none'>
-        <div className='absolute top-0 right-0 w-96 h-96 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob' />
-        <div className='absolute top-0 left-0 w-96 h-96 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000' />
-        <div className='absolute bottom-0 right-1/2 w-96 h-96 bg-indigo-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000' />
-      </div>
+      {/* Panel del formulario */}
+      <div className='relative flex items-center justify-center px-6 py-10 sm:px-10 lg:px-16'>
+        <div className='absolute top-4 right-4 z-20'>
+          <ThemeToggle />
+        </div>
+        <motion.div
+          variants={formStagger}
+          initial='hidden'
+          animate='visible'
+          className='w-full max-w-sm'
+        >
+          <motion.p
+            variants={formItem}
+            className='font-display text-[26px] font-medium text-gray-900 dark:text-white mb-1'
+          >
+            Bienvenido de nuevo
+          </motion.p>
+          <motion.p
+            variants={formItem}
+            className='text-sm text-gray-500 dark:text-gray-400 mb-8'
+          >
+            Ingresa tus datos para continuar
+          </motion.p>
 
-      {/* Contenedor principal */}
-      <div className='relative w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500'>
-        {/* Card de Login */}
-        <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden'>
-          {/* Header */}
-          <div className='bg-linear-to-r from-blue-600 to-indigo-600 px-8 py-10 text-white relative overflow-hidden'>
-            <div className='absolute top-0 right-0 w-32 h-32 bg-white dark:bg-gray-800 rounded-full -translate-y-16 translate-x-16 opacity-10' />
-            <div className='absolute bottom-0 left-0 w-24 h-24 bg-white dark:bg-gray-800 rounded-full translate-y-12 -translate-x-12 opacity-10' />
-
-            <div className='relative z-10 flex flex-col items-center'>
-              <div className='w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-4 border border-white/30 overflow-visible animate-in zoom-in duration-300 delay-200'>
-                <img
-                  src={brand.logoUrl}
-                  alt={`Logo ${brand.name}`}
-                  className='w-40 h-40 object-contain'
-                  style={{ transform: "scale(2)" }}
+          <form onSubmit={handleSubmit} className='space-y-5'>
+            {/* Email */}
+            <motion.div variants={formItem}>
+              <label
+                htmlFor='email'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
+                Correo electrónico
+              </label>
+              <div className='relative'>
+                <Mail className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+                <motion.input
+                  whileFocus={prefersReducedMotion ? {} : { scale: 1.01 }}
+                  type='email'
+                  id='email'
+                  name='email'
+                  value={formData.email}
+                  onChange={handleChange}
+                  onKeyPress={handleKeyPress}
+                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-800 dark:text-white ${
+                    errors.email
+                      ? "border-red-300 focus:ring-red-500"
+                      : "border-gray-300 dark:border-gray-600 focus:ring-brand-500"
+                  }`}
+                  placeholder='tu@email.com'
+                  autoComplete='email'
                 />
               </div>
-              <h1 className='text-3xl font-bold mb-2'>{brand.shortName}</h1>
-              <p className='text-blue-100 text-center'>
-                {brand.tagline}
-              </p>
-            </div>
-          </div>
+              {errors.email && (
+                <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
+                  {errors.email}
+                </p>
+              )}
+            </motion.div>
 
-          {/* Formulario */}
-          <div className='px-8 py-8'>
-            <form onSubmit={handleSubmit} className='space-y-6'>
-              {/* Email */}
-              <div>
-                <label
-                  htmlFor='email'
-                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
-                >
-                  Correo Electrónico
-                </label>
-                <div className='relative'>
-                  <Mail className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-                  <input
-                    type='email'
-                    id='email'
-                    name='email'
-                    value={formData.email}
-                    onChange={handleChange}
-                    onKeyPress={handleKeyPress}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-700 dark:text-white ${
-                      errors.email
-                        ? "border-red-300 focus:ring-red-500"
-                        : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
-                    }`}
-                    placeholder='tu@email.com'
-                    autoComplete='email'
-                  />
-                </div>
-                {errors.email && (
-                  <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
-                    {errors.email}
-                  </p>
-                )}
-              </div>
-
-              {/* Password */}
-              <div>
-                <label
-                  htmlFor='password'
-                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
-                >
-                  Contraseña
-                </label>
-                <div className='relative'>
-                  <Lock className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    id='password'
-                    name='password'
-                    value={formData.password}
-                    onChange={handleChange}
-                    onKeyPress={handleKeyPress}
-                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-700 dark:text-white ${
-                      errors.password
-                        ? "border-red-300 focus:ring-red-500"
-                        : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
-                    }`}
-                    placeholder='••••••••'
-                    autoComplete='current-password'
-                  />
-                  <button
-                    type='button'
-                    onClick={() => setShowPassword(!showPassword)}
-                    className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors'
-                  >
-                    {showPassword ? (
-                      <EyeOff className='w-5 h-5' />
-                    ) : (
-                      <Eye className='w-5 h-5' />
-                    )}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
-                    {errors.password}
-                  </p>
-                )}
-              </div>
-
-              {/* Recordar / Olvidé contraseña */}
-              <div className='flex items-center justify-between text-sm'>
-                <label className='flex items-center'>
-                  <input
-                    type='checkbox'
-                    className='w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500'
-                  />
-                  <span className='ml-2 text-gray-600 dark:text-gray-400'>
-                    Recordarme
-                  </span>
-                </label>
-                <button
-                  type='button'
-                  className='text-blue-600 hover:text-blue-700 font-medium transition-colors'
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
-
-              {/* Botón de Login */}
-              <button
-                type='submit'
-                disabled={loading}
-                className='w-full bg-linear-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2'
+            {/* Password */}
+            <motion.div variants={formItem}>
+              <label
+                htmlFor='password'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
               >
-                {loading ? (
-                  <>
-                    <Loader2 className='w-5 h-5 animate-spin' />
-                    Iniciando sesión...
-                  </>
-                ) : (
-                  <>
-                    <LogIn className='w-5 h-5' />
-                    Iniciar Sesión
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Footer del formulario */}
-            <div className='mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center'>
-              <p className='text-sm text-gray-600 dark:text-gray-400'>
-                ¿No tienes una cuenta?{" "}
+                Contraseña
+              </label>
+              <div className='relative'>
+                <Lock className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400' />
+                <motion.input
+                  whileFocus={prefersReducedMotion ? {} : { scale: 1.01 }}
+                  type={showPassword ? "text" : "password"}
+                  id='password'
+                  name='password'
+                  value={formData.password}
+                  onChange={handleChange}
+                  onKeyPress={handleKeyPress}
+                  className={`w-full pl-10 pr-12 py-3 border rounded-xl focus:outline-none focus:ring-2 transition-all bg-white dark:bg-gray-800 dark:text-white ${
+                    errors.password
+                      ? "border-red-300 focus:ring-red-500"
+                      : "border-gray-300 dark:border-gray-600 focus:ring-brand-500"
+                  }`}
+                  placeholder='••••••••'
+                  autoComplete='current-password'
+                />
                 <button
                   type='button'
-                  className='text-blue-600 hover:text-blue-700 font-semibold transition-colors'
+                  onClick={() => setShowPassword(!showPassword)}
+                  className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors'
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
-                  Contacta al administrador
+                  {showPassword ? (
+                    <EyeOff className='w-5 h-5' />
+                  ) : (
+                    <Eye className='w-5 h-5' />
+                  )}
                 </button>
-              </p>
-            </div>
-          </div>
-        </div>
+              </div>
+              {errors.password && (
+                <p className='mt-1 text-sm text-red-600 animate-in fade-in slide-in-from-top-2 duration-200'>
+                  {errors.password}
+                </p>
+              )}
+            </motion.div>
 
-        {/* Versión */}
-        <div className='text-center mt-6'>
-          <p className='text-sm text-gray-500 dark:text-gray-400'>
-            Versión 3.0.0
-          </p>
-        </div>
+            {/* Recordar / Olvidé contraseña */}
+            <motion.div
+              variants={formItem}
+              className='flex items-center justify-between text-sm'
+            >
+              <label className='flex items-center'>
+                <input
+                  type='checkbox'
+                  className='w-4 h-4 text-brand-600 border-gray-300 dark:border-gray-600 rounded focus:ring-brand-500'
+                />
+                <span className='ml-2 text-gray-600 dark:text-gray-400'>
+                  Recordarme
+                </span>
+              </label>
+              <button
+                type='button'
+                className='text-brand-600 hover:text-brand-700 font-medium transition-colors'
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </motion.div>
+
+            {/* Botón de Login */}
+            <motion.button
+              variants={formItem}
+              whileTap={prefersReducedMotion ? {} : { scale: 0.97 }}
+              type='submit'
+              disabled={loading}
+              className='w-full bg-linear-to-r from-brand-600 to-brand-800 text-white py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+            >
+              {loading ? (
+                <>
+                  <Loader2 className='w-5 h-5 animate-spin' />
+                  Iniciando sesión...
+                </>
+              ) : (
+                <>
+                  <LogIn className='w-5 h-5' />
+                  Iniciar sesión
+                </>
+              )}
+            </motion.button>
+          </form>
+
+          {/* Footer del formulario */}
+          <motion.div
+            variants={formItem}
+            className='mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 text-center'
+          >
+            <p className='text-sm text-gray-600 dark:text-gray-400'>
+              ¿No tienes una cuenta?{" "}
+              <button
+                type='button'
+                className='text-brand-600 hover:text-brand-700 font-semibold transition-colors'
+              >
+                Contacta al administrador
+              </button>
+            </p>
+            <p className='text-xs text-gray-400 dark:text-gray-500 mt-4'>
+              Versión 3.0.0
+            </p>
+          </motion.div>
+        </motion.div>
       </div>
-
-      {/* Estilos adicionales para las animaciones */}
-      <style>{`
-        @keyframes blob {
-          0%, 100% {
-            transform: translate(0, 0) scale(1);
-          }
-          33% {
-            transform: translate(30px, -50px) scale(1.1);
-          }
-          66% {
-            transform: translate(-20px, 20px) scale(0.9);
-          }
-        }
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-      `}</style>
     </div>
   );
 };

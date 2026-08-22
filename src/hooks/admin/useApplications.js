@@ -11,8 +11,8 @@ const formatApplication = (app) => ({
   description: app.description,
   icon: app.icon,
   path: app.path,
-  active: app.is_active !== undefined ? app.is_active : true,
-  is_active: app.is_active !== undefined ? app.is_active : true,
+  active: app.isActive !== undefined ? app.isActive : true,
+  is_active: app.isActive !== undefined ? app.isActive : true,
   enterprise_id: app.enterprise?.id || app.enterprise_id, // Backend envía enterprise.id, no enterprise_id directo
   enterprise: app.enterprise, // Mantener el objeto enterprise completo
   enterpriseId: app.enterprise?.id || app.enterprise_id,

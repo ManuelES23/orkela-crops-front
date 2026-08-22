@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const REVIEWABLE_STATUSES = ["low_confidence", "mismatch", "no_template"];
 
 const getContextHeaders = () => ({
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "administration",
   "X-Module-Slug": "personal",
   "X-Submodule-Slug": "revision-asistencia",

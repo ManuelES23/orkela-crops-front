@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/lavado";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "lavado",
-};
+});
 
 export const useLavadoEmpaque = (
   temporadaId,
@@ -33,7 +33,7 @@ export const useLavadoEmpaque = (
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}/pendientes?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPendientes(data.data || []);
     } catch (err) {
@@ -48,7 +48,7 @@ export const useLavadoEmpaque = (
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}/pipeline?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPipeline(data.data || {});
       setUsaHidrotermico(data.usaHidrotermico || false);
@@ -74,7 +74,7 @@ export const useLavadoEmpaque = (
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}/historico?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setHistorico(data.data || []);
     } catch (err) {
@@ -106,7 +106,7 @@ export const useLavadoEmpaque = (
       const data = await fetchAPI(`${API_BASE}/mover-a-lavado`, {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAll();
       return data;
@@ -120,8 +120,8 @@ export const useLavadoEmpaque = (
         method: "POST",
         body: rezagaData ? JSON.stringify(rezagaData) : undefined,
         headers: rezagaData
-          ? { ...contextHeaders, "Content-Type": "application/json" }
-          : contextHeaders,
+          ? { ...contextHeaders(), "Content-Type": "application/json" }
+          : contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -141,8 +141,8 @@ export const useLavadoEmpaque = (
         method: "POST",
         body: body ? JSON.stringify(body) : undefined,
         headers: body
-          ? { ...contextHeaders, "Content-Type": "application/json" }
-          : contextHeaders,
+          ? { ...contextHeaders(), "Content-Type": "application/json" }
+          : contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -156,8 +156,8 @@ export const useLavadoEmpaque = (
         method: "POST",
         body: rezagaData ? JSON.stringify(rezagaData) : undefined,
         headers: rezagaData
-          ? { ...contextHeaders, "Content-Type": "application/json" }
-          : contextHeaders,
+          ? { ...contextHeaders(), "Content-Type": "application/json" }
+          : contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -169,7 +169,7 @@ export const useLavadoEmpaque = (
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/completar-enfriamiento`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -182,7 +182,7 @@ export const useLavadoEmpaque = (
       const data = await fetchAPI(`${API_BASE}/${id}/rezaga`, {
         method: "POST",
         body: JSON.stringify(rezagaData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAll();
       return data;
@@ -195,7 +195,7 @@ export const useLavadoEmpaque = (
       const data = await fetchAPI(`${API_BASE}/${id}/actualizar-captura`, {
         method: "PATCH",
         body: JSON.stringify(capturaData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAll();
       return data;
@@ -207,7 +207,7 @@ export const useLavadoEmpaque = (
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/devolver-piso`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -219,7 +219,7 @@ export const useLavadoEmpaque = (
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/devolver-lavado`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -231,7 +231,7 @@ export const useLavadoEmpaque = (
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/resetear-folio`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;

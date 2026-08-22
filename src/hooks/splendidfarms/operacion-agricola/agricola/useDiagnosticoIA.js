@@ -1,15 +1,15 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/diagnostico-ia";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "visitas-campo",
-};
+});
 
 export const useDiagnosticoIA = () => {
   const [diagnostico, setDiagnostico] = useState(null);
@@ -49,7 +49,7 @@ export const useDiagnosticoIA = () => {
           method: "POST",
           body: formData,
           headers: {
-            ...contextHeaders,
+            ...contextHeaders(),
             // No Content-Type — FormData lo pone automáticamente
           },
           skipContentType: true,
@@ -82,7 +82,7 @@ export const useDiagnosticoIA = () => {
     try {
       const result = await fetchAPI(
         `${API_BASE}/historial?temporada_id=${temporadaActiva.id}`,
-        { headers: contextHeaders },
+        { headers: contextHeaders() },
       );
       setHistorial(result.data || []);
     } catch (err) {

@@ -1,23 +1,23 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha/cierres";
 const EMPAQUE_PRODUCCION_API =
   "/splendidfarms/operacion-agricola/empaque/produccion";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "cosecha",
   "X-Submodule-Slug": "cierres-cosecha",
-};
+});
 
-const empaqueHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const empaqueHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "produccion",
-};
+});
 
 export const useCierresCosecha = (temporadaId) => {
   const [cierres, setCierres] = useState([]);
@@ -36,7 +36,7 @@ export const useCierresCosecha = (temporadaId) => {
           if (v) params.append(k, v);
         });
         const data = await fetchAPI(`${API_BASE}?${params}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         });
         setCierres(data.data || []);
       } catch (err) {
@@ -55,7 +55,7 @@ export const useCierresCosecha = (temporadaId) => {
       setResumenLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       const data = await fetchAPI(`${API_BASE}/resumen?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setResumen(data.data || null);
     } catch (err) {
@@ -74,7 +74,7 @@ export const useCierresCosecha = (temporadaId) => {
         per_page: "1000",
       });
       const data = await fetchAPI(`${EMPAQUE_PRODUCCION_API}?${params}`, {
-        headers: empaqueHeaders,
+        headers: empaqueHeaders(),
       });
       setProduccionesEmpaque(data.data || []);
     } catch (err) {
@@ -88,7 +88,7 @@ export const useCierresCosecha = (temporadaId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchCierres();
       await fetchResumen();
@@ -103,7 +103,7 @@ export const useCierresCosecha = (temporadaId) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchCierres();
       await fetchResumen();
@@ -117,7 +117,7 @@ export const useCierresCosecha = (temporadaId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchCierres();
       await fetchResumen();
@@ -132,7 +132,7 @@ export const useCierresCosecha = (temporadaId) => {
       const data = await fetchAPI(`${API_BASE}/generar`, {
         method: "POST",
         body: JSON.stringify({ temporadaId, fecha }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchCierres();
       await fetchResumen();

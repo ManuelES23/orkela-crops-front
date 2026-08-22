@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const BASE_URL = "/splendidfarms/administration/personal/nomina";
 
 const getContextHeaders = () => ({
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "administration",
   "X-Module-Slug": "personal",
   "X-Submodule-Slug": "nomina",

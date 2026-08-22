@@ -16,7 +16,7 @@ export const useSubmodules = (moduleId = null) => {
       // Formatear submódulos
       const formattedSubmodules = submodulesData.map((submodule) => ({
         ...submodule,
-        active: submodule.is_active,
+        active: submodule.isActive,
       }));
 
       setSubmodules(formattedSubmodules);
@@ -40,7 +40,7 @@ export const useSubmodules = (moduleId = null) => {
 
       const formattedSubmodule = {
         ...newSubmodule,
-        active: newSubmodule.is_active,
+        active: newSubmodule.isActive,
       };
 
       setSubmodules((prev) => [...prev, formattedSubmodule]);
@@ -60,7 +60,7 @@ export const useSubmodules = (moduleId = null) => {
 
       const formattedSubmodule = {
         ...updatedSubmodule,
-        active: updatedSubmodule.is_active,
+        active: updatedSubmodule.isActive,
       };
 
       setSubmodules((prev) =>

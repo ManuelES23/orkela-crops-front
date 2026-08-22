@@ -1,16 +1,16 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE =
   "/splendidfarms/operacion-agricola/agricola/etapas-fenologicas";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "visitas-campo",
-};
+});
 
 export const useEtapasFenologicas = (cultivoId) => {
   const [etapasFenologicas, setEtapasFenologicas] = useState([]);
@@ -24,7 +24,7 @@ export const useEtapasFenologicas = (cultivoId) => {
     try {
       setLoading(true);
       const data = await fetchAPI(`${API_BASE}?cultivo_id=${cultivoId}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setEtapasFenologicas(data.data || []);
     } catch (err) {
@@ -41,7 +41,7 @@ export const useEtapasFenologicas = (cultivoId) => {
         method: "POST",
         body: JSON.stringify({ ...formData, cultivoId }),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -57,7 +57,7 @@ export const useEtapasFenologicas = (cultivoId) => {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -71,7 +71,7 @@ export const useEtapasFenologicas = (cultivoId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchEtapasFenologicas();
     },

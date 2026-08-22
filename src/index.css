@@ -7,6 +7,30 @@
    "pipeline comercial"; Empresas Externas, Actividades y Catálogos son
    dominios distintos y llevan su propio color). */
 @theme {
+  /* Marca — un solo color pisa toda la escala (ver src/brand.config.js).
+     --color-brand se reescribe en runtime en main.jsx a partir de
+     VITE_BRAND_PRIMARY_COLOR; el resto de tonos se derivan con color-mix()
+     para que un fork nuevo solo necesite tocar el .env, nunca este archivo.
+     El valor de abajo es sólo el fallback antes de que main.jsx corra. */
+  --color-brand: #59b45f;
+  --color-brand-50: color-mix(in srgb, var(--color-brand) 8%, white);
+  --color-brand-100: color-mix(in srgb, var(--color-brand) 18%, white);
+  --color-brand-200: color-mix(in srgb, var(--color-brand) 35%, white);
+  --color-brand-300: color-mix(in srgb, var(--color-brand) 55%, white);
+  --color-brand-400: color-mix(in srgb, var(--color-brand) 80%, white);
+  --color-brand-500: var(--color-brand);
+  --color-brand-600: color-mix(in srgb, var(--color-brand) 90%, black);
+  --color-brand-700: color-mix(in srgb, var(--color-brand) 75%, black);
+  --color-brand-800: color-mix(in srgb, var(--color-brand) 55%, black);
+  --color-brand-900: color-mix(in srgb, var(--color-brand) 35%, black);
+
+  /* Tipografía "orgánico-editorial" — Fraunces para títulos con carácter
+     (login, hero de marca), Public Sans para UI/formularios. Cargadas vía
+     Google Fonts en index.html. Genera las utilidades font-display /
+     font-sans de Tailwind v4. */
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+
   /* Prospectos + Clientes: pipeline comercial (azul → cian) */
   --color-crm-start: #1a6bff;
   --color-crm-end: #00d4ff;
@@ -75,6 +99,40 @@
   animation-delay: 4s;
 }
 
+/* EnterpriseMark (selector de empresa "Mirador") — blob orgánico que muta
+   entre dos siluetas (--mark-a / --mark-b, definidas inline por instancia
+   en EnterpriseMark.jsx). Envuelto en prefers-reduced-motion para que el
+   marcado quede estático (usando --mark-a) si el usuario pidió menos
+   movimiento — nunca solo animado. */
+@keyframes markMorph {
+  0%,
+  100% {
+    border-radius: var(--mark-a);
+  }
+  50% {
+    border-radius: var(--mark-b);
+  }
+}
+
+@keyframes markAura {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(4px, -6px) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mark-shape {
+    animation: markMorph 11s ease-in-out infinite;
+  }
+  .mark-aura {
+    animation: markAura 9s ease-in-out infinite;
+  }
+}
+
 /* Glassmorphism effects */
 .glass {
   background: rgba(255, 255, 255, 0.1);
@@ -90,3 +148,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+
+

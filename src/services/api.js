@@ -21,7 +21,7 @@ export const removeAuthToken = () => {
   localStorage.removeItem(STORAGE_KEYS.CURRENT_APPLICATION);
 };
 
-const getCurrentEnterpriseSlug = () => {
+export const getCurrentEnterpriseSlug = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_ENTERPRISE);
     if (raw) {
@@ -69,7 +69,7 @@ export const fetchAPI = async (endpoint, options = {}) => {
     try {
       const parsedBody = JSON.parse(body);
       body = JSON.stringify(toSnakeCase(parsedBody));
-    } catch (e) {
+    } catch {
       // Si no es JSON válido, dejar como está
     }
   }
@@ -82,7 +82,10 @@ export const fetchAPI = async (endpoint, options = {}) => {
   };
 
   // Solo agregar Content-Type si no es FormData (el navegador lo maneja automáticamente)
-  if (!isFormData && !options.headers?.hasOwnProperty("Content-Type")) {
+  if (
+    !isFormData &&
+    !Object.prototype.hasOwnProperty.call(options.headers || {}, "Content-Type")
+  ) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -644,26 +647,23 @@ export const usersAPI = {
     });
   },
 
-  assignEnterprises: async (userId, enterpriseIds) => {
-    return fetchAPI(`/users/${userId}/enterprises`, {
-      method: "POST",
-      body: JSON.stringify({ enterpriseIds }),
-    });
-  },
-
-  assignApplications: async (userId, enterpriseId, applicationIds) => {
-    return fetchAPI(
-      `/users/${userId}/enterprises/${enterpriseId}/applications`,
-      {
-        method: "POST",
-        body: JSON.stringify({ applicationIds }),
-      },
-    );
-  },
-
   getAvailableEmployees: async (enterpriseId = null) => {
     const params = enterpriseId ? `?enterpriseId=${enterpriseId}` : "";
     return fetchAPI(`/users-employees-available${params}`);
+  },
+};
+
+export const settingsAPI = {
+  getAll: async () => {
+    return fetchAPI("/admin/settings");
+  },
+
+  // `settings`: [{ key, value }, ...]
+  update: async (settings) => {
+    return fetchAPI("/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify({ settings }),
+    });
   },
 };
 

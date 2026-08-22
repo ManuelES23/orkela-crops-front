@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/embarques";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "embarques",
-};
+});
 
 export const useEmbarquesEmpaque = (temporadaId, entityId) => {
   const [embarques, setEmbarques] = useState([]);
@@ -23,7 +23,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setEmbarques(data.data || []);
     } catch (err) {
@@ -41,7 +41,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}/pallets-disponibles?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPalletsDisponibles(data.data || []);
     } catch (err) {
@@ -57,7 +57,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchEmbarques();
       return data;
@@ -70,7 +70,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchEmbarques();
       return data;
@@ -82,7 +82,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchEmbarques();
     },

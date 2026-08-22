@@ -1,15 +1,15 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE =
   "/splendidfarms/operacion-agricola/agricola/productos-aplicacion";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "aplicaciones",
-};
+});
 
 export const useProductosAplicacion = () => {
   const [productos, setProductos] = useState([]);
@@ -20,7 +20,7 @@ export const useProductosAplicacion = () => {
       setLoading(true);
       const qs = new URLSearchParams(params);
       const data = await fetchAPI(`${API_BASE}?${qs}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setProductos(data.data || []);
       return data.data || [];
@@ -36,7 +36,7 @@ export const useProductosAplicacion = () => {
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(formData),
-      headers: { ...contextHeaders, "Content-Type": "application/json" },
+      headers: { ...contextHeaders(), "Content-Type": "application/json" },
     });
     setProductos((prev) => [...prev, data.data]);
     return data;

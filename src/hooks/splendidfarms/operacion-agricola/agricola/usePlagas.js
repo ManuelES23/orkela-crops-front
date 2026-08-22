@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/plagas";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "visitas-campo",
-};
+});
 
 export const usePlagas = (cultivoId = null) => {
   const [plagas, setPlagas] = useState([]);
@@ -26,7 +26,7 @@ export const usePlagas = (cultivoId = null) => {
         : API_BASE;
 
       const data = await fetchAPI(url, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPlagas(data.data || []);
     } catch (err) {
@@ -43,7 +43,7 @@ export const usePlagas = (cultivoId = null) => {
         method: "POST",
         body: JSON.stringify(formData),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -59,7 +59,7 @@ export const usePlagas = (cultivoId = null) => {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -73,7 +73,7 @@ export const usePlagas = (cultivoId = null) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchPlagas();
     },

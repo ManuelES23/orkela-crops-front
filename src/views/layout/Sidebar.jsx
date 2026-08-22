@@ -1,247 +1,307 @@
-import React, { useState } from "react";
-import { NavLink } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
 import {
   LayoutDashboard,
   Users,
   Building2,
   FolderKanban,
   Settings,
-  ChevronLeft,
-  ChevronRight,
   Shield,
   UserCog,
-  Database,
-  Bell,
-  Lock,
   Layers,
   FileText,
   Activity,
   ClipboardCheck,
   ArrowRightLeft,
+  Lock,
 } from "lucide-react";
 import { brand } from "../../brand.config";
 
-const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
-  const menuItems = [
-    {
-      title: "Panel",
-      path: "/admin/dashboard",
-      icon: LayoutDashboard,
-      description: "Vista general del sistema",
-    },
-    {
-      title: "Usuarios",
-      path: "/admin/users",
-      icon: Users,
-      description: "Gestión de usuarios",
-    },
-    {
-      title: "Empresas",
-      path: "/admin/enterprises",
-      icon: Building2,
-      description: "Gestión de empresas",
-    },
-    {
-      title: "Aplicaciones",
-      path: "/admin/applications",
-      icon: FolderKanban,
-      description: "Gestión de aplicaciones",
-    },
-    {
-      title: "Módulos",
-      path: "/admin/modules",
-      icon: Layers,
-      description: "Gestión de módulos",
-    },
-    {
-      title: "Submódulos",
-      path: "/admin/submodules",
-      icon: FileText,
-      description: "Gestión de submódulos",
-    },
-    {
-      title: "Permisos",
-      path: "/admin/permissions",
-      icon: Lock,
-      description: "Asignación de permisos",
-    },
-    {
-      title: "Tipos de Permisos",
-      path: "/admin/permission-types",
-      icon: Shield,
-      description: "Gestión de tipos de permisos",
-    },
-    {
-      title: "Logs",
-      path: "/admin/logs",
-      icon: Activity,
-      description: "Registro de actividad",
-    },
-    {
-      title: "Aprobaciones",
-      path: "/admin/approval-config",
-      icon: ClipboardCheck,
-      description: "Flujos de aprobación",
-    },
-    {
-      title: "Acceso Entidades",
-      path: "/admin/entity-access",
-      icon: ArrowRightLeft,
-      description: "Almacenes compartidos entre empresas",
-    },
-    {
-      title: "Configuración",
-      path: "/admin/settings",
-      icon: Settings,
-      description: "Configuración del sistema",
-    },
-  ];
+/**
+ * Sidebar del panel admin — "Muelle".
+ *
+ * Rail angosto de solo íconos, siempre visible (sin colapsar): las 12
+ * secciones se agrupan por dominio, y los grupos con más de un ítem se
+ * abren como un panel flotante ("flyout") a un clic, en vez de estirar el
+ * rail o navegar a una lista intermedia. Los grupos de un solo ítem
+ * (Panel, Configuración) navegan directo, sin flyout.
+ *
+ * Por qué clic y no hover: confiar solo en hover para abrir el flyout deja
+ * fuera a touch/teclado (ver `hover-vs-tap` en la guía de UX del proyecto).
+ * El clic además funciona igual en mouse y touch, y es trivialmente
+ * accesible por teclado (el trigger es un <button> real).
+ */
+
+const isPathActive = (pathname, itemPath) =>
+  pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+
+const NAV_GROUPS = [
+  {
+    id: "general",
+    items: [
+      {
+        path: "/admin/dashboard",
+        label: "Panel",
+        icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    id: "estructura",
+    label: "Estructura",
+    items: [
+      { path: "/admin/enterprises", label: "Empresas", icon: Building2 },
+      { path: "/admin/applications", label: "Aplicaciones", icon: FolderKanban },
+      { path: "/admin/modules", label: "Módulos", icon: Layers },
+      { path: "/admin/submodules", label: "Submódulos", icon: FileText },
+    ],
+  },
+  {
+    id: "accesos",
+    label: "Accesos",
+    items: [
+      { path: "/admin/users", label: "Usuarios", icon: Users },
+      { path: "/admin/permissions", label: "Permisos", icon: Lock },
+      {
+        path: "/admin/permission-types",
+        label: "Tipos de Permisos",
+        icon: Shield,
+      },
+    ],
+  },
+  {
+    id: "operacion",
+    label: "Operación",
+    items: [
+      { path: "/admin/logs", label: "Logs", icon: Activity },
+      {
+        path: "/admin/approval-config",
+        label: "Aprobaciones",
+        icon: ClipboardCheck,
+      },
+      {
+        path: "/admin/entity-access",
+        label: "Acceso Entidades",
+        icon: ArrowRightLeft,
+      },
+    ],
+  },
+  {
+    id: "sistema",
+    items: [
+      { path: "/admin/settings", label: "Configuración", icon: Settings },
+    ],
+  },
+];
+
+const Tooltip = ({ children }) => (
+  <span
+    aria-hidden='true'
+    className='pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/trigger:opacity-100'
+  >
+    {children}
+  </span>
+);
+
+const ActiveMark = () => (
+  <span
+    aria-hidden='true'
+    className='absolute -left-2.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full bg-brand-400'
+  />
+);
+
+const railButton =
+  "relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-900";
+const railButtonIdle = "text-brand-200/80 hover:bg-white/10 hover:text-white";
+const railButtonOn = "bg-white/15 text-white";
+
+const SingleItem = ({ item }) => {
+  const Icon = item.icon;
+  return (
+    <div className='group/trigger relative flex w-full justify-center'>
+      <NavLink
+        to={item.path}
+        aria-label={item.label}
+        className={({ isActive }) =>
+          `${railButton} ${isActive ? railButtonOn : railButtonIdle}`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && <ActiveMark />}
+            <Icon className='h-[19px] w-[19px]' />
+          </>
+        )}
+      </NavLink>
+      <Tooltip>{item.label}</Tooltip>
+    </div>
+  );
+};
+
+const FlyoutItem = ({ item, onNavigate }) => {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.path}
+      role='menuitem'
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        `flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150 ${
+          isActive
+            ? "bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
+            : "text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
+        }`
+      }
+    >
+      <Icon className='h-4 w-4 shrink-0 opacity-70' />
+      <span className='truncate'>{item.label}</span>
+    </NavLink>
+  );
+};
+
+const GroupTrigger = ({ group, isOpen, onToggle, onClose, prefersReducedMotion }) => {
+  const location = useLocation();
+  const activeItem = group.items.find((it) => isPathActive(location.pathname, it.path));
+  const hasActive = Boolean(activeItem);
+  const Icon = (activeItem || group.items[0]).icon;
+  const panelId = `sidebar-flyout-${group.id}`;
 
   return (
-    <motion.aside
-      initial={false}
-      animate={{ width: isCollapsed ? 80 : 280 }}
-      transition={{ duration: 0.3, ease: "easeInOut" }}
-      className='bg-linear-to-b from-blue-900 via-blue-800 to-blue-900 text-white h-screen sticky top-0 shadow-2xl z-20'
-    >
-      <div className='flex flex-col h-full'>
-        {/* Header del Sidebar */}
-        <div className='p-6 border-b border-blue-700/50'>
-          <div className='flex items-center justify-between'>
-            <AnimatePresence mode='wait'>
-              {!isCollapsed && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.2 }}
-                  className='flex items-center gap-3'
-                >
-                  <div className='bg-blue-500 p-2 rounded-lg overflow-visible'>
-                    <img
-                      src={brand.logoUrl}
-                      alt={brand.name}
-                      className='w-6 h-6 object-contain'
-                      style={{ transform: "scale(3.5)" }}
-                    />
-                  </div>
-                  <div>
-                    <h1 className='font-bold text-lg'>{brand.shortName}</h1>
-                    <p className='text-xs text-blue-300'>Panel Admin</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+    <div className='group/trigger relative flex w-full justify-center'>
+      <button
+        type='button'
+        onClick={onToggle}
+        aria-haspopup='menu'
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        aria-label={group.label}
+        className={`${railButton} ${isOpen ? railButtonOn : railButtonIdle}`}
+      >
+        {hasActive && <ActiveMark />}
+        <Icon className='h-[19px] w-[19px]' />
+      </button>
+      {!isOpen && <Tooltip>{group.label}</Tooltip>}
 
-            <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className='p-2 hover:bg-blue-700/50 rounded-lg transition-colors ml-auto'
-            >
-              {isCollapsed ? (
-                <ChevronRight className='w-5 h-5' />
-              ) : (
-                <ChevronLeft className='w-5 h-5' />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Menu Items */}
-        <nav className='flex-1 overflow-y-auto py-6 px-3'>
-          <div className='space-y-2'>
-            {menuItems.map((item, index) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 group relative ${
-                      isActive
-                        ? "bg-blue-500 text-white shadow-lg shadow-blue-500/50"
-                        : "hover:bg-blue-700/50 text-blue-100"
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <div className='shrink-0 flex items-center justify-center'>
-                        <Icon className='w-5 h-5' />
-                      </div>
-
-                      <AnimatePresence mode='wait'>
-                        {!isCollapsed && (
-                          <motion.div
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -10 }}
-                            transition={{ duration: 0.2 }}
-                            className='flex-1'
-                          >
-                            <div className='font-medium'>{item.title}</div>
-                            {!isActive && (
-                              <div className='text-xs text-blue-300 opacity-0 group-hover:opacity-100 transition-opacity'>
-                                {item.description}
-                              </div>
-                            )}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-
-                      {/* Tooltip para modo colapsado */}
-                      {isCollapsed && (
-                        <div className='absolute left-full ml-2 px-3 py-2 bg-blue-900 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap shadow-xl z-50'>
-                          <div className='font-medium'>{item.title}</div>
-                          <div className='text-xs text-blue-300'>
-                            {item.description}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Footer del Sidebar */}
-        <div className='p-4 border-t border-blue-700/50'>
-          <AnimatePresence mode='wait'>
-            {!isCollapsed ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className='bg-blue-800/50 rounded-lg p-3 backdrop-blur-sm'
-              >
-                <div className='flex items-center gap-3'>
-                  <div className='bg-blue-500 p-2 rounded-full'>
-                    <UserCog className='w-4 h-4' />
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <p className='text-sm font-medium truncate'>Modo Admin</p>
-                    <p className='text-xs text-blue-300'>Acceso total</p>
-                  </div>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className='flex justify-center'
-              >
-                <div className='bg-blue-500 p-2 rounded-full'>
-                  <UserCog className='w-5 h-5' />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {/* Siempre montado (nunca AnimatePresence/exit): bajo StrictMode de
+          React 19, un motion.div con exit nunca llama a su callback de
+          salida y el nodo queda pegado en el DOM con opacity:0 — invisible
+          pero seguía interceptando clics del contenido de abajo (mismo
+          hallazgo que en EnterpriseSelector). Se resuelve igual: transición
+          CSS + pointer-events + inert en vez de exit variants. */}
+      <div
+        id={panelId}
+        role='menu'
+        aria-label={group.label}
+        inert={!isOpen}
+        style={{
+          opacity: isOpen ? 1 : 0,
+          transform: `translateY(-50%) translateX(${isOpen ? 0 : -8}px)`,
+          pointerEvents: isOpen ? "auto" : "none",
+          transition: prefersReducedMotion
+            ? "opacity 120ms ease"
+            : "opacity 160ms ease, transform 160ms cubic-bezier(0.4,0,0.2,1)",
+        }}
+        className='absolute left-[calc(100%+10px)] top-1/2 z-40 w-60 rounded-2xl border border-black/5 bg-white p-2 shadow-2xl shadow-black/20 dark:border-white/10 dark:bg-gray-800'
+      >
+        <p className='px-2.5 pb-2 pt-1 font-display text-[13px] font-medium text-gray-400 dark:text-gray-500'>
+          {group.label}
+        </p>
+        <div className='flex flex-col gap-0.5'>
+          {group.items.map((item) => (
+            <FlyoutItem key={item.path} item={item} onNavigate={onClose} />
+          ))}
         </div>
       </div>
-    </motion.aside>
+    </div>
+  );
+};
+
+const Sidebar = () => {
+  const [openGroup, setOpenGroup] = useState(null);
+  const railRef = useRef(null);
+  const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
+
+  // Cerrar el flyout al navegar.
+  useEffect(() => {
+    setOpenGroup(null);
+  }, [location.pathname]);
+
+  // Cerrar al hacer clic fuera del rail, o con Escape.
+  useEffect(() => {
+    if (!openGroup) return undefined;
+
+    const handlePointerDown = (e) => {
+      if (railRef.current && !railRef.current.contains(e.target)) {
+        setOpenGroup(null);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setOpenGroup(null);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openGroup]);
+
+  return (
+    <aside
+      ref={railRef}
+      className='relative z-30 flex h-screen w-[72px] shrink-0 flex-col items-center bg-brand-900 py-4'
+    >
+      <div className='group/trigger relative mb-5'>
+        <NavLink
+          to='/admin/dashboard'
+          aria-label={`${brand.name} — Panel Admin`}
+          className='flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/10 transition-colors hover:bg-white/15'
+        >
+          <img src={brand.logoUrl} alt='' className='h-6 w-6 object-contain' />
+        </NavLink>
+        <Tooltip>{brand.name} · Panel Admin</Tooltip>
+      </div>
+
+      {/* Sin overflow-y-auto a propósito: con solo 5 grupos el contenido
+          cabe siempre, y overflow-y (aunque sea solo en Y) fuerza overflow-x
+          a "auto" también — eso recortaba el flyout, que se posiciona
+          absolute hacia afuera del rail, en vez de dejarlo flotar sobre el
+          contenido. Si algún día hay tantos grupos que no quepan, el flyout
+          tendría que portalarse fuera de <nav> antes de reactivar el scroll. */}
+      <nav
+        className='flex flex-1 flex-col items-center gap-1 px-2.5'
+        aria-label='Navegación del panel de administración'
+      >
+        {NAV_GROUPS.map((group, index) => (
+          <React.Fragment key={group.id}>
+            {index > 0 && <div className='my-2 h-px w-7 bg-white/10' aria-hidden='true' />}
+            {group.items.length > 1 ? (
+              <GroupTrigger
+                group={group}
+                isOpen={openGroup === group.id}
+                onToggle={() =>
+                  setOpenGroup((current) => (current === group.id ? null : group.id))
+                }
+                onClose={() => setOpenGroup(null)}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+            ) : (
+              <SingleItem item={group.items[0]} />
+            )}
+          </React.Fragment>
+        ))}
+      </nav>
+
+      <div className='group/trigger relative mt-2'>
+        <div className='flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-white ring-2 ring-brand-900'>
+          <UserCog className='h-4.5 w-4.5' />
+        </div>
+        <Tooltip>Administrador · Acceso total</Tooltip>
+      </div>
+    </aside>
   );
 };
 

@@ -1,150 +1,261 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import { ChevronLeft, ChevronRight, ArrowRight, Building2 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useWorkspace } from "../../contexts/WorkspaceContext";
-import { Building2 } from "lucide-react";
-import { LoadingScreen, SearchBar, Badge } from "../../components/sistema";
-import { SelectorHeader, EnterpriseCard } from "../../components/workspace";
+import { LoadingScreen } from "../../components/sistema";
+import { EnterpriseMark, StageTopBar } from "../../components/workspace";
+import { stageGradient } from "../../utils";
 
 /**
- * Selector de Empresa
- * Muestra las empresas a las que el usuario tiene acceso
+ * Selector de Empresa — "Mirador"
+ * Una empresa protagonista a la vez, sobre un degradado de su propio color
+ * (enterprise.color). El mismo color viaja a ApplicationSelector cuando se
+ * entra, para que el cambio de contexto se sienta como continuidad espacial
+ * en vez de una pantalla desconectada.
+ *
+ * Todas las empresas quedan siempre montadas (nada de AnimatePresence/exit):
+ * cada una se transforma según su posición relativa al índice activo, vía
+ * transición CSS (no framer-motion `animate`). Dos hallazgos durante el
+ * desarrollo, ambos reproducibles solo bajo StrictMode de React 19 en dev
+ * (no deberían afectar producción, pero no vale la pena depender de eso):
+ * 1) AnimatePresence + exit variants nunca dispara el callback de "salida
+ *    completa" — el estado avanza bien (confirmado con logging) pero el
+ *    hijo anterior queda atascado en pantalla para siempre.
+ * 2) `<motion.div animate={{...}}>` con los valores cambiando entre renders
+ *    (no en el mount) tampoco aplicaba la transición — el estilo inline
+ *    nunca se actualizaba. Por eso este carrusel usa `style` + transición
+ *    CSS nativa en vez de framer-motion para el cambio de slide activo.
  */
+const STAGE_OFFSET = 56;
+
 const EnterpriseSelector = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { setEnterprise, getAvailableEnterprises, permissionsLoading } =
     useWorkspace();
+  const prefersReducedMotion = useReducedMotion();
 
   const [enterprises, setEnterprises] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedEnterprise, setSelectedEnterprise] = useState(null);
+  const [index, setIndex] = useState(0);
+  const [entering, setEntering] = useState(false);
 
-  // Cargar empresas disponibles cuando los permisos estén listos
   useEffect(() => {
     if (!permissionsLoading) {
-      // Obtener empresas directamente de los permisos (ya cargados)
-      const availableEnterprises = getAvailableEnterprises();
-      setEnterprises(availableEnterprises);
+      setEnterprises(getAvailableEnterprises());
     }
   }, [permissionsLoading, getAvailableEnterprises]);
 
-  // Manejar selección de empresa
-  const handleSelectEnterprise = (enterprise) => {
-    setSelectedEnterprise(enterprise);
-    setEnterprise(enterprise);
-    // Navegar al selector de aplicaciones
-    setTimeout(() => {
-      navigate("/select-application");
-    }, 300);
-  };
+  const total = enterprises.length;
+  const active = enterprises[index];
 
-  // Filtrar empresas por búsqueda
-  const filteredEnterprises = enterprises.filter((enterprise) =>
-    enterprise.name?.toLowerCase().includes(searchTerm.toLowerCase()),
+  const goTo = useCallback(
+    (nextIndex) => {
+      if (total === 0) return;
+      setIndex((nextIndex + total) % total);
+    },
+    [total],
   );
 
-  // Cerrar sesión
+  const handlePrev = useCallback(() => goTo(index - 1), [goTo, index]);
+  const handleNext = useCallback(() => goTo(index + 1), [goTo, index]);
+
+  const handleEnter = useCallback(
+    (enterprise) => {
+      if (!enterprise || entering) return;
+      setEntering(true);
+      setEnterprise(enterprise);
+      setTimeout(() => navigate("/select-application"), 220);
+    },
+    [entering, navigate, setEnterprise],
+  );
+
+  // Navegación por teclado (← → y Enter)
+  useEffect(() => {
+    if (total <= 1 && !active) return;
+    const handleKey = (e) => {
+      if (e.key === "ArrowLeft") handlePrev();
+      else if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "Enter" && active) handleEnter(active);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [total, active, handlePrev, handleNext, handleEnter]);
+
   const handleLogout = async () => {
     await logout();
     navigate("/login");
   };
 
+  const background = useMemo(
+    () => stageGradient(active?.color),
+    [active?.color],
+  );
+
   if (permissionsLoading) {
     return <LoadingScreen message='Cargando empresas disponibles...' />;
   }
 
-  return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
-      <SelectorHeader user={user} onLogout={handleLogout} />
-
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8'>
-        {/* Título de la página */}
-        <div className='text-center mb-8'>
-          <h1 className='text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-2'>
-            Selecciona tu Empresa
-          </h1>
-          <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-            Tienes acceso a {enterprises.length}{" "}
-            {enterprises.length === 1 ? "empresa" : "empresas"}
-          </p>
-        </div>
-
-        {/* Indicador de progreso */}
-        <div className='flex items-center justify-center gap-2 mb-8'>
-          <Badge variant='primary' size='md'>
-            <Building2 className='w-3.5 h-3.5 mr-1' />
-            Paso 1 de 2
-          </Badge>
-        </div>
-
-        {/* Barra de búsqueda */}
-        {enterprises.length > 3 && (
-          <div className='max-w-xl mx-auto mb-8'>
-            <SearchBar
-              value={searchTerm}
-              onChange={setSearchTerm}
-              onClear={() => setSearchTerm("")}
-              placeholder='Buscar empresa...'
-            />
-          </div>
-        )}
-
-        {/* Lista de empresas */}
-        {filteredEnterprises.length === 0 ? (
-          <div className='text-center py-20'>
-            <div className='bg-white dark:bg-gray-800 rounded-2xl p-12 shadow-sm border border-gray-100 dark:border-gray-700 max-w-md mx-auto'>
-              <div className='w-20 h-20 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-6'>
-                <Building2 className='w-10 h-10 text-gray-400' />
-              </div>
-              <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
-                {searchTerm
-                  ? "No se encontraron resultados"
-                  : "Sin acceso a empresas"}
-              </h3>
-              <p className='text-gray-500 dark:text-gray-400 mb-6'>
-                {searchTerm
-                  ? "Intenta con otro término de búsqueda"
-                  : "Contacta al administrador para solicitar acceso"}
-              </p>
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm("")}
-                  className='px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors'
-                >
-                  Limpiar búsqueda
-                </button>
-              )}
+  if (total === 0) {
+    return (
+      <div
+        className='min-h-screen flex flex-col'
+        style={{ backgroundImage: stageGradient(null) }}
+      >
+        <StageTopBar user={user} onLogout={handleLogout} />
+        <div className='flex-1 flex items-center justify-center px-6'>
+          <div className='bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-10 max-w-md text-center'>
+            <div className='w-16 h-16 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-5'>
+              <Building2 className='w-8 h-8 text-white' />
             </div>
+            <h3 className='font-display text-2xl text-white mb-2'>
+              Sin acceso a empresas
+            </h3>
+            <p className='text-white/75 text-sm'>
+              Contacta al administrador para solicitar acceso.
+            </p>
           </div>
-        ) : (
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6'>
-            {filteredEnterprises.map((enterprise, index) => (
-              <EnterpriseCard
-                key={enterprise.id}
-                enterprise={enterprise}
-                onSelect={handleSelectEnterprise}
-                isSelected={selectedEnterprise?.id === enterprise.id}
-                index={index}
+        </div>
+      </div>
+    );
+  }
+
+  const prev = enterprises[(index - 1 + total) % total];
+  const next = enterprises[(index + 1) % total];
+
+  return (
+    <div
+      className='min-h-screen flex flex-col transition-[background] duration-500'
+      style={{ backgroundImage: background }}
+    >
+      <StageTopBar user={user} onLogout={handleLogout} />
+
+      <main className='flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6 relative overflow-hidden'>
+        <p className='text-white/70 text-xs sm:text-sm font-semibold tracking-wide uppercase mb-6 sm:mb-8'>
+          Selecciona tu empresa
+          {total > 1 && (
+            <span className='ml-2 text-white/50 normal-case font-medium'>
+              · {index + 1} / {total}
+            </span>
+          )}
+        </p>
+
+        <div className='w-full max-w-3xl flex items-center justify-center gap-2 sm:gap-6 md:gap-10'>
+          {total > 1 && (
+            <button
+              onClick={handlePrev}
+              aria-label='Empresa anterior'
+              className='w-11 h-11 rounded-full bg-white/12 hover:bg-white/22 border border-white/25 flex items-center justify-center text-white shrink-0 transition-colors'
+            >
+              <ChevronLeft className='w-5 h-5' />
+            </button>
+          )}
+
+          {total > 1 && (
+            <button
+              onClick={handlePrev}
+              className='hidden sm:block flex-1 max-w-[130px] text-center text-white/45 text-sm font-medium truncate hover:text-white/70 transition-colors'
+            >
+              {prev.name}
+            </button>
+          )}
+
+          <div className='flex-[2] min-w-0 relative' style={{ minHeight: 260 }}>
+            {enterprises.map((enterprise, i) => {
+              const isActive = i === index;
+              const offset = prefersReducedMotion ? 0 : (i - index) * STAGE_OFFSET;
+              return (
+                <div
+                  key={enterprise.id}
+                  style={{
+                    opacity: isActive ? 1 : 0,
+                    transform: `translateX(${offset}px)`,
+                    transition: prefersReducedMotion
+                      ? "opacity 150ms ease"
+                      : "opacity 320ms ease, transform 420ms cubic-bezier(0.16,1,0.3,1)",
+                  }}
+                  inert={!isActive}
+                  aria-hidden={!isActive}
+                  className='text-center absolute inset-0 flex flex-col items-center justify-center'
+                >
+                  <EnterpriseMark
+                    color={enterprise.color}
+                    name={enterprise.name}
+                    logoUrl={enterprise.logo}
+                    seed={enterprise.id}
+                    size='lg'
+                    className='mx-auto mb-5'
+                  />
+                  <h2 className='font-display text-2xl sm:text-3xl md:text-4xl font-medium text-white mb-2 text-balance'>
+                    {enterprise.name}
+                  </h2>
+                  {enterprise.description && (
+                    <p className='text-white/80 text-sm sm:text-[15px] max-w-md mx-auto mb-6 leading-relaxed'>
+                      {enterprise.description}
+                    </p>
+                  )}
+                  <button
+                    onClick={() => handleEnter(enterprise)}
+                    disabled={entering}
+                    className='inline-flex items-center gap-2 bg-white text-gray-900 font-semibold text-sm sm:text-base rounded-xl px-6 py-3 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:translate-y-0'
+                  >
+                    {entering ? "Entrando..." : "Entrar"}
+                    <ArrowRight className='w-4 h-4 sm:w-5 sm:h-5' />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {total > 1 && (
+            <button
+              onClick={handleNext}
+              className='hidden sm:block flex-1 max-w-[130px] text-center text-white/45 text-sm font-medium truncate hover:text-white/70 transition-colors'
+            >
+              {next.name}
+            </button>
+          )}
+
+          {total > 1 && (
+            <button
+              onClick={handleNext}
+              aria-label='Siguiente empresa'
+              className='w-11 h-11 rounded-full bg-white/12 hover:bg-white/22 border border-white/25 flex items-center justify-center text-white shrink-0 transition-colors'
+            >
+              <ChevronRight className='w-5 h-5' />
+            </button>
+          )}
+        </div>
+
+        {total > 1 && (
+          <div className='flex items-center gap-2 mt-8 sm:mt-10'>
+            {enterprises.map((e, i) => (
+              <button
+                key={e.id}
+                onClick={() => goTo(i)}
+                aria-label={`Ir a ${e.name}`}
+                aria-current={i === index}
+                className={`h-2 rounded-full transition-all ${
+                  i === index ? "w-6 bg-white" : "w-2 bg-white/35 hover:bg-white/55"
+                }`}
               />
             ))}
           </div>
         )}
 
-        {/* Botón de volver para admin */}
         {user?.role === "admin" && (
-          <div className='text-center mt-8'>
-            <button
-              onClick={() => navigate("/admin/dashboard")}
-              className='text-blue-600 hover:text-blue-700 font-medium transition-colors'
-            >
-              ← Volver al panel de administración
-            </button>
-          </div>
+          <button
+            onClick={() => navigate("/admin/dashboard")}
+            className='mt-8 text-white/70 hover:text-white text-sm font-medium transition-colors underline underline-offset-4 decoration-white/30'
+          >
+            Volver al panel de administración
+          </button>
         )}
-      </div>
+      </main>
     </div>
   );
 };
 
 export default EnterpriseSelector;
+

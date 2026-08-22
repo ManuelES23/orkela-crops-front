@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Loader2, Shield } from "lucide-react";
+import { brand } from "../../brand.config";
 
 /**
  * Pantalla de bienvenida con animación
@@ -42,7 +43,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.5 }}
-          className='fixed inset-0 z-9999 flex items-center justify-center bg-linear-to-br from-blue-600 via-blue-700 to-blue-900'
+          className='fixed inset-0 z-9999 flex items-center justify-center bg-linear-to-br from-brand-600 via-brand-700 to-brand-900'
         >
           {/* Partículas de fondo animadas */}
           <div className='absolute inset-0 overflow-hidden'>
@@ -90,8 +91,8 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               <div className='relative'>
                 <div className='flex items-center justify-center'>
                   <img
-                    src='/img/sentinel/Logo-Sentinel-cortina.png'
-                    alt='Sentinel'
+                    src={brand.logoLightUrl}
+                    alt={brand.name}
                     className='w-44 sm:w-52 lg:w-64 h-auto object-contain drop-shadow-2xl'
                   />
                 </div>
@@ -122,7 +123,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.8 }}
-                className='text-lg sm:text-xl text-blue-100 mb-8'
+                className='text-lg sm:text-xl text-white/85 mb-8'
               >
                 Estamos preparando tu información, espera unos segundos...
               </motion.p>
@@ -143,11 +144,11 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                         className='w-8 h-8 object-contain'
                       />
                     ) : (
-                      <Shield className='w-6 h-6 text-blue-600' />
+                      <Shield className='w-6 h-6 text-brand-600' />
                     )}
                   </div>
                   <div className='text-left'>
-                    <p className='text-xs text-blue-200 font-medium'>Empresa</p>
+                    <p className='text-xs text-white/65 font-medium'>Empresa</p>
                     <p className='text-sm font-bold text-white'>
                       {enterprise?.name}
                     </p>
@@ -156,7 +157,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
 
                 <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20'>
                   <div className='text-left'>
-                    <p className='text-xs text-blue-200 font-medium'>
+                    <p className='text-xs text-white/65 font-medium'>
                       Aplicación
                     </p>
                     <p className='text-sm font-bold text-white'>
@@ -179,14 +180,14 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                   initial={{ width: "0%" }}
                   animate={{ width: `${progress}%` }}
                   transition={{ duration: 0.3 }}
-                  className='h-full bg-linear-to-r from-white via-blue-100 to-white rounded-full shadow-lg'
+                  className='h-full bg-linear-to-r from-white via-brand-100 to-white rounded-full shadow-lg'
                 />
               </div>
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.8 }}
-                className='text-sm text-blue-100 mt-4 flex items-center justify-center gap-2'
+                className='text-sm text-white/85 mt-4 flex items-center justify-center gap-2'
               >
                 <motion.div
                   animate={{ rotate: 360 }}
@@ -203,7 +204,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 2.5 }}
-              className='text-sm text-blue-200 mt-8'
+              className='text-sm text-white/65 mt-8'
             >
               Hola,{" "}
               <span className='font-semibold text-white'>{user?.name}</span>

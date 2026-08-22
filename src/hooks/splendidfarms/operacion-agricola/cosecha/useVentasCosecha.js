@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha/ventas";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "cosecha",
   "X-Submodule-Slug": "ventas-cosecha",
-};
+});
 
 export const useVentasCosecha = (temporadaId) => {
   const [ventas, setVentas] = useState([]);
@@ -20,7 +20,7 @@ export const useVentasCosecha = (temporadaId) => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setVentas(data.data || []);
     } catch (err) {
@@ -36,7 +36,7 @@ export const useVentasCosecha = (temporadaId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchVentas();
       return data;
@@ -49,7 +49,7 @@ export const useVentasCosecha = (temporadaId) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchVentas();
       return data;
@@ -61,7 +61,7 @@ export const useVentasCosecha = (temporadaId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchVentas();
     },

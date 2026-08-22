@@ -1,15 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/visitas-campo";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "visitas-campo",
-};
+});
 
 export const useVisitasCampo = () => {
   const { temporadaActiva } = useTemporadaOA();
@@ -28,7 +28,7 @@ export const useVisitasCampo = () => {
           ...filters,
         });
         const data = await fetchAPI(`${API_BASE}?${params}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         });
         setVisitas(data.data || []);
       } catch (err) {
@@ -43,7 +43,7 @@ export const useVisitasCampo = () => {
 
   const getVisita = useCallback(async (id) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data.data;
   }, []);
@@ -58,7 +58,7 @@ export const useVisitasCampo = () => {
         method: "POST",
         body: JSON.stringify(payload),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -74,7 +74,7 @@ export const useVisitasCampo = () => {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: {
-          ...contextHeaders,
+          ...contextHeaders(),
           "Content-Type": "application/json",
         },
       });
@@ -88,7 +88,7 @@ export const useVisitasCampo = () => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchVisitas();
     },
@@ -99,7 +99,7 @@ export const useVisitasCampo = () => {
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/completar`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchVisitas();
       return data;
@@ -120,7 +120,7 @@ export const useVisitasCampo = () => {
         {
           method: "POST",
           body: formData,
-          headers: contextHeaders,
+          headers: contextHeaders(),
           // No Content-Type — fetch lo pone automáticamente con boundary para FormData
         },
       );
@@ -132,7 +132,7 @@ export const useVisitasCampo = () => {
   const deleteFoto = useCallback(async (visitaId, fotoId) => {
     await fetchAPI(`${API_BASE}/${visitaId}/fotos/${fotoId}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
   }, []);
 

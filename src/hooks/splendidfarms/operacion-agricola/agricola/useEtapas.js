@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/etapas";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "etapas",
-};
+});
 
 export const useEtapas = () => {
   const [etapas, setEtapas] = useState([]);
@@ -31,7 +31,7 @@ export const useEtapas = () => {
         if (loteId) params.set("lote_id", loteId);
         const qs = params.toString() ? `?${params.toString()}` : "";
         const data = await fetchAPI(`${API_BASE}${qs}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         });
         setEtapas(data.data || []);
       } catch (err) {
@@ -56,7 +56,7 @@ export const useEtapas = () => {
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setEtapas((prev) => [...prev, data.data]);
     return data.data;
@@ -68,7 +68,7 @@ export const useEtapas = () => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setEtapas((prev) => prev.map((e) => (e.id === id ? data.data : e)));
     return data.data;
@@ -77,7 +77,7 @@ export const useEtapas = () => {
   const deleteEtapa = async (id) => {
     await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setEtapas((prev) => prev.filter((e) => e.id !== id));
   };
@@ -88,7 +88,7 @@ export const useEtapas = () => {
       url += `&exclude_id=${excludeEtapaId}`;
     }
     const data = await fetchAPI(url, {
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data.data;
   };

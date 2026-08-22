@@ -19,7 +19,7 @@ import EmpaqueSelectorOA from "../../components/splendidfarms/operacion-agricola
 
 /**
  * Dashboard Principal - Usuario Normal
- * Layout moderno con sidebar azul, header limpio y navegación de módulos/submódulos
+ * Layout moderno con sidebar de marca, header limpio y navegación de módulos/submódulos
  * Diseño basado en el panel de administración
  */
 const Dashboard = () => {
@@ -33,10 +33,12 @@ const Dashboard = () => {
     application,
     setModule,
     setSubmodule,
+    setEnterprise,
     getAvailableModules,
     getAvailableSubmodules,
     getFilteredSubmodulesForModule,
     getAvailableApplications,
+    getAvailableEnterprises,
     setApplication,
     workspace,
     permissionsLoading,
@@ -248,8 +250,19 @@ const Dashboard = () => {
     }
   };
 
-  // Obtener aplicaciones disponibles
+  // Obtener aplicaciones y empresas disponibles (quick-switch del topbar)
   const availableApplications = getAvailableApplications();
+  const availableEnterprises = getAvailableEnterprises();
+
+  // Cambiar a una empresa distinta directamente desde el topbar — como no
+  // sabemos a qué aplicación de la nueva empresa quiere entrar, se manda a
+  // elegirla (mismo flujo que "Cambiar empresa" del sidebar).
+  const handleSelectEnterprise = (ent) => {
+    if (ent.id !== enterprise?.id) {
+      setEnterprise(ent);
+      navigate("/select-application");
+    }
+  };
 
   // Notificaciones simuladas
   const notificationsList = [
@@ -333,6 +346,8 @@ const Dashboard = () => {
               application={application}
               availableApplications={availableApplications}
               onChangeApplication={handleSelectApplication}
+              availableEnterprises={availableEnterprises}
+              onChangeEnterprise={handleSelectEnterprise}
               user={user}
               notifications={notifications}
               notificationsList={notificationsList}
@@ -363,7 +378,7 @@ const Dashboard = () => {
                 <div className='container mx-auto px-4 md:px-6 py-4 md:py-8'>
                   <div className='space-y-6'>
                     <div>
-                      <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+                      <h1 className='font-display text-3xl font-semibold text-gray-900 dark:text-white'>
                         ¡Bienvenido, {user?.name}!
                       </h1>
                       <p className='text-gray-600 dark:text-gray-400 mt-2'>
@@ -388,17 +403,17 @@ const Dashboard = () => {
                               transition: { duration: 0.2 },
                             }}
                             onClick={() => handleSelectModule(module)}
-                            className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:border-gray-700 dark:hover:border-blue-700 transition-all text-left group'
+                            className='bg-white dark:bg-gray-800 rounded-[16px_16px_16px_6px] shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-brand-200 dark:border-gray-700 dark:hover:border-brand-700 transition-all text-left group'
                           >
                             <div className='flex items-start justify-between'>
                               <div className='flex-1'>
-                                <div className='w-14 h-14 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/25'>
+                                <div className='w-14 h-14 bg-linear-to-br from-brand-500 to-brand-600 rounded-[10px_10px_10px_3px] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-brand-500/25'>
                                   <DynamicIcon
                                     name={module.icon || "Layers"}
                                     className='w-7 h-7 text-white'
                                   />
                                 </div>
-                                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors'>
+                                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors'>
                                   {module.name}
                                 </h3>
                                 {module.description && (
@@ -413,7 +428,7 @@ const Dashboard = () => {
                                       ? "submódulo"
                                       : "submódulos"}
                                   </span>
-                                  <div className='flex items-center gap-1 text-blue-600 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity'>
+                                  <div className='flex items-center gap-1 text-brand-600 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity'>
                                     <span>Ver</span>
                                     <ArrowUpRight className='w-4 h-4' />
                                   </div>

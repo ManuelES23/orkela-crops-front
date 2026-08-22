@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { getProductionVisibleWeight } from "../../../../utils/empaqueProductionWeight";
 
 const BASE = "/splendidfarms/operacion-agricola/empaque";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "dashboard",
-};
+});
 
 const toIsoDay = (val) => (val ? String(val).split("T")[0] : "");
 
@@ -89,7 +89,7 @@ export const useDashboardEmpaque = (
 
       const res = await fetchAPI(
         `${BASE}/dashboard/kpis?${params.toString()}`,
-        { headers: contextHeaders },
+        { headers: contextHeaders() },
       );
       setKpiData(res?.data ?? null);
     } catch (err) {
@@ -112,7 +112,7 @@ export const useDashboardEmpaque = (
         Boolean(entityId) && hasHydrotermicEnabled(empaque);
 
       const list = async (path) => {
-        const r = await fetchAPI(`${path}?${q}`, { headers: contextHeaders });
+        const r = await fetchAPI(`${path}?${q}`, { headers: contextHeaders() });
         return r?.data || [];
       };
 
@@ -142,7 +142,7 @@ export const useDashboardEmpaque = (
           const lavadoPipelineRes = await fetchAPI(
             `${BASE}/lavado/pipeline?${q}`,
             {
-              headers: contextHeaders,
+              headers: contextHeaders(),
             },
           );
           lavadoPipeline = lavadoPipelineRes?.data || {};

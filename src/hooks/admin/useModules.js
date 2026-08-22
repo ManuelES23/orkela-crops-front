@@ -16,9 +16,9 @@ export const useModules = (applicationId = null) => {
       // Formatear módulos
       const formattedModules = modulesData.map((module) => ({
         ...module,
-        active: module.is_active,
+        active: module.isActive,
         submodulesCount:
-          module.submodules_count || module.submodules?.length || 0,
+          module.submodulesCount || module.submodules?.length || 0,
       }));
 
       setModules(formattedModules);
@@ -42,8 +42,8 @@ export const useModules = (applicationId = null) => {
 
       const formattedModule = {
         ...newModule,
-        active: newModule.is_active,
-        submodulesCount: newModule.submodules_count || 0,
+        active: newModule.isActive,
+        submodulesCount: newModule.submodulesCount || 0,
       };
 
       setModules((prev) => [...prev, formattedModule]);
@@ -63,9 +63,9 @@ export const useModules = (applicationId = null) => {
 
       const formattedModule = {
         ...updatedModule,
-        active: updatedModule.is_active,
+        active: updatedModule.isActive,
         submodulesCount:
-          updatedModule.submodules_count ||
+          updatedModule.submodulesCount ||
           updatedModule.submodules?.length ||
           0,
       };

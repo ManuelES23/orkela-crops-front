@@ -1,16 +1,16 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { toCamelCase } from "../../../../utils/caseConverter";
 import { useModuleChannel } from "../../../sistema/useEcho";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha/salidas-campo";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "cosecha",
   "X-Submodule-Slug": "salidas-campo",
-};
+});
 
 export const useSalidasCampoCosecha = (temporadaId) => {
   const [salidas, setSalidas] = useState([]);
@@ -22,7 +22,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setSalidas(data.data || []);
     } catch (err) {
@@ -66,7 +66,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
 
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "operacion-agricola",
       module: "cosecha",
     },
@@ -79,7 +79,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       if (data?.data) {
         setSalidas((prev) => {
@@ -102,7 +102,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(formData),
-      headers: { ...contextHeaders, "Content-Type": "application/json" },
+      headers: { ...contextHeaders(), "Content-Type": "application/json" },
     });
     if (data?.data) {
       setSalidas((prev) =>
@@ -115,7 +115,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
   const deleteSalida = useCallback(async (id) => {
     await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setSalidas((prev) => prev.filter((s) => s.id !== id));
   }, []);

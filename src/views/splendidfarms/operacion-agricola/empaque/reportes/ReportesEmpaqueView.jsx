@@ -17,6 +17,7 @@ import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { Card, DynamicIcon } from "../../../../../components/sistema";
 import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import { brand } from "../../../../../brand.config";
 import {
   CierreEmpaqueModal,
   generateCierreEmpaqueReport,
@@ -274,7 +275,7 @@ export function ReportesEmpaqueView() {
 
       let sentinelLogoUrl = null;
       try {
-        const response = await fetch("/img/logos/sentinel-icon.png");
+        const response = await fetch(brand.logoUrl);
         const blob = await response.blob();
         sentinelLogoUrl = await new Promise((resolve) => {
           const reader = new FileReader();
@@ -335,10 +336,10 @@ export function ReportesEmpaqueView() {
         }
       }
 
-      // Obtener logo del sistema Sentinel
+      // Obtener logo de marca para el encabezado del PDF
       let sentinelLogoUrl = null;
       try {
-        const response = await fetch("/img/logos/sentinel-icon.png");
+        const response = await fetch(brand.logoUrl);
         const blob = await response.blob();
         sentinelLogoUrl = await new Promise((resolve) => {
           const reader = new FileReader();

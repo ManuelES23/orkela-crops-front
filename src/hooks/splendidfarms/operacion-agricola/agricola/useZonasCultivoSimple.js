@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/zonas-cultivo";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "zonas-cultivo",
-};
+});
 
 export const useZonasCultivoSimple = () => {
   const [zonas, setZonas] = useState([]);
@@ -26,7 +26,7 @@ export const useZonasCultivoSimple = () => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setZonas(data.data || []);
     } catch (err) {
@@ -46,7 +46,7 @@ export const useZonasCultivoSimple = () => {
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setZonas((prev) => [...prev, data.data]);
     return data.data;
@@ -58,7 +58,7 @@ export const useZonasCultivoSimple = () => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setZonas((prev) => prev.map((z) => (z.id === id ? data.data : z)));
     return data.data;
@@ -67,7 +67,7 @@ export const useZonasCultivoSimple = () => {
   const deleteZona = async (id) => {
     await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setZonas((prev) => prev.filter((z) => z.id !== id));
   };

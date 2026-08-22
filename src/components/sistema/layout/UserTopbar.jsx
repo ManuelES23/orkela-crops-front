@@ -21,6 +21,79 @@ import NotificationsPanel from "../NotificationsPanel";
 import PendingApprovalsButton from "../PendingApprovalsButton";
 import ThemeToggle from "../ThemeToggle";
 import PWAInstallButton from "../PWAInstallButton";
+
+/**
+ * Dropdown genérico de cambio rápido (empresa o aplicación comparten el
+ * mismo patrón) — vive fuera de UserTopbar para no recrearse en cada render.
+ */
+const SwitcherDropdown = ({
+  show,
+  position,
+  onClose,
+  label,
+  items,
+  activeId,
+  onSelect,
+  renderIcon,
+}) => {
+  if (!show || items.length <= 1) return null;
+
+  return createPortal(
+    <>
+      <div className='fixed inset-0 z-100' onClick={onClose} />
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
+        style={{
+          position: "fixed",
+          top: position.top,
+          left: position.left,
+        }}
+        className='w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-101 py-2 max-h-80 overflow-hidden'
+      >
+        <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700'>
+          <p className='text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide'>
+            {label}
+          </p>
+        </div>
+        <div className='overflow-y-auto max-h-64'>
+          {items.map((item) => {
+            const isActive = item.id === activeId;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (!isActive) onSelect(item);
+                  onClose();
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 transition-colors ${
+                  isActive
+                    ? "bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400"
+                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                }`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden ${
+                    isActive ? "bg-brand-100" : "bg-gray-100 dark:bg-gray-700"
+                  }`}
+                >
+                  {renderIcon(item, isActive)}
+                </div>
+                <div className='flex-1 min-w-0 text-left'>
+                  <p className='text-sm font-medium truncate'>{item.name}</p>
+                </div>
+                {isActive && <Check className='w-4 h-4 text-brand-600 shrink-0' />}
+              </button>
+            );
+          })}
+        </div>
+      </motion.div>
+    </>,
+    document.body,
+  );
+};
+
 /**
  * Topbar para usuarios normales
  * Breadcrumb, notificaciones y menú de usuario
@@ -31,6 +104,8 @@ const UserTopbar = ({
   application,
   availableApplications = [],
   onChangeApplication,
+  availableEnterprises = [],
+  onChangeEnterprise,
   user,
   showUserMenu,
   setShowUserMenu,
@@ -42,94 +117,19 @@ const UserTopbar = ({
 }) => {
   const navigate = useNavigate();
   const [showAppMenu, setShowAppMenu] = useState(false);
+  const [showEnterpriseMenu, setShowEnterpriseMenu] = useState(false);
   const appButtonRef = useRef(null);
+  const enterpriseButtonRef = useRef(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
 
-  // Calcular posición del dropdown cuando se abre
+  // Calcular posición del dropdown que esté abierto (app o empresa)
   useEffect(() => {
-    if (showAppMenu && appButtonRef.current) {
-      const rect = appButtonRef.current.getBoundingClientRect();
-      setDropdownPosition({
-        top: rect.bottom + 8,
-        left: rect.left,
-      });
+    const ref = showAppMenu ? appButtonRef : showEnterpriseMenu ? enterpriseButtonRef : null;
+    if (ref?.current) {
+      const rect = ref.current.getBoundingClientRect();
+      setDropdownPosition({ top: rect.bottom + 8, left: rect.left });
     }
-  }, [showAppMenu]);
-
-  // Componente del dropdown (se renderiza con portal)
-  const AppDropdown = () => {
-    if (!showAppMenu || availableApplications.length <= 1) return null;
-
-    return createPortal(
-      <>
-        <div
-          className='fixed inset-0 z-100'
-          onClick={() => setShowAppMenu(false)}
-        />
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          style={{
-            position: "fixed",
-            top: dropdownPosition.top,
-            left: dropdownPosition.left,
-          }}
-          className='w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 z-101 py-2 max-h-80 overflow-hidden'
-        >
-          <div className='px-3 py-2 border-b border-gray-100 dark:border-gray-700'>
-            <p className='text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide'>
-              Cambiar aplicación
-            </p>
-          </div>
-          <div className='overflow-y-auto max-h-64'>
-            {availableApplications.map((app) => (
-              <button
-                key={app.id}
-                onClick={() => {
-                  if (app.id !== application?.id) {
-                    onChangeApplication?.(app);
-                  }
-                  setShowAppMenu(false);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 transition-colors ${
-                  app.id === application?.id
-                    ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    app.id === application?.id
-                      ? "bg-blue-100"
-                      : "bg-gray-100 dark:bg-gray-700"
-                  }`}
-                >
-                  {app.icon ? (
-                    <DynamicIcon
-                      name={app.icon}
-                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600 dark:text-gray-400"}`}
-                    />
-                  ) : (
-                    <Layers
-                      className={`w-4 h-4 ${app.id === application?.id ? "text-blue-600" : "text-gray-600 dark:text-gray-400"}`}
-                    />
-                  )}
-                </div>
-                <div className='flex-1 min-w-0 text-left'>
-                  <p className='text-sm font-medium truncate'>{app.name}</p>
-                </div>
-                {app.id === application?.id && (
-                  <Check className='w-4 h-4 text-blue-600 shrink-0' />
-                )}
-              </button>
-            ))}
-          </div>
-        </motion.div>
-      </>,
-      document.body,
-    );
-  };
+  }, [showAppMenu, showEnterpriseMenu]);
 
   return (
     <header className='bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-20 shadow-sm'>
@@ -156,8 +156,19 @@ const UserTopbar = ({
 
           {/* TABLET/DESKTOP (≥sm): badge empresa + badge app ─────── */}
           <div className='hidden sm:flex items-center gap-2 md:gap-3 shrink-0'>
-            {/* Badge empresa */}
-            <div className='flex items-center gap-2 px-2 py-1.5 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600'>
+            {/* Badge empresa con dropdown */}
+            <button
+              ref={enterpriseButtonRef}
+              onClick={() =>
+                availableEnterprises.length > 1 &&
+                setShowEnterpriseMenu(!showEnterpriseMenu)
+              }
+              className={`flex items-center gap-2 px-2 py-1.5 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 transition-colors ${
+                availableEnterprises.length > 1
+                  ? "hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer"
+                  : "cursor-default"
+              }`}
+            >
               <div className='w-6 h-6 md:w-7 md:h-7 rounded-lg bg-white dark:bg-gray-600 shadow-sm flex items-center justify-center border border-gray-200 dark:border-gray-500 shrink-0'>
                 {enterprise?.logo ? (
                   <img
@@ -168,10 +179,10 @@ const UserTopbar = ({
                 ) : enterprise?.icon ? (
                   <DynamicIcon
                     name={enterprise.icon}
-                    className='w-3.5 h-3.5 text-blue-600'
+                    className='w-3.5 h-3.5 text-brand-600'
                   />
                 ) : (
-                  <Building2 className='w-3.5 h-3.5 text-blue-600' />
+                  <Building2 className='w-3.5 h-3.5 text-brand-600' />
                 )}
               </div>
               <div className='hidden md:block'>
@@ -182,7 +193,12 @@ const UserTopbar = ({
                   {enterprise?.name || "Sin empresa"}
                 </p>
               </div>
-            </div>
+              {availableEnterprises.length > 1 && (
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-gray-500 transition-transform shrink-0 hidden md:block ${showEnterpriseMenu ? "rotate-180" : ""}`}
+                />
+              )}
+            </button>
 
             <ChevronRight className='w-3.5 h-3.5 text-gray-400 shrink-0 hidden md:block' />
 
@@ -192,38 +208,70 @@ const UserTopbar = ({
               onClick={() =>
                 availableApplications.length > 1 && setShowAppMenu(!showAppMenu)
               }
-              className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1.5 md:py-2 bg-blue-50 dark:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800 shrink-0 transition-colors ${
+              className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1.5 md:py-2 bg-brand-50 dark:bg-brand-900/30 rounded-xl border border-brand-200 dark:border-brand-800 shrink-0 transition-colors ${
                 availableApplications.length > 1
-                  ? "hover:bg-blue-100 dark:hover:bg-blue-900/50 cursor-pointer"
+                  ? "hover:bg-brand-100 dark:hover:bg-brand-900/50 cursor-pointer"
                   : "cursor-default"
               }`}
             >
               {application?.icon ? (
                 <DynamicIcon
                   name={application.icon}
-                  className='w-3.5 h-3.5 md:w-4 md:h-4 text-blue-600 shrink-0'
+                  className='w-3.5 h-3.5 md:w-4 md:h-4 text-brand-600 shrink-0'
                 />
               ) : (
-                <Layers className='w-3.5 h-3.5 md:w-4 md:h-4 text-blue-600 shrink-0' />
+                <Layers className='w-3.5 h-3.5 md:w-4 md:h-4 text-brand-600 shrink-0' />
               )}
               <div className='hidden sm:block'>
-                <p className='text-[10px] text-blue-500 dark:text-blue-400 leading-tight'>
+                <p className='text-[10px] text-brand-500 dark:text-brand-400 leading-tight'>
                   Aplicación
                 </p>
-                <p className='text-xs md:text-sm font-semibold text-blue-900 dark:text-blue-100 truncate max-w-[100px] md:max-w-[140px] lg:max-w-none'>
+                <p className='text-xs md:text-sm font-semibold text-brand-900 dark:text-brand-100 truncate max-w-[100px] md:max-w-[140px] lg:max-w-none'>
                   {application?.name || "Sin aplicación"}
                 </p>
               </div>
               {availableApplications.length > 1 && (
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-blue-600 transition-transform shrink-0 ${showAppMenu ? "rotate-180" : ""}`}
+                  className={`w-3.5 h-3.5 text-brand-600 transition-transform shrink-0 ${showAppMenu ? "rotate-180" : ""}`}
                 />
               )}
             </button>
 
-            {/* Dropdown de aplicaciones (portal) */}
+            {/* Dropdowns de cambio rápido (portal) */}
             <AnimatePresence>
-              <AppDropdown />
+              <SwitcherDropdown
+                show={showEnterpriseMenu}
+                position={dropdownPosition}
+                onClose={() => setShowEnterpriseMenu(false)}
+                label='Cambiar empresa'
+                items={availableEnterprises}
+                activeId={enterprise?.id}
+                onSelect={onChangeEnterprise}
+                renderIcon={(ent, isActive) =>
+                  ent.logo ? (
+                    <img src={ent.logo} alt={ent.name} className='w-full h-full object-contain p-1' />
+                  ) : (
+                    <Building2
+                      className={`w-4 h-4 ${isActive ? "text-brand-600" : "text-gray-600 dark:text-gray-400"}`}
+                    />
+                  )
+                }
+              />
+              <SwitcherDropdown
+                show={showAppMenu}
+                position={dropdownPosition}
+                onClose={() => setShowAppMenu(false)}
+                label='Cambiar aplicación'
+                items={availableApplications}
+                activeId={application?.id}
+                onSelect={onChangeApplication}
+                renderIcon={(app, isActive) => (
+                  <DynamicIcon
+                    name={app.icon || "Layers"}
+                    className={`w-4 h-4 ${isActive ? "text-brand-600" : "text-gray-600 dark:text-gray-400"}`}
+                  />
+                )}
+              />
             </AnimatePresence>
           </div>
 
@@ -317,7 +365,7 @@ const UserTopbar = ({
               onClick={() => setShowUserMenu(!showUserMenu)}
               className='flex items-center gap-1.5 md:gap-2 p-1 sm:p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors'
             >
-              <div className='w-8 h-8 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold shadow-md text-sm shrink-0'>
+              <div className='w-8 h-8 bg-linear-to-br from-brand-500 to-brand-600 rounded-full flex items-center justify-center text-white font-semibold shadow-md text-sm shrink-0'>
                 {user?.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
               <div className='text-left hidden lg:block'>

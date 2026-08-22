@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "../views/layout/Sidebar";
 import Topbar from "../views/layout/Topbar";
@@ -9,15 +9,10 @@ import Topbar from "../views/layout/Topbar";
  * y topbar con búsqueda, notificaciones y perfil de usuario
  */
 const LayoutAdmin = () => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-
   return (
     <div className='flex h-screen bg-gray-50 dark:bg-gray-900'>
       {/* Sidebar */}
-      <Sidebar
-        isCollapsed={isSidebarCollapsed}
-        setIsCollapsed={setIsSidebarCollapsed}
-      />
+      <Sidebar />
 
       {/* Contenido principal */}
       <div className='flex-1 flex flex-col overflow-hidden'>

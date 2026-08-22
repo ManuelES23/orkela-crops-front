@@ -1,6 +1,6 @@
 // sentinel-front/src/hooks/splendidfarms/administration/personal/useSfFieldChecks.js
 import { useState, useEffect, useCallback, useRef } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useAlert } from "../../../../contexts/AlertContext";
 import {
   saveCrewPackage,
@@ -25,7 +25,7 @@ const MATCH_DISTANCE_THRESHOLD = 0.5;
 const SYNC_BATCH_SIZE = 10;
 
 const getContextHeaders = () => ({
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "administration",
   "X-Module-Slug": "personal",
   "X-Submodule-Slug": "checador-campo",

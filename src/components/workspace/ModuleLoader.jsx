@@ -900,13 +900,13 @@ const GenericModuleView = ({ module, submodules }) => {
         {/* Header del módulo */}
         <div>
           <div className='flex items-center gap-3 mb-2'>
-            <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25'>
+            <div className='w-12 h-12 bg-linear-to-br from-brand-500 to-brand-600 rounded-[10px_10px_10px_3px] flex items-center justify-center shadow-lg shadow-brand-500/25'>
               <DynamicIcon
                 name={module.icon || "Folder"}
                 className='w-6 h-6 text-white'
               />
             </div>
-            <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+            <h1 className='font-display text-3xl font-semibold text-gray-900 dark:text-white'>
               {module.name}
             </h1>
           </div>
@@ -931,15 +931,15 @@ const GenericModuleView = ({ module, submodules }) => {
                   transition: { duration: 0.2 },
                 }}
                 onClick={() => handleSelectSubmodule(submodule)}
-                className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all text-left group'
+                className='bg-white dark:bg-gray-800 rounded-[16px_16px_16px_6px] shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-brand-200 dark:hover:border-brand-800 transition-all text-left group'
               >
-                <div className='w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/25'>
+                <div className='w-12 h-12 bg-linear-to-br from-brand-500 to-brand-600 rounded-[10px_10px_10px_3px] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-brand-500/25'>
                   <DynamicIcon
                     name={submodule.icon || "FileText"}
                     className='w-6 h-6 text-white'
                   />
                 </div>
-                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 transition-colors'>
+                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-brand-600 transition-colors'>
                   {submodule.name}
                 </h3>
                 {submodule.description && (
@@ -947,7 +947,7 @@ const GenericModuleView = ({ module, submodules }) => {
                     {submodule.description}
                   </p>
                 )}
-                <div className='flex items-center gap-1 mt-4 text-blue-600 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity'>
+                <div className='flex items-center gap-1 mt-4 text-brand-600 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity'>
                   <span>Acceder</span>
                   <ArrowUpRight className='w-4 h-4' />
                 </div>

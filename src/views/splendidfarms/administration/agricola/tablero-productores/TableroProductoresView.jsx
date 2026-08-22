@@ -25,6 +25,7 @@ import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { API_URL } from "../../../../../config/api.config";
 import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import { brand } from "../../../../../brand.config";
 import { useTableroProductores } from "../../../../../hooks/splendidfarms/administration/agricola/tablero-productores/useTableroProductores";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 import { EstadoCuentaPDF } from "../../../../../components/splendidfarms/administration/agricola/tablero-productores/EstadoCuentaPDF";
@@ -460,7 +461,7 @@ export const TableroProductoresView = () => {
 
       let sentinelLogoUrl = null;
       try {
-        const response = await fetch("/img/logos/sentinel-icon.png");
+        const response = await fetch(brand.logoUrl);
         const logoBlob = await response.blob();
         sentinelLogoUrl = await new Promise((resolve) => {
           const reader = new FileReader();
@@ -470,7 +471,7 @@ export const TableroProductoresView = () => {
       } catch {
         const origin =
           typeof window !== "undefined" ? window.location.origin : "";
-        sentinelLogoUrl = `${origin}/img/logos/sentinel-icon.png`;
+        sentinelLogoUrl = `${origin}${brand.logoUrl}`;
       }
 
       const productorId = detalleProductor?.productor?.id;

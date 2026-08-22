@@ -1,14 +1,14 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/consignatarios";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "embarques",
-};
+});
 
 export const useConsignatarios = (enterpriseId) => {
   const [consignatarios, setConsignatarios] = useState([]);
@@ -20,7 +20,7 @@ export const useConsignatarios = (enterpriseId) => {
       const params = new URLSearchParams();
       if (enterpriseId) params.append("enterprise_id", enterpriseId);
       const data = await fetchAPI(`${API_BASE}/list?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setConsignatarios(data.data || []);
     } catch (err) {
@@ -36,7 +36,7 @@ export const useConsignatarios = (enterpriseId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, enterprise_id: enterpriseId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchList();
       return data;

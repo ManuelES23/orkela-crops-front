@@ -1,15 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga";
 const REZAGA_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "ajuste-peso-rezaga",
-};
+});
 
 export const useAjustePesoRezaga = (temporadaId, entityId) => {
   const [ajustes, setAjustes] = useState([]);
@@ -38,7 +38,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
         if (filters.search) params.append("search", filters.search);
 
         const data = await fetchAPI(`${API_BASE}?${params}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         });
         setAjustes(data.data || []);
         setResumen(data.resumen || { total_ajustes: 0, total_kg_perdido: 0 });
@@ -66,7 +66,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
         status: "pendiente",
       });
       const data = await fetchAPI(`${REZAGA_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setRezagasPendientes(data.data || []);
     } catch (err) {
@@ -83,7 +83,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAjustes();
       await fetchRezagasPendientes();
@@ -96,7 +96,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAjustes();
       await fetchRezagasPendientes();

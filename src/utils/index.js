@@ -26,3 +26,6 @@ export {
   formatMoney,
   formatPercent,
 } from "./numberFormat";
+
+// Selector "Mirador" (empresa/aplicación)
+export { stageGradient } from "./enterpriseStage";

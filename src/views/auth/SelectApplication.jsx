@@ -2,7 +2,6 @@ import React from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Shield,
   ArrowRight,
   ArrowLeft,
   LogOut,
@@ -11,6 +10,7 @@ import {
   Folder,
 } from "lucide-react";
 import { useAuth, useEnterpriseApplications } from "../../hooks";
+import { brand } from "../../brand.config";
 
 function SelectApplication() {
   const {
@@ -18,17 +18,18 @@ function SelectApplication() {
     currentEnterprise,
     hasApplicationAccess,
     setCurrentApplication,
+    setCurrentEnterprise,
     logout,
   } = useAuth();
+
+  const { applications, loading } = useEnterpriseApplications(
+    currentEnterprise?.id
+  );
 
   // Si no hay empresa seleccionada, redirigir a selección de empresa
   if (!currentEnterprise) {
     return <Navigate to='/select-enterprise' replace />;
   }
-
-  const { applications, loading } = useEnterpriseApplications(
-    currentEnterprise?.id
-  );
 
   const handleApplicationSelect = (application) => {
     setCurrentApplication(application);
@@ -44,11 +45,11 @@ function SelectApplication() {
   };
 
   return (
-    <div className='min-h-screen bg-linear-to-br from-blue-900 via-blue-700 to-blue-500 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden'>
+    <div className='min-h-screen bg-linear-to-br from-brand-900 via-brand-700 to-brand-500 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden'>
       {/* Animated background */}
       <div className='absolute inset-0 overflow-hidden'>
         <motion.div
-          className='absolute -top-40 -right-40 w-96 h-96 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20'
+          className='absolute -top-40 -right-40 w-96 h-96 bg-brand-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20'
           animate={{
             scale: [1, 1.2, 1],
             opacity: [0.2, 0.3, 0.2],
@@ -60,7 +61,7 @@ function SelectApplication() {
           }}
         />
         <motion.div
-          className='absolute -bottom-40 -left-40 w-96 h-96 bg-cyan-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20'
+          className='absolute -bottom-40 -left-40 w-96 h-96 bg-brand-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20'
           animate={{
             scale: [1, 1.3, 1],
             opacity: [0.2, 0.25, 0.2],
@@ -82,19 +83,19 @@ function SelectApplication() {
       >
         <div className='text-center'>
           <motion.div
-            className='mx-auto h-24 w-24 bg-white/20 backdrop-blur-lg rounded-3xl flex items-center justify-center shadow-2xl border border-white/30'
+            className='mx-auto h-24 w-24 bg-white/20 backdrop-blur-lg rounded-[24px_24px_24px_8px] flex items-center justify-center shadow-2xl border border-white/30'
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Shield className='w-12 h-12 text-white' />
+            <img src={brand.logoUrl} alt={brand.name} className='w-12 h-12 object-contain' />
           </motion.div>
           <motion.h2
-            className='mt-8 text-4xl font-black text-white tracking-tight drop-shadow-lg'
+            className='font-display mt-8 text-4xl font-semibold text-white tracking-tight drop-shadow-lg'
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            Selecciona tu Aplicación
+            Selecciona tu aplicación
           </motion.h2>
           <motion.div
             className='mt-4 inline-flex items-center justify-center space-x-3 bg-white/15 backdrop-blur-sm rounded-full px-6 py-3 border border-white/20'
@@ -151,10 +152,10 @@ function SelectApplication() {
                   <motion.div
                     key={application.id}
                     className={`
-                      rounded-2xl p-6 group
+                      rounded-[16px_16px_16px_6px] p-6 group
                       ${
                         hasAccess
-                          ? "bg-white/20 backdrop-blur-sm border-2 border-white/30 hover:bg-white/25 hover:border-blue-300 cursor-pointer"
+                          ? "bg-white/20 backdrop-blur-sm border-2 border-white/30 hover:bg-white/25 hover:border-brand-300 cursor-pointer"
                           : "bg-white/5 backdrop-blur-sm border-2 border-white/10 cursor-not-allowed opacity-40"
                       }
                     `}
@@ -166,7 +167,7 @@ function SelectApplication() {
                         ? {
                             scale: 1.05,
                             boxShadow:
-                              "0 20px 25px -5px rgba(59, 130, 246, 0.3)",
+                              "0 20px 25px -5px rgba(89, 180, 95, 0.35)",
                           }
                         : {}
                     }
@@ -191,7 +192,7 @@ function SelectApplication() {
                           onClick={() => handleApplicationSelect(application)}
                         >
                           <motion.button
-                            className='w-full flex items-center justify-center px-4 py-2.5 border-2 border-blue-400/50 text-sm font-bold rounded-xl text-white bg-blue-600/70 hover:bg-blue-500 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all duration-200'
+                            className='w-full flex items-center justify-center px-4 py-2.5 border-2 border-brand-400/50 text-sm font-bold rounded-xl text-white bg-brand-600/70 hover:bg-brand-500 hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-300 transition-all duration-200'
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                           >
@@ -227,7 +228,7 @@ function SelectApplication() {
           <div className='mt-8 pt-6 border-t border-white/20 flex flex-col sm:flex-row gap-4 justify-between'>
             <Link to='/select-enterprise' onClick={goBackToEnterprises}>
               <motion.button
-                className='w-full flex items-center justify-center px-6 py-3 border-2 border-white/30 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 hover:border-white/50 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all duration-200 group'
+                className='w-full flex items-center justify-center px-6 py-3 border-2 border-white/30 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 hover:border-white/50 focus:outline-none focus:ring-2 focus:ring-brand-300 transition-all duration-200 group'
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
@@ -238,7 +239,7 @@ function SelectApplication() {
 
             <motion.button
               onClick={handleLogout}
-              className='flex items-center justify-center px-6 py-3 border-2 border-white/30 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 hover:border-white/50 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all duration-200 group'
+              className='flex items-center justify-center px-6 py-3 border-2 border-white/30 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 hover:border-white/50 focus:outline-none focus:ring-2 focus:ring-brand-300 transition-all duration-200 group'
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >

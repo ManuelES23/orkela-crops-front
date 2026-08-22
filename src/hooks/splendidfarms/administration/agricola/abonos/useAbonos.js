@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
 const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/abonos`;
 
@@ -15,7 +16,7 @@ export const useAbonos = () => {
     const h = {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "compras-agricolas",
       "X-Submodule-Slug": "abonos",

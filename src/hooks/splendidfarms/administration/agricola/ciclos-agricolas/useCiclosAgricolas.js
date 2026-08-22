@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
@@ -15,7 +16,7 @@ export const useCiclosAgricolas = () => {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "ciclos-agricolas",

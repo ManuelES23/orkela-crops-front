@@ -1,15 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/salida-rezaga";
 const REZAGA_API_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "salida-rezaga",
-};
+});
 
 export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
   const [salidas, setSalidas] = useState([]);
@@ -25,7 +25,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setSalidas(data.data || []);
     } catch (err) {
@@ -51,7 +51,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
         status: "pendiente",
       });
       const data = await fetchAPI(`${REZAGA_API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
 
       const list = data.data || [];
@@ -76,7 +76,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchSalidas();
       await fetchRezagaPendiente();
@@ -90,7 +90,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchSalidas();
       await fetchRezagaPendiente();
@@ -124,7 +124,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
 
       const data = await fetchAPI(`${API_BASE}/${id}/revisar`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
         body: payload,
       });
 
@@ -139,7 +139,7 @@ export const useSalidaRezagaEmpaque = (temporadaId, entityId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchSalidas();
       await fetchRezagaPendiente();

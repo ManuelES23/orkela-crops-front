@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
 
 /**
@@ -14,7 +14,7 @@ export const useSuppliers = (autoLoad = true) => {
 
   // Headers de contexto para logging del backend
   const getContextHeaders = () => ({
-    "X-Enterprise-Slug": "splendidfarms",
+    "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
     "X-Application-Slug": "administration",
     "X-Module-Slug": "organizacion",
     "X-Submodule-Slug": "proveedores",
@@ -57,7 +57,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "administration",
       module: "organizacion",
     },

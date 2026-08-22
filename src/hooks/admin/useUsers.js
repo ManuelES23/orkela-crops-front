@@ -107,49 +107,6 @@ export const useUsers = () => {
     }
   };
 
-  const assignEnterprises = async (userId, enterpriseIds) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const updatedUser = await usersAPI.assignEnterprises(
-        userId,
-        enterpriseIds,
-      );
-      setUsers((prev) =>
-        prev.map((user) => (user.id === userId ? updatedUser : user)),
-      );
-      return updatedUser;
-    } catch (err) {
-      setError(err.message);
-      console.error("Error assigning enterprises:", err);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const assignApplications = async (userId, enterpriseId, applicationIds) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const updatedUser = await usersAPI.assignApplications(
-        userId,
-        enterpriseId,
-        applicationIds,
-      );
-      setUsers((prev) =>
-        prev.map((user) => (user.id === userId ? updatedUser : user)),
-      );
-      return updatedUser;
-    } catch (err) {
-      setError(err.message);
-      console.error("Error assigning applications:", err);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchAvailableEmployees = async (enterpriseId = null) => {
     try {
       const data = await usersAPI.getAvailableEmployees(enterpriseId);
@@ -171,8 +128,6 @@ export const useUsers = () => {
     createUser,
     updateUser,
     deleteUser,
-    assignEnterprises,
-    assignApplications,
     fetchAvailableEmployees,
     refetch: fetchUsers,
   };

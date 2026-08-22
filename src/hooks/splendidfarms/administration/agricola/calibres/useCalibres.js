@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
 export const useCalibres = () => {
   const [calibres, setCalibres] = useState([]);
@@ -15,7 +16,7 @@ export const useCalibres = () => {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "calibres",

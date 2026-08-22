@@ -50,8 +50,8 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
             className='relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden'
           >
             {/* Header */}
-            <div className='bg-linear-to-r from-blue-600 to-blue-700 px-6 py-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-white flex items-center gap-2'>
+            <div className='bg-linear-to-r from-brand-500 to-brand-600 px-6 py-4 flex items-center justify-between'>
+              <h2 className='font-display text-xl font-bold text-white flex items-center gap-2'>
                 <FileText className='w-6 h-6' />
                 Detalle del Registro
               </h2>
@@ -67,7 +67,7 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
             <div className='p-6 overflow-y-auto max-h-[calc(90vh-8rem)] space-y-6'>
               {/* Información General */}
               <div>
-                <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
+                <h3 className='font-display text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                   Información General
                 </h3>
                 <div className='grid grid-cols-2 gap-4'>
@@ -123,28 +123,28 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
                     log.application ||
                     log.module ||
                     log.submodule) && (
-                    <div className='col-span-2 flex items-start gap-3 bg-blue-50 p-3 rounded-lg'>
-                      <FileText className='w-5 h-5 text-blue-600 mt-0.5' />
+                    <div className='col-span-2 flex items-start gap-3 bg-brand-50 dark:bg-brand-900/20 p-3 rounded-lg'>
+                      <FileText className='w-5 h-5 text-brand-600 dark:text-brand-400 mt-0.5' />
                       <div className='flex-1'>
                         <p className='text-xs text-gray-500 dark:text-gray-400 mb-1'>Contexto</p>
                         <div className='flex flex-wrap gap-2'>
                           {log.enterprise && (
-                            <span className='inline-flex items-center px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-medium'>
+                            <span className='inline-flex items-center px-2 py-1 rounded bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-xs font-medium'>
                               Empresa: {log.enterprise}
                             </span>
                           )}
                           {log.application && (
-                            <span className='inline-flex items-center px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-medium'>
+                            <span className='inline-flex items-center px-2 py-1 rounded bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-xs font-medium'>
                               App: {log.application}
                             </span>
                           )}
                           {log.module && (
-                            <span className='inline-flex items-center px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-medium'>
+                            <span className='inline-flex items-center px-2 py-1 rounded bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-xs font-medium'>
                               Módulo: {log.module}
                             </span>
                           )}
                           {log.submodule && (
-                            <span className='inline-flex items-center px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-medium'>
+                            <span className='inline-flex items-center px-2 py-1 rounded bg-brand-100 dark:bg-brand-900/40 text-brand-800 dark:text-brand-300 text-xs font-medium'>
                               Submódulo: {log.submodule}
                             </span>
                           )}
@@ -180,7 +180,7 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
               {/* Valores Anteriores */}
               {log.old_values && Object.keys(log.old_values).length > 0 && (
                 <div>
-                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
+                  <h3 className='font-display text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                     Valores Anteriores
                   </h3>
                   {formatearJSON(log.old_values)}
@@ -190,7 +190,7 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
               {/* Valores Nuevos */}
               {log.new_values && Object.keys(log.new_values).length > 0 && (
                 <div>
-                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-4'>
+                  <h3 className='font-display text-lg font-semibold text-gray-900 dark:text-white mb-4'>
                     Valores Nuevos
                   </h3>
                   {formatearJSON(log.new_values)}
@@ -214,7 +214,7 @@ export const LogDetailModal = ({ abierto, alCerrar, log }) => {
             <div className='px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end'>
               <button
                 onClick={alCerrar}
-                className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 font-medium'
+                className='px-6 py-2.5 bg-linear-to-r from-brand-500 to-brand-600 hover:shadow-xl text-white rounded-lg transition-all shadow-lg shadow-brand-500/20 hover:shadow-brand-500/30 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800'
               >
                 Cerrar
               </button>

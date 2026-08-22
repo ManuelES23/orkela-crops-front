@@ -1,3 +1,4 @@
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { useModuleChannel } from "../../../../sistema/useEcho";
@@ -16,7 +17,7 @@ export const useConveniosCompra = () => {
     Authorization: `Bearer ${getAuthToken()}`,
     Accept: "application/json",
     "Content-Type": "application/json",
-    "X-Enterprise-Slug": "splendidfarms",
+    "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
     "X-Application-Slug": "administration",
     "X-Module-Slug": "compras-agricolas",
     "X-Submodule-Slug": "convenios-compra",
@@ -49,7 +50,7 @@ export const useConveniosCompra = () => {
 
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "administration",
       module: "compras-agricolas",
     },

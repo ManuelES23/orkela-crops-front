@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../services/api";
 import { useModuleChannel } from "../../sistema/useEcho";
 
 /**
@@ -20,7 +20,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
 
   // Headers de contexto para logging del backend
   const getContextHeaders = () => ({
-    "X-Enterprise-Slug": "splendidfarms",
+    "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
     "X-Application-Slug": "contabilidad",
     "X-Module-Slug": "cxp",
     "X-Submodule-Slug": "documentos",
@@ -60,7 +60,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Suscribirse a eventos del módulo cxp
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "contabilidad",
       module: "cxp",
     },

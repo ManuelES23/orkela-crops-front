@@ -12,7 +12,7 @@ import {
   Link,
   Unlink,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ImageUpload } from "../sistema";
 import "../sistema/Modal.css";
 
@@ -47,7 +47,10 @@ const days = [
 ];
 
 /**
- * Componente para gestionar horarios globales asignados a una empresa
+ * Componente para gestionar horarios globales asignados a una empresa.
+ * Usa un acento índigo/violeta propio (distinto de la marca) para
+ * diferenciarse visualmente como una sub-sección dentro del formulario,
+ * igual que hacen los submódulos del CRM con sus propios degradados.
  */
 const ScheduleSection = ({
   schedules = [], // Todos los horarios globales
@@ -113,11 +116,12 @@ const ScheduleSection = ({
       <button
         type='button'
         onClick={() => setIsExpanded(!isExpanded)}
-        className='w-full flex items-center justify-between p-4 bg-linear-to-r from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 hover:from-indigo-100 hover:to-purple-100 transition-colors'
+        aria-expanded={isExpanded}
+        className='w-full flex items-center justify-between p-4 bg-linear-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/30 hover:from-indigo-100 hover:to-purple-100 dark:hover:from-indigo-950/60 dark:hover:to-purple-950/50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500'
       >
         <div className='flex items-center gap-3'>
-          <div className='p-2 bg-indigo-100 rounded-lg'>
-            <Clock className='w-5 h-5 text-indigo-600' />
+          <div className='p-2 bg-indigo-100 dark:bg-indigo-900/40 rounded-lg'>
+            <Clock className='w-5 h-5 text-indigo-600 dark:text-indigo-400' />
           </div>
           <div className='text-left'>
             <h4 className='font-semibold text-gray-900 dark:text-white'>Horarios de Trabajo</h4>
@@ -165,8 +169,8 @@ const ScheduleSection = ({
                         className='flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700'
                       >
                         <div className='flex items-center gap-3'>
-                          <div className='p-1.5 bg-indigo-100 rounded-md'>
-                            <Clock size={14} className='text-indigo-600' />
+                          <div className='p-1.5 bg-indigo-100 dark:bg-indigo-900/40 rounded-md'>
+                            <Clock size={14} className='text-indigo-600 dark:text-indigo-400' />
                           </div>
                           <div>
                             <div className='flex items-center gap-2'>
@@ -174,7 +178,7 @@ const ScheduleSection = ({
                                 {schedule.name}
                               </span>
                               {isDefault && (
-                                <span className='px-1.5 py-0.5 bg-green-100 text-green-700 text-xs rounded-md font-medium'>
+                                <span className='px-1.5 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 text-xs rounded-md font-medium'>
                                   Principal
                                 </span>
                               )}
@@ -191,8 +195,8 @@ const ScheduleSection = ({
                                     key={day.key}
                                     className={`px-1.5 py-0.5 text-xs rounded ${
                                       hasSchedule
-                                        ? "bg-blue-100 text-blue-700"
-                                        : "bg-gray-200 text-gray-400"
+                                        ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                                        : "bg-gray-200 text-gray-400 dark:bg-gray-700 dark:text-gray-500"
                                     }`}
                                   >
                                     {day.label}
@@ -205,8 +209,9 @@ const ScheduleSection = ({
                         <button
                           type='button'
                           onClick={() => handleUnassign(schedule.id)}
-                          className='p-1.5 text-orange-500 hover:bg-orange-50 rounded-md transition-colors'
+                          className='p-1.5 text-orange-500 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500'
                           title='Desasignar horario'
+                          aria-label={`Desasignar horario ${schedule.name}`}
                         >
                           <Unlink size={14} />
                         </button>
@@ -222,15 +227,15 @@ const ScheduleSection = ({
 
               {/* Modo asignar horario existente */}
               {showAssignMode ? (
-                <div className='p-4 bg-purple-50 rounded-lg border border-purple-100 space-y-3'>
+                <div className='p-4 bg-purple-50 dark:bg-purple-950/30 rounded-lg border border-purple-100 dark:border-purple-900/50 space-y-3'>
                   <div className='flex items-center justify-between mb-2'>
-                    <h5 className='text-sm font-semibold text-purple-800'>
+                    <h5 className='text-sm font-semibold text-purple-800 dark:text-purple-300'>
                       Asignar horario existente
                     </h5>
                     <button
                       type='button'
                       onClick={() => setShowAssignMode(false)}
-                      className='text-xs text-purple-600 hover:text-purple-800'
+                      className='text-xs text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-200'
                     >
                       Cancelar
                     </button>
@@ -243,10 +248,10 @@ const ScheduleSection = ({
                           key={schedule.id}
                           type='button'
                           onClick={() => handleAssign(schedule.id)}
-                          className='w-full flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded-lg border border-purple-200 dark:border-gray-700 hover:border-purple-400 hover:bg-purple-50 transition-colors text-left'
+                          className='w-full flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded-lg border border-purple-200 dark:border-gray-700 hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors text-left'
                         >
                           <div className='flex items-center gap-2'>
-                            <Clock size={14} className='text-purple-500' />
+                            <Clock size={14} className='text-purple-500 dark:text-purple-400' />
                             <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                               {schedule.name}
                             </span>
@@ -263,15 +268,15 @@ const ScheduleSection = ({
                 </div>
               ) : showNewForm ? (
                 // Formulario para crear nuevo horario
-                <div className='p-4 bg-indigo-50 rounded-lg border border-indigo-100 space-y-3'>
+                <div className='p-4 bg-indigo-50 dark:bg-indigo-950/30 rounded-lg border border-indigo-100 dark:border-indigo-900/50 space-y-3'>
                   <div className='flex items-center justify-between mb-2'>
-                    <h5 className='text-sm font-semibold text-indigo-800'>
+                    <h5 className='text-sm font-semibold text-indigo-800 dark:text-indigo-300'>
                       Crear nuevo horario
                     </h5>
                     <button
                       type='button'
                       onClick={() => setShowNewForm(false)}
-                      className='text-xs text-indigo-600 hover:text-indigo-800'
+                      className='text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200'
                     >
                       Cancelar
                     </button>
@@ -284,7 +289,8 @@ const ScheduleSection = ({
                       setNewSchedule({ ...newSchedule, name: e.target.value })
                     }
                     placeholder='Nombre del horario (ej: Turno Matutino)'
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                    aria-label='Nombre del nuevo horario'
+                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
                   />
 
                   <div className='grid grid-cols-2 gap-2'>
@@ -306,7 +312,7 @@ const ScheduleSection = ({
                             friday_start: val,
                           });
                         }}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
                       />
                     </div>
                     <div>
@@ -327,7 +333,7 @@ const ScheduleSection = ({
                             friday_end: val,
                           });
                         }}
-                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
+                        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
                       />
                     </div>
                   </div>
@@ -345,7 +351,7 @@ const ScheduleSection = ({
                           late_tolerance_minutes: parseInt(e.target.value) || 0,
                         })
                       }
-                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm'
+                      className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
                       min='0'
                     />
                   </div>
@@ -354,7 +360,7 @@ const ScheduleSection = ({
                     type='button'
                     onClick={handleCreate}
                     disabled={!newSchedule.name}
-                    className='w-full flex items-center justify-center gap-2 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='w-full flex items-center justify-center gap-2 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                   >
                     <Check size={14} />
                     Crear y Asignar
@@ -367,7 +373,7 @@ const ScheduleSection = ({
                     <button
                       type='button'
                       onClick={() => setShowAssignMode(true)}
-                      className='flex-1 flex items-center justify-center gap-2 p-3 border-2 border-dashed border-purple-300 rounded-lg text-purple-600 hover:border-purple-400 hover:bg-purple-50 transition-colors'
+                      className='flex-1 flex items-center justify-center gap-2 p-3 border-2 border-dashed border-purple-300 dark:border-purple-800 rounded-lg text-purple-600 dark:text-purple-400 hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors'
                     >
                       <Link size={16} />
                       <span className='text-sm font-medium'>
@@ -378,7 +384,7 @@ const ScheduleSection = ({
                   <button
                     type='button'
                     onClick={() => setShowNewForm(true)}
-                    className='flex-1 flex items-center justify-center gap-2 p-3 border-2 border-dashed border-indigo-300 rounded-lg text-indigo-600 hover:border-indigo-400 hover:bg-indigo-50 transition-colors'
+                    className='flex-1 flex items-center justify-center gap-2 p-3 border-2 border-dashed border-indigo-300 dark:border-indigo-800 rounded-lg text-indigo-600 dark:text-indigo-400 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors'
                   >
                     <Plus size={16} />
                     <span className='text-sm font-medium'>Crear Nuevo</span>
@@ -402,7 +408,6 @@ const EnterpriseFormModal = ({
   enterprise,
   formData,
   setFormData,
-  logoFile,
   setLogoFile,
   onSubmit,
   schedules = [],
@@ -411,6 +416,7 @@ const EnterpriseFormModal = ({
   onUnassignSchedule,
 }) => {
   const isEditing = !!enterprise;
+  const shouldReduceMotion = useReducedMotion();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -424,6 +430,7 @@ const EnterpriseFormModal = ({
       className='modal-content'
       overlayClassName='modal-overlay'
       closeTimeoutMS={200}
+      contentLabel={isEditing ? "Editar Empresa" : "Nueva Empresa"}
     >
       <AnimatePresence>
         {isOpen && (
@@ -431,17 +438,22 @@ const EnterpriseFormModal = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 300, damping: 28 }
+            }
             className='bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden max-h-[90vh] flex flex-col'
           >
             {/* Header */}
-            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 shrink-0'>
-              <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+            <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-linear-to-r from-brand-50 to-brand-100/50 dark:from-gray-800 dark:to-gray-700 shrink-0'>
+              <h2 className='font-display text-2xl font-semibold text-gray-900 dark:text-white'>
                 {isEditing ? "Editar Empresa" : "Nueva Empresa"}
               </h2>
               <button
                 onClick={onClose}
-                className='p-2 hover:bg-white/60 rounded-lg transition-all'
+                className='p-2 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500'
+                aria-label='Cerrar'
               >
                 <X className='w-5 h-5 text-gray-600 dark:text-gray-400' />
               </button>
@@ -454,16 +466,20 @@ const EnterpriseFormModal = ({
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     {/* Nombre */}
                     <div className='md:col-span-2'>
-                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      <label
+                        htmlFor='enterprise-name'
+                        className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                      >
                         Nombre de la Empresa
                       </label>
                       <input
+                        id='enterprise-name'
                         type='text'
                         value={formData.name}
                         onChange={(e) =>
                           setFormData({ ...formData, name: e.target.value })
                         }
-                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all'
                         placeholder='Nombre de la empresa'
                         required
                       />
@@ -471,10 +487,14 @@ const EnterpriseFormModal = ({
 
                     {/* Descripción */}
                     <div className='md:col-span-2'>
-                      <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      <label
+                        htmlFor='enterprise-description'
+                        className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                      >
                         Descripción
                       </label>
                       <textarea
+                        id='enterprise-description'
                         value={formData.description}
                         onChange={(e) =>
                           setFormData({
@@ -483,26 +503,60 @@ const EnterpriseFormModal = ({
                           })
                         }
                         rows={3}
-                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none'
+                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none'
                         placeholder='Descripción breve de la empresa'
                       />
                     </div>
 
                     {/* Dominio */}
                     <div>
-                      <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                      <label
+                        htmlFor='enterprise-domain'
+                        className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                      >
                         <Globe className='w-4 h-4' />
                         Dominio (opcional)
                       </label>
                       <input
+                        id='enterprise-domain'
                         type='text'
                         value={formData.domain}
                         onChange={(e) =>
                           setFormData({ ...formData, domain: e.target.value })
                         }
                         placeholder='www.ejemplo.com'
-                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all'
                       />
+                    </div>
+
+                    {/* Color de marca */}
+                    <div>
+                      <label
+                        htmlFor='enterprise-color'
+                        className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                      >
+                        Color de la Empresa
+                      </label>
+                      <div className='flex items-center gap-3 px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 rounded-lg'>
+                        <input
+                          id='enterprise-color'
+                          type='color'
+                          value={formData.color || "#59b45f"}
+                          onChange={(e) =>
+                            setFormData({ ...formData, color: e.target.value })
+                          }
+                          className='w-10 h-10 shrink-0 rounded-md border border-gray-300 dark:border-gray-600 cursor-pointer bg-transparent p-0'
+                          title='Elegir color de marca'
+                        />
+                        <div>
+                          <span className='text-sm font-mono text-gray-700 dark:text-gray-300 block uppercase'>
+                            {formData.color || "#59b45f"}
+                          </span>
+                          <span className='text-xs text-gray-500 dark:text-gray-400'>
+                            Se usa en el selector de empresa
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Estado Activo */}
@@ -517,7 +571,7 @@ const EnterpriseFormModal = ({
                               active: e.target.checked,
                             })
                           }
-                          className='w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500'
+                          className='w-5 h-5 text-brand-600 rounded focus:ring-2 focus:ring-brand-500'
                         />
                         <div>
                           <span className='text-sm font-medium text-gray-700 dark:text-gray-300 block'>
@@ -554,17 +608,19 @@ const EnterpriseFormModal = ({
 
                   {/* Botones */}
                   <div className='flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-                    <button
+                    <motion.button
                       type='submit'
-                      className='flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium'
+                      whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                      className='flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-linear-to-r from-brand-500 to-brand-600 text-white rounded-lg shadow-lg shadow-brand-500/20 hover:shadow-xl hover:shadow-brand-500/30 transition-shadow font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800'
                     >
                       <Save className='w-4 h-4' />
                       {isEditing ? "Actualizar" : "Crear Empresa"}
-                    </button>
+                    </motion.button>
                     <button
                       type='button'
                       onClick={onClose}
-                      className='px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium'
+                      className='px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-gray-400'
                     >
                       Cancelar
                     </button>

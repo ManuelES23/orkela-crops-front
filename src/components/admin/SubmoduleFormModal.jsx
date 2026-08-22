@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Modal from "react-modal";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { X, FileText, Save, Layers, FolderKanban, Search } from "lucide-react";
 import { DynamicIcon, commonAppIcons } from "../sistema";
 import "../sistema/Modal.css";
@@ -17,8 +17,10 @@ const SubmoduleFormModal = ({
 }) => {
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState("");
+  const [prevModuleId, setPrevModuleId] = useState(formData.moduleId);
   const [iconSearchTerm, setIconSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const shouldReduceMotion = useReducedMotion();
 
   // Obtener categorías únicas
   const categories = React.useMemo(() => {
@@ -73,7 +75,10 @@ const SubmoduleFormModal = ({
     : modules;
 
   // Sincronizar aplicación seleccionada con el módulo actual
-  useEffect(() => {
+  // (ajuste en tiempo de render en vez de useEffect, ver
+  // https://react.dev/learn/you-might-not-need-an-effect)
+  if (formData.moduleId !== prevModuleId) {
+    setPrevModuleId(formData.moduleId);
     if (formData.moduleId && modules?.length > 0) {
       const currentModule = modules.find(
         (m) => m.id === parseInt(formData.moduleId),
@@ -82,7 +87,7 @@ const SubmoduleFormModal = ({
         setSelectedApplication(String(currentModule.application.id));
       }
     }
-  }, [formData.moduleId, modules]);
+  }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -142,20 +147,21 @@ const SubmoduleFormModal = ({
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
+        transition={shouldReduceMotion ? { duration: 0 } : undefined}
         className='max-w-2xl mx-auto mt-20 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl outline-none max-h-[85vh] flex flex-col overflow-hidden w-full'
       >
         {/* Header - Fixed */}
-        <div className='bg-linear-to-r from-indigo-600 to-purple-600 text-white p-6 rounded-t-2xl shrink-0'>
+        <div className='bg-linear-to-r from-brand-500 to-brand-600 text-white p-6 rounded-t-2xl shrink-0'>
           <div className='flex items-center justify-between'>
             <div className='flex items-center gap-3'>
               <div className='p-2 bg-white/20 rounded-lg'>
                 <FileText className='w-6 h-6' />
               </div>
               <div>
-                <h2 className='text-xl font-bold'>
+                <h2 className='font-display text-xl font-semibold'>
                   {isEditing ? "Editar Submódulo" : "Nuevo Submódulo"}
                 </h2>
-                <p className='text-indigo-100 text-sm'>
+                <p className='text-white/80 text-sm'>
                   {isEditing
                     ? "Actualiza la información del submódulo"
                     : "Completa los datos del nuevo submódulo"}
@@ -164,7 +170,8 @@ const SubmoduleFormModal = ({
             </div>
             <button
               onClick={onClose}
-              className='p-2 hover:bg-white/20 rounded-lg transition-colors'
+              className='p-2 hover:bg-white/20 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-white/60'
+              aria-label='Cerrar'
             >
               <X className='w-5 h-5' />
             </button>
@@ -176,14 +183,18 @@ const SubmoduleFormModal = ({
           <div className='flex-1 overflow-y-auto p-6 space-y-6'>
             {/* Application Filter (optional) */}
             <div>
-              <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                <FolderKanban className='w-4 h-4 text-blue-500' />
+              <label
+                htmlFor='submodule-app-filter'
+                className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
+                <FolderKanban className='w-4 h-4 text-brand-500' />
                 Filtrar por Aplicación
               </label>
               <select
+                id='submodule-app-filter'
                 value={selectedApplication}
                 onChange={handleApplicationChange}
-                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent'
               >
                 <option value=''>Todas las aplicaciones</option>
                 {applications?.map((app) => (
@@ -197,17 +208,21 @@ const SubmoduleFormModal = ({
 
             {/* Module Select */}
             <div>
-              <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                <Layers className='w-4 h-4 text-indigo-500' />
+              <label
+                htmlFor='submodule-module'
+                className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
+                <Layers className='w-4 h-4 text-brand-500' />
                 Módulo *
               </label>
               <select
+                id='submodule-module'
                 name='moduleId'
                 value={formData.moduleId}
                 onChange={handleChange}
                 required
                 disabled={isEditing}
-                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent disabled:bg-gray-100 dark:disabled:bg-gray-800'
               >
                 <option value=''>Seleccionar módulo</option>
                 {filteredModules?.map((mod) => (
@@ -222,30 +237,38 @@ const SubmoduleFormModal = ({
             {/* Name & Slug */}
             <div className='grid grid-cols-2 gap-4'>
               <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='submodule-name'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Nombre *
                 </label>
                 <input
+                  id='submodule-name'
                   type='text'
                   name='name'
                   value={formData.name}
                   onChange={handleNameChange}
                   required
-                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent'
                   placeholder='Nombre del submódulo'
                 />
               </div>
               <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='submodule-slug'
+                  className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Slug *
                 </label>
                 <input
+                  id='submodule-slug'
                   type='text'
                   name='slug'
                   value={formData.slug}
                   onChange={handleChange}
                   required
-                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm'
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono text-sm'
                   placeholder='submodulo-slug'
                 />
               </div>
@@ -260,12 +283,13 @@ const SubmoduleFormModal = ({
                 <button
                   type='button'
                   onClick={() => setShowIconPicker(!showIconPicker)}
-                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+                  aria-expanded={showIconPicker}
+                  className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500'
                 >
-                  <div className='p-2 bg-indigo-100 rounded-lg'>
+                  <div className='p-2 bg-brand-100 dark:bg-brand-900/30 rounded-lg'>
                     <DynamicIcon
                       name={formData.icon || "FileText"}
-                      className='w-5 h-5 text-indigo-600'
+                      className='w-5 h-5 text-brand-600 dark:text-brand-400'
                     />
                   </div>
                   <span className='text-gray-700 dark:text-gray-300'>
@@ -289,7 +313,7 @@ const SubmoduleFormModal = ({
                           placeholder='Buscar icono...'
                           value={iconSearchTerm}
                           onChange={(e) => setIconSearchTerm(e.target.value)}
-                          className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm'
+                          className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm'
                         />
                       </div>
                     </div>
@@ -304,7 +328,7 @@ const SubmoduleFormModal = ({
                             onClick={() => setSelectedCategory(cat)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                               selectedCategory === cat
-                                ? "bg-indigo-100 text-indigo-700 ring-1 ring-indigo-300"
+                                ? "bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 ring-1 ring-brand-300 dark:ring-brand-700"
                                 : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200"
                             }`}
                           >
@@ -328,10 +352,11 @@ const SubmoduleFormModal = ({
                               onClick={() => selectIcon(icon.name)}
                               className={`p-2.5 rounded-lg flex items-center justify-center transition-all ${
                                 formData.icon === icon.name
-                                  ? "bg-indigo-100 ring-2 ring-indigo-500"
+                                  ? "bg-brand-100 dark:bg-brand-900/40 ring-2 ring-brand-500"
                                   : "hover:bg-gray-100"
                               }`}
                               title={icon.label}
+                              aria-label={`Usar icono ${icon.label}`}
                             >
                               <DynamicIcon
                                 name={icon.name}
@@ -364,46 +389,58 @@ const SubmoduleFormModal = ({
 
             {/* Path */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+              <label
+                htmlFor='submodule-path'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
                 Ruta (Path)
               </label>
               <input
+                id='submodule-path'
                 type='text'
                 name='path'
                 value={formData.path}
                 onChange={handleChange}
-                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono text-sm'
                 placeholder='/ruta/del/submodulo'
               />
             </div>
 
             {/* Order */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+              <label
+                htmlFor='submodule-order'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
                 Orden
               </label>
               <input
+                id='submodule-order'
                 type='number'
                 name='order'
                 value={formData.order}
                 onChange={handleChange}
                 min='0'
-                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent'
                 placeholder='0'
               />
             </div>
 
             {/* Description */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+              <label
+                htmlFor='submodule-description'
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
                 Descripción
               </label>
               <textarea
+                id='submodule-description'
                 name='description'
                 value={formData.description}
                 onChange={handleChange}
                 rows='3'
-                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none'
+                className='w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none'
                 placeholder='Descripción del submódulo...'
               />
             </div>
@@ -416,7 +453,7 @@ const SubmoduleFormModal = ({
                 id='active'
                 checked={formData.active}
                 onChange={handleChange}
-                className='w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500'
+                className='w-5 h-5 text-brand-600 rounded focus:ring-2 focus:ring-brand-500'
               />
               <label htmlFor='active' className='text-gray-700 dark:text-gray-300'>
                 Submódulo activo
@@ -429,15 +466,15 @@ const SubmoduleFormModal = ({
             <button
               type='button'
               onClick={onClose}
-              className='px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium'
+              className='px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-gray-400'
             >
               Cancelar
             </button>
             <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
               type='submit'
-              className='px-6 py-3 bg-linear-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all font-medium flex items-center gap-2 shadow-lg shadow-indigo-500/25'
+              className='px-6 py-3 bg-linear-to-r from-brand-500 to-brand-600 text-white rounded-xl shadow-lg shadow-brand-500/20 hover:shadow-xl hover:shadow-brand-500/30 transition-shadow font-medium flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800'
             >
               <Save className='w-5 h-5' />
               {isEditing ? "Actualizar" : "Crear Submódulo"}

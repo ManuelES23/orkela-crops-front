@@ -10,7 +10,15 @@ import { ThemeProvider } from "./contexts/ThemeContext.jsx";
 import { TemporadaOAProvider } from "./contexts/TemporadaOAContext.jsx";
 import { EmpaqueOAProvider } from "./contexts/EmpaqueOAContext.jsx";
 import { WebSocketIndicator, GlobalErrorBoundary } from "./components/sistema";
+import { brand } from "./brand.config.js";
 import "./index.css";
+
+// Pisa el fallback de --color-brand (definido en index.css) con el color
+// real del fork, tomado de VITE_BRAND_PRIMARY_COLOR. Todos los tonos
+// --color-brand-50..900 se derivan de esta variable vía color-mix(), así
+// que un fork nuevo solo necesita cambiar el .env — nunca este archivo ni
+// el CSS.
+document.documentElement.style.setProperty("--color-brand", brand.primaryColor);
 
 function NumberInputWheelGuard() {
   useEffect(() => {

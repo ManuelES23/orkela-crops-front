@@ -1,15 +1,15 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/aplicaciones";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "aplicaciones",
-};
+});
 
 export const useAplicaciones = () => {
   const { temporadaActiva } = useTemporadaOA();
@@ -30,7 +30,7 @@ export const useAplicaciones = () => {
           ...filters,
         });
         const data = await fetchAPI(`${API_BASE}?${params}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         });
         setAplicaciones(data.data || []);
         setPagination(data.meta || null);
@@ -46,7 +46,7 @@ export const useAplicaciones = () => {
 
   const getAplicacion = useCallback(async (id) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data.data;
   }, []);
@@ -55,7 +55,7 @@ export const useAplicaciones = () => {
     if (!temporadaActiva?.id) return null;
     const data = await fetchAPI(
       `${API_BASE}/folio-preview?temporada_id=${temporadaActiva.id}`,
-      { headers: contextHeaders },
+      { headers: contextHeaders() },
     );
     return data.folio;
   }, [temporadaActiva?.id]);
@@ -66,7 +66,7 @@ export const useAplicaciones = () => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify(payload),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       return data;
     },
@@ -77,7 +77,7 @@ export const useAplicaciones = () => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(formData),
-      headers: { ...contextHeaders, "Content-Type": "application/json" },
+      headers: { ...contextHeaders(), "Content-Type": "application/json" },
     });
     return data;
   }, []);
@@ -85,7 +85,7 @@ export const useAplicaciones = () => {
   const deleteAplicacion = useCallback(async (id) => {
     await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setAplicaciones((prev) => prev.filter((a) => String(a.id) !== String(id)));
   }, []);

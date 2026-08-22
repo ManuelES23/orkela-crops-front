@@ -35,6 +35,7 @@ export const useEnterprises = () => {
         formData.append("domain", enterpriseData.domain);
       if (enterpriseData.active !== undefined)
         formData.append("active", enterpriseData.active ? "1" : "0");
+      if (enterpriseData.color) formData.append("color", enterpriseData.color);
       if (logoFile) formData.append("logo", logoFile);
 
       const response = await enterprisesAPI.create(formData);
@@ -61,6 +62,7 @@ export const useEnterprises = () => {
         formData.append("domain", enterpriseData.domain);
       if (enterpriseData.active !== undefined)
         formData.append("active", enterpriseData.active ? "1" : "0");
+      if (enterpriseData.color) formData.append("color", enterpriseData.color);
       if (logoFile) formData.append("logo", logoFile);
       formData.append("_method", "PUT");
 

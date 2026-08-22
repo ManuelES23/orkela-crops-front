@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/recepciones";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "recepciones",
-};
+});
 
 export const useRecepcionesEmpaque = (temporadaId, entityId) => {
   const [recepciones, setRecepciones] = useState([]);
@@ -21,7 +21,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setRecepciones(data.data || []);
     } catch (err) {
@@ -38,7 +38,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
 
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchRecepciones();
       return data;
@@ -51,7 +51,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchRecepciones();
       return data;
@@ -63,7 +63,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
     async (id) => {
       await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchRecepciones();
     },
@@ -76,7 +76,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       const eid = overrideEntityId || entityId;
       if (eid) params.append("entity_id", eid);
       const data = await fetchAPI(`${API_BASE}/salidas-disponibles?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       return data.data || [];
     },
@@ -88,7 +88,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       `${API_BASE}/salidas/${salidaId}/confirmar-llegada`,
       {
         method: "POST",
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       },
     );
     return data;

@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
 const API_BASE = "/splendidfarms/operacion-agricola/agricola/lotes";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "lotes",
-};
+});
 
 export const useLotesSimple = (productorId = null) => {
   const [lotes, setLotes] = useState([]);
@@ -27,7 +27,7 @@ export const useLotesSimple = (productorId = null) => {
       const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
       if (productorId) params.append("productor_id", productorId);
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setLotes(data.data || []);
     } catch (err) {
@@ -47,7 +47,7 @@ export const useLotesSimple = (productorId = null) => {
     const data = await fetchAPI(API_BASE, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setLotes((prev) => [...prev, data.data]);
     return data.data;
@@ -59,7 +59,7 @@ export const useLotesSimple = (productorId = null) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setLotes((prev) => prev.map((l) => (l.id === id ? data.data : l)));
     return data.data;
@@ -68,7 +68,7 @@ export const useLotesSimple = (productorId = null) => {
   const deleteLote = async (id) => {
     await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     setLotes((prev) => prev.filter((l) => l.id !== id));
   };

@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { fetchAPI } from "../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/temporadas";
 
 const getHeaders = () => ({
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "temporadas",

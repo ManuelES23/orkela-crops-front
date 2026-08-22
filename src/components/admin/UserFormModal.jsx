@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X,
   User,
@@ -9,6 +10,7 @@ import {
   Users,
   Building2,
   Search,
+  CheckCircle2,
 } from "lucide-react";
 
 /**
@@ -26,18 +28,58 @@ export const UserFormModal = ({
   loadingEmployees = false,
   onLoadEmployees,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
+
+  // openId cambia cada vez que el modal pasa de cerrado a abierto (ajuste de
+  // estado durante el render, no en un efecto: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  // Se usa como key para forzar un remount limpio de UserFormModalContent en
+  // vez de resetear createMode/searchTerm/selectedEmployee con un efecto; a
+  // diferencia de una key basada solo en user?.id, sigue siendo única aunque
+  // se reabra el modal para "nuevo usuario" dos veces seguidas antes de que
+  // termine la animación de salida de AnimatePresence.
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [openId, setOpenId] = useState(0);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setOpenId((id) => id + 1);
+    }
+  }
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <UserFormModalContent
+          key={openId}
+          onClose={onClose}
+          user={user}
+          formData={formData}
+          setFormData={setFormData}
+          onSubmit={onSubmit}
+          availableEmployees={availableEmployees}
+          loadingEmployees={loadingEmployees}
+          onLoadEmployees={onLoadEmployees}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+      )}
+    </AnimatePresence>
+  );
+};
+
+const UserFormModalContent = ({
+  onClose,
+  user,
+  formData,
+  setFormData,
+  onSubmit,
+  availableEmployees,
+  loadingEmployees,
+  onLoadEmployees,
+  shouldReduceMotion,
+}) => {
   const [createMode, setCreateMode] = useState("manual"); // 'manual' | 'employee'
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-
-  // Reset al abrir/cerrar modal
-  useEffect(() => {
-    if (isOpen) {
-      setCreateMode("manual");
-      setSearchTerm("");
-      setSelectedEmployee(null);
-    }
-  }, [isOpen]);
 
   // Cargar empleados cuando se cambia a modo empleado
   useEffect(() => {
@@ -89,23 +131,36 @@ export const UserFormModal = ({
     );
   });
 
-  if (!isOpen) return null;
-
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
-      <div
-        className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200'
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={shouldReduceMotion ? { duration: 0 } : undefined}
+      className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={
+          shouldReduceMotion
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 300, damping: 28 }
+        }
+        className='bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col'
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header - Fixed */}
-        <div className='bg-linear-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 px-6 py-5 border-b border-blue-200 dark:border-gray-700 shrink-0 rounded-t-2xl'>
+        <div className='bg-linear-to-r from-brand-50 to-brand-100/50 dark:from-gray-800 dark:to-gray-700 px-6 py-5 border-b border-gray-200 dark:border-gray-700 shrink-0 rounded-t-2xl'>
           <div className='flex items-center justify-between'>
             <div className='flex items-center gap-3'>
-              <div className='p-2 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg'>
+              <div className='p-2 bg-linear-to-br from-brand-500 to-brand-600 rounded-xl shadow-lg shadow-brand-500/20'>
                 <User className='w-6 h-6 text-white' />
               </div>
               <div>
-                <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+                <h2 className='font-display text-2xl font-semibold text-gray-900 dark:text-white'>
                   {isEditing ? "Editar Usuario" : "Nuevo Usuario"}
                 </h2>
                 <p className='text-sm text-gray-600 dark:text-gray-400 mt-0.5'>
@@ -117,7 +172,8 @@ export const UserFormModal = ({
             </div>
             <button
               onClick={onClose}
-              className='text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg'
+              className='text-gray-400 hover:text-gray-600 dark:text-gray-400 transition-colors p-2 hover:bg-white dark:hover:bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500'
+              aria-label='Cerrar'
             >
               <X className='w-6 h-6' />
             </button>
@@ -145,8 +201,8 @@ export const UserFormModal = ({
                   }}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
                     createMode === "manual"
-                      ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
+                      ? "bg-white dark:bg-gray-800 text-brand-700 dark:text-brand-400 shadow-sm"
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <User className='w-4 h-4' />
@@ -157,8 +213,8 @@ export const UserFormModal = ({
                   onClick={() => setCreateMode("employee")}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
                     createMode === "employee"
-                      ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white dark:hover:text-white"
+                      ? "bg-white dark:bg-gray-800 text-brand-700 dark:text-brand-400 shadow-sm"
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <Users className='w-4 h-4' />
@@ -178,38 +234,39 @@ export const UserFormModal = ({
                   placeholder='Buscar empleado por nombre, email o número...'
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
+                  aria-label='Buscar empleado'
+                  className='w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500'
                 />
               </div>
 
               {loadingEmployees ? (
                 <div className='py-8 text-center text-gray-500 dark:text-gray-400'>
-                  <div className='animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2'></div>
+                  <div className='animate-spin w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full mx-auto mb-2'></div>
                   <span>Cargando empleados...</span>
                 </div>
               ) : filteredEmployees.length === 0 ? (
                 <div className='py-8 text-center text-gray-500 dark:text-gray-400'>
-                  <Users className='w-8 h-8 mx-auto mb-2 text-gray-300' />
+                  <Users className='w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-600' />
                   <p className='text-sm'>No hay empleados disponibles</p>
-                  <p className='text-xs text-gray-400 mt-1'>
+                  <p className='text-xs text-gray-400 dark:text-gray-500 mt-1'>
                     Solo se muestran empleados activos sin cuenta de usuario
                   </p>
                 </div>
               ) : (
-                <div className='max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl divide-y'>
+                <div className='max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl divide-y divide-gray-100 dark:divide-gray-700'>
                   {filteredEmployees.map((employee) => (
                     <button
                       key={employee.id}
                       type='button'
                       onClick={() => handleEmployeeSelect(employee)}
-                      className={`w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors ${
+                      className={`w-full px-4 py-3 text-left hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors ${
                         selectedEmployee?.id === employee.id
-                          ? "bg-blue-50 border-l-4 border-blue-500"
+                          ? "bg-brand-50 dark:bg-brand-900/20 border-l-4 border-brand-500"
                           : ""
                       }`}
                     >
                       <div className='flex items-center gap-3'>
-                        <div className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 dark:text-gray-400 font-medium'>
+                        <div className='w-10 h-10 rounded-full bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center text-brand-700 dark:text-brand-400 font-medium shrink-0'>
                           {employee.fullName?.charAt(0) ||
                             employee.firstName?.charAt(0) ||
                             "?"}
@@ -224,8 +281,8 @@ export const UserFormModal = ({
                             {employee.employeeNumber}
                           </p>
                           {employee.department && (
-                            <p className='text-xs text-gray-400 flex items-center gap-1 mt-0.5'>
-                              <Building2 className='w-3 h-3' />
+                            <p className='text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1 mt-0.5'>
+                              <Building2 className='w-3 h-3 shrink-0' />
                               {employee.department}{" "}
                               {employee.position && `- ${employee.position}`}
                             </p>
@@ -238,13 +295,14 @@ export const UserFormModal = ({
               )}
 
               {selectedEmployee && (
-                <div className='mt-3 p-3 bg-green-50 border border-green-200 dark:border-gray-700 rounded-xl'>
-                  <p className='text-sm text-green-700 font-medium'>
-                    ✓ Empleado seleccionado:{" "}
+                <div className='mt-3 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/40 rounded-xl'>
+                  <p className='text-sm text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1.5'>
+                    <CheckCircle2 className='w-4 h-4 shrink-0' />
+                    Empleado seleccionado:{" "}
                     {selectedEmployee.fullName ||
                       `${selectedEmployee.firstName} ${selectedEmployee.lastName}`}
                   </p>
-                  <p className='text-xs text-green-600 mt-1'>
+                  <p className='text-xs text-emerald-600 dark:text-emerald-500 mt-1'>
                     Los datos se han pre-llenado. Solo necesitas definir la
                     contraseña y rol.
                   </p>
@@ -258,7 +316,10 @@ export const UserFormModal = ({
             <div className='space-y-5'>
               {/* Nombre */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='user-name'
+                  className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Nombre Completo <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -266,6 +327,7 @@ export const UserFormModal = ({
                     <User className='w-5 h-5' />
                   </div>
                   <input
+                    id='user-name'
                     type='text'
                     name='name'
                     value={formData.name}
@@ -277,12 +339,12 @@ export const UserFormModal = ({
                       selectedEmployee
                     }
                     placeholder='Ej: Juan Pérez'
-                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all ${
                       !isEditing &&
                       createMode === "employee" &&
                       selectedEmployee
                         ? "bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400"
-                        : ""
+                        : "dark:bg-gray-900/40"
                     }`}
                   />
                 </div>
@@ -290,7 +352,10 @@ export const UserFormModal = ({
 
               {/* Email */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='user-email'
+                  className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Correo Electrónico <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -298,6 +363,7 @@ export const UserFormModal = ({
                     <Mail className='w-5 h-5' />
                   </div>
                   <input
+                    id='user-email'
                     type='email'
                     name='email'
                     value={formData.email}
@@ -309,12 +375,12 @@ export const UserFormModal = ({
                       selectedEmployee?.email
                     }
                     placeholder='correo@ejemplo.com'
-                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                    className={`w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all ${
                       !isEditing &&
                       createMode === "employee" &&
                       selectedEmployee?.email
                         ? "bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400"
-                        : ""
+                        : "dark:bg-gray-900/40"
                     }`}
                   />
                 </div>
@@ -322,7 +388,10 @@ export const UserFormModal = ({
 
               {/* Teléfono */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='user-phone'
+                  className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Teléfono
                   <span className='text-gray-400 text-xs font-normal ml-2'>
                     (Opcional)
@@ -333,19 +402,23 @@ export const UserFormModal = ({
                     <Phone className='w-5 h-5' />
                   </div>
                   <input
+                    id='user-phone'
                     type='tel'
                     name='phone'
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder='1234567890'
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all'
                   />
                 </div>
               </div>
 
               {/* Contraseña */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='user-password'
+                  className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Contraseña{" "}
                   {!isEditing && <span className='text-red-500'>*</span>}
                   {isEditing && (
@@ -359,14 +432,18 @@ export const UserFormModal = ({
                     <Lock className='w-5 h-5' />
                   </div>
                   <input
+                    id='user-password'
                     type='password'
                     name='password'
                     value={formData.password}
                     onChange={handleChange}
                     required={!isEditing}
-                    placeholder={isEditing ? "••••••••" : "Mínimo 8 caracteres"}
+                    placeholder={
+                      isEditing ? "••••••••" : "Mínimo 8 caracteres"
+                    }
                     minLength={8}
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all'
+                    autoComplete={isEditing ? "new-password" : "new-password"}
+                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-900/40 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all'
                   />
                 </div>
                 {!isEditing && (
@@ -378,7 +455,10 @@ export const UserFormModal = ({
 
               {/* Rol */}
               <div>
-                <label className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'>
+                <label
+                  htmlFor='user-role'
+                  className='block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2'
+                >
                   Rol del Usuario <span className='text-red-500'>*</span>
                 </label>
                 <div className='relative'>
@@ -386,11 +466,12 @@ export const UserFormModal = ({
                     <Shield className='w-5 h-5' />
                   </div>
                   <select
+                    id='user-role'
                     name='role'
                     value={formData.role}
                     onChange={handleChange}
                     required
-                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all appearance-none bg-white dark:bg-gray-700 dark:text-white dark:border-gray-600'
+                    className='w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all appearance-none bg-white dark:bg-gray-900/40 dark:text-white'
                   >
                     <option value='user'>Usuario</option>
                     <option value='admin'>Administrador</option>
@@ -404,11 +485,11 @@ export const UserFormModal = ({
 
               {/* Info Box */}
               {!isEditing && (
-                <div className='bg-blue-50 border border-blue-200 dark:border-gray-700 rounded-xl p-4'>
-                  <p className='text-sm text-blue-900 font-medium mb-1'>
-                    📌 Nota importante
+                <div className='bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-900/40 rounded-xl p-4'>
+                  <p className='text-sm text-brand-900 dark:text-brand-300 font-medium mb-1'>
+                    Nota importante
                   </p>
-                  <p className='text-xs text-blue-700'>
+                  <p className='text-xs text-brand-700 dark:text-brand-400'>
                     {createMode === "employee" && selectedEmployee
                       ? "El usuario se creará vinculado al empleado seleccionado. Podrás gestionar permisos después."
                       : 'Después de crear el usuario, podrás asignarle permisos específicos a empresas, aplicaciones y módulos desde el botón de "Gestionar Permisos".'}
@@ -427,22 +508,26 @@ export const UserFormModal = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-6 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium'
+            className='px-6 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium focus:outline-none focus:ring-2 focus:ring-gray-400'
           >
             Cancelar
           </button>
-          <button
+          <motion.button
             type='button'
-            onClick={() => document.getElementById("user-form-submit")?.click()}
+            whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            onClick={() =>
+              document.getElementById("user-form-submit")?.click()
+            }
             disabled={
               !isEditing && createMode === "employee" && !selectedEmployee
             }
-            className='px-6 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-600/20 font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+            className='px-6 py-2.5 bg-linear-to-r from-brand-500 to-brand-600 text-white rounded-xl shadow-lg shadow-brand-500/20 hover:shadow-xl hover:shadow-brand-500/30 transition-shadow font-medium disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800'
           >
             {isEditing ? "Actualizar Usuario" : "Crear Usuario"}
-          </button>
+          </motion.button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/proceso";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "proceso",
-};
+});
 
 export const useProcesoEmpaque = (temporadaId, entityId) => {
   const [piso, setPiso] = useState([]);
@@ -21,7 +21,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}/piso?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPiso(data.data || []);
     } catch (err) {
@@ -36,7 +36,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setProcesos(data.data || []);
     } catch (err) {
@@ -66,7 +66,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAll();
       return data;
@@ -79,7 +79,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -95,7 +95,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
       const data = await fetchAPI(`${API_BASE}/${id}/cerrar`, {
         method: "POST",
         body: JSON.stringify(body),
-        headers: { ...contextHeaders, "Content-Type": "application/json" },
+        headers: { ...contextHeaders(), "Content-Type": "application/json" },
       });
       await fetchAll();
       return data;
@@ -108,7 +108,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/reabrir`, {
         method: "POST",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;
@@ -121,7 +121,7 @@ export const useProcesoEmpaque = (temporadaId, entityId) => {
     async (id) => {
       const data = await fetchAPI(`${API_BASE}/${id}/eliminar-consumido`, {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       await fetchAll();
       return data;

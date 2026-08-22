@@ -1,14 +1,14 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/empaque/pre-embarques";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "embarques",
-};
+});
 
 export const usePreEmbarques = (temporadaId, entityId) => {
   const [preEmbarques, setPreEmbarques] = useState([]);
@@ -23,7 +23,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
       if (entityId) params.append("entity_id", entityId);
       params.append("status", "abierto");
       const data = await fetchAPI(`${API_BASE}?${params}`, {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       setPreEmbarques(data.data || []);
     } catch (err) {
@@ -38,7 +38,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
       const data = await fetchAPI(API_BASE, {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       return data;
     },
@@ -47,7 +47,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
 
   const fetchPreEmbarque = useCallback(async (id) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data.data;
   }, []);
@@ -58,7 +58,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
       const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/scan`, {
         method: "POST",
         body: JSON.stringify({ qrCode }),
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       return data;
     } finally {
@@ -71,7 +71,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
       `${API_BASE}/${preEmbarqueId}/pallets/${produccionId}`,
       {
         method: "DELETE",
-        headers: contextHeaders,
+        headers: contextHeaders(),
       },
     );
     return data;
@@ -85,7 +85,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
           produccion_id_1: produccionId1,
           produccion_id_2: produccionId2,
         }),
-        headers: contextHeaders,
+        headers: contextHeaders(),
       });
       return data;
     },
@@ -96,7 +96,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
     const data = await fetchAPI(
       `${API_BASE}/${preEmbarqueId}/convertir-datos`,
       {
-        headers: contextHeaders,
+        headers: contextHeaders(),
       },
     );
     return data.data;
@@ -105,7 +105,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   const completarPreEmbarque = useCallback(async (preEmbarqueId) => {
     const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/completar`, {
       method: "POST",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data;
   }, []);
@@ -113,7 +113,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   const deletePreEmbarque = useCallback(async (id) => {
     const data = await fetchAPI(`${API_BASE}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: contextHeaders(),
     });
     return data;
   }, []);

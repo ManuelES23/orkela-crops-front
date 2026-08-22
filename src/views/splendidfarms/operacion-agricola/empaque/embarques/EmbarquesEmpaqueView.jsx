@@ -46,6 +46,7 @@ import {
   usePreEmbarques,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
 import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import { brand } from "../../../../../brand.config";
 import { pdf } from "@react-pdf/renderer";
 import CargoManifestPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CargoManifestPDF";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
@@ -4254,7 +4255,7 @@ const EmbarquesEmpaqueView = () => {
 
       let sentinelLogoUrl = null;
       try {
-        sentinelLogoUrl = await toDataUrl("/img/logos/sentinel-icon.png");
+        sentinelLogoUrl = await toDataUrl(brand.logoUrl);
       } catch {
         // Continue without logo
       }

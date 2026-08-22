@@ -1,3 +1,4 @@
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { useState, useEffect, useCallback } from "react";
 import { STORAGE_KEYS } from "../../../../../config/api.config";
 import { useModuleChannel } from "../../../../sistema/useEcho";
@@ -17,7 +18,7 @@ export const useLotes = (productorId = null) => {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "lotes",
@@ -56,7 +57,7 @@ export const useLotes = (productorId = null) => {
 
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "administration",
       module: "agricola",
     },

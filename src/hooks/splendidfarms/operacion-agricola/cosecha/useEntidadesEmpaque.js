@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/administration/organizacion/entidades";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "cosecha",
   "X-Submodule-Slug": "salidas-campo",
-};
+});
 
 /**
  * Hook que carga entidades de tipo EMPAQUE para usar como destinos.
@@ -25,7 +25,7 @@ export const useEntidadesEmpaque = (cultivoId = null) => {
       // Obtener entity types para encontrar el ID de EMPAQUE
       const typesRes = await fetchAPI(
         "/splendidfarms/administration/organizacion/tipos-entidades",
-        { headers: contextHeaders },
+        { headers: contextHeaders() },
       );
       const types = typesRes.data || [];
       const empaqueType = types.find(
@@ -41,7 +41,7 @@ export const useEntidadesEmpaque = (cultivoId = null) => {
       // Cargar todas las entidades de tipo EMPAQUE
       const allData = await fetchAPI(
         `${API_BASE}?entity_type_id=${empaqueType.id}`,
-        { headers: contextHeaders },
+        { headers: contextHeaders() },
       );
       const todas = allData.data || [];
       setTodasEntidades(todas);

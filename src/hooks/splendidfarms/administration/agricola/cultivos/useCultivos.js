@@ -1,3 +1,4 @@
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { useState, useEffect, useCallback } from "react";
 import { STORAGE_KEYS } from "../../../../../config/api.config";
 import { useModuleChannel } from "../../../../sistema/useEcho";
@@ -16,7 +17,7 @@ export const useCultivos = () => {
     const headers = {
       Authorization: `Bearer ${getAuthToken()}`,
       Accept: "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "cultivos",
@@ -68,7 +69,7 @@ export const useCultivos = () => {
   // Suscribirse a eventos del módulo agrícola
   useModuleChannel(
     {
-      enterprise: "splendidfarms",
+      enterprise: getCurrentEnterpriseSlug(),
       application: "administration",
       module: "agricola",
     },

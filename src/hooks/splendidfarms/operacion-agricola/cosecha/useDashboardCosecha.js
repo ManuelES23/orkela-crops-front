@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
 const API_BASE = "/splendidfarms/operacion-agricola/cosecha";
 const SALIDAS_CAMPO_API =
@@ -8,26 +8,26 @@ const EMPAQUE_PRODUCCION_API =
   "/splendidfarms/operacion-agricola/empaque/produccion";
 const ETAPAS_API = "/splendidfarms/operacion-agricola/agricola/etapas";
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const contextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "cosecha",
   "X-Submodule-Slug": "dashboard",
-};
+});
 
-const empaqueHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const empaqueHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "produccion",
-};
+});
 
-const etapasHeaders = {
-  "X-Enterprise-Slug": "splendidfarms",
+const etapasHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "agricola",
   "X-Submodule-Slug": "etapas",
-};
+});
 
 const toNum = (value) => parseFloat(value || 0) || 0;
 const toInt = (value) => parseInt(value || 0, 10) || 0;
@@ -139,22 +139,22 @@ export const useDashboardCosecha = (temporadaId) => {
         etapasResp,
       ] = await Promise.all([
         fetchAPI(`${API_BASE}/cierres/resumen?${query}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         }),
         fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         }),
         fetchAPI(`${SALIDAS_CAMPO_API}?${queryWithPagination}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         }),
         fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
-          headers: contextHeaders,
+          headers: contextHeaders(),
         }),
         fetchAPI(`${EMPAQUE_PRODUCCION_API}?${queryWithPagination}`, {
-          headers: empaqueHeaders,
+          headers: empaqueHeaders(),
         }),
         fetchAPI(`${ETAPAS_API}?${queryWithPagination}`, {
-          headers: etapasHeaders,
+          headers: etapasHeaders(),
         }),
       ]);
 
