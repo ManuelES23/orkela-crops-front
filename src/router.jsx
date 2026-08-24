@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import {
   ProtectedRoute,
   EnterpriseProtectedRoute,
@@ -8,7 +8,6 @@ import {
 } from "./components/sistema";
 
 // Auth & Workspace Views
-import Home from "./views/Home.jsx";
 import Login from "./views/auth/Login";
 import EnterpriseSelector from "./views/workspace/EnterpriseSelector";
 import ApplicationSelector from "./views/workspace/ApplicationSelector";
@@ -40,8 +39,10 @@ import { ChecadorView } from "./views/grupoesplendido/rh";
 
 const router = createBrowserRouter([
   {
+    // Home.jsx (splash "SENTINEL 3.0" pre-login) se eliminó por inservible —
+    // "/" manda directo al login; Login ya redirige solo si ya hay sesión.
     path: "/",
-    element: <Home />,
+    element: <Navigate to='/login' replace />,
     errorElement: <ErrorBoundary />,
   },
   {
