@@ -145,11 +145,11 @@ const Login = () => {
 
   return (
     <div className='min-h-screen grid grid-cols-1 lg:grid-cols-[42%_1fr] bg-white dark:bg-gray-900 font-sans'>
-      {/* Panel de marca */}
-      <div className='relative overflow-hidden h-48 lg:h-auto bg-linear-to-br from-brand-700 via-brand-800 to-brand-900 flex items-center justify-center px-6 py-10 lg:py-16'>
+      {/* Panel de marca — hero inmersivo en mobile (el formulario se superpone como una hoja), split completo en desktop */}
+      <div className='relative overflow-hidden bg-linear-to-br from-brand-700 via-brand-800 to-brand-900 flex flex-col items-center justify-center px-8 pt-14 pb-20 sm:pt-16 sm:pb-24 lg:py-16 rounded-b-[1.625rem] lg:rounded-none shadow-xl lg:shadow-none'>
         <motion.div
           {...blobFloat}
-          className='absolute -top-16 -left-20 w-72 h-72 opacity-30'
+          className='absolute -top-14 -left-14 w-56 h-56 lg:w-72 lg:h-72 opacity-30'
           style={{
             background: "var(--color-brand-600)",
             borderRadius: "42% 58% 65% 35% / 45% 40% 60% 55%",
@@ -157,7 +157,7 @@ const Login = () => {
         />
         <motion.div
           {...blobFloatSlow}
-          className='absolute -bottom-16 -right-14 w-56 h-56 opacity-20'
+          className='absolute -bottom-12 -right-8 w-40 h-40 lg:w-56 lg:h-56 opacity-20'
           style={{
             background: "var(--color-brand-400)",
             borderRadius: "58% 42% 35% 65% / 55% 60% 40% 45%",
@@ -173,18 +173,28 @@ const Login = () => {
           <img
             src={brand.logoLightUrl}
             alt={brand.name}
-            className='w-32 lg:w-44 object-contain mb-4 lg:mb-6'
+            className='w-28 sm:w-32 lg:w-44 object-contain mb-5 lg:mb-6 drop-shadow-[0_2px_6px_rgba(0,0,0,0.15)] lg:drop-shadow-none'
           />
+
+          {/* Frase del sistema — titular editorial en mobile, línea discreta en desktop */}
+          <motion.p
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.15, ease: "easeOut" }}
+            className='lg:hidden font-display italic text-white/95 text-[16px] leading-snug'
+          >
+            {brand.tagline}
+          </motion.p>
           <p className='hidden lg:block text-white/80 text-[15px] leading-relaxed'>
             {brand.tagline}
           </p>
         </motion.div>
       </div>
 
-      {/* Panel del formulario */}
-      <div className='relative flex items-center justify-center px-6 py-10 sm:px-10 lg:px-16'>
-        <div className='absolute top-4 right-4 z-20'>
-          <ThemeToggle />
+      {/* Panel del formulario — hoja que se superpone al hero en mobile */}
+      <div className='relative -mt-14 lg:mt-0 z-10 flex items-center justify-center bg-white dark:bg-gray-900 rounded-t-[1.625rem] lg:rounded-none px-6 pt-9 pb-10 sm:px-10 lg:px-16 shadow-[0_-8px_20px_-12px_rgba(0,0,0,0.2)] lg:shadow-none'>
+        <div className='absolute top-5 right-5 lg:top-4 lg:right-4 z-20'>
+          <ThemeToggle className='bg-gray-100 dark:bg-gray-800 lg:bg-transparent lg:dark:bg-transparent' />
         </div>
         <motion.div
           variants={formStagger}
