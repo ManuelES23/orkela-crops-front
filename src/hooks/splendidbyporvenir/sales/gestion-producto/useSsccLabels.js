@@ -1,14 +1,15 @@
 import { useCallback, useState } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const BASE_URL = "/splendidbyporvenir/sales/gestion-producto/etiquetas-sscc";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/sales/gestion-producto/etiquetas-sscc`;
 
-const contextHeaders = {
-  "X-Enterprise-Slug": "splendidbyporvenir",
+const getContextHeaders = () => ({
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "sales",
   "X-Module-Slug": "gestion-producto",
   "X-Submodule-Slug": "etiquetas-sscc",
-};
+});
 
 export const useSsccLabels = () => {
   const [labels, setLabels] = useState([]);
@@ -37,8 +38,8 @@ export const useSsccLabels = () => {
         }, {}),
       ).toString();
 
-      const result = await fetchAPI(`${BASE_URL}${query ? `?${query}` : ""}`, {
-        headers: contextHeaders,
+      const result = await fetchAPI(`${getBaseUrl()}${query ? `?${query}` : ""}`, {
+        headers: getContextHeaders(),
       });
 
       const list = Array.isArray(result?.data) ? result.data : [];
@@ -109,9 +110,9 @@ export const useSsccLabels = () => {
           form.append("product_of_state", String(productOfState).trim());
         }
 
-        const result = await fetchAPI(`${BASE_URL}/importar-excel`, {
+        const result = await fetchAPI(`${getBaseUrl()}/importar-excel`, {
           method: "POST",
-          headers: contextHeaders,
+          headers: getContextHeaders(),
           body: form,
         });
 
@@ -166,9 +167,9 @@ export const useSsccLabels = () => {
           payload.serialStart = Number(serialStart);
         }
 
-        const result = await fetchAPI(`${BASE_URL}/crear-manual`, {
+        const result = await fetchAPI(`${getBaseUrl()}/crear-manual`, {
           method: "POST",
-          headers: contextHeaders,
+          headers: getContextHeaders(),
           body: JSON.stringify(payload),
         });
 
@@ -196,9 +197,9 @@ export const useSsccLabels = () => {
     const form = new FormData();
     form.append("file", file);
 
-    const result = await fetchAPI(`${BASE_URL}/preview-excel`, {
+    const result = await fetchAPI(`${getBaseUrl()}/preview-excel`, {
       method: "POST",
-      headers: contextHeaders,
+      headers: getContextHeaders(),
       body: form,
     });
 
@@ -219,9 +220,9 @@ export const useSsccLabels = () => {
   }, []);
 
   const markPrinted = useCallback(async (ids) => {
-    const result = await fetchAPI(`${BASE_URL}/marcar-impresas`, {
+    const result = await fetchAPI(`${getBaseUrl()}/marcar-impresas`, {
       method: "POST",
-      headers: contextHeaders,
+      headers: getContextHeaders(),
       body: JSON.stringify({ ids }),
     });
 
@@ -237,9 +238,9 @@ export const useSsccLabels = () => {
   }, []);
 
   const deleteLabel = useCallback(async (id) => {
-    const result = await fetchAPI(`${BASE_URL}/${id}`, {
+    const result = await fetchAPI(`${getBaseUrl()}/${id}`, {
       method: "DELETE",
-      headers: contextHeaders,
+      headers: getContextHeaders(),
     });
 
     setLabels((prev) => prev.filter((item) => item.id !== id));
@@ -248,9 +249,9 @@ export const useSsccLabels = () => {
   }, []);
 
   const deleteManifest = useCallback(async (lote) => {
-    const result = await fetchAPI(`${BASE_URL}/eliminar-manifiesto`, {
+    const result = await fetchAPI(`${getBaseUrl()}/eliminar-manifiesto`, {
       method: "POST",
-      headers: contextHeaders,
+      headers: getContextHeaders(),
       body: JSON.stringify({ lote: lote ?? null }),
     });
 

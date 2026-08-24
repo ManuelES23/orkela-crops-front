@@ -4,6 +4,7 @@ import { useAlert } from "../../contexts/AlertContext";
 import { useConfirm } from "../../contexts/ConfirmContext";
 import { motion, useReducedMotion } from "framer-motion";
 import { EnterpriseFormModal } from "../../components/admin";
+import { Badge } from "../../components/sistema";
 import EnterpriseMark from "../../components/workspace/EnterpriseMark";
 import {
   Building2,
@@ -23,6 +24,14 @@ import {
 // no se especifica color al dar de alta — verde de marca de Orkela Crops
 // (VITE_BRAND_PRIMARY_COLOR / --color-brand), no el azul heredado de SENTINEL.
 const DEFAULT_ENTERPRISE_COLOR = "#59b45f";
+
+// Etiquetas legibles para las empresas "espejo" (mirrorSourceSlug) —
+// slugs reales de las 3 suites que Task 6 aprovisiona en el backend.
+const SUITE_LABELS = {
+  splendidfarms: "Espejo · Agrícola",
+  grupoesplendido: "Espejo · RH",
+  splendidbyporvenir: "Espejo · Comercio",
+};
 
 // Variants de entrada del grid — stagger sutil (40ms/tarjeta) para que las
 // tarjetas aparezcan en cascada en vez de todas a la vez.
@@ -49,6 +58,7 @@ const Enterprises = () => {
     createEnterprise,
     updateEnterprise,
     deleteEnterprise,
+    refetch: refetchEnterprises,
   } = useEnterprises();
 
   const {
@@ -73,6 +83,7 @@ const Enterprises = () => {
     domain: "",
     active: true,
     color: DEFAULT_ENTERPRISE_COLOR,
+    mirror_source_slug: "",
   });
 
   const handleCreateEnterprise = async (e) => {
@@ -135,6 +146,7 @@ const Enterprises = () => {
       domain: enterprise.domain || "",
       active: enterprise.active,
       color: enterprise.color || DEFAULT_ENTERPRISE_COLOR,
+      mirror_source_slug: enterprise.mirrorSourceSlug || "",
     });
     setLogoFile(null); // Reset logo file on edit
     setShowModal(true);
@@ -147,6 +159,7 @@ const Enterprises = () => {
       domain: "",
       active: true,
       color: DEFAULT_ENTERPRISE_COLOR,
+      mirror_source_slug: "",
     });
     setSelectedEnterprise(null);
     setLogoFile(null);
@@ -475,6 +488,14 @@ const Enterprises = () => {
                       <span className='truncate'>{enterprise.domain}</span>
                     </div>
                   )}
+                  <Badge
+                    variant={enterprise.mirrorSourceSlug ? "primary" : "default"}
+                    size='sm'
+                  >
+                    {enterprise.mirrorSourceSlug
+                      ? (SUITE_LABELS[enterprise.mirrorSourceSlug] ?? "Espejo")
+                      : "Independiente"}
+                  </Badge>
                   <div className='flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700'>
                     <div className='flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400'>
                       <div className='flex items-center gap-1'>
@@ -532,6 +553,7 @@ const Enterprises = () => {
         onSubmit={
           selectedEnterprise ? handleUpdateEnterprise : handleCreateEnterprise
         }
+        onProvisioned={refetchEnterprises}
         schedules={schedules}
         onCreateSchedule={handleCreateSchedule}
         onAssignSchedule={handleAssignSchedule}

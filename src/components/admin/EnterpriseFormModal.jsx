@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Modal from "react-modal";
 import {
   X,
@@ -11,10 +11,28 @@ import {
   ChevronUp,
   Link,
   Unlink,
+  Layers,
+  RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ImageUpload } from "../sistema";
+import { enterprisesAPI } from "../../services/api";
+import { useAlert } from "../../contexts/AlertContext";
 import "../sistema/Modal.css";
+
+// Raíces conocidas del sistema de "suites espejo" — cada empresa nueva puede
+// copiar la estructura de Aplicación/Módulo/Submódulo de una de ellas (ver
+// EnterpriseProvisioningService en el backend). El value coincide con el
+// slug real de la empresa raíz correspondiente.
+const SUITE_ROOTS = [
+  { value: "", label: "Ninguna (empresa independiente)" },
+  { value: "splendidfarms", label: "Agrícola (espejo de Splendid Farms)" },
+  { value: "grupoesplendido", label: "RH (espejo de Grupo Espléndido)" },
+  {
+    value: "splendidbyporvenir",
+    label: "Comercio (espejo de Splendid by Porvenir)",
+  },
+];
 
 // Estado inicial para nuevos horarios
 const INITIAL_SCHEDULE = {
@@ -414,13 +432,49 @@ const EnterpriseFormModal = ({
   onCreateSchedule,
   onAssignSchedule,
   onUnassignSchedule,
+  onProvisioned,
 }) => {
   const isEditing = !!enterprise;
   const shouldReduceMotion = useReducedMotion();
+  const { success, error: alertError } = useAlert();
+
+  const [provisioning, setProvisioning] = useState(false);
+  // Refleja de inmediato que la suite ya quedó aprovisionada tras un click
+  // exitoso, sin esperar a que el refetch del listado (onProvisioned) llegue
+  // y vuelva a pasar `enterprise.applicationsCount` actualizado como prop.
+  const [justProvisioned, setJustProvisioned] = useState(false);
+
+  // Se resetea al cambiar de empresa (o al abrir el modal para otra) para no
+  // arrastrar el estado "recién aprovisionada" de una edición anterior.
+  useEffect(() => {
+    setJustProvisioned(false);
+  }, [enterprise?.id]);
+
+  const isSuiteProvisioned =
+    (enterprise?.applicationsCount || 0) > 0 || justProvisioned;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit(e);
+  };
+
+  const handleProvision = async () => {
+    setProvisioning(true);
+    try {
+      const res = await enterprisesAPI.provisionSuite(enterprise.id);
+      const { applications, modules, submodules } = res.data.created;
+      success(
+        applications || modules || submodules
+          ? `Estructura creada: ${applications} aplicaciones, ${modules} módulos, ${submodules} submódulos.`
+          : "La estructura ya estaba al día — nada nuevo que crear.",
+      );
+      setJustProvisioned(true);
+      onProvisioned?.();
+    } catch (err) {
+      alertError(err.message || "No se pudo aprovisionar la suite.");
+    } finally {
+      setProvisioning(false);
+    }
   };
 
   return (
@@ -583,6 +637,78 @@ const EnterpriseFormModal = ({
                         </div>
                       </label>
                     </div>
+
+                    {/* Suite a espejar */}
+                    <div className='md:col-span-2'>
+                      <label
+                        htmlFor='enterprise-mirror-source'
+                        className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+                      >
+                        <Layers className='w-4 h-4' />
+                        Suite a espejar
+                      </label>
+                      <select
+                        id='enterprise-mirror-source'
+                        value={formData.mirror_source_slug || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            mirror_source_slug: e.target.value,
+                          })
+                        }
+                        disabled={isSuiteProvisioned}
+                        className='w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all disabled:opacity-60 disabled:cursor-not-allowed'
+                      >
+                        {SUITE_ROOTS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className='mt-1.5 text-xs text-gray-500 dark:text-gray-400'>
+                        {isSuiteProvisioned
+                          ? "Esta empresa ya fue aprovisionada — no se puede cambiar de suite."
+                          : "Copia la estructura de aplicaciones, módulos y submódulos de la suite elegida al aprovisionar."}
+                      </p>
+                    </div>
+
+                    {/* Botón de aprovisionamiento — solo al editar una empresa espejo */}
+                    {isEditing && formData.mirror_source_slug && (
+                      <div className='md:col-span-2 flex items-center justify-between gap-3 p-4 bg-linear-to-r from-teal-50 to-emerald-50 dark:from-teal-950/30 dark:to-emerald-950/20 rounded-xl border border-teal-100 dark:border-teal-900/50'>
+                        <div className='flex items-center gap-3'>
+                          <div className='p-2 bg-teal-100 dark:bg-teal-900/40 rounded-lg'>
+                            <RefreshCw
+                              className={`w-5 h-5 text-teal-600 dark:text-teal-400 ${
+                                provisioning ? "animate-spin" : ""
+                              }`}
+                            />
+                          </div>
+                          <div>
+                            <p className='text-sm font-medium text-gray-800 dark:text-white'>
+                              {isSuiteProvisioned
+                                ? "Estructura ya aprovisionada"
+                                : "Estructura pendiente de aprovisionar"}
+                            </p>
+                            <p className='text-xs text-gray-500 dark:text-gray-400'>
+                              Crea (o re-sincroniza) las aplicaciones, módulos
+                              y submódulos espejados para esta empresa.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type='button'
+                          onClick={handleProvision}
+                          disabled={provisioning}
+                          className='shrink-0 px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500'
+                        >
+                          {provisioning
+                            ? "Aprovisionando..."
+                            : isSuiteProvisioned
+                              ? "Re-sincronizar estructura"
+                              : "Aprovisionar suite"}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Logo Upload */}

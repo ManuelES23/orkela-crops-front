@@ -244,6 +244,12 @@ export const enterprisesAPI = {
       method: "DELETE",
     });
   },
+
+  provisionSuite: async (id) => {
+    return fetchAPI(`/enterprises/${id}/provision-suite`, {
+      method: "POST",
+    });
+  },
 };
 
 // ============= APPLICATIONS =============
