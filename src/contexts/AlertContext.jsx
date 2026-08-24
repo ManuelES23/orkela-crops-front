@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from "lucide-react";
 
 const AlertContext = createContext();
@@ -12,88 +12,83 @@ export const useAlert = () => {
   return context;
 };
 
+// success(msg)/error(msg)/etc. siguen aceptando un número como segundo
+// argumento (duración en ms, compatibilidad con todos los call-sites
+// existentes). También aceptan un objeto de opciones para casos nuevos que
+// quieran título o una acción (ej. "Deshacer") sin romper nada previo.
+const resolveOptions = (value) => {
+  if (typeof value === "number") return { duration: value };
+  if (value && typeof value === "object") return value;
+  return {};
+};
+
 const alertStyles = {
   success: {
-    bg: "bg-linear-to-r from-green-50 to-emerald-50 dark:from-green-900/40 dark:to-emerald-900/40",
-    border: "border-green-200 dark:border-green-700",
-    icon: "text-green-600",
-    text: "text-green-900 dark:text-green-100",
-    iconBg: "bg-green-100 dark:bg-green-800",
+    icon: "text-green-600 dark:text-green-400",
+    accent: "border-l-green-500 dark:border-l-green-400",
+    bar: "bg-green-500 dark:bg-green-400",
     Icon: CheckCircle,
   },
   error: {
-    bg: "bg-linear-to-r from-red-50 to-rose-50 dark:from-red-900/40 dark:to-rose-900/40",
-    border: "border-red-200 dark:border-red-700",
-    icon: "text-red-600",
-    text: "text-red-900 dark:text-red-100",
-    iconBg: "bg-red-100 dark:bg-red-800",
+    icon: "text-red-600 dark:text-red-400",
+    accent: "border-l-red-500 dark:border-l-red-400",
+    bar: "bg-red-500 dark:bg-red-400",
     Icon: XCircle,
   },
   warning: {
-    bg: "bg-linear-to-r from-yellow-50 to-amber-50 dark:from-yellow-900/40 dark:to-amber-900/40",
-    border: "border-yellow-200 dark:border-yellow-700",
-    icon: "text-yellow-600",
-    text: "text-yellow-900 dark:text-yellow-100",
-    iconBg: "bg-yellow-100 dark:bg-yellow-800",
+    icon: "text-amber-600 dark:text-amber-400",
+    accent: "border-l-amber-500 dark:border-l-amber-400",
+    bar: "bg-amber-500 dark:bg-amber-400",
     Icon: AlertTriangle,
   },
   info: {
-    bg: "bg-linear-to-r from-blue-50 to-cyan-50 dark:from-blue-900/40 dark:to-cyan-900/40",
-    border: "border-blue-200 dark:border-blue-700",
-    icon: "text-blue-600",
-    text: "text-blue-900 dark:text-blue-100",
-    iconBg: "bg-blue-100 dark:bg-blue-800",
+    icon: "text-blue-600 dark:text-blue-400",
+    accent: "border-l-blue-500 dark:border-l-blue-400",
+    bar: "bg-blue-500 dark:bg-blue-400",
     Icon: Info,
   },
 };
 
 export const AlertProvider = ({ children }) => {
   const [alerts, setAlerts] = useState([]);
-
-  const showAlert = useCallback((message, type = "info", duration = 5000) => {
-    const id = Date.now() + Math.random();
-    const alert = { id, message, type };
-
-    setAlerts((prev) => [...prev, alert]);
-
-    if (duration > 0) {
-      setTimeout(() => {
-        removeAlert(id);
-      }, duration);
-    }
-
-    return id;
-  }, []);
+  const shouldReduceMotion = useReducedMotion();
 
   const removeAlert = useCallback((id) => {
     setAlerts((prev) => prev.filter((alert) => alert.id !== id));
   }, []);
 
-  const success = useCallback(
-    (message, duration) => {
-      return showAlert(message, "success", duration);
+  const showAlert = useCallback(
+    (message, type = "info", durationOrOptions) => {
+      const { duration = 5000, title, action } = resolveOptions(durationOrOptions);
+      const id = Date.now() + Math.random();
+      setAlerts((prev) => [...prev, { id, message, type, duration, title, action }]);
+
+      if (duration > 0) {
+        setTimeout(() => removeAlert(id), duration);
+      }
+
+      return id;
     },
+    [removeAlert],
+  );
+
+  const success = useCallback(
+    (message, durationOrOptions) => showAlert(message, "success", durationOrOptions),
     [showAlert],
   );
 
   const error = useCallback(
-    (message, duration) => {
-      return showAlert(message, "error", duration);
-    },
+    (message, durationOrOptions) => showAlert(message, "error", durationOrOptions),
     [showAlert],
   );
 
   const warning = useCallback(
-    (message, duration) => {
-      return showAlert(message, "warning", duration);
-    },
+    (message, durationOrOptions) => showAlert(message, "warning", durationOrOptions),
     [showAlert],
   );
 
   const info = useCallback(
-    (message, duration) => {
-      return showAlert(message, "info", duration);
-    },
+    (message, durationOrOptions) => showAlert(message, "info", durationOrOptions),
     [showAlert],
   );
 
@@ -112,8 +107,17 @@ export const AlertProvider = ({ children }) => {
     <AlertContext.Provider value={value}>
       {children}
 
-      {/* Alert Container */}
-      <div className='fixed top-4 right-4 z-50 space-y-3 max-w-md w-full pointer-events-none'>
+      {/* Contenedor de alertas — abajo a la derecha para no tapar la campana
+          de notificaciones ni el menú de usuario del header. Vive siempre
+          montado (nunca se desmonta) con aria-live para que un lector de
+          pantalla anuncie los mensajes que van entrando; los toasts
+          individuales ya no necesitan su propio aria-live. */}
+      <div
+        role='status'
+        aria-live='polite'
+        aria-atomic='false'
+        className='fixed bottom-4 right-4 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none'
+      >
         <AnimatePresence mode='popLayout'>
           {alerts.map((alert) => {
             const style = alertStyles[alert.type];
@@ -122,57 +126,58 @@ export const AlertProvider = ({ children }) => {
             return (
               <motion.div
                 key={alert.id}
-                initial={{ opacity: 0, y: -20, scale: 0.95, x: 100 }}
-                animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
-                exit={{ opacity: 0, x: 100, scale: 0.95 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 500,
-                  damping: 30,
-                  mass: 0.8,
-                }}
-                className={`${style.bg} ${style.border} border-2 rounded-xl shadow-2xl backdrop-blur-sm pointer-events-auto overflow-hidden`}
+                layout
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 10, scale: shouldReduceMotion ? 1 : 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 6, scale: shouldReduceMotion ? 1 : 0.97 }}
+                transition={{ duration: shouldReduceMotion ? 0.12 : 0.22, ease: [0.2, 0.9, 0.3, 1] }}
+                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 border-l-4 ${style.accent} rounded-xl shadow-xl pointer-events-auto overflow-hidden`}
               >
-                <div className='flex items-start gap-3 p-4'>
-                  {/* Icon */}
-                  <motion.div
-                    className={`${style.iconBg} rounded-full p-2 shrink-0`}
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-                  >
-                    <Icon className={`w-5 h-5 ${style.icon}`} />
-                  </motion.div>
+                {alert.duration > 0 && (
+                  <div className='h-0.5 bg-gray-100 dark:bg-gray-700'>
+                    <motion.div
+                      className={`h-full ${style.bar}`}
+                      style={{ transformOrigin: "left" }}
+                      initial={{ scaleX: 1 }}
+                      animate={{ scaleX: 0 }}
+                      transition={{ duration: alert.duration / 1000, ease: "linear" }}
+                    />
+                  </div>
+                )}
 
-                  {/* Message */}
-                  <div className='flex-1 pt-0.5'>
-                    <p
-                      className={`text-sm font-medium ${style.text} leading-relaxed`}
-                    >
+                <div className='flex items-start gap-2.5 px-3.5 py-3'>
+                  <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${style.icon}`} />
+
+                  <div className='flex-1 min-w-0'>
+                    {alert.title && (
+                      <p className='text-[13px] font-semibold text-gray-900 dark:text-white leading-snug'>
+                        {alert.title}
+                      </p>
+                    )}
+                    <p className='text-[13px] text-gray-600 dark:text-gray-300 leading-snug'>
                       {alert.message}
                     </p>
+                    {alert.action && (
+                      <button
+                        onClick={() => {
+                          alert.action.onClick?.();
+                          removeAlert(alert.id);
+                        }}
+                        className={`mt-1.5 text-xs font-semibold ${style.icon} hover:underline underline-offset-2`}
+                      >
+                        {alert.action.label}
+                      </button>
+                    )}
                   </div>
 
-                  {/* Close Button */}
                   <button
                     onClick={() => removeAlert(alert.id)}
-                    className={`${style.text} hover:opacity-70 transition-opacity shrink-0 p-1 hover:bg-white/50 rounded-lg`}
+                    aria-label='Cerrar alerta'
+                    className='shrink-0 p-0.5 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
                   >
-                    <X className='w-4 h-4' />
+                    <X className='w-3.5 h-3.5' />
                   </button>
                 </div>
-
-                {/* Progress Bar */}
-                <motion.div
-                  className={`h-1 ${style.icon.replace(
-                    "text-",
-                    "bg-",
-                  )} opacity-30`}
-                  initial={{ scaleX: 1 }}
-                  animate={{ scaleX: 0 }}
-                  transition={{ duration: 5, ease: "linear" }}
-                  style={{ transformOrigin: "left" }}
-                />
               </motion.div>
             );
           })}

@@ -1,38 +1,58 @@
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Loader2, Shield } from "lucide-react";
+import React, { useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { brand } from "../../brand.config";
 
+// Meta de diseño para toda "cortina" del flujo (ver LoadingScreen): fluida,
+// nunca más de 3s. Aquí el dato ya está listo cuando esto se monta (Dashboard
+// solo la muestra después de que hierarchyLoading termina) — es un momento de
+// marca, no una espera real, así que no necesita sincronizarse con datos.
+const WELCOME_DURATION_MS = 2400;
+const WELCOME_DURATION_S = WELCOME_DURATION_MS / 1000;
+const SEED_COUNT = 6;
+// Cada "semilla" se enciende en secuencia y la última coincide exactamente
+// con onComplete — reemplaza la barra de progreso genérica por una lectura
+// literal de "sembrando" que sí comunica avance real.
+const SEEDS_START_S = 0.9;
+const SEED_STEP_S = (WELCOME_DURATION_S - SEEDS_START_S) / SEED_COUNT;
+
+// Brote de dos hojas — mismo trazo para el acento que "crece" junto al logo
+// y (a menor tamaño, relleno) para el ícono de carga inferior. Un solo dibujo
+// reutilizado en dos tratamientos en vez de dos íconos distintos.
+const Sprout = ({ className, filled = false, drawn = false, delay = 0 }) => {
+  const shared = filled
+    ? { fill: "currentColor", stroke: "none" }
+    : { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" };
+  const Path = drawn ? motion.path : "path";
+  const drawProps = (extraDelay, duration) =>
+    drawn
+      ? {
+          initial: { pathLength: 0 },
+          animate: { pathLength: 1 },
+          transition: { duration, delay: delay + extraDelay, ease: "easeInOut" },
+        }
+      : {};
+  return (
+    <svg viewBox='0 0 48 48' className={className} aria-hidden='true' {...shared}>
+      <Path d='M24 40 C24 28 24 20 24 8' {...drawProps(0, 0.5)} />
+      <Path d='M24 22c0-8 8-12 14-12 0 8-6 14-14 12z' {...drawProps(0.35, 0.45)} />
+      <Path d='M24 30c0-7-7-10-13-10 0 7 6 13 13 10z' {...drawProps(0.5, 0.45)} />
+    </svg>
+  );
+};
+
 /**
- * Pantalla de bienvenida con animación
- * Aparece durante 5 segundos al entrar al dashboard
+ * Pantalla de bienvenida con animación — momento de marca breve al entrar
+ * a una aplicación (los módulos/submódulos/sidebar ya están cargados).
+ * Dirección "Campo Vivo": surcos de campo de fondo, un brote que se dibuja
+ * trazo a trazo y el progreso se lee como semillas que se van sembrando.
  */
 const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
-  const [progress, setProgress] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (show) {
-      // Animar el progreso de 0 a 100% en 5 segundos
-      const interval = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval);
-            return 100;
-          }
-          return prev + 2; // 100 / 50 pasos = 2% por paso
-        });
-      }, 100); // 5000ms / 50 pasos = 100ms por paso
-
-      // Llamar a onComplete después de 5 segundos
-      const timeout = setTimeout(() => {
-        onComplete();
-      }, 5000);
-
-      return () => {
-        clearInterval(interval);
-        clearTimeout(timeout);
-      };
-    }
+    if (!show) return;
+    const timeout = setTimeout(onComplete, WELCOME_DURATION_MS);
+    return () => clearTimeout(timeout);
   }, [show, onComplete]);
 
   return (
@@ -41,51 +61,51 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.5 }}
-          className='fixed inset-0 z-9999 flex items-center justify-center bg-linear-to-br from-brand-600 via-brand-700 to-brand-900'
+          exit={{ opacity: 0, transition: { duration: 0.25 } }}
+          transition={{ duration: shouldReduceMotion ? 0.15 : 0.4 }}
+          role='status'
+          aria-live='polite'
+          className='fixed inset-0 z-9999 flex items-center justify-center bg-linear-to-b from-brand-800 via-brand-900 to-[#1c2416] overflow-hidden'
         >
-          {/* Partículas de fondo animadas */}
-          <div className='absolute inset-0 overflow-hidden'>
-            {[...Array(20)].map((_, i) => (
-              <motion.div
-                key={i}
-                initial={{
-                  opacity: 0,
-                  scale: 0,
-                  x: Math.random() * window.innerWidth,
-                  y: Math.random() * window.innerHeight,
-                }}
-                animate={{
-                  opacity: [0, 0.6, 0],
-                  scale: [0, 1, 0],
-                  y: [
-                    Math.random() * window.innerHeight,
-                    Math.random() * window.innerHeight - 200,
-                  ],
-                }}
-                transition={{
-                  duration: 3 + Math.random() * 2,
-                  repeat: Infinity,
-                  delay: Math.random() * 2,
-                }}
-                className='absolute w-2 h-2 bg-white dark:bg-gray-800 rounded-full'
-              />
-            ))}
-          </div>
+          {/* Surcos de campo — líneas verticales desplazándose lentamente,
+              referencia directa a "Crops" sin ser literal. Desactivado con
+              reduced motion (queda el patrón estático). */}
+          <motion.div
+            aria-hidden='true'
+            className='absolute inset-0 opacity-40'
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 40px)",
+            }}
+            animate={shouldReduceMotion ? {} : { backgroundPositionX: [0, 40] }}
+            transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+          />
+
+          {/* Resplandor cálido de horizonte — contraste ámbar sobre el verde
+              de marca, como amanecer sobre un campo. */}
+          <motion.div
+            aria-hidden='true'
+            className='absolute inset-x-0 -bottom-1/4 h-2/3'
+            style={{
+              background:
+                "radial-gradient(60% 100% at 50% 100%, rgba(245,178,63,0.35), transparent 70%)",
+            }}
+            animate={shouldReduceMotion ? { opacity: 0.85 } : { opacity: [0.6, 1, 0.6] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+          />
 
           {/* Contenido principal */}
           <div className='relative z-10 text-center px-4 sm:px-6 max-w-2xl'>
-            {/* Logo animado */}
+            {/* Logo — marca oficial, entra creciendo desde abajo (sin giro,
+                para que la metáfora sea "crecer", no "girar"). */}
             <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{
-                type: "spring",
-                stiffness: 200,
-                damping: 20,
-                delay: 0.2,
-              }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 20 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.2 }
+                  : { type: "spring", stiffness: 200, damping: 18, delay: 0.1 }
+              }
               className='flex justify-center mb-8'
             >
               <div className='relative'>
@@ -96,46 +116,37 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                     className='w-44 sm:w-52 lg:w-64 h-auto object-contain drop-shadow-2xl'
                   />
                 </div>
-                <motion.div
-                  animate={{
-                    scale: [1, 1.2, 1],
-                    rotate: [0, 360],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "linear",
-                  }}
-                  className='absolute -top-2 -right-2'
-                >
-                  <Sparkles className='w-8 h-8 text-yellow-300' />
-                </motion.div>
+                <Sprout
+                  drawn={!shouldReduceMotion}
+                  delay={0.5}
+                  className='absolute -top-2 -right-2 w-8 h-8 text-amber-300'
+                />
               </div>
             </motion.div>
 
             {/* Texto de bienvenida */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
+              transition={{ delay: shouldReduceMotion ? 0.1 : 0.25, duration: 0.4 }}
             >
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.8 }}
+                transition={{ delay: shouldReduceMotion ? 0.15 : 0.35 }}
                 className='text-lg sm:text-xl text-white/85 mb-8'
               >
-                Estamos preparando tu información, espera unos segundos...
+                Cultivando tu espacio de trabajo…
               </motion.p>
 
               {/* Información del usuario */}
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2 }}
+                transition={{ delay: shouldReduceMotion ? 0.2 : 0.55 }}
                 className='flex flex-col sm:flex-row items-center justify-center gap-4 mb-10'
               >
-                <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20'>
+                <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-full border border-amber-200/25'>
                   <div className='w-10 h-10 bg-white dark:bg-gray-800 rounded-lg flex items-center justify-center'>
                     {enterprise?.logo ? (
                       <img
@@ -144,7 +155,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                         className='w-8 h-8 object-contain'
                       />
                     ) : (
-                      <Shield className='w-6 h-6 text-brand-600' />
+                      <Sprout filled className='w-6 h-6 text-brand-600' />
                     )}
                   </div>
                   <div className='text-left'>
@@ -155,7 +166,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
                   </div>
                 </div>
 
-                <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20'>
+                <div className='flex items-center gap-3 px-5 py-3 bg-white/10 backdrop-blur-md rounded-full border border-amber-200/25'>
                   <div className='text-left'>
                     <p className='text-xs text-white/65 font-medium'>
                       Aplicación
@@ -168,34 +179,60 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
               </motion.div>
             </motion.div>
 
-            {/* Barra de progreso */}
+            {/* Semillas — su avance es la coreografía real de la cortina: la
+                última se enciende justo cuando onComplete se dispara. */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: shouldReduceMotion ? 1 : 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 1.5 }}
+              transition={{ delay: shouldReduceMotion ? 0.25 : 0.7 }}
               className='relative'
             >
-              <div className='w-full max-w-md mx-auto h-2 bg-white/20 rounded-full overflow-hidden backdrop-blur-sm'>
-                <motion.div
-                  initial={{ width: "0%" }}
-                  animate={{ width: `${progress}%` }}
-                  transition={{ duration: 0.3 }}
-                  className='h-full bg-linear-to-r from-white via-brand-100 to-white rounded-full shadow-lg'
-                />
+              <div
+                className='flex items-center justify-center gap-3'
+                role='progressbar'
+                aria-valuemin={0}
+                aria-valuemax={SEED_COUNT}
+                aria-valuenow={shouldReduceMotion ? SEED_COUNT : undefined}
+              >
+                {Array.from({ length: SEED_COUNT }).map((_, i) => (
+                  <motion.span
+                    key={i}
+                    aria-hidden='true'
+                    className='w-2.5 h-2.5 rounded-full bg-amber-300'
+                    initial={{ opacity: shouldReduceMotion ? 1 : 0.15, scale: shouldReduceMotion ? 1 : 0.6 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0.3 }
+                        : {
+                            delay: SEEDS_START_S + SEED_STEP_S * (i + 1),
+                            duration: 0.35,
+                            type: "spring",
+                            stiffness: 300,
+                            damping: 15,
+                          }
+                    }
+                  />
+                ))}
               </div>
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 1.8 }}
+                transition={{ delay: shouldReduceMotion ? 0.3 : 0.9 }}
                 className='text-sm text-white/85 mt-4 flex items-center justify-center gap-2'
               >
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                >
-                  <Loader2 className='w-4 h-4' />
-                </motion.div>
-                <span>Cargando workspace...</span>
+                {shouldReduceMotion ? (
+                  <Sprout filled className='w-4 h-4' />
+                ) : (
+                  <motion.div
+                    aria-hidden='true'
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+                  >
+                    <Sprout filled className='w-4 h-4' />
+                  </motion.div>
+                )}
+                <span>Preparando la temporada…</span>
               </motion.div>
             </motion.div>
 
@@ -203,7 +240,7 @@ const WelcomeScreen = ({ show, onComplete, enterprise, application, user }) => {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 2.5 }}
+              transition={{ delay: shouldReduceMotion ? 0.35 : 1.2 }}
               className='text-sm text-white/65 mt-8'
             >
               Hola,{" "}
