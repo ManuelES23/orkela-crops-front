@@ -8,9 +8,15 @@ const getAuthToken = () => {
   return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 };
 
+// Evita disparar el evento de sesión expirada más de una vez por caída de
+// sesión (varias peticiones en vuelo pueden recibir 401 casi simultáneamente).
+// Se reabre en cuanto se guarda un token nuevo (login o refresh).
+let sessionExpiredNotified = false;
+
 // Función para guardar el token en localStorage
 export const setAuthToken = (token) => {
   localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+  sessionExpiredNotified = false;
 };
 
 // Función para eliminar el token
@@ -106,28 +112,40 @@ export const fetchAPI = async (endpoint, options = {}) => {
 
     // Si el token es inválido o expiró
     if (response.status === 401) {
+      const isLogoutCall = endpoint.includes("/auth/logout");
+
       // No loguear 401 en logout - es esperado si el token ya expiró
-      if (!endpoint.includes("/auth/logout")) {
+      if (!isLogoutCall) {
         console.warn(`[API] 401 en ${endpoint}:`, data.message);
       }
 
-      // Evitar logout agresivo por 401 de endpoints de negocio.
-      // Solo cerrar sesión automáticamente cuando falla la validación central de usuario.
-      if (endpoint.includes("/auth/user")) {
+      // Sanctum solo devuelve 401 para "no autenticado" (nunca para "sin
+      // permiso" — eso es 403), así que cualquier 401 real significa que el
+      // token murió. Antes solo /auth/user disparaba la recuperación y el
+      // resto (jerarquía, permisos, notificaciones, aprobaciones...) se
+      // tragaba el error en silencio, dejando la UI con datos viejos o
+      // incompletos sin avisar. Un solo evento global —con guarda para no
+      // duplicarlo si varias peticiones fallan casi al mismo tiempo— deja
+      // que AuthContext limpie su estado y redirija con aviso, sin importar
+      // qué endpoint haya sido el primero en notar la sesión muerta.
+      if (!isLogoutCall && !sessionExpiredNotified) {
+        sessionExpiredNotified = true;
         removeAuthToken();
         sessionStorage.clear();
-
-        if (
-          typeof window !== "undefined" &&
-          !window.location.pathname.includes("/login")
-        ) {
-          window.location.assign("/login");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("sentinel:session-expired"));
         }
       }
 
-      throw new Error(
+      // Se marca con status=401 para que quien atrape este error (aquí abajo
+      // y en cada hook que envuelve fetchAPI con su propio try/catch) pueda
+      // reconocer "sesión muerta, ya se avisó" en vez de tratarlo como un
+      // fallo de negocio nuevo que hay que investigar.
+      const sessionError = new Error(
         data.message || "Sesión expirada. Inicia sesión nuevamente.",
       );
+      sessionError.status = 401;
+      throw sessionError;
     }
 
     if (!response.ok) {
@@ -137,11 +155,12 @@ export const fetchAPI = async (endpoint, options = {}) => {
     // Convertir respuesta de snake_case a camelCase
     return toCamelCase(data);
   } catch (error) {
-    // No loguear errores de logout con token expirado
-    if (
-      !endpoint.includes("/auth/logout") ||
-      !error.message?.includes("Unauthenticated")
-    ) {
+    // Un 401 ya se reportó arriba (console.warn + el aviso de sesión
+    // expirada al usuario) — loguearlo de nuevo aquí como "Error en API"
+    // solo duplica ruido en la consola sin aportar nada nuevo. Un fallo de
+    // /auth/logout que NO sea por token expirado (network error, 500...)
+    // sigue logueándose normal, como antes.
+    if (error.status !== 401) {
       console.error("Error en API:", error);
     }
     if (error.message === "Failed to fetch") {

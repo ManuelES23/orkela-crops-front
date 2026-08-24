@@ -240,6 +240,7 @@ const UserTopbar = ({
             {/* Dropdowns de cambio rápido (portal) */}
             <AnimatePresence>
               <SwitcherDropdown
+                key='enterprise-switcher'
                 show={showEnterpriseMenu}
                 position={dropdownPosition}
                 onClose={() => setShowEnterpriseMenu(false)}
@@ -258,6 +259,7 @@ const UserTopbar = ({
                 }
               />
               <SwitcherDropdown
+                key='application-switcher'
                 show={showAppMenu}
                 position={dropdownPosition}
                 onClose={() => setShowAppMenu(false)}

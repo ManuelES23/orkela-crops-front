@@ -43,7 +43,6 @@ const UserHierarchicalPermissionsModal = ({
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
-  const abortControllerRef = React.useRef(null);
 
   // Estado de permisos del usuario
   const [userPermissions, setUserPermissions] = useState(null);
@@ -634,13 +633,6 @@ const UserHierarchicalPermissionsModal = ({
   };
 
   if (!user) return null;
-  const handleCancelSave = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    setSaving(false);
-    setProgress(0);
-  };
 
   return (
     <Modal
