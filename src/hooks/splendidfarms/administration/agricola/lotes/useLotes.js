@@ -72,7 +72,7 @@ export const useLotes = (productorId = null) => {
   const cargarLotes = async () => {
     try {
       setCargando(true);
-      let url = `${API_BASE_URL}/splendidfarms/administration/agricola/lotes`;
+      let url = `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes`;
       if (productorId) {
         url += `?productor_id=${productorId}`;
       }
@@ -100,7 +100,7 @@ export const useLotes = (productorId = null) => {
   const obtenerSiguienteNumero = async () => {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/splendidfarms/administration/agricola/lotes/siguiente-numero`,
+        `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes/siguiente-numero`,
         { headers: getHeaders() },
       );
       if (!response.ok) throw new Error("Error al obtener siguiente número");
@@ -114,7 +114,7 @@ export const useLotes = (productorId = null) => {
 
   const crearLote = async (lote) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/lotes`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -133,7 +133,7 @@ export const useLotes = (productorId = null) => {
 
   const actualizarLote = async (id, lote) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/lotes/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes/${id}`,
       {
         method: "PUT",
         headers: getHeaders(),
@@ -152,7 +152,7 @@ export const useLotes = (productorId = null) => {
 
   const eliminarLote = async (id) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/lotes/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes/${id}`,
       {
         method: "DELETE",
         headers: getHeaders(),

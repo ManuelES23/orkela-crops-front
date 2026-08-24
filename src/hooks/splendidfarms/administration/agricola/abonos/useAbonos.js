@@ -2,7 +2,8 @@ import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
-const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/abonos`;
+const getBaseUrl = () =>
+  `${API_URL}/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/abonos`;
 
 export const useAbonos = () => {
   const [abonos, setAbonos] = useState([]);
@@ -41,7 +42,7 @@ export const useAbonos = () => {
         params.append("fecha_inicio", filtros.fechaInicio);
       if (filtros.fechaFin) params.append("fecha_fin", filtros.fechaFin);
 
-      const url = `${BASE_URL}${params.toString() ? `?${params}` : ""}`;
+      const url = `${getBaseUrl()}${params.toString() ? `?${params}` : ""}`;
       const response = await fetch(url, { headers: getHeaders() });
       if (!response.ok) throw new Error("Error al cargar abonos");
       const result = await response.json();
@@ -57,7 +58,7 @@ export const useAbonos = () => {
   }, []);
 
   const crearAbono = useCallback(async (datos) => {
-    const response = await fetch(BASE_URL, {
+    const response = await fetch(getBaseUrl(), {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -73,7 +74,7 @@ export const useAbonos = () => {
   }, []);
 
   const actualizarAbono = useCallback(async (id, datos) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "PUT",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -89,7 +90,7 @@ export const useAbonos = () => {
   }, []);
 
   const cancelarAbono = useCallback(async (id, motivo = null) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "DELETE",
       headers: getHeaders(),
       body: JSON.stringify({ motivo_cancelacion: motivo }),
@@ -111,7 +112,7 @@ export const useAbonos = () => {
       try {
         const params = new URLSearchParams();
         if (temporadaId) params.append("temporada_id", temporadaId);
-        const url = `${API_URL}/splendidfarms/administration/compras-agricolas/abonos/estado-cuenta/${productorId}${
+        const url = `${API_URL}/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/abonos/estado-cuenta/${productorId}${
           params.toString() ? `?${params}` : ""
         }`;
         const response = await fetch(url, { headers: getHeaders() });

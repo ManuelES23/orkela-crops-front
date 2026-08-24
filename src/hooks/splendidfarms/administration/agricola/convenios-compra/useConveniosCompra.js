@@ -3,7 +3,8 @@ import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { useModuleChannel } from "../../../../sistema/useEcho";
 
-const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/convenios-compra`;
+const getBaseUrl = () =>
+  `${API_URL}/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/convenios-compra`;
 
 export const useConveniosCompra = () => {
   const [convenios, setConvenios] = useState([]);
@@ -73,7 +74,7 @@ export const useConveniosCompra = () => {
       if (filtros.modalidad) params.append("modalidad", filtros.modalidad);
       if (filtros.status) params.append("status", filtros.status);
 
-      const url = `${BASE_URL}${params.toString() ? `?${params}` : ""}`;
+      const url = `${getBaseUrl()}${params.toString() ? `?${params}` : ""}`;
       const response = await fetch(url, { headers: getHeaders() });
       if (!response.ok) throw new Error("Error al cargar convenios");
       const result = await response.json();
@@ -87,7 +88,7 @@ export const useConveniosCompra = () => {
   }, []);
 
   const crearConvenio = useCallback(async (datos) => {
-    const response = await fetch(BASE_URL, {
+    const response = await fetch(getBaseUrl(), {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -108,7 +109,7 @@ export const useConveniosCompra = () => {
   }, []);
 
   const actualizarConvenio = useCallback(async (id, datos) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "PUT",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -126,7 +127,7 @@ export const useConveniosCompra = () => {
   }, []);
 
   const eliminarConvenio = useCallback(async (id) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "DELETE",
       headers: getHeaders(),
     });
@@ -140,7 +141,7 @@ export const useConveniosCompra = () => {
   // ─── Precios ────────────────────────────────────
 
   const agregarPrecio = useCallback(async (convenioId, datos) => {
-    const response = await fetch(`${BASE_URL}/${convenioId}/precios`, {
+    const response = await fetch(`${getBaseUrl()}/${convenioId}/precios`, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -155,7 +156,7 @@ export const useConveniosCompra = () => {
 
   const actualizarPrecio = useCallback(async (convenioId, precioId, datos) => {
     const response = await fetch(
-      `${BASE_URL}/${convenioId}/precios/${precioId}`,
+      `${getBaseUrl()}/${convenioId}/precios/${precioId}`,
       {
         method: "PUT",
         headers: getHeaders(),
@@ -172,7 +173,7 @@ export const useConveniosCompra = () => {
 
   const eliminarPrecio = useCallback(async (convenioId, precioId) => {
     const response = await fetch(
-      `${BASE_URL}/${convenioId}/precios/${precioId}`,
+      `${getBaseUrl()}/${convenioId}/precios/${precioId}`,
       {
         method: "DELETE",
         headers: getHeaders(),
@@ -194,7 +195,7 @@ export const useConveniosCompra = () => {
       params.append("productor_id", filtros.productor_id);
     if (filtros.cultivo_id) params.append("cultivo_id", filtros.cultivo_id);
 
-    const url = `${BASE_URL}/list${params.toString() ? `?${params}` : ""}`;
+    const url = `${getBaseUrl()}/list${params.toString() ? `?${params}` : ""}`;
     const response = await fetch(url, { headers: getHeaders() });
     if (!response.ok) throw new Error("Error al cargar lista de convenios");
     const result = await response.json();

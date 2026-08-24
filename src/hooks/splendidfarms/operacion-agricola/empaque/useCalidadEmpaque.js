@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/calidad";
-const RECEPCIONES_API = "/splendidfarms/operacion-agricola/empaque/recepciones";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/calidad`;
+const getRecepcionesApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recepciones`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -23,7 +25,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
         const params = new URLSearchParams({ temporada_id: temporadaId });
         if (entityId) params.append("entity_id", entityId);
         if (tipoEvaluacion) params.append("tipo_evaluacion", tipoEvaluacion);
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setEvaluaciones(data.data || []);
@@ -40,7 +42,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${RECEPCIONES_API}?${params}`, {
+      const data = await fetchAPI(`${getRecepcionesApi()}?${params}`, {
         headers: contextHeaders(),
       });
       setRecepciones(data.data || []);
@@ -62,7 +64,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
 
   const createEvaluacion = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -75,7 +77,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
 
   const updateEvaluacion = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -88,7 +90,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
 
   const deleteEvaluacion = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -98,7 +100,7 @@ export const useCalidadEmpaque = (temporadaId, entityId) => {
   );
 
   const getEvaluacion = useCallback(async (id) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       headers: contextHeaders(),
     });
     return data.data;

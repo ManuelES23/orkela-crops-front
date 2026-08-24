@@ -2,7 +2,8 @@ import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/aplicaciones";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/aplicaciones`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -29,7 +30,7 @@ export const useAplicaciones = () => {
           per_page: 20,
           ...filters,
         });
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setAplicaciones(data.data || []);
@@ -45,7 +46,7 @@ export const useAplicaciones = () => {
   );
 
   const getAplicacion = useCallback(async (id) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       headers: contextHeaders(),
     });
     return data.data;
@@ -54,7 +55,7 @@ export const useAplicaciones = () => {
   const getFolioPreview = useCallback(async () => {
     if (!temporadaActiva?.id) return null;
     const data = await fetchAPI(
-      `${API_BASE}/folio-preview?temporada_id=${temporadaActiva.id}`,
+      `${getApiBase()}/folio-preview?temporada_id=${temporadaActiva.id}`,
       { headers: contextHeaders() },
     );
     return data.folio;
@@ -63,7 +64,7 @@ export const useAplicaciones = () => {
   const createAplicacion = useCallback(
     async (formData) => {
       const payload = { ...formData, temporadaId: temporadaActiva?.id };
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify(payload),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -74,7 +75,7 @@ export const useAplicaciones = () => {
   );
 
   const updateAplicacion = useCallback(async (id, formData) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "PUT",
       body: JSON.stringify(formData),
       headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -83,7 +84,7 @@ export const useAplicaciones = () => {
   }, []);
 
   const deleteAplicacion = useCallback(async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
+    await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

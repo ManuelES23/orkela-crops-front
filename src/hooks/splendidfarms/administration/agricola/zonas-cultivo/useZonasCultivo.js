@@ -72,7 +72,7 @@ export const useZonasCultivo = (productorId = null) => {
   const cargarZonas = async () => {
     try {
       setCargando(true);
-      let url = `${API_BASE_URL}/splendidfarms/administration/agricola/zonas-cultivo`;
+      let url = `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/zonas-cultivo`;
       if (productorId) {
         url += `?productor_id=${productorId}`;
       }
@@ -98,7 +98,7 @@ export const useZonasCultivo = (productorId = null) => {
 
   const crearZona = async (zona) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/zonas-cultivo`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/zonas-cultivo`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -117,7 +117,7 @@ export const useZonasCultivo = (productorId = null) => {
 
   const actualizarZona = async (id, zona) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/zonas-cultivo/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/zonas-cultivo/${id}`,
       {
         method: "PUT",
         headers: getHeaders(),
@@ -136,7 +136,7 @@ export const useZonasCultivo = (productorId = null) => {
 
   const eliminarZona = async (id) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/zonas-cultivo/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/zonas-cultivo/${id}`,
       {
         method: "DELETE",
         headers: getHeaders(),

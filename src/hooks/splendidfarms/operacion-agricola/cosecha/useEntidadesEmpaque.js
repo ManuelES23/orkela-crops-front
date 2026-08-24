@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/administration/organizacion/entidades";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/organizacion/entidades`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -24,7 +25,7 @@ export const useEntidadesEmpaque = (cultivoId = null) => {
       setLoading(true);
       // Obtener entity types para encontrar el ID de EMPAQUE
       const typesRes = await fetchAPI(
-        "/splendidfarms/administration/organizacion/tipos-entidades",
+        `/${getCurrentEnterpriseSlug()}/administration/organizacion/tipos-entidades`,
         { headers: contextHeaders() },
       );
       const types = typesRes.data || [];
@@ -40,7 +41,7 @@ export const useEntidadesEmpaque = (cultivoId = null) => {
 
       // Cargar todas las entidades de tipo EMPAQUE
       const allData = await fetchAPI(
-        `${API_BASE}?entity_type_id=${empaqueType.id}`,
+        `${getApiBase()}?entity_type_id=${empaqueType.id}`,
         { headers: contextHeaders() },
       );
       const todas = allData.data || [];

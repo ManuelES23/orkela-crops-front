@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 
 export const useTiposCargaOA = (cultivoId = null) => {
@@ -7,7 +7,7 @@ export const useTiposCargaOA = (cultivoId = null) => {
   const [loading, setLoading] = useState(false);
 
   const { enterprise } = useWorkspace();
-  const slug = enterprise?.slug || "splendidfarms";
+  const slug = enterprise?.slug || getCurrentEnterpriseSlug();
 
   const API_BASE = `/${slug}/inventario/catalogos/tipos-carga`;
   const contextHeaders = {

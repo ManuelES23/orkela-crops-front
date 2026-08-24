@@ -31,7 +31,7 @@ export const useCiclosAgricolas = () => {
     try {
       setCargando(true);
       const response = await fetch(
-        `${API_BASE_URL}/splendidfarms/administration/agricola/ciclos-agricolas`,
+        `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/ciclos-agricolas`,
         {
           headers: getHeaders(),
         }
@@ -51,7 +51,7 @@ export const useCiclosAgricolas = () => {
 
   const crearCiclo = async (ciclo) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/ciclos-agricolas`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/ciclos-agricolas`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -70,7 +70,7 @@ export const useCiclosAgricolas = () => {
 
   const actualizarCiclo = async (id, ciclo) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/ciclos-agricolas/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/ciclos-agricolas/${id}`,
       {
         method: "PUT",
         headers: getHeaders(),
@@ -89,7 +89,7 @@ export const useCiclosAgricolas = () => {
 
   const eliminarCiclo = async (id) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/ciclos-agricolas/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/ciclos-agricolas/${id}`,
       {
         method: "DELETE",
         headers: getHeaders(),

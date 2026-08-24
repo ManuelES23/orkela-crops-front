@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/recepciones";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recepciones`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -20,7 +21,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setRecepciones(data.data || []);
@@ -34,7 +35,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
 
   const createRecepcion = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
 
@@ -48,7 +49,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
 
   const updateRecepcion = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -61,7 +62,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
 
   const deleteRecepcion = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -75,7 +76,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       const eid = overrideEntityId || entityId;
       if (eid) params.append("entity_id", eid);
-      const data = await fetchAPI(`${API_BASE}/salidas-disponibles?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/salidas-disponibles?${params}`, {
         headers: contextHeaders(),
       });
       return data.data || [];
@@ -85,7 +86,7 @@ export const useRecepcionesEmpaque = (temporadaId, entityId) => {
 
   const confirmarLlegada = useCallback(async (salidaId) => {
     const data = await fetchAPI(
-      `${API_BASE}/salidas/${salidaId}/confirmar-llegada`,
+      `${getApiBase()}/salidas/${salidaId}/confirmar-llegada`,
       {
         method: "POST",
         headers: { ...contextHeaders(), "Content-Type": "application/json" },

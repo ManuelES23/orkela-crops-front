@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const BASE_URL = "/splendidfarms/administration/personal/nomina";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/nomina`;
 
 const getContextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -19,7 +20,7 @@ export const useSfPayroll = () => {
       setLoading(true);
       const query = new URLSearchParams(params).toString();
       const response = await fetchAPI(
-        `${BASE_URL}/historico${query ? `?${query}` : ""}`,
+        `${getBaseUrl()}/historico${query ? `?${query}` : ""}`,
         {
           headers: getContextHeaders(),
         },
@@ -39,7 +40,7 @@ export const useSfPayroll = () => {
     const query = new URLSearchParams({
       enterprise_id: enterpriseId,
     }).toString();
-    const response = await fetchAPI(`${BASE_URL}/historico/${id}?${query}`, {
+    const response = await fetchAPI(`${getBaseUrl()}/historico/${id}?${query}`, {
       headers: getContextHeaders(),
     });
     return response.data;
@@ -53,7 +54,7 @@ export const useSfPayroll = () => {
       formData.append("start_date", startDate);
       formData.append("end_date", endDate);
 
-      return fetchAPI(`${BASE_URL}/procesar-archivo`, {
+      return fetchAPI(`${getBaseUrl()}/procesar-archivo`, {
         method: "POST",
         headers: getContextHeaders(),
         body: formData,

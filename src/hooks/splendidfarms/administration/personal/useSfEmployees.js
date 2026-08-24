@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const BASE_URL = "/splendidfarms/administration/personal/empleados";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/empleados`;
 
 const getContextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -40,7 +41,7 @@ export const useSfEmployees = () => {
       );
 
       const queryString = new URLSearchParams(cleanParams).toString();
-      const response = await fetchAPI(`${BASE_URL}?${queryString}`, {
+      const response = await fetchAPI(`${getBaseUrl()}?${queryString}`, {
         headers: getContextHeaders(),
       });
 
@@ -91,7 +92,7 @@ export const useSfEmployees = () => {
 
   const createEmployee = useCallback(
     async (data, photoFile = null) => {
-      const response = await sendForm(data, photoFile, "POST", BASE_URL);
+      const response = await sendForm(data, photoFile, "POST", getBaseUrl());
       await loadEmployees(lastParamsRef.current);
       return response;
     },
@@ -104,7 +105,7 @@ export const useSfEmployees = () => {
         data,
         photoFile,
         "PUT",
-        `${BASE_URL}/${id}`,
+        `${getBaseUrl()}/${id}`,
       );
       await loadEmployees(lastParamsRef.current);
       return response;
@@ -114,7 +115,7 @@ export const useSfEmployees = () => {
 
   const deleteEmployee = useCallback(
     async (id) => {
-      const response = await fetchAPI(`${BASE_URL}/${id}`, {
+      const response = await fetchAPI(`${getBaseUrl()}/${id}`, {
         method: "DELETE",
         headers: getContextHeaders(),
       });
@@ -125,7 +126,7 @@ export const useSfEmployees = () => {
   );
 
   const getEmployee = useCallback(async (id) => {
-    const response = await fetchAPI(`${BASE_URL}/${id}`, {
+    const response = await fetchAPI(`${getBaseUrl()}/${id}`, {
       headers: getContextHeaders(),
     });
     return response.data;

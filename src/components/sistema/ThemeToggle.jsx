@@ -12,7 +12,7 @@ const ThemeToggle = ({ className = "" }) => {
   return (
     <button
       onClick={toggleTheme}
-      className={`relative p-2 md:p-2.5 rounded-xl transition-colors ${
+      className={`relative min-w-11 min-h-11 flex items-center justify-center rounded-xl transition-colors ${
         isDark
           ? "hover:bg-gray-700 text-yellow-400"
           : "hover:bg-gray-100 text-gray-600 dark:text-gray-400"

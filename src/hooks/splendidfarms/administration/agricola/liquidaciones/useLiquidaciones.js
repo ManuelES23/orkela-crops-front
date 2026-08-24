@@ -3,7 +3,8 @@ import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { useModuleChannel } from "../../../../sistema/useEcho";
 
-const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/liquidaciones`;
+const getBaseUrl = () =>
+  `${API_URL}/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/liquidaciones`;
 
 export const useLiquidaciones = () => {
   const [liquidaciones, setLiquidaciones] = useState([]);
@@ -73,7 +74,7 @@ export const useLiquidaciones = () => {
         params.append("productor_id", filtros.productor_id);
       if (filtros.status) params.append("status", filtros.status);
 
-      const url = `${BASE_URL}${params.toString() ? `?${params}` : ""}`;
+      const url = `${getBaseUrl()}${params.toString() ? `?${params}` : ""}`;
       const response = await fetch(url, { headers: getHeaders() });
       if (!response.ok) throw new Error("Error al cargar liquidaciones");
       const result = await response.json();
@@ -87,7 +88,7 @@ export const useLiquidaciones = () => {
   }, []);
 
   const crearLiquidacion = useCallback(async (datos) => {
-    const response = await fetch(BASE_URL, {
+    const response = await fetch(getBaseUrl(), {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -108,7 +109,7 @@ export const useLiquidaciones = () => {
   }, []);
 
   const actualizarLiquidacion = useCallback(async (id, datos) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "PUT",
       headers: getHeaders(),
       body: JSON.stringify(datos),
@@ -126,7 +127,7 @@ export const useLiquidaciones = () => {
   }, []);
 
   const eliminarLiquidacion = useCallback(async (id) => {
-    const response = await fetch(`${BASE_URL}/${id}`, {
+    const response = await fetch(`${getBaseUrl()}/${id}`, {
       method: "DELETE",
       headers: getHeaders(),
     });
@@ -140,7 +141,7 @@ export const useLiquidaciones = () => {
   }, []);
 
   const recalcular = useCallback(async (id) => {
-    const response = await fetch(`${BASE_URL}/${id}/recalcular`, {
+    const response = await fetch(`${getBaseUrl()}/${id}/recalcular`, {
       method: "POST",
       headers: getHeaders(),
     });

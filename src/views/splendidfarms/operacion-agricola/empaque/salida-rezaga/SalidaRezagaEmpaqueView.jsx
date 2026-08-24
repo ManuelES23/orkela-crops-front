@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { NotaSalidaRezagaModal } from "./NotaSalidaRezaga";
 import { useSalidaRezagaEmpaque } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { useTemporadaOA } from "../../../../../contexts/TemporadaOAContext";
 import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
@@ -1766,7 +1767,7 @@ export function SalidaRezagaEmpaqueView() {
           <button
             onClick={() =>
               navigate(
-                "/splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga",
+                `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/ajuste-peso-rezaga`,
               )
             }
             className='flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors'

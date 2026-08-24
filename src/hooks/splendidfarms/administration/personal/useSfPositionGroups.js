@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const BASE_URL = "/splendidfarms/administration/personal/grupos";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/grupos`;
 
 const getContextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -29,7 +30,7 @@ export const useSfPositionGroups = () => {
         ),
       );
       const queryString = new URLSearchParams(cleanParams).toString();
-      const response = await fetchAPI(`${BASE_URL}?${queryString}`, {
+      const response = await fetchAPI(`${getBaseUrl()}?${queryString}`, {
         headers: getContextHeaders(),
       });
 
@@ -57,7 +58,7 @@ export const useSfPositionGroups = () => {
     );
     const queryString = new URLSearchParams(cleanParams).toString();
     const response = await fetchAPI(
-      `${BASE_URL}/list${queryString ? `?${queryString}` : ""}`,
+      `${getBaseUrl()}/list${queryString ? `?${queryString}` : ""}`,
       {
         headers: getContextHeaders(),
       },
@@ -66,7 +67,7 @@ export const useSfPositionGroups = () => {
   }, []);
 
   const createGroup = useCallback(async (data) => {
-    return fetchAPI(BASE_URL, {
+    return fetchAPI(getBaseUrl(), {
       method: "POST",
       headers: getContextHeaders(),
       body: JSON.stringify(data),
@@ -74,7 +75,7 @@ export const useSfPositionGroups = () => {
   }, []);
 
   const updateGroup = useCallback(async (id, data) => {
-    return fetchAPI(`${BASE_URL}/${id}`, {
+    return fetchAPI(`${getBaseUrl()}/${id}`, {
       method: "PUT",
       headers: getContextHeaders(),
       body: JSON.stringify(data),
@@ -82,7 +83,7 @@ export const useSfPositionGroups = () => {
   }, []);
 
   const deleteGroup = useCallback(async (id) => {
-    return fetchAPI(`${BASE_URL}/${id}`, {
+    return fetchAPI(`${getBaseUrl()}/${id}`, {
       method: "DELETE",
       headers: getContextHeaders(),
     });

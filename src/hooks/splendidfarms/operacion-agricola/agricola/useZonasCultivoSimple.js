@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/zonas-cultivo";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/zonas-cultivo`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -25,7 +26,7 @@ export const useZonasCultivoSimple = () => {
     try {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setZonas(data.data || []);
@@ -43,7 +44,7 @@ export const useZonasCultivoSimple = () => {
   const createZona = async (formData) => {
     if (!temporadaActiva?.id) return;
     const body = { ...formData, temporada_id: temporadaActiva.id };
-    const data = await fetchAPI(API_BASE, {
+    const data = await fetchAPI(getApiBase(), {
       method: "POST",
       body: JSON.stringify(body),
       headers: contextHeaders(),
@@ -55,7 +56,7 @@ export const useZonasCultivoSimple = () => {
   const updateZona = async (id, formData) => {
     if (!temporadaActiva?.id) return;
     const body = { ...formData, temporada_id: temporadaActiva.id };
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
       headers: contextHeaders(),
@@ -65,7 +66,7 @@ export const useZonasCultivoSimple = () => {
   };
 
   const deleteZona = async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
+    await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

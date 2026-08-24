@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { fetchAPI } from "../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
 import { useInventoryContext } from "../../../shared/useInventoryContext";
 
@@ -344,7 +344,7 @@ export const useInventoryReports = () => {
       setError(null);
 
       const result = await fetchAPI(
-        "/splendidfarms/administration/agricola/productores",
+        `/${getCurrentEnterpriseSlug()}/administration/agricola/productores`,
         {
           headers: getContextHeaders("movimientos"),
         },

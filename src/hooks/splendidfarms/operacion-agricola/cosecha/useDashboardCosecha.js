@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/cosecha";
-const SALIDAS_CAMPO_API =
-  "/splendidfarms/operacion-agricola/cosecha/salidas-campo";
-const EMPAQUE_PRODUCCION_API =
-  "/splendidfarms/operacion-agricola/empaque/produccion";
-const ETAPAS_API = "/splendidfarms/operacion-agricola/agricola/etapas";
+const getApiBase = () => `/${getCurrentEnterpriseSlug()}/operacion-agricola/cosecha`;
+const getSalidasCampoApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/cosecha/salidas-campo`;
+const getEmpaqueProduccionApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/produccion`;
+const getEtapasApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/etapas`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -138,22 +139,22 @@ export const useDashboardCosecha = (temporadaId) => {
         produccionEmpaqueResp,
         etapasResp,
       ] = await Promise.all([
-        fetchAPI(`${API_BASE}/cierres/resumen?${query}`, {
+        fetchAPI(`${getApiBase()}/cierres/resumen?${query}`, {
           headers: contextHeaders(),
         }),
-        fetchAPI(`${API_BASE}/cierres?${queryWithPagination}`, {
+        fetchAPI(`${getApiBase()}/cierres?${queryWithPagination}`, {
           headers: contextHeaders(),
         }),
-        fetchAPI(`${SALIDAS_CAMPO_API}?${queryWithPagination}`, {
+        fetchAPI(`${getSalidasCampoApi()}?${queryWithPagination}`, {
           headers: contextHeaders(),
         }),
-        fetchAPI(`${API_BASE}/ventas?${queryWithPagination}`, {
+        fetchAPI(`${getApiBase()}/ventas?${queryWithPagination}`, {
           headers: contextHeaders(),
         }),
-        fetchAPI(`${EMPAQUE_PRODUCCION_API}?${queryWithPagination}`, {
+        fetchAPI(`${getEmpaqueProduccionApi()}?${queryWithPagination}`, {
           headers: empaqueHeaders(),
         }),
-        fetchAPI(`${ETAPAS_API}?${queryWithPagination}`, {
+        fetchAPI(`${getEtapasApi()}?${queryWithPagination}`, {
           headers: etapasHeaders(),
         }),
       ]);

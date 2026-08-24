@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/cosecha/cierres";
-const EMPAQUE_PRODUCCION_API =
-  "/splendidfarms/operacion-agricola/empaque/produccion";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/cosecha/cierres`;
+const getEmpaqueProduccionApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/produccion`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -35,7 +36,7 @@ export const useCierresCosecha = (temporadaId) => {
         Object.entries(filters).forEach(([k, v]) => {
           if (v) params.append(k, v);
         });
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setCierres(data.data || []);
@@ -54,7 +55,7 @@ export const useCierresCosecha = (temporadaId) => {
     try {
       setResumenLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
-      const data = await fetchAPI(`${API_BASE}/resumen?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/resumen?${params}`, {
         headers: contextHeaders(),
       });
       setResumen(data.data || null);
@@ -73,7 +74,7 @@ export const useCierresCosecha = (temporadaId) => {
         temporada_id: temporadaId,
         per_page: "1000",
       });
-      const data = await fetchAPI(`${EMPAQUE_PRODUCCION_API}?${params}`, {
+      const data = await fetchAPI(`${getEmpaqueProduccionApi()}?${params}`, {
         headers: empaqueHeaders(),
       });
       setProduccionesEmpaque(data.data || []);
@@ -85,7 +86,7 @@ export const useCierresCosecha = (temporadaId) => {
 
   const createCierre = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -100,7 +101,7 @@ export const useCierresCosecha = (temporadaId) => {
 
   const updateCierre = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -115,7 +116,7 @@ export const useCierresCosecha = (temporadaId) => {
 
   const deleteCierre = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -129,7 +130,7 @@ export const useCierresCosecha = (temporadaId) => {
   const generarCierre = useCallback(
     async (fecha) => {
       if (!temporadaId) return;
-      const data = await fetchAPI(`${API_BASE}/generar`, {
+      const data = await fetchAPI(`${getApiBase()}/generar`, {
         method: "POST",
         body: JSON.stringify({ temporadaId, fecha }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },

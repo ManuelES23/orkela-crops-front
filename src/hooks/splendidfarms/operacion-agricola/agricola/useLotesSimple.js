@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/lotes";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/lotes`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -26,7 +27,7 @@ export const useLotesSimple = (productorId = null) => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
       if (productorId) params.append("productor_id", productorId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setLotes(data.data || []);
@@ -44,7 +45,7 @@ export const useLotesSimple = (productorId = null) => {
   const createLote = async (formData) => {
     if (!temporadaActiva?.id) return;
     const body = { ...formData, temporada_id: temporadaActiva.id };
-    const data = await fetchAPI(API_BASE, {
+    const data = await fetchAPI(getApiBase(), {
       method: "POST",
       body: JSON.stringify(body),
       headers: contextHeaders(),
@@ -56,7 +57,7 @@ export const useLotesSimple = (productorId = null) => {
   const updateLote = async (id, formData) => {
     if (!temporadaActiva?.id) return;
     const body = { ...formData, temporada_id: temporadaActiva.id };
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
       headers: contextHeaders(),
@@ -66,7 +67,7 @@ export const useLotesSimple = (productorId = null) => {
   };
 
   const deleteLote = async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
+    await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

@@ -1,4 +1,5 @@
 import { useWorkspace } from "../../contexts/WorkspaceContext";
+import { getCurrentEnterpriseSlug } from "../../services/api";
 
 /**
  * Hook utilitario que proporciona el contexto dinámico de inventario
@@ -7,7 +8,7 @@ import { useWorkspace } from "../../contexts/WorkspaceContext";
  */
 export const useInventoryContext = () => {
   const { enterprise } = useWorkspace();
-  const slug = enterprise?.slug || "splendidfarms";
+  const slug = enterprise?.slug || getCurrentEnterpriseSlug();
 
   return {
     enterpriseSlug: slug,

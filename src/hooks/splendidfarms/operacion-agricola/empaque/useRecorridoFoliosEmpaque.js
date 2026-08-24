@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/recorrido-folios";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recorrido-folios`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -28,7 +29,7 @@ export const useRecorridoFoliosEmpaque = (temporadaId, entityId) => {
 
       setLoading(true);
       try {
-        const result = await fetchAPI(`${API_BASE}?${params.toString()}`, {
+        const result = await fetchAPI(`${getApiBase()}?${params.toString()}`, {
           headers: contextHeaders(),
         });
         setData(result?.data || null);

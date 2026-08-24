@@ -2,7 +2,8 @@ import { useState, useCallback } from "react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
 import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
-const BASE_URL = `${API_URL}/splendidfarms/administration/compras-agricolas/tablero-productores`;
+const getBaseUrl = () =>
+  `${API_URL}/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/tablero-productores`;
 
 export const useTableroProductores = () => {
   const [datos, setDatos] = useState(null);
@@ -35,7 +36,7 @@ export const useTableroProductores = () => {
         params.append("fecha_inicio", filtros.fecha_inicio);
       if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
 
-      const response = await fetch(`${BASE_URL}?${params}`, {
+      const response = await fetch(`${getBaseUrl()}?${params}`, {
         headers: getHeaders(),
       });
       if (!response.ok) throw new Error("Error al cargar tablero");
@@ -61,7 +62,7 @@ export const useTableroProductores = () => {
           params.append("fecha_inicio", filtros.fecha_inicio);
         if (filtros.fecha_fin) params.append("fecha_fin", filtros.fecha_fin);
 
-        const response = await fetch(`${BASE_URL}/${productorId}?${params}`, {
+        const response = await fetch(`${getBaseUrl()}/${productorId}?${params}`, {
           headers: getHeaders(),
         });
         if (!response.ok)
@@ -93,7 +94,7 @@ export const useTableroProductores = () => {
       await Promise.all(
         productorIds.map(async (id) => {
           try {
-            const response = await fetch(`${BASE_URL}/${id}?${params}`, {
+            const response = await fetch(`${getBaseUrl()}/${id}?${params}`, {
               headers: getHeaders(),
             });
             if (!response.ok) return;

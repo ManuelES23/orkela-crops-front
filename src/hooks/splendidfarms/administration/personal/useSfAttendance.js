@@ -10,7 +10,8 @@ const CHANNEL_CONFIG = {
   module: "personal",
 };
 
-const BASE_URL = "/splendidfarms/administration/personal/asistencia";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/asistencia`;
 
 const getContextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -64,7 +65,7 @@ export const useSfAttendance = () => {
       );
       const queryString = new URLSearchParams(cleanParams).toString();
       const response = await fetchAPI(
-        `${BASE_URL}${queryString ? `?${queryString}` : ""}`,
+        `${getBaseUrl()}${queryString ? `?${queryString}` : ""}`,
         {
           headers: getContextHeaders(),
         },
@@ -83,7 +84,7 @@ export const useSfAttendance = () => {
     formData.append("file", file);
     formData.append("enterprise_id", String(enterpriseId));
 
-    return fetchAPI(`${BASE_URL}/importar-excel`, {
+    return fetchAPI(`${getBaseUrl()}/importar-excel`, {
       method: "POST",
       headers: getContextHeaders(),
       body: formData,
@@ -92,7 +93,7 @@ export const useSfAttendance = () => {
 
   const getPayrollSummary = useCallback(async (params) => {
     const queryString = new URLSearchParams(params).toString();
-    return fetchAPI(`${BASE_URL}/nomina-resumen?${queryString}`, {
+    return fetchAPI(`${getBaseUrl()}/nomina-resumen?${queryString}`, {
       headers: getContextHeaders(),
     });
   }, []);
@@ -107,7 +108,7 @@ export const useSfAttendance = () => {
       );
       const queryString = new URLSearchParams(cleanParams).toString();
       const response = await fetchAPI(
-        `${BASE_URL}/asignacion-puestos${queryString ? `?${queryString}` : ""}`,
+        `${getBaseUrl()}/asignacion-puestos${queryString ? `?${queryString}` : ""}`,
         {
           headers: getContextHeaders(),
         },
@@ -124,7 +125,7 @@ export const useSfAttendance = () => {
   const assignPositionByQr = useCallback(async (payload) => {
     try {
       setAssigning(true);
-      const response = await fetchAPI(`${BASE_URL}/asignacion-puestos/scan`, {
+      const response = await fetchAPI(`${getBaseUrl()}/asignacion-puestos/scan`, {
         method: "POST",
         headers: getContextHeaders(),
         body: JSON.stringify(payload),

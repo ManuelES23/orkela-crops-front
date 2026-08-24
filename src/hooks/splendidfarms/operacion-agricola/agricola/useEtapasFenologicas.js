@@ -2,8 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE =
-  "/splendidfarms/operacion-agricola/agricola/etapas-fenologicas";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/etapas-fenologicas`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -23,7 +23,7 @@ export const useEtapasFenologicas = (cultivoId) => {
     }
     try {
       setLoading(true);
-      const data = await fetchAPI(`${API_BASE}?cultivo_id=${cultivoId}`, {
+      const data = await fetchAPI(`${getApiBase()}?cultivo_id=${cultivoId}`, {
         headers: contextHeaders(),
       });
       setEtapasFenologicas(data.data || []);
@@ -37,7 +37,7 @@ export const useEtapasFenologicas = (cultivoId) => {
 
   const createEtapaFenologica = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, cultivoId }),
         headers: {
@@ -53,7 +53,7 @@ export const useEtapasFenologicas = (cultivoId) => {
 
   const updateEtapaFenologica = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: {
@@ -69,7 +69,7 @@ export const useEtapasFenologicas = (cultivoId) => {
 
   const deleteEtapaFenologica = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });

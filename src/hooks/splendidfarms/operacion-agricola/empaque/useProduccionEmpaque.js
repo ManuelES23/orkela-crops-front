@@ -1,9 +1,12 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/produccion";
-const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
-const RECIPES_API = "/splendidfarms/inventario/catalogos/recetas";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/produccion`;
+const getProcesoApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/proceso`;
+const getRecipesApi = () =>
+  `/${getCurrentEnterpriseSlug()}/inventario/catalogos/recetas`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -30,7 +33,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setProducciones(data.data || []);
@@ -45,7 +48,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
+      const data = await fetchAPI(`${getProcesoApi()}/en-proceso?${params}`, {
         headers: contextHeaders(),
       });
       setProcesosEnProceso(data.data || []);
@@ -63,7 +66,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
         cultivo_id: cultivoId,
         active_only: "1",
       });
-      const data = await fetchAPI(`${RECIPES_API}?${params}`, {
+      const data = await fetchAPI(`${getRecipesApi()}?${params}`, {
         headers: recipeHeaders(),
       });
       setRecetasEmpaque(data.data || []);
@@ -76,7 +79,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   const fetchRecipeDetail = useCallback(async (recipeId) => {
     if (!recipeId) return null;
     try {
-      const data = await fetchAPI(`${RECIPES_API}/${recipeId}`, {
+      const data = await fetchAPI(`${getRecipesApi()}/${recipeId}`, {
         headers: recipeHeaders(),
       });
       return data.data || data;
@@ -111,7 +114,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
       if (!eId) return null;
       try {
         const data = await fetchAPI(
-          `${API_BASE}/next-pallet?entity_id=${eId}`,
+          `${getApiBase()}/next-pallet?entity_id=${eId}`,
           {
             headers: contextHeaders(),
           },
@@ -132,7 +135,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
       try {
         const params = new URLSearchParams({ entity_id: eId });
         if (temporadaId) params.append("temporada_id", temporadaId);
-        const data = await fetchAPI(`${API_BASE}/next-cola?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}/next-cola?${params}`, {
           headers: contextHeaders(),
         });
         return data.data || null;
@@ -149,7 +152,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/cola-pallets?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/cola-pallets?${params}`, {
         headers: contextHeaders(),
       });
       return data.data || [];
@@ -161,7 +164,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const createProduccion = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -174,7 +177,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const updateProduccion = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -187,7 +190,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const deleteProduccion = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -198,7 +201,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const toggleCuartoFrio = useCallback(
     async (id, payload = null) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/toggle-cuarto-frio`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/toggle-cuarto-frio`, {
         method: "POST",
         ...(payload
           ? {
@@ -218,7 +221,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const toggleCuartoFrioMasivo = useCallback(
     async (ids, enCuartoFrio) => {
-      const data = await fetchAPI(`${API_BASE}/toggle-cuarto-frio-masivo`, {
+      const data = await fetchAPI(`${getApiBase()}/toggle-cuarto-frio-masivo`, {
         method: "POST",
         body: JSON.stringify({ ids, en_cuarto_frio: enCuartoFrio }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -231,7 +234,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const actualizarPesoBascula = useCallback(
     async (id, pesoBasculaKg) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/peso-bascula`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/peso-bascula`, {
         method: "POST",
         body: JSON.stringify({ peso_bascula_kg: pesoBasculaKg }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -244,7 +247,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const completarCola = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/completar-cola`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/completar-cola`, {
         method: "POST",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -257,7 +260,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const mixtearColas = useCallback(
     async (mixItems, numeroPallet = null) => {
-      const data = await fetchAPI(`${API_BASE}/mixtear-colas`, {
+      const data = await fetchAPI(`${getApiBase()}/mixtear-colas`, {
         method: "POST",
         body: JSON.stringify({ mixItems, numeroPallet }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -271,7 +274,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   const revertirMixteo = useCallback(
     async (produccionId) => {
       const data = await fetchAPI(
-        `${API_BASE}/${produccionId}/revertir-mixteo`,
+        `${getApiBase()}/${produccionId}/revertir-mixteo`,
         {
           method: "POST",
           headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -286,7 +289,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   const revertirMixteoCola = useCallback(
     async (produccionId, payload) => {
       const data = await fetchAPI(
-        `${API_BASE}/${produccionId}/revertir-mixteo-cola`,
+        `${getApiBase()}/${produccionId}/revertir-mixteo-cola`,
         {
           method: "POST",
           body: JSON.stringify(payload),
@@ -302,7 +305,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   const updateProduccionDetalle = useCallback(
     async (produccionId, detalleId, data) => {
       const response = await fetchAPI(
-        `${API_BASE}/${produccionId}/detalle/${detalleId}`,
+        `${getApiBase()}/${produccionId}/detalle/${detalleId}`,
         {
           method: "PATCH",
           body: JSON.stringify(data),
@@ -317,7 +320,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
 
   const deleteProduccionDetalle = useCallback(
     async (produccionId, detalleId) => {
-      await fetchAPI(`${API_BASE}/${produccionId}/detalle/${detalleId}`, {
+      await fetchAPI(`${getApiBase()}/${produccionId}/detalle/${detalleId}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -327,7 +330,7 @@ export const useProduccionEmpaque = (temporadaId, entityId, cultivoId) => {
   );
 
   const buscarPorQr = useCallback(async (qrCode) => {
-    const data = await fetchAPI(`${API_BASE}/buscar-qr`, {
+    const data = await fetchAPI(`${getApiBase()}/buscar-qr`, {
       method: "POST",
       body: JSON.stringify({ qr_code: qrCode }),
       headers: { ...contextHeaders(), "Content-Type": "application/json" },

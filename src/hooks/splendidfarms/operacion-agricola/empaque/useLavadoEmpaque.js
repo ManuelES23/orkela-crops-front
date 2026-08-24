@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/lavado";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/lavado`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -32,7 +33,7 @@ export const useLavadoEmpaque = (
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/pendientes?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/pendientes?${params}`, {
         headers: contextHeaders(),
       });
       setPendientes(data.data || []);
@@ -47,7 +48,7 @@ export const useLavadoEmpaque = (
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/pipeline?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/pipeline?${params}`, {
         headers: contextHeaders(),
       });
       setPipeline(data.data || {});
@@ -73,7 +74,7 @@ export const useLavadoEmpaque = (
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/historico?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/historico?${params}`, {
         headers: contextHeaders(),
       });
       setHistorico(data.data || []);
@@ -103,7 +104,7 @@ export const useLavadoEmpaque = (
           ? { temporadaId, recepcionId, ...payload }
           : { temporadaId, recepcionId, cantidad: payload };
 
-      const data = await fetchAPI(`${API_BASE}/mover-a-lavado`, {
+      const data = await fetchAPI(`${getApiBase()}/mover-a-lavado`, {
         method: "POST",
         body: JSON.stringify(body),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -116,7 +117,7 @@ export const useLavadoEmpaque = (
 
   const completarLavado = useCallback(
     async (id, rezagaData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/completar-lavado`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/completar-lavado`, {
         method: "POST",
         body: rezagaData ? JSON.stringify(rezagaData) : undefined,
         headers: rezagaData
@@ -137,7 +138,7 @@ export const useLavadoEmpaque = (
           : typeof payload === "object"
             ? payload
             : { kgHidrotermico: payload };
-      const data = await fetchAPI(`${API_BASE}/${id}/iniciar-hidrotermico`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/iniciar-hidrotermico`, {
         method: "POST",
         body: body ? JSON.stringify(body) : undefined,
         headers: body
@@ -152,7 +153,7 @@ export const useLavadoEmpaque = (
 
   const completarHidrotermico = useCallback(
     async (id, rezagaData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/completar-hidrotermico`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/completar-hidrotermico`, {
         method: "POST",
         body: rezagaData ? JSON.stringify(rezagaData) : undefined,
         headers: rezagaData
@@ -167,7 +168,7 @@ export const useLavadoEmpaque = (
 
   const completarEnfriamiento = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/completar-enfriamiento`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/completar-enfriamiento`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -179,7 +180,7 @@ export const useLavadoEmpaque = (
 
   const registrarRezaga = useCallback(
     async (id, rezagaData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/rezaga`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/rezaga`, {
         method: "POST",
         body: JSON.stringify(rezagaData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -192,7 +193,7 @@ export const useLavadoEmpaque = (
 
   const actualizarCaptura = useCallback(
     async (id, capturaData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/actualizar-captura`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/actualizar-captura`, {
         method: "PATCH",
         body: JSON.stringify(capturaData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -205,7 +206,7 @@ export const useLavadoEmpaque = (
 
   const devolverAPiso = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/devolver-piso`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/devolver-piso`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -217,7 +218,7 @@ export const useLavadoEmpaque = (
 
   const devolverALavado = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/devolver-lavado`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/devolver-lavado`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -229,7 +230,7 @@ export const useLavadoEmpaque = (
 
   const resetearFolio = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/resetear-folio`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/resetear-folio`, {
         method: "POST",
         headers: contextHeaders(),
       });

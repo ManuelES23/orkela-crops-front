@@ -24,7 +24,11 @@ import {
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { API_URL } from "../../../../../config/api.config";
-import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import {
+  enterprisesAPI,
+  fetchAPI,
+  getCurrentEnterpriseSlug,
+} from "../../../../../services/api";
 import { brand } from "../../../../../brand.config";
 import { useTableroProductores } from "../../../../../hooks/splendidfarms/administration/agricola/tablero-productores/useTableroProductores";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
@@ -486,7 +490,7 @@ export const TableroProductoresView = () => {
 
         try {
           const estadoAbonos = await fetchAPI(
-            `/splendidfarms/administration/compras-agricolas/abonos/estado-cuenta/${productorId}${
+            `/${getCurrentEnterpriseSlug()}/administration/compras-agricolas/abonos/estado-cuenta/${productorId}${
               params.toString() ? `?${params.toString()}` : ""
             }`,
           );

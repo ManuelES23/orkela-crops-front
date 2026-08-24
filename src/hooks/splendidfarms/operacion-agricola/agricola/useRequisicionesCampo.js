@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/requisiciones";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/requisiciones`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -27,7 +28,7 @@ export const useRequisicionesCampo = () => {
           temporada_id: temporadaActiva.id,
           ...filters,
         });
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setRequisiciones(data.data || []);
@@ -42,7 +43,7 @@ export const useRequisicionesCampo = () => {
   );
 
   const getRequisicion = useCallback(async (id) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       headers: contextHeaders(),
     });
     return data.data;
@@ -54,7 +55,7 @@ export const useRequisicionesCampo = () => {
         ...formData,
         temporadaId: temporadaActiva?.id,
       };
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify(payload),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -67,7 +68,7 @@ export const useRequisicionesCampo = () => {
 
   const updateRequisicion = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -80,7 +81,7 @@ export const useRequisicionesCampo = () => {
 
   const deleteRequisicion = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -93,7 +94,7 @@ export const useRequisicionesCampo = () => {
 
   const submitRequisicion = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/enviar`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/enviar`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -105,7 +106,7 @@ export const useRequisicionesCampo = () => {
 
   const approveRequisicion = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/aprobar`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/aprobar`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -117,7 +118,7 @@ export const useRequisicionesCampo = () => {
 
   const rejectRequisicion = useCallback(
     async (id, notasRechazo) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/rechazar`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/rechazar`, {
         method: "POST",
         body: JSON.stringify({ notasRechazo }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -130,7 +131,7 @@ export const useRequisicionesCampo = () => {
 
   const cancelRequisicion = useCallback(
     async (id) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/cancelar`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/cancelar`, {
         method: "POST",
         headers: contextHeaders(),
       });
@@ -142,7 +143,7 @@ export const useRequisicionesCampo = () => {
 
   const generarOrden = useCallback(
     async (id, payload) => {
-      const data = await fetchAPI(`${API_BASE}/${id}/generar-orden`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}/generar-orden`, {
         method: "POST",
         body: JSON.stringify(payload),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -156,7 +157,7 @@ export const useRequisicionesCampo = () => {
   // ─── Proveedores ───
 
   const fetchSuppliers = useCallback(async () => {
-    const data = await fetchAPI(`${API_BASE}/proveedores`, {
+    const data = await fetchAPI(`${getApiBase()}/proveedores`, {
       headers: contextHeaders(),
     });
     return data.data || [];

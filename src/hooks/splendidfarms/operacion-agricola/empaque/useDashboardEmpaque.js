@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { getProductionVisibleWeight } from "../../../../utils/empaqueProductionWeight";
 
-const BASE = "/splendidfarms/operacion-agricola/empaque";
+const getBase = () => `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -88,7 +88,7 @@ export const useDashboardEmpaque = (
       if (kpiFilters.to) params.append("to", kpiFilters.to);
 
       const res = await fetchAPI(
-        `${BASE}/dashboard/kpis?${params.toString()}`,
+        `${getBase()}/dashboard/kpis?${params.toString()}`,
         { headers: contextHeaders() },
       );
       setKpiData(res?.data ?? null);
@@ -125,13 +125,13 @@ export const useDashboardEmpaque = (
         ventasRezaga,
         calidad,
       ] = await Promise.all([
-        list(`${BASE}/recepciones`),
-        list(`${BASE}/proceso`),
-        list(`${BASE}/produccion`),
-        list(`${BASE}/embarques`),
-        list(`${BASE}/rezaga`),
-        list(`${BASE}/salida-rezaga`),
-        list(`${BASE}/calidad`),
+        list(`${getBase()}/recepciones`),
+        list(`${getBase()}/proceso`),
+        list(`${getBase()}/produccion`),
+        list(`${getBase()}/embarques`),
+        list(`${getBase()}/rezaga`),
+        list(`${getBase()}/salida-rezaga`),
+        list(`${getBase()}/calidad`),
       ]);
 
       let lavadoPipeline = {};
@@ -140,13 +140,13 @@ export const useDashboardEmpaque = (
       if (canQueryLavado) {
         try {
           const lavadoPipelineRes = await fetchAPI(
-            `${BASE}/lavado/pipeline?${q}`,
+            `${getBase()}/lavado/pipeline?${q}`,
             {
               headers: contextHeaders(),
             },
           );
           lavadoPipeline = lavadoPipelineRes?.data || {};
-          lavadoPendientes = await list(`${BASE}/lavado/pendientes`);
+          lavadoPendientes = await list(`${getBase()}/lavado/pendientes`);
         } catch (lavadoErr) {
           if (!isLavadoAccessError(lavadoErr)) {
             throw lavadoErr;

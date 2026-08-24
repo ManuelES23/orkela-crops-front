@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { organizationAPI } from "../../../../services/api";
+import {
+  organizationAPI,
+  getCurrentEnterpriseSlug,
+} from "../../../../services/api";
 import { useModuleChannel } from "../../../sistema/useEcho";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
 
@@ -44,7 +47,7 @@ export const useAreas = (filters = {}) => {
   // Suscribirse a eventos del módulo organización
   useModuleChannel(
     {
-      enterprise: enterprise?.slug || "splendidfarms",
+      enterprise: enterprise?.slug || getCurrentEnterpriseSlug(),
       application: "administration",
       module: "organizacion",
     },

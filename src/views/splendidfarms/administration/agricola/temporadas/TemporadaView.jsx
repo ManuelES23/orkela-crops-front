@@ -14,6 +14,7 @@ import {
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { DynamicIcon } from "../../../../../components/sistema";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 import { useCultivos } from "../../../../../hooks/splendidfarms/administration/agricola/cultivos/useCultivos";
@@ -168,7 +169,7 @@ export const TemporadaView = () => {
   const abrirConfiguracion = (temporada) => {
     // Navegar a la página de detalle/configuración
     navigate(
-      `/splendidfarms/administration/agricola/temporadas/${temporada.id}`,
+      `/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporada.id}`,
     );
   };
 

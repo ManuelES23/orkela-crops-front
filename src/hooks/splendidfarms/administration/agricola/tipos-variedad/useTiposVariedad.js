@@ -50,7 +50,7 @@ export const useTiposVariedad = () => {
         params.append("variedad_id", filtros.variedad_id);
       if (filtros.search) params.append("search", filtros.search);
 
-      const url = `${API_URL}/splendidfarms/administration/agricola/tipos-variedad${
+      const url = `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/tipos-variedad${
         params.toString() ? `?${params.toString()}` : ""
       }`;
       const response = await fetch(url, {
@@ -86,7 +86,7 @@ export const useTiposVariedad = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/tipos-variedad/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/tipos-variedad/${id}`,
         {
           method: "GET",
           headers: getHeaders(),
@@ -120,7 +120,7 @@ export const useTiposVariedad = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/tipos-variedad`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/tipos-variedad`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -158,7 +158,7 @@ export const useTiposVariedad = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/tipos-variedad/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/tipos-variedad/${id}`,
         {
           method: "PUT",
           headers: getHeaders(),
@@ -200,7 +200,7 @@ export const useTiposVariedad = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/tipos-variedad/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/tipos-variedad/${id}`,
         {
           method: "DELETE",
           headers: getHeaders(),

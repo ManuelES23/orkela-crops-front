@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/consignatarios";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/consignatarios`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -19,7 +20,7 @@ export const useConsignatarios = (enterpriseId) => {
       setLoading(true);
       const params = new URLSearchParams();
       if (enterpriseId) params.append("enterprise_id", enterpriseId);
-      const data = await fetchAPI(`${API_BASE}/list?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/list?${params}`, {
         headers: contextHeaders(),
       });
       setConsignatarios(data.data || []);
@@ -33,7 +34,7 @@ export const useConsignatarios = (enterpriseId) => {
 
   const createConsignatario = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, enterprise_id: enterpriseId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },

@@ -29,7 +29,7 @@ export const useSfAttendanceReview = (enterpriseId) => {
       const results = await Promise.all(
         REVIEWABLE_STATUSES.map((status) =>
           fetchAPI(
-            `/splendidfarms/administration/personal/field-checks?enterprise_id=${enterpriseId}&verification_status=${status}&per_page=100`,
+            `/${getCurrentEnterpriseSlug()}/administration/personal/field-checks?enterprise_id=${enterpriseId}&verification_status=${status}&per_page=100`,
             { headers: getContextHeaders() },
           ),
         ),
@@ -50,7 +50,7 @@ export const useSfAttendanceReview = (enterpriseId) => {
   const review = useCallback(
     async (checkId, decision, sfEmployeeId = undefined) => {
       const response = await fetchAPI(
-        `/splendidfarms/administration/personal/field-checks/${checkId}/review`,
+        `/${getCurrentEnterpriseSlug()}/administration/personal/field-checks/${checkId}/review`,
         {
           method: "POST",
           headers: getContextHeaders(),

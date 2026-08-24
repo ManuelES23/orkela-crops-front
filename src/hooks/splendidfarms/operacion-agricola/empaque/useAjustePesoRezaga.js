@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/ajuste-peso-rezaga";
-const REZAGA_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/ajuste-peso-rezaga`;
+const getRezagaBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/rezaga`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -37,7 +39,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
           params.append("fecha_hasta", filters.fechaHasta);
         if (filters.search) params.append("search", filters.search);
 
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setAjustes(data.data || []);
@@ -65,7 +67,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
         entity_id: String(entityId),
         status: "pendiente",
       });
-      const data = await fetchAPI(`${REZAGA_BASE}?${params}`, {
+      const data = await fetchAPI(`${getRezagaBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setRezagasPendientes(data.data || []);
@@ -80,7 +82,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
   /* ── CRUD ── */
   const createAjuste = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -94,7 +96,7 @@ export const useAjustePesoRezaga = (temporadaId, entityId) => {
 
   const deleteAjuste = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });

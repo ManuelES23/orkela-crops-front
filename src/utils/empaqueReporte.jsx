@@ -10,11 +10,11 @@ import { motion } from "framer-motion";
 import { X, Download } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { CierreEmpaquePDF } from "../components/splendidfarms/operacion-agricola/empaque/CierreEmpaquePDF";
-import { fetchAPI } from "../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../services/api";
 import { getProductionVisibleWeight } from "./empaqueProductionWeight";
 
 export const REPORT_CONTEXT_HEADERS = {
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "operacion-agricola",
   "X-Module-Slug": "empaque",
   "X-Submodule-Slug": "reportes",
@@ -356,58 +356,93 @@ export const generateCierreEmpaqueReport = async ({
     salidasDisponiblesApi,
   ] = await Promise.all([
     safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/recepciones"),
-      [],
-    ),
-    safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/proceso"),
-      [],
-    ),
-    safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/produccion"),
-      [],
-    ),
-    safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/embarques"),
-      [],
-    ),
-    safe(() => listGet("/splendidfarms/operacion-agricola/empaque/rezaga"), []),
-    safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
-      [],
-    ),
-    safe(
-      () => listGet("/splendidfarms/operacion-agricola/empaque/calidad"),
+      () =>
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recepciones`,
+        ),
       [],
     ),
     safe(
       () =>
-        listGetHist("/splendidfarms/operacion-agricola/empaque/recepciones"),
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/proceso`,
+        ),
       [],
     ),
     safe(
       () =>
-        listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/proceso"),
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/produccion`,
+        ),
       [],
     ),
     safe(
       () =>
-        listGetHistAsOf("/splendidfarms/operacion-agricola/empaque/produccion"),
-      [],
-    ),
-    safe(
-      () => listGetHist("/splendidfarms/operacion-agricola/empaque/rezaga"),
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/embarques`,
+        ),
       [],
     ),
     safe(
       () =>
-        listGetHist("/splendidfarms/operacion-agricola/empaque/salida-rezaga"),
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/rezaga`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/salida-rezaga`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGet(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/calidad`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHist(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recepciones`,
+        ),
       [],
     ),
     safe(
       () =>
         listGetHistAsOf(
-          "/splendidfarms/operacion-agricola/empaque/proceso/piso",
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/proceso`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHistAsOf(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/produccion`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHist(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/rezaga`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHist(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/salida-rezaga`,
+        ),
+      [],
+    ),
+    safe(
+      () =>
+        listGetHistAsOf(
+          `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/proceso/piso`,
         ),
       [],
     ),
@@ -415,7 +450,7 @@ export const generateCierreEmpaqueReport = async ({
       ? safe(
           () =>
             fetchAPI(
-              `/splendidfarms/operacion-agricola/empaque/lavado/pendientes?${query}`,
+              `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/lavado/pendientes?${query}`,
               {
                 headers: REPORT_CONTEXT_HEADERS,
               },
@@ -427,7 +462,7 @@ export const generateCierreEmpaqueReport = async ({
       ? safe(
           () =>
             fetchAPI(
-              `/splendidfarms/operacion-agricola/empaque/lavado/pipeline?${query}`,
+              `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/lavado/pipeline?${query}`,
               {
                 headers: REPORT_CONTEXT_HEADERS,
               },
@@ -441,7 +476,7 @@ export const generateCierreEmpaqueReport = async ({
       });
       if (empaque?.id) salidasParams.append("entity_id", String(empaque.id));
       return fetchAPI(
-        `/splendidfarms/operacion-agricola/empaque/recepciones/salidas-disponibles?${salidasParams}`,
+        `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/recepciones/salidas-disponibles?${salidasParams}`,
         { headers: REPORT_CONTEXT_HEADERS },
       );
     }, null),

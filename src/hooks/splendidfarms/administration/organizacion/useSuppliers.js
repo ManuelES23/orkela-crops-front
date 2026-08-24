@@ -72,7 +72,7 @@ export const useSuppliers = (autoLoad = true) => {
       setError(null);
 
       const queryString = new URLSearchParams(params).toString();
-      const endpoint = `/splendidfarms/administration/organizacion/proveedores${queryString ? `?${queryString}` : ""}`;
+      const endpoint = `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores${queryString ? `?${queryString}` : ""}`;
 
       const response = await fetchAPI(endpoint, {
         headers: getContextHeaders(),
@@ -95,7 +95,7 @@ export const useSuppliers = (autoLoad = true) => {
   const loadSuppliersList = useCallback(async () => {
     try {
       const response = await fetchAPI(
-        "/splendidfarms/administration/organizacion/proveedores/list",
+        `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/list`,
         { headers: getContextHeaders() },
       );
       return response.data || [];
@@ -109,7 +109,7 @@ export const useSuppliers = (autoLoad = true) => {
   const getSupplier = useCallback(async (id) => {
     try {
       const response = await fetchAPI(
-        `/splendidfarms/administration/organizacion/proveedores/${id}`,
+        `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${id}`,
         { headers: getContextHeaders() },
       );
       return response.data || response;
@@ -122,7 +122,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Crear proveedor
   const createSupplier = useCallback(async (supplierData) => {
     const response = await fetchAPI(
-      "/splendidfarms/administration/organizacion/proveedores",
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -161,7 +161,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Actualizar proveedor
   const updateSupplier = useCallback(async (id, supplierData) => {
     const response = await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${id}`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${id}`,
       {
         method: "PUT",
         headers: getContextHeaders(),
@@ -183,7 +183,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Eliminar proveedor
   const deleteSupplier = useCallback(async (id) => {
     await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${id}`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${id}`,
       {
         method: "DELETE",
         headers: getContextHeaders(),
@@ -198,7 +198,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Obtener contactos de un proveedor
   const getContacts = useCallback(async (supplierId) => {
     const response = await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${supplierId}/contacts`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${supplierId}/contacts`,
       { headers: getContextHeaders() },
     );
     return response.data || [];
@@ -207,7 +207,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Agregar contacto
   const addContact = useCallback(async (supplierId, contactData) => {
     const response = await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${supplierId}/contacts`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${supplierId}/contacts`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -221,7 +221,7 @@ export const useSuppliers = (autoLoad = true) => {
   const updateContact = useCallback(
     async (supplierId, contactId, contactData) => {
       const response = await fetchAPI(
-        `/splendidfarms/administration/organizacion/proveedores/${supplierId}/contacts/${contactId}`,
+        `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${supplierId}/contacts/${contactId}`,
         {
           method: "PUT",
           headers: getContextHeaders(),
@@ -236,7 +236,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Eliminar contacto
   const deleteContact = useCallback(async (supplierId, contactId) => {
     await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${supplierId}/contacts/${contactId}`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${supplierId}/contacts/${contactId}`,
       {
         method: "DELETE",
         headers: getContextHeaders(),
@@ -247,7 +247,7 @@ export const useSuppliers = (autoLoad = true) => {
   // Obtener balance de un proveedor
   const getBalance = useCallback(async (supplierId) => {
     const response = await fetchAPI(
-      `/splendidfarms/administration/organizacion/proveedores/${supplierId}/balance`,
+      `/${getCurrentEnterpriseSlug()}/administration/organizacion/proveedores/${supplierId}/balance`,
       { headers: getContextHeaders() },
     );
     return response.data;

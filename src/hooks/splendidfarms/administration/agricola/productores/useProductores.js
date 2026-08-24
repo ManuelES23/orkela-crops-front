@@ -79,7 +79,7 @@ export const useProductores = () => {
     try {
       setCargando(true);
       const response = await fetch(
-        `${API_BASE_URL}/splendidfarms/administration/agricola/productores`,
+        `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores`,
         {
           headers: getHeaders(),
         },
@@ -102,7 +102,7 @@ export const useProductores = () => {
 
   const crearProductor = async (productor) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -135,7 +135,7 @@ export const useProductores = () => {
     console.log("🔄 Actualizando productor:", { id, productor });
 
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores/${id}`,
       {
         method: "PUT",
         headers: getHeaders(),
@@ -177,7 +177,7 @@ export const useProductores = () => {
 
   const eliminarProductor = async (id) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores/${id}`,
       {
         method: "DELETE",
         headers: getHeaders(),
@@ -200,7 +200,7 @@ export const useProductores = () => {
    */
   const sincronizarCultivos = async (productorId, cultivoIds) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${productorId}/cultivos`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores/${productorId}/cultivos`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -233,7 +233,7 @@ export const useProductores = () => {
    */
   const sincronizarTemporadas = async (productorId, temporadaIds) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${productorId}/temporadas`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores/${productorId}/temporadas`,
       {
         method: "POST",
         headers: getHeaders(),
@@ -264,7 +264,7 @@ export const useProductores = () => {
    */
   const obtenerCultivosProductor = async (productorId) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/productores/${productorId}/cultivos`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores/${productorId}/cultivos`,
       {
         headers: getHeaders(),
       },

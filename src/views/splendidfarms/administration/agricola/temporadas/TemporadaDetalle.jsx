@@ -5,6 +5,7 @@ import { useAuth } from "../../../../../contexts/AuthContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -79,7 +80,7 @@ export const TemporadaDetalle = () => {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "X-Enterprise-Slug": "splendidfarms",
+      "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
       "X-Application-Slug": "administration",
       "X-Module-Slug": "agricola",
       "X-Submodule-Slug": "temporadas",
@@ -96,15 +97,24 @@ export const TemporadaDetalle = () => {
     const headers = getHeaders();
 
     const [prodsRes, lotesRes, cultsRes] = await Promise.all([
-      fetch(`${API_URL}/splendidfarms/administration/agricola/productores`, {
-        headers,
-      }),
-      fetch(`${API_URL}/splendidfarms/administration/agricola/lotes`, {
-        headers,
-      }),
-      fetch(`${API_URL}/splendidfarms/administration/agricola/cultivos`, {
-        headers,
-      }),
+      fetch(
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/productores`,
+        {
+          headers,
+        },
+      ),
+      fetch(
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/lotes`,
+        {
+          headers,
+        },
+      ),
+      fetch(
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/cultivos`,
+        {
+          headers,
+        },
+      ),
     ]);
 
     if (!prodsRes.ok || !lotesRes.ok || !cultsRes.ok) {

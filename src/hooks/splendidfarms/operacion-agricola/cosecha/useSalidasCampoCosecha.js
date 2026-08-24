@@ -3,7 +3,8 @@ import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { toCamelCase } from "../../../../utils/caseConverter";
 import { useModuleChannel } from "../../../sistema/useEcho";
 
-const API_BASE = "/splendidfarms/operacion-agricola/cosecha/salidas-campo";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/cosecha/salidas-campo`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -21,7 +22,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
     try {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setSalidas(data.data || []);
@@ -76,7 +77,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
 
   const createSalida = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -99,7 +100,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
   );
 
   const updateSalida = useCallback(async (id, formData) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "PUT",
       body: JSON.stringify(formData),
       headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -113,7 +114,7 @@ export const useSalidasCampoCosecha = (temporadaId) => {
   }, []);
 
   const deleteSalida = useCallback(async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
+    await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

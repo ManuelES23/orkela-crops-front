@@ -16,7 +16,11 @@ import { useEmpaqueOA } from "../../../../../contexts/EmpaqueOAContext";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
 import { Card, DynamicIcon } from "../../../../../components/sistema";
-import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import {
+  enterprisesAPI,
+  fetchAPI,
+  getCurrentEnterpriseSlug,
+} from "../../../../../services/api";
 import { brand } from "../../../../../brand.config";
 import {
   CierreEmpaqueModal,
@@ -105,7 +109,7 @@ export function ReportesEmpaqueView() {
   };
 
   const empaqueHeaders = {
-    "X-Enterprise-Slug": "splendidfarms",
+    "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
     "X-Application-Slug": "operacion-agricola",
     "X-Module-Slug": "empaque",
     "X-Submodule-Slug": "reportes",
@@ -159,7 +163,7 @@ export function ReportesEmpaqueView() {
 
     try {
       const result = await fetchAPI(
-        `/splendidfarms/administration/agricola/temporadas/${temporadaActiva.id}/productores`,
+        `/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaActiva.id}/productores`,
         {
           headers: empaqueHeaders,
         },
@@ -203,7 +207,7 @@ export function ReportesEmpaqueView() {
 
     try {
       const result = await fetchAPI(
-        `/splendidfarms/operacion-agricola/agricola/catalogos/variedades?cultivo_id=${cultivoId}`,
+        `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/catalogos/variedades?cultivo_id=${cultivoId}`,
         {
           headers: empaqueHeaders,
         },

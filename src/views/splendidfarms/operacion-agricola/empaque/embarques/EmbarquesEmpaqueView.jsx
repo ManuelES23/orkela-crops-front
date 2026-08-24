@@ -45,7 +45,11 @@ import {
   useConsignatarios,
   usePreEmbarques,
 } from "../../../../../hooks/splendidfarms/operacion-agricola/empaque";
-import { enterprisesAPI, fetchAPI } from "../../../../../services/api";
+import {
+  enterprisesAPI,
+  fetchAPI,
+  getCurrentEnterpriseSlug,
+} from "../../../../../services/api";
 import { brand } from "../../../../../brand.config";
 import { pdf } from "@react-pdf/renderer";
 import CargoManifestPDF from "../../../../../components/splendidfarms/operacion-agricola/empaque/CargoManifestPDF";
@@ -2164,7 +2168,9 @@ const EmbarqueFormModal = ({
     setModo(m);
     if (m === "con") {
       try {
-        const res = await fetchAPI("/enterprises/splendidfarms/profile");
+        const res = await fetchAPI(
+          `/enterprises/${getCurrentEnterpriseSlug()}/profile`,
+        );
         if (res?.data) {
           const d = res.data;
           setFormData((prev) => ({

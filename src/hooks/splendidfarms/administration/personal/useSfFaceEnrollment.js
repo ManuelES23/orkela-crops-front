@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const BASE_URL = "/splendidfarms/administration/personal/empleados";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/empleados`;
 
 const getContextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -26,7 +27,7 @@ export const useSfFaceEnrollment = () => {
         data.append("consent_signed", consentSigned ? "1" : "0");
         if (consentFile) data.append("consent_document", consentFile);
 
-        return await fetchAPI(`${BASE_URL}/${employeeId}/face-template`, {
+        return await fetchAPI(`${getBaseUrl()}/${employeeId}/face-template`, {
           method: "POST",
           body: data,
           headers: getContextHeaders(),
@@ -41,7 +42,7 @@ export const useSfFaceEnrollment = () => {
   const revoke = useCallback(async (employeeId) => {
     setEnrolling(true);
     try {
-      return await fetchAPI(`${BASE_URL}/${employeeId}/face-template`, {
+      return await fetchAPI(`${getBaseUrl()}/${employeeId}/face-template`, {
         method: "DELETE",
         headers: getContextHeaders(),
       });

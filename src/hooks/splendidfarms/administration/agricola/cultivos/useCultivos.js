@@ -85,7 +85,7 @@ export const useCultivos = () => {
     try {
       setCargando(true);
       const response = await fetch(
-        `${API_BASE_URL}/splendidfarms/administration/agricola/cultivos`,
+        `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/cultivos`,
         {
           headers: getHeaders(),
         },
@@ -115,7 +115,7 @@ export const useCultivos = () => {
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/cultivos`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/cultivos`,
       {
         method: "POST",
         headers: getHeaders(true),
@@ -144,7 +144,7 @@ export const useCultivos = () => {
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/cultivos/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/cultivos/${id}`,
       {
         method: "POST",
         headers: getHeaders(true),
@@ -164,7 +164,7 @@ export const useCultivos = () => {
 
   const eliminarCultivo = async (id) => {
     const response = await fetch(
-      `${API_BASE_URL}/splendidfarms/administration/agricola/cultivos/${id}`,
+      `${API_BASE_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/cultivos/${id}`,
       {
         method: "DELETE",
         headers: getHeaders(),

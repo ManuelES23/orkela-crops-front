@@ -53,7 +53,7 @@ export const useTemporadas = () => {
       if (filtros.search) params.append("search", filtros.search);
 
       const queryString = params.toString();
-      const url = `${API_URL}/splendidfarms/administration/agricola/temporadas${
+      const url = `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas${
         queryString ? `?${queryString}` : ""
       }`;
 
@@ -90,7 +90,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${id}`,
         {
           headers: getHeaders(),
         }
@@ -123,7 +123,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -163,7 +163,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${id}`,
         {
           method: "PUT",
           headers: getHeaders(),
@@ -209,7 +209,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${id}`,
         {
           method: "DELETE",
           headers: getHeaders(),
@@ -248,7 +248,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}/cerrar`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${id}/cerrar`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -295,7 +295,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${id}/resumen`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${id}/resumen`,
         {
           headers: getHeaders(),
         }
@@ -326,7 +326,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/productores`,
         {
           headers: getHeaders(),
         }
@@ -357,7 +357,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/productores`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -390,7 +390,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/productores/${productorId}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/productores/${productorId}`,
         {
           method: "DELETE",
           headers: getHeaders(),
@@ -422,7 +422,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
         {
           headers: getHeaders(),
         }
@@ -455,7 +455,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/zonas-cultivo`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -490,7 +490,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/zonas-cultivo/${zonaId}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/zonas-cultivo/${zonaId}`,
         {
           method: "DELETE",
           headers: getHeaders(),
@@ -524,7 +524,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/lotes`,
         {
           headers: getHeaders(),
         }
@@ -555,7 +555,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/lotes`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -588,7 +588,7 @@ export const useTemporadas = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/temporadas/${temporadaId}/lotes/${loteId}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/temporadas/${temporadaId}/lotes/${loteId}`,
         {
           method: "DELETE",
           headers: getHeaders(),

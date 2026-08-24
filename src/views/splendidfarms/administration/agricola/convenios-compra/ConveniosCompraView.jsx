@@ -15,6 +15,7 @@ import {
   Package,
 } from "lucide-react";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../../contexts/ConfirmContext";
 import { useWorkspace } from "../../../../../contexts/WorkspaceContext";
@@ -71,7 +72,7 @@ export const ConveniosCompraView = () => {
     try {
       const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
       const resp = await fetch(
-        `${API_URL}/splendidfarms/inventario/catalogos/tipos-carga?cultivo_id=${cultivoId}&is_active=true`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/inventario/catalogos/tipos-carga?cultivo_id=${cultivoId}&is_active=true`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/catalogos";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/catalogos`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -25,8 +26,8 @@ export const useCatalogosOA = () => {
     try {
       setLoadingVariedades(true);
       const url = cultivoId
-        ? `${API_BASE}/variedades?cultivo_id=${cultivoId}`
-        : `${API_BASE}/variedades`;
+        ? `${getApiBase()}/variedades?cultivo_id=${cultivoId}`
+        : `${getApiBase()}/variedades`;
       const data = await fetchAPI(url, { headers: contextHeaders() });
       setVariedades(data.data || []);
     } catch (err) {
@@ -45,7 +46,7 @@ export const useCatalogosOA = () => {
     try {
       setLoadingTipos(true);
       const data = await fetchAPI(
-        `${API_BASE}/tipos-variedad?variedad_id=${variedadId}`,
+        `${getApiBase()}/tipos-variedad?variedad_id=${variedadId}`,
         { headers: contextHeaders() },
       );
       setTiposVariedad(data.data || []);
@@ -64,7 +65,7 @@ export const useCatalogosOA = () => {
     }
     try {
       const data = await fetchAPI(
-        `${API_BASE}/etapas-fenologicas?cultivo_id=${cultivoId}`,
+        `${getApiBase()}/etapas-fenologicas?cultivo_id=${cultivoId}`,
         { headers: contextHeaders() },
       );
       setEtapasFenologicas(data.data || []);
@@ -76,7 +77,7 @@ export const useCatalogosOA = () => {
 
   const fetchPlagasCatalogo = useCallback(async () => {
     try {
-      const data = await fetchAPI(`${API_BASE}/plagas`, {
+      const data = await fetchAPI(`${getApiBase()}/plagas`, {
         headers: contextHeaders(),
       });
       setPlagasCatalogo(data.data || []);
@@ -92,7 +93,7 @@ export const useCatalogosOA = () => {
       const params = new URLSearchParams();
       if (search) params.append("search", search);
       if (categoryId) params.append("category_id", categoryId);
-      const data = await fetchAPI(`${API_BASE}/productos?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/productos?${params}`, {
         headers: contextHeaders(),
       });
       setProductos(data.data || []);
@@ -106,7 +107,7 @@ export const useCatalogosOA = () => {
 
   const fetchUnidades = useCallback(async () => {
     try {
-      const data = await fetchAPI(`${API_BASE}/unidades`, {
+      const data = await fetchAPI(`${getApiBase()}/unidades`, {
         headers: contextHeaders(),
       });
       setUnidades(data.data || []);

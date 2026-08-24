@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/temporadas";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/temporadas`;
 
 const getHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -23,7 +24,7 @@ export const useTemporadasOA = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetchAPI(API_BASE, {
+      const response = await fetchAPI(getApiBase(), {
         headers: getHeaders(),
       });
       setTemporadas(response.data || []);
@@ -41,7 +42,7 @@ export const useTemporadasOA = () => {
 
   const getTemporadaById = useCallback(async (id) => {
     try {
-      const response = await fetchAPI(`${API_BASE}/${id}`, {
+      const response = await fetchAPI(`${getApiBase()}/${id}`, {
         headers: getHeaders(),
       });
       return response.data;

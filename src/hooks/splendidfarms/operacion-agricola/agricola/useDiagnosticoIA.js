@@ -2,7 +2,8 @@ import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/diagnostico-ia";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/diagnostico-ia`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -45,7 +46,7 @@ export const useDiagnosticoIA = () => {
         if (options.observaciones)
           formData.append("observaciones", options.observaciones);
 
-        const result = await fetchAPI(`${API_BASE}/analizar`, {
+        const result = await fetchAPI(`${getApiBase()}/analizar`, {
           method: "POST",
           body: formData,
           headers: {
@@ -81,7 +82,7 @@ export const useDiagnosticoIA = () => {
     setLoadingHistorial(true);
     try {
       const result = await fetchAPI(
-        `${API_BASE}/historial?temporada_id=${temporadaActiva.id}`,
+        `${getApiBase()}/historial?temporada_id=${temporadaActiva.id}`,
         { headers: contextHeaders() },
       );
       setHistorial(result.data || []);

@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/embarques";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/embarques`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -22,7 +23,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       setLoading(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setEmbarques(data.data || []);
@@ -40,7 +41,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
       setLoadingPallets(true);
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/pallets-disponibles?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/pallets-disponibles?${params}`, {
         headers: contextHeaders(),
       });
       setPalletsDisponibles(data.data || []);
@@ -54,7 +55,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
 
   const createEmbarque = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -67,7 +68,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
 
   const updateEmbarque = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -80,7 +81,7 @@ export const useEmbarquesEmpaque = (temporadaId, entityId) => {
 
   const deleteEmbarque = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });

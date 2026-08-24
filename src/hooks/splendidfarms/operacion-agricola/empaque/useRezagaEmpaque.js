@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/rezaga";
-const PROCESO_API = "/splendidfarms/operacion-agricola/empaque/proceso";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/rezaga`;
+const getProcesoApi = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/proceso`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -26,7 +28,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setRezagas(data.data || []);
@@ -46,7 +48,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
         });
         if (fecha) params.append("fecha", fecha);
         if (entityId) params.append("entity_id", entityId);
-        const data = await fetchAPI(`${API_BASE}/procesos-del-dia?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}/procesos-del-dia?${params}`, {
           headers: contextHeaders(),
         });
         setProcesosDelDia(data.data || []);
@@ -76,7 +78,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${API_BASE}/pendientes?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/pendientes?${params}`, {
         headers: contextHeaders(),
       });
       setPendientes(data.data || []);
@@ -94,7 +96,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
     try {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
-      const data = await fetchAPI(`${PROCESO_API}/en-proceso?${params}`, {
+      const data = await fetchAPI(`${getProcesoApi()}/en-proceso?${params}`, {
         headers: contextHeaders(),
       });
       setFoliosProcesando(data.data || []);
@@ -108,7 +110,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
 
   const createRezaga = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId }),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -119,7 +121,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
   );
 
   const updateRezaga = useCallback(async (id, formData) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "PUT",
       body: JSON.stringify(formData),
       headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -128,7 +130,7 @@ export const useRezagaEmpaque = (temporadaId, entityId) => {
   }, []);
 
   const deleteRezaga = useCallback(async (id) => {
-    await fetchAPI(`${API_BASE}/${id}`, {
+    await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

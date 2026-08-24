@@ -3,6 +3,7 @@ import { X, Handshake, Loader2, DollarSign } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTemporadas } from "../../../../../hooks/splendidfarms/administration/agricola/temporadas/useTemporadas";
 import { API_URL, STORAGE_KEYS } from "../../../../../config/api.config";
+import { getCurrentEnterpriseSlug } from "../../../../../services/api";
 
 export const ConvenioFormModal = ({
   convenio,
@@ -86,7 +87,7 @@ export const ConvenioFormModal = ({
       setCargandoTipos(true);
       const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
       const resp = await fetch(
-        `${API_URL}/splendidfarms/inventario/catalogos/tipos-carga?cultivo_id=${cId}&is_active=true`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/inventario/catalogos/tipos-carga?cultivo_id=${cId}&is_active=true`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

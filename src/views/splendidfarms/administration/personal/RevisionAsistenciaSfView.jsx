@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { useWorkspace } from "../../../../contexts/WorkspaceContext";
+import { getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useAlert } from "../../../../contexts/AlertContext";
 import { useConfirm } from "../../../../contexts/ConfirmContext";
 import {
@@ -135,12 +136,12 @@ const ReviewCard = ({ check, employeeOptions, onApprove, onReject }) => {
 
       <div className='flex gap-4'>
         <ProtectedThumb
-          url={`/splendidfarms/administration/personal/field-checks/${check.id}/evidence-photo`}
+          url={`/${getCurrentEnterpriseSlug()}/administration/personal/field-checks/${check.id}/evidence-photo`}
           alt='Foto de evidencia'
         />
         {(selectedEmployeeId || employee?.id) && (
           <ProtectedThumb
-            url={`/splendidfarms/administration/personal/empleados/${selectedEmployeeId || employee.id}/face-template/photo`}
+            url={`/${getCurrentEnterpriseSlug()}/administration/personal/empleados/${selectedEmployeeId || employee.id}/face-template/photo`}
             alt='Foto de referencia'
           />
         )}

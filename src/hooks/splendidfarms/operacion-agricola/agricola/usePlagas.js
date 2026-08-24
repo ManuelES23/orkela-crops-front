@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/plagas";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/plagas`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -22,8 +23,8 @@ export const usePlagas = (cultivoId = null) => {
         params.append("cultivo_id", cultivoId);
       }
       const url = params.toString()
-        ? `${API_BASE}?${params.toString()}`
-        : API_BASE;
+        ? `${getApiBase()}?${params.toString()}`
+        : getApiBase();
 
       const data = await fetchAPI(url, {
         headers: contextHeaders(),
@@ -39,7 +40,7 @@ export const usePlagas = (cultivoId = null) => {
 
   const createPlaga = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify(formData),
         headers: {
@@ -55,7 +56,7 @@ export const usePlagas = (cultivoId = null) => {
 
   const updatePlaga = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: {
@@ -71,7 +72,7 @@ export const usePlagas = (cultivoId = null) => {
 
   const deletePlaga = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });

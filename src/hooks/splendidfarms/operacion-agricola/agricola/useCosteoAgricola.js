@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 import { useTemporadaOA } from "../../../../contexts/TemporadaOAContext";
 
-const API_BASE = "/splendidfarms/operacion-agricola/agricola/costeo";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/agricola/costeo`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -27,7 +28,7 @@ export const useCosteoAgricola = () => {
       setLoading(true);
       setError(null);
       const params = new URLSearchParams({ temporada_id: temporadaActiva.id });
-      const data = await fetchAPI(`${API_BASE}/dashboard?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/dashboard?${params}`, {
         headers: contextHeaders(),
       });
       setDashboard(data.data);
@@ -50,7 +51,7 @@ export const useCosteoAgricola = () => {
           temporada_id: temporadaActiva.id,
           ...filters,
         });
-        const data = await fetchAPI(`${API_BASE}?${params}`, {
+        const data = await fetchAPI(`${getApiBase()}?${params}`, {
           headers: contextHeaders(),
         });
         setCosteos(data.data || []);
@@ -74,7 +75,7 @@ export const useCosteoAgricola = () => {
         temporada_id: temporadaActiva.id,
         lote_id: loteId,
       });
-      const data = await fetchAPI(`${API_BASE}/por-lote?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}/por-lote?${params}`, {
         headers: contextHeaders(),
       });
       return data.data;
@@ -87,7 +88,7 @@ export const useCosteoAgricola = () => {
   const createCosteo = useCallback(
     async (formData) => {
       const payload = { ...formData, temporadaId: temporadaActiva?.id };
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify(payload),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -100,7 +101,7 @@ export const useCosteoAgricola = () => {
 
   const updateCosteo = useCallback(
     async (id, formData) => {
-      const data = await fetchAPI(`${API_BASE}/${id}`, {
+      const data = await fetchAPI(`${getApiBase()}/${id}`, {
         method: "PUT",
         body: JSON.stringify(formData),
         headers: { ...contextHeaders(), "Content-Type": "application/json" },
@@ -113,7 +114,7 @@ export const useCosteoAgricola = () => {
 
   const deleteCosteo = useCallback(
     async (id) => {
-      await fetchAPI(`${API_BASE}/${id}`, {
+      await fetchAPI(`${getApiBase()}/${id}`, {
         method: "DELETE",
         headers: contextHeaders(),
       });
@@ -125,7 +126,7 @@ export const useCosteoAgricola = () => {
   // ─── Categorías ───
 
   const fetchCategorias = useCallback(async () => {
-    const data = await fetchAPI(`${API_BASE}/categorias`, {
+    const data = await fetchAPI(`${getApiBase()}/categorias`, {
       headers: contextHeaders(),
     });
     setCategorias(data.data || {});

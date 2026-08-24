@@ -34,7 +34,7 @@ export const useCalibres = () => {
         params.append("variedad_id", filtros.variedad_id);
       if (filtros.search) params.append("search", filtros.search);
 
-      const url = `${API_URL}/splendidfarms/administration/agricola/calibres${
+      const url = `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/calibres${
         params.toString() ? `?${params.toString()}` : ""
       }`;
       const response = await fetch(url, {
@@ -66,7 +66,7 @@ export const useCalibres = () => {
       if (filtros.variedad_id)
         params.append("variedad_id", filtros.variedad_id);
 
-      const url = `${API_URL}/splendidfarms/administration/agricola/calibres/list${
+      const url = `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/calibres/list${
         params.toString() ? `?${params.toString()}` : ""
       }`;
       const response = await fetch(url, {
@@ -97,7 +97,7 @@ export const useCalibres = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/calibres`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/calibres`,
         {
           method: "POST",
           headers: getHeaders(),
@@ -130,7 +130,7 @@ export const useCalibres = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/calibres/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/calibres/${id}`,
         {
           method: "PUT",
           headers: getHeaders(),
@@ -165,7 +165,7 @@ export const useCalibres = () => {
 
     try {
       const response = await fetch(
-        `${API_URL}/splendidfarms/administration/agricola/calibres/${id}`,
+        `${API_URL}/${getCurrentEnterpriseSlug()}/administration/agricola/calibres/${id}`,
         {
           method: "DELETE",
           headers: getHeaders(),

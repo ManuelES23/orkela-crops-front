@@ -15,12 +15,13 @@ import {
 } from "lucide-react";
 import { useAlert } from "../../../../../contexts/AlertContext";
 import { exportRowsToExcel } from "../../../../../utils/excelExport";
-import { fetchAPI } from "../../../../../services/api";
+import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/embarques";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/embarques`;
 
 const REPORT_HEADERS = {
-  "X-Enterprise-Slug": "splendidfarms",
+  "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
   "X-Application-Slug": "administration",
   "X-Module-Slug": "reportes",
   "X-Submodule-Slug": "embarques",
@@ -531,7 +532,7 @@ export const ReporteEmbarquesView = () => {
   const loadEmbarques = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetchAPI(API_BASE, {
+      const response = await fetchAPI(getApiBase(), {
         headers: REPORT_HEADERS,
       });
       const data = Array.isArray(response?.data)

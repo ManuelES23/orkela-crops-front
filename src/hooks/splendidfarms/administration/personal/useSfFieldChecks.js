@@ -17,7 +17,8 @@ import {
   findBestMatch,
 } from "../../../../services/faceMatcher";
 
-const BASE_URL = "/splendidfarms/administration/personal/field-checks";
+const getBaseUrl = () =>
+  `/${getCurrentEnterpriseSlug()}/administration/personal/field-checks`;
 // Umbral solo para retroalimentación de UI en el cliente (mostrar "confiable" o pedir
 // confirmación manual). El servidor SIEMPRE revalida el embedding desde la foto contra
 // su propio config('biometrics.match_threshold') — este valor no es la decisión final.
@@ -54,7 +55,7 @@ export const useSfFieldChecks = (enterpriseId) => {
 
   const downloadCrewPackage = useCallback(async () => {
     const response = await fetchAPI(
-      `${BASE_URL}/crew-package?enterprise_id=${enterpriseId}`,
+      `${getBaseUrl()}/crew-package?enterprise_id=${enterpriseId}`,
       { headers: getContextHeaders() },
     );
     const employees = response.data.employees;
@@ -240,7 +241,7 @@ export const useSfFieldChecks = (enterpriseId) => {
       // sin necesidad de conversion manual. Confirmado leyendo caseConverter.js y
       // SfFieldCheckController::sync (valida checks.*.client_uuid, checks.*.sf_employee_id, etc.).
       try {
-        const response = await fetchAPI(`${BASE_URL}/sync`, {
+        const response = await fetchAPI(`${getBaseUrl()}/sync`, {
           method: "POST",
           headers: getContextHeaders(),
           body: JSON.stringify({ enterpriseId: enterpriseId, checks }),

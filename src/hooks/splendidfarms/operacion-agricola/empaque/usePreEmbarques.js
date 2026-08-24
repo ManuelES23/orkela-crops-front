@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
 import { fetchAPI, getCurrentEnterpriseSlug } from "../../../../services/api";
 
-const API_BASE = "/splendidfarms/operacion-agricola/empaque/pre-embarques";
+const getApiBase = () =>
+  `/${getCurrentEnterpriseSlug()}/operacion-agricola/empaque/pre-embarques`;
 
 const contextHeaders = () => ({
   "X-Enterprise-Slug": getCurrentEnterpriseSlug(),
@@ -22,7 +23,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
       const params = new URLSearchParams({ temporada_id: temporadaId });
       if (entityId) params.append("entity_id", entityId);
       params.append("status", "abierto");
-      const data = await fetchAPI(`${API_BASE}?${params}`, {
+      const data = await fetchAPI(`${getApiBase()}?${params}`, {
         headers: contextHeaders(),
       });
       setPreEmbarques(data.data || []);
@@ -35,7 +36,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
 
   const createPreEmbarque = useCallback(
     async (formData) => {
-      const data = await fetchAPI(API_BASE, {
+      const data = await fetchAPI(getApiBase(), {
         method: "POST",
         body: JSON.stringify({ ...formData, temporadaId, entityId }),
         headers: contextHeaders(),
@@ -46,7 +47,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   );
 
   const fetchPreEmbarque = useCallback(async (id) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       headers: contextHeaders(),
     });
     return data.data;
@@ -55,7 +56,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   const scanPallet = useCallback(async (preEmbarqueId, qrCode) => {
     try {
       setScanning(true);
-      const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/scan`, {
+      const data = await fetchAPI(`${getApiBase()}/${preEmbarqueId}/scan`, {
         method: "POST",
         body: JSON.stringify({ qrCode }),
         headers: contextHeaders(),
@@ -68,7 +69,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
 
   const removePallet = useCallback(async (preEmbarqueId, produccionId) => {
     const data = await fetchAPI(
-      `${API_BASE}/${preEmbarqueId}/pallets/${produccionId}`,
+      `${getApiBase()}/${preEmbarqueId}/pallets/${produccionId}`,
       {
         method: "DELETE",
         headers: contextHeaders(),
@@ -79,7 +80,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
 
   const swapPalletPositions = useCallback(
     async (preEmbarqueId, produccionId1, produccionId2) => {
-      const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/swap-pallets`, {
+      const data = await fetchAPI(`${getApiBase()}/${preEmbarqueId}/swap-pallets`, {
         method: "POST",
         body: JSON.stringify({
           produccion_id_1: produccionId1,
@@ -94,7 +95,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
 
   const convertirDatos = useCallback(async (preEmbarqueId) => {
     const data = await fetchAPI(
-      `${API_BASE}/${preEmbarqueId}/convertir-datos`,
+      `${getApiBase()}/${preEmbarqueId}/convertir-datos`,
       {
         headers: contextHeaders(),
       },
@@ -103,7 +104,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   }, []);
 
   const completarPreEmbarque = useCallback(async (preEmbarqueId) => {
-    const data = await fetchAPI(`${API_BASE}/${preEmbarqueId}/completar`, {
+    const data = await fetchAPI(`${getApiBase()}/${preEmbarqueId}/completar`, {
       method: "POST",
       headers: contextHeaders(),
     });
@@ -111,7 +112,7 @@ export const usePreEmbarques = (temporadaId, entityId) => {
   }, []);
 
   const deletePreEmbarque = useCallback(async (id) => {
-    const data = await fetchAPI(`${API_BASE}/${id}`, {
+    const data = await fetchAPI(`${getApiBase()}/${id}`, {
       method: "DELETE",
       headers: contextHeaders(),
     });

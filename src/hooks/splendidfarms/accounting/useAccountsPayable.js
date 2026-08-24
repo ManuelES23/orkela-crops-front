@@ -80,7 +80,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
         ...params,
       }).toString();
 
-      const endpoint = `/splendidfarms/contabilidad/cxp/documentos?${queryString}`;
+      const endpoint = `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos?${queryString}`;
 
       const response = await fetchAPI(endpoint, {
         headers: getContextHeaders(),
@@ -114,7 +114,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   const getDocument = useCallback(async (id) => {
     try {
       const response = await fetchAPI(
-        `/splendidfarms/contabilidad/cxp/documentos/${id}`,
+        `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${id}`,
         { headers: getContextHeaders() },
       );
       return response.data || response;
@@ -127,7 +127,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Crear documento manual
   const createDocument = useCallback(async (documentData) => {
     const response = await fetchAPI(
-      "/splendidfarms/contabilidad/cxp/documentos",
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -145,7 +145,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Actualizar documento
   const updateDocument = useCallback(async (id, documentData) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/${id}`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${id}`,
       {
         method: "PUT",
         headers: getContextHeaders(),
@@ -165,7 +165,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Cancelar documento
   const cancelDocument = useCallback(async (id, reason) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/${id}/cancel`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${id}/cancel`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -182,7 +182,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Obtener pagos de un documento
   const getPayments = useCallback(async (documentId) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/${documentId}/payments`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${documentId}/payments`,
       { headers: getContextHeaders() },
     );
     return response.data || [];
@@ -191,7 +191,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Registrar pago
   const registerPayment = useCallback(async (documentId, paymentData) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/${documentId}/payments`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${documentId}/payments`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -214,7 +214,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Cancelar pago
   const cancelPayment = useCallback(async (documentId, paymentId, reason) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/${documentId}/payments/${paymentId}/cancel`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/${documentId}/payments/${paymentId}/cancel`,
       {
         method: "POST",
         headers: getContextHeaders(),
@@ -240,7 +240,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   const loadSummary = useCallback(async () => {
     try {
       const response = await fetchAPI(
-        "/splendidfarms/contabilidad/cxp/documentos/summary",
+        `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/summary`,
         { headers: getContextHeaders() },
       );
       setSummary(response.data);
@@ -254,7 +254,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Obtener documentos vencidos
   const getOverdue = useCallback(async () => {
     const response = await fetchAPI(
-      "/splendidfarms/contabilidad/cxp/documentos/overdue",
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/overdue`,
       { headers: getContextHeaders() },
     );
     return response.data || [];
@@ -263,7 +263,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Obtener documentos por vencer
   const getDueSoon = useCallback(async (days = 7) => {
     const response = await fetchAPI(
-      `/splendidfarms/contabilidad/cxp/documentos/due-soon?days=${days}`,
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/due-soon?days=${days}`,
       { headers: getContextHeaders() },
     );
     return response.data || [];
@@ -272,7 +272,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Obtener aging report
   const getAgingReport = useCallback(async () => {
     const response = await fetchAPI(
-      "/splendidfarms/contabilidad/cxp/documentos/aging",
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/aging`,
       { headers: getContextHeaders() },
     );
     return response.data;
@@ -281,7 +281,7 @@ export const useAccountsPayable = (autoLoad = true, initialFilters = {}) => {
   // Obtener balance por proveedor
   const getBalanceBySupplier = useCallback(async () => {
     const response = await fetchAPI(
-      "/splendidfarms/contabilidad/cxp/documentos/balance-by-supplier",
+      `/${getCurrentEnterpriseSlug()}/contabilidad/cxp/documentos/balance-by-supplier`,
       { headers: getContextHeaders() },
     );
     return response.data || [];
