@@ -23,6 +23,19 @@ export const useEnterprises = () => {
     }
   };
 
+  // Resuelve el slug de la suite raíz elegida en el form (mirror_source_slug,
+  // ej. "splendidfarms") al id numérico que espera el backend
+  // (mirror_source_id) — busca en la lista de empresas ya cargada por este
+  // hook, quedándose solo con raíces (mirror_source_slug == null) para
+  // evitar apuntar por error a otra empresa espejo y encadenar copias.
+  const resolveMirrorSourceId = (mirrorSourceSlug) => {
+    if (!mirrorSourceSlug) return null;
+    const root = enterprises.find(
+      (e) => e.slug === mirrorSourceSlug && !e.mirrorSourceSlug,
+    );
+    return root ? root.id : null;
+  };
+
   const createEnterprise = async (enterpriseData, logoFile = null) => {
     setLoading(true);
     setError(null);
@@ -37,6 +50,10 @@ export const useEnterprises = () => {
         formData.append("active", enterpriseData.active ? "1" : "0");
       if (enterpriseData.color) formData.append("color", enterpriseData.color);
       if (logoFile) formData.append("logo", logoFile);
+      const mirrorSourceId = resolveMirrorSourceId(
+        enterpriseData.mirror_source_slug,
+      );
+      if (mirrorSourceId) formData.append("mirror_source_id", mirrorSourceId);
 
       const response = await enterprisesAPI.create(formData);
       await fetchEnterprises();
@@ -64,6 +81,10 @@ export const useEnterprises = () => {
         formData.append("active", enterpriseData.active ? "1" : "0");
       if (enterpriseData.color) formData.append("color", enterpriseData.color);
       if (logoFile) formData.append("logo", logoFile);
+      const mirrorSourceId = resolveMirrorSourceId(
+        enterpriseData.mirror_source_slug,
+      );
+      if (mirrorSourceId) formData.append("mirror_source_id", mirrorSourceId);
       formData.append("_method", "PUT");
 
       const response = await enterprisesAPI.update(id, formData);

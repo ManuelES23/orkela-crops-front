@@ -49,6 +49,7 @@ const Enterprises = () => {
     createEnterprise,
     updateEnterprise,
     deleteEnterprise,
+    refetch: refetchEnterprises,
   } = useEnterprises();
 
   const {
@@ -73,6 +74,7 @@ const Enterprises = () => {
     domain: "",
     active: true,
     color: DEFAULT_ENTERPRISE_COLOR,
+    mirror_source_slug: "",
   });
 
   const handleCreateEnterprise = async (e) => {
@@ -135,6 +137,7 @@ const Enterprises = () => {
       domain: enterprise.domain || "",
       active: enterprise.active,
       color: enterprise.color || DEFAULT_ENTERPRISE_COLOR,
+      mirror_source_slug: enterprise.mirrorSourceSlug || "",
     });
     setLogoFile(null); // Reset logo file on edit
     setShowModal(true);
@@ -147,6 +150,7 @@ const Enterprises = () => {
       domain: "",
       active: true,
       color: DEFAULT_ENTERPRISE_COLOR,
+      mirror_source_slug: "",
     });
     setSelectedEnterprise(null);
     setLogoFile(null);
@@ -532,6 +536,7 @@ const Enterprises = () => {
         onSubmit={
           selectedEnterprise ? handleUpdateEnterprise : handleCreateEnterprise
         }
+        onProvisioned={refetchEnterprises}
         schedules={schedules}
         onCreateSchedule={handleCreateSchedule}
         onAssignSchedule={handleAssignSchedule}
