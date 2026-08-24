@@ -147,6 +147,23 @@ export function WorkspaceProvider({ children }) {
       // La API devuelve { status, data: { enterprises, applications, ... } }
       const permissions = response.data || response;
       setUserPermissions(permissions);
+
+      // Re-sincronizar workspace.enterprise con la copia recién cargada de
+      // permissions.enterprises. Sesiones que ya estaban logueadas antes de
+      // que el backend empezara a devolver mirrorSourceSlug quedan con un
+      // workspace.enterprise viejo en localStorage (sin ese campo) hasta
+      // que el usuario vuelve a elegir la empresa a mano. No usamos
+      // setEnterprise() acá porque resetea application/module/submodule a
+      // null; solo queremos refrescar el objeto enterprise preservando la
+      // navegación actual.
+      setWorkspace((prev) => {
+        if (!prev.enterprise?.id) return prev;
+        const freshEnterprise = permissions?.enterprises?.find(
+          (e) => e.id === prev.enterprise.id,
+        );
+        if (!freshEnterprise) return prev;
+        return { ...prev, enterprise: freshEnterprise };
+      });
     } catch (error) {
       console.error("Error loading user permissions:", error);
     } finally {
