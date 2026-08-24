@@ -768,6 +768,30 @@ const REGISTERED_MODULES = {
   // 'splendidfarms/agricultural/agricola/siembras': lazy(() => import('../../views/splendidfarms/agricultural/siembras')),
 };
 
+// Si la empresa actual es "espejo" de otra (Enterprise.mirrorSource en el
+// backend, expuesto como enterprise.mirrorSourceSlug), y no hay una vista
+// registrada para su propio slug, se reusa la vista de la empresa que
+// espeja — mismos componentes, datos propios y aislados (los hooks detrás
+// de esas vistas resuelven la empresa actual dinámicamente vía
+// getCurrentEnterpriseSlug(), no la tienen hardcodeada).
+//
+// Devuelve la clave a usar en REGISTERED_MODULES (propia, o la del
+// espejo), nunca el componente en sí — el acceso real
+// (`REGISTERED_MODULES[key]`) se mantiene como una property lookup directa
+// en cada call site, no detrás de esta función, porque el linter de React
+// no puede probar que una función arbitraria siempre devuelve el mismo
+// componente (ver react-hooks/static-components).
+const resolveRegisteredKey = (key, enterpriseSlug, mirrorSourceSlug) => {
+  if (REGISTERED_MODULES[key]) return key;
+
+  if (mirrorSourceSlug) {
+    const mirroredKey = `${mirrorSourceSlug}${key.slice(enterpriseSlug.length)}`;
+    if (REGISTERED_MODULES[mirroredKey]) return mirroredKey;
+  }
+
+  return null;
+};
+
 const ModuleLoader = () => {
   const {
     enterprise,
@@ -804,8 +828,13 @@ const ModuleLoader = () => {
   // Verificar si hay una ruta con ID específico (ej: temporadas/:id)
   if (temporadaId) {
     const detailKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}/temporadas/:id`;
-    if (REGISTERED_MODULES[detailKey]) {
-      const CustomComponent = REGISTERED_MODULES[detailKey];
+    const resolvedDetailKey = resolveRegisteredKey(
+      detailKey,
+      enterpriseSlug,
+      enterprise?.mirrorSourceSlug,
+    );
+    if (resolvedDetailKey && REGISTERED_MODULES[resolvedDetailKey]) {
+      const CustomComponent = REGISTERED_MODULES[resolvedDetailKey];
       return (
         <Suspense fallback={<LoadingScreen message='Cargando detalle...' />}>
           <CustomComponent />
@@ -837,10 +866,15 @@ const ModuleLoader = () => {
     }
 
     const submoduleKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}/${submoduleSlug}`;
+    const resolvedSubmoduleKey = resolveRegisteredKey(
+      submoduleKey,
+      enterpriseSlug,
+      enterprise?.mirrorSourceSlug,
+    );
 
     // Verificar si hay implementación personalizada
-    if (REGISTERED_MODULES[submoduleKey]) {
-      const CustomComponent = REGISTERED_MODULES[submoduleKey];
+    if (resolvedSubmoduleKey && REGISTERED_MODULES[resolvedSubmoduleKey]) {
+      const CustomComponent = REGISTERED_MODULES[resolvedSubmoduleKey];
       return (
         <Suspense
           fallback={<LoadingScreen message={`Cargando ${submodule.name}...`} />}
@@ -857,10 +891,15 @@ const ModuleLoader = () => {
   // Si solo hay módulo seleccionado
   if (module) {
     const moduleKey = `${enterpriseSlug}/${applicationSlug}/${moduleSlug}`;
+    const resolvedModuleKey = resolveRegisteredKey(
+      moduleKey,
+      enterpriseSlug,
+      enterprise?.mirrorSourceSlug,
+    );
 
     // Verificar si hay implementación personalizada
-    if (REGISTERED_MODULES[moduleKey]) {
-      const CustomComponent = REGISTERED_MODULES[moduleKey];
+    if (resolvedModuleKey && REGISTERED_MODULES[resolvedModuleKey]) {
+      const CustomComponent = REGISTERED_MODULES[resolvedModuleKey];
       return (
         <Suspense
           fallback={<LoadingScreen message={`Cargando ${module.name}...`} />}
